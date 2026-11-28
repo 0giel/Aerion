@@ -10,6 +10,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.3.2",
+    notes: {
+      pl: [
+        "Ochrona przed luką Java4Shell (CVE-2026-114938): gra na Javie 17 i nowszej startuje z bezpiecznym ustawieniem, więc ikonka serwera ani wiadomość na czacie nie mogą uruchomić cudzego kodu.",
+      ],
+      en: [
+        "Protection against the Java4Shell flaw (CVE-2026-114938): games on Java 17 and newer start with a safe setting, so a server's icon or a chat message can't run someone else's code.",
+      ],
+    },
+  },
+  {
     version: "1.3.1",
     notes: {
       pl: [
