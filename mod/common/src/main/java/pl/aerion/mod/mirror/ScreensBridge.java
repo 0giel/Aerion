@@ -20,6 +20,19 @@ public final class ScreensBridge {
 	/** The least Aerion Screens API this mod knows how to use. */
 	private static final int NEEDS = 1;
 
+	private static boolean food;
+
+	/** The saturation a server with Aerion Screens sent, or NaN (no such server, or an older Aerion Screens). */
+	public static float saturation() {
+		if (!food) return Float.NaN;
+		try {
+			return Screens.saturation;
+		} catch (LinkageError e) {
+			food = false;
+			return Float.NaN;
+		}
+	}
+
 	public static void install() {
 		if (!FabricLoader.getInstance().isModLoaded("aerion_screens")) return;
 		try {
@@ -27,6 +40,7 @@ public final class ScreensBridge {
 				AerionClient.LOG.warn("Aerion: Aerion Screens is too old here (API {}), its own menus stay", Screens.API);
 				return;
 			}
+			food = Screens.API >= 2;
 			Screens.settings = new Settings();
 			Screens.ui = new Screens.Ui() {
 				@Override

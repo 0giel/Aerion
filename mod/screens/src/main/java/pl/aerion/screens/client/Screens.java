@@ -15,7 +15,7 @@ public final class Screens {
 	private Screens() {}
 
 	/** Raised when what other mods may call or replace here changes. */
-	public static final int API = 1;
+	public static final int API = 2;
 
 	public static final Logger LOG = LoggerFactory.getLogger("aerion-screens");
 
@@ -56,6 +56,12 @@ public final class Screens {
 	public static volatile Settings settings = ScreensConfig.INSTANCE;
 	public static volatile Ui ui = VanillaUi.INSTANCE;
 	public static volatile Cost cost;
+
+	/**
+	 * The player's saturation as the server last told it (API 2), or NaN when this server doesn't
+	 * have Aerion Screens. The game itself sends it only with a change of hunger or health.
+	 */
+	public static volatile float saturation = Float.NaN;
 
 	private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 

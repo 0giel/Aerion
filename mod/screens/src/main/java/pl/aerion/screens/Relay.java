@@ -54,6 +54,8 @@ public final class Relay {
 	/** What each viewer has been told about. */
 	private static final Map<UUID, Set<Key>> SEEN = new HashMap<>();
 	private static int ticks;
+	/** Players with Aerion Screens and the saturation they were last told (NaN: not yet). */
+	private static final Map<UUID, Float> FOOD = new HashMap<>();
 
 	private static void send(ServerPlayer to, byte[] message) {
 		to.connection.send(new ClientboundCustomPayloadPacket(new ScreenPayload(message)));
@@ -61,10 +63,11 @@ public final class Relay {
 
 	/** A message from a player. */
 	public static void received(ServerPlayer from, byte[] data) {
-		if (!config.enabled) return;
 		Proto.Message m = Proto.read(data);
 		if (m == null) return;
 		UUID id = from.getUUID();
+		if (m instanceof Proto.Hello && config.saturation) FOOD.putIfAbsent(id, Float.NaN);
+		if (!config.enabled) return;
 		if (m instanceof Proto.Hello h) {
 			if (h.version() != Proto.VERSION) return;
 			Sender s = PLAYERS.computeIfAbsent(id, k -> new Sender());
@@ -213,11 +216,24 @@ public final class Relay {
 		if (seen != null) for (Key k : seen) send(viewer, Proto.theirRemove(k.owner(), k.id()));
 	}
 
+	/** Each player's saturation when it has changed (the game itself sends it only with hunger or health). */
+	private static void food(MinecraftServer server) {
+		for (var e : FOOD.entrySet()) {
+			ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+			if (p == null) continue;
+			float now = p.getFoodData().getSaturationLevel(), told = e.getValue();
+			if (!Float.isNaN(told) && Math.abs(now - told) < 0.05f) continue;
+			e.setValue(now);
+			send(p, Proto.food(now));
+		}
+	}
+
 	/** A player left: their windows go away for everyone. */
 	public static void left(ServerPlayer player) {
 		UUID id = player.getUUID();
 		Sender s = PLAYERS.remove(id);
 		SEEN.remove(id);
+		FOOD.remove(id);
 		if (s != null) for (int panelId : new ArrayList<>(s.panels.keySet())) gone(new Key(id, panelId));
 	}
 
@@ -226,7 +242,9 @@ public final class Relay {
 		if (current != server && server.isDedicatedServer() && !server.usesAuthentication())
 			AerionScreens.LOG.warn("Aerion screens: online-mode is off, so the players' lists of who may watch their windows go by nicks anyone can take");
 		current = server;
-		if (!config.enabled || PLAYERS.isEmpty() || ++ticks % 5 != 0) return;
+		++ticks;
+		if (ticks % 5 == 0) food(server);
+		if (!config.enabled || PLAYERS.isEmpty() || ticks % 5 != 0) return;
 		double range = config.range;
 		for (var v : PLAYERS.entrySet()) {
 			if (!v.getValue().view) continue;

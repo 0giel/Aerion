@@ -82,6 +82,7 @@ public final class ScreenShare {
 			connection = conn;
 			helloSent = false;
 			supported = false;
+			Screens.saturation = Float.NaN;
 			clearRemote();
 			WindowAudio.stopAll();
 		}
@@ -173,6 +174,7 @@ public final class ScreenShare {
 				allowSent = null;
 				if (supported) Screens.LOG.info("Aerion: this world passes shared windows on ({} pictures/s)", serverFps);
 			}
+			case Proto.Food f -> Screens.saturation = f.saturation();
 			case Proto.TheirPanel tp -> {
 				if (!view()) return;
 				Key key = new Key(tp.owner(), tp.panel().id());

@@ -29,6 +29,8 @@ public final class Proto {
 	public static final int MAX_ALLOWED = 64;
 	// To the players.
 	public static final byte WELCOME = 10, THEIR_PANEL = 11, THEIR_FRAME = 12, THEIR_REMOVE = 13, THEIR_AUDIO = 14;
+	/** The player's own saturation, which the game sends only now and then (players before it ignore it). */
+	public static final byte FOOD = 15;
 
 	/** Where a shared panel hangs and how it looks (sizes in blocks). */
 	public record Panel(int id, double x, double y, double z, float yaw, float pitch, float width, float aspect, float radius, boolean curved, String title) {
@@ -190,6 +192,10 @@ public final class Proto {
 		});
 	}
 
+	public static byte[] food(float saturation) {
+		return message(FOOD, o -> o.writeFloat(saturation));
+	}
+
 	private static void writeUuid(DataOutputStream o, UUID u) throws IOException {
 		o.writeLong(u.getMostSignificantBits());
 		o.writeLong(u.getLeastSignificantBits());
@@ -224,6 +230,8 @@ public final class Proto {
 	public record TheirFrame(UUID owner, int id, byte[] jpeg) implements Message {}
 
 	public record TheirRemove(UUID owner, int id) implements Message {}
+
+	public record Food(float saturation) implements Message {}
 
 	/** The message in these bytes, or null when they aren't a valid one. */
 	public static Message read(byte[] data) {
@@ -270,6 +278,10 @@ public final class Proto {
 				case THEIR_PANEL -> new TheirPanel(readUuid(in), readText(in), Panel.read(in));
 				case THEIR_FRAME -> new TheirFrame(readUuid(in), in.readInt(), in.readAllBytes());
 				case THEIR_REMOVE -> new TheirRemove(readUuid(in), in.readInt());
+				case FOOD -> {
+					float saturation = in.readFloat();
+					yield saturation >= 0 && saturation <= 20 ? new Food(saturation) : null;
+				}
 				default -> null;
 			};
 		} catch (IOException | RuntimeException e) {

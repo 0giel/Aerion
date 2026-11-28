@@ -20,6 +20,8 @@ final class Config {
 	int maxPanels = 3;
 	/** The largest picture passed on, in KiB. */
 	int maxFrameKb = 500;
+	/** Tell players with Aerion Screens their saturation, so their hunger bar can show it as it drains. */
+	boolean saturation = true;
 
 	static Config load() {
 		Config c = new Config();
@@ -32,12 +34,14 @@ final class Config {
 				}
 			}
 			c.enabled = Boolean.parseBoolean(p.getProperty("enabled", String.valueOf(c.enabled)));
+			c.saturation = Boolean.parseBoolean(p.getProperty("saturation", String.valueOf(c.saturation)));
 			c.range = number(p, "range", c.range, 8, 256);
 			c.fps = number(p, "fps", c.fps, 1, 15);
 			c.kbps = number(p, "kbps", c.kbps, 100, 20_000);
 			c.maxPanels = number(p, "maxPanels", c.maxPanels, 1, 8);
 			c.maxFrameKb = number(p, "maxFrameKb", c.maxFrameKb, 16, 900);
 			p.setProperty("enabled", String.valueOf(c.enabled));
+			p.setProperty("saturation", String.valueOf(c.saturation));
 			p.setProperty("range", String.valueOf(c.range));
 			p.setProperty("fps", String.valueOf(c.fps));
 			p.setProperty("kbps", String.valueOf(c.kbps));
@@ -46,7 +50,8 @@ final class Config {
 			Files.createDirectories(file.getParent());
 			try (Writer w = Files.newBufferedWriter(file)) {
 				p.store(w, "Aerion shared windows: players with the Aerion mod see the windows others share near them.\n"
-						+ "Players choose who may watch by nick; with online-mode=false anyone can take a nick, so that choice protects nothing there.");
+						+ "Players choose who may watch by nick; with online-mode=false anyone can take a nick, so that choice protects nothing there.\n"
+						+ "saturation: players with Aerion Screens are told their own saturation (works even with enabled=false).");
 			}
 		} catch (IOException | RuntimeException e) {
 			AerionScreens.LOG.warn("Aerion screens: settings not read ({}), using the defaults", e.toString());

@@ -58,7 +58,8 @@ public final class FoodOverlay {
 	/**
 	 * The player's saturation. A server sends it only with a change of hunger or health (or when it
 	 * reaches zero), so the client's copy stays put while it drains. In a world running in this
-	 * game (single player, or hosted for friends) the server's own value is read instead.
+	 * game (single player, or hosted for friends) the server's own value is read instead; a server
+	 * with Aerion Screens sends it as it changes.
 	 */
 	private static float saturation(Player player, FoodData food) {
 		try {
@@ -70,7 +71,8 @@ public final class FoodOverlay {
 		} catch (RuntimeException ignored) {
 			// the world is just closing: the client's copy will do
 		}
-		return food.getSaturationLevel();
+		float sent = pl.aerion.mod.mirror.ScreensBridge.saturation();
+		return Float.isNaN(sent) ? food.getSaturationLevel() : sent;
 	}
 
 	private static void paint(Gfx g, Player player, int top, int right) {
