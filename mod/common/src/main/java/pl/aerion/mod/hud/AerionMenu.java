@@ -1104,14 +1104,22 @@ public final class AerionMenu implements Page {
 		boolean on = enabled(cfg, id), over = inside(cx, cy, w, h);
 		float lift = ease("tile" + id, over ? 1 : 0);
 		if (animationsOn()) cy -= Math.round(lift * 2f);
-		int band = 15;
+		// A long name takes two lines in a taller band instead of being cut off.
+		String[] lines = twoLines(name(id), w - 8, SMALL);
+		int band = lines.length == 1 ? 15 : 23;
 		Draw.rounded(g, cx, cy, w, h, 4, Colors.mix(tile, control, lift));
 		int bandColor = Colors.mix(control, track, lift);
 		Draw.rounded(g, cx, cy + h - band, w, band, 4, bandColor);
 		g.fill(cx, cy + h - band, cx + w, cy + h - band + 4, bandColor);
 		int icon = 16;
 		Icons.draw(g, id, cx + (w - icon) / 2f, cy + (h - band - icon) / 2f, icon, on ? accent : muted);
-		Txt.center(g, ellipsize(name(id), w - 8, SMALL), cx + w / 2f, cy + h - band / 2f, SMALL, on || over ? text : muted);
+		int nameColor = on || over ? text : muted;
+		if (lines.length == 1) {
+			Txt.center(g, lines[0], cx + w / 2f, cy + h - band / 2f, SMALL, nameColor);
+		} else {
+			Txt.center(g, lines[0], cx + w / 2f, cy + h - band / 2f - 4, SMALL, nameColor);
+			Txt.center(g, lines[1], cx + w / 2f, cy + h - band / 2f + 4, SMALL, nameColor);
+		}
 		int sx = cx + w - 24, sy = cy + 5;
 		switchAt("tile" + id, sx, sy, on);
 		hit(sx - 3, cy, 27, 16, f -> {
@@ -1123,6 +1131,22 @@ public final class AerionMenu implements Page {
 			sub = Sub.GENERAL;
 			scroll = 0;
 		}, false);
+	}
+
+	/** One line when it fits, else split at the space that balances two lines; the second is cut if still too long. */
+	private static String[] twoLines(String s, int width, float size) {
+		if (Txt.width(s, size) <= width) return new String[] {s};
+		int best = -1;
+		float bestWidth = Float.MAX_VALUE;
+		for (int i = s.indexOf(' '); i > 0; i = s.indexOf(' ', i + 1)) {
+			float wider = Math.max(Txt.width(s.substring(0, i), size), Txt.width(s.substring(i + 1), size));
+			if (wider < bestWidth) {
+				bestWidth = wider;
+				best = i;
+			}
+		}
+		if (best < 0) return new String[] {ellipsize(s, width, size)};
+		return new String[] {ellipsize(s.substring(0, best), width, size), ellipsize(s.substring(best + 1), width, size)};
 	}
 
 	private static String ellipsize(String s, int width) {
@@ -1176,7 +1200,8 @@ public final class AerionMenu implements Page {
 			slider(Lang.tr("aerion.opt.linger"), HudConfig.num(optionsOf(m), "linger", 0), 0, 30, 1, " s", v -> setOption(m, "linger", String.valueOf(v)));
 			toggle(Lang.tr("aerion.opt.animate"), "1".equals(HudConfig.opt(m, "animate", "1")), v -> setOption(m, "animate", v ? "1" : "0"));
 			slider(Lang.tr("aerion.opt.fade"), HudConfig.num(optionsOf(m), "fade", 170), 50, 1500, 50, " ms", v -> setOption(m, "fade", String.valueOf(v)));
-			toggle(Lang.tr("aerion.opt.pulse"), "1".equals(HudConfig.opt(m, "pulse", "1")), v -> setOption(m, "pulse", v ? "1" : "0"));
+			// Only modules coloured green/yellow/red can turn worse.
+			if (List.of("fps", "ping", "memory", "light").contains(detail)) toggle(Lang.tr("aerion.opt.pulse"), "1".equals(HudConfig.opt(m, "pulse", "1")), v -> setOption(m, "pulse", v ? "1" : "0"));
 			note(Lang.tr("aerion.hint.behavior"));
 			endCard();
 		}

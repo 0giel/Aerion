@@ -25,7 +25,8 @@ public final class Txt {
 	private static final class Face {
 		private final String name;
 		private final Identifier atlas;
-		private final Map<Integer, Glyph> glyphs = new HashMap<>();
+		/** The glyphs by code point, for lookups without boxing on every character drawn. */
+		private Glyph[] table = new Glyph[0];
 		private int em = 32, cap = 24, texW, texH;
 		private boolean loaded, failed;
 
@@ -44,12 +45,17 @@ public final class Txt {
 				cap = Integer.parseInt(head[1]);
 				texW = Integer.parseInt(head[2]);
 				texH = Integer.parseInt(head[3]);
+				Map<Integer, Glyph> glyphs = new HashMap<>();
 				for (String line = r.readLine(); line != null; line = r.readLine()) {
 					String[] p = line.split(" ");
 					glyphs.put(Integer.parseInt(p[0]), new Glyph(
 							Integer.parseInt(p[1]), Integer.parseInt(p[2]), Integer.parseInt(p[3]), Integer.parseInt(p[4]),
 							Integer.parseInt(p[5]), Integer.parseInt(p[6]), Integer.parseInt(p[7])));
 				}
+				int max = 0;
+				for (int cp : glyphs.keySet()) max = Math.max(max, cp);
+				table = new Glyph[max + 1];
+				for (Map.Entry<Integer, Glyph> e : glyphs.entrySet()) table[e.getKey()] = e.getValue();
 				Textures.registerSmooth(atlas, png);
 				loaded = true;
 			} catch (Exception e) {
@@ -59,13 +65,27 @@ public final class Txt {
 			return loaded;
 		}
 
+		private Glyph glyph(int cp) {
+			return cp < table.length ? table[cp] : null;
+		}
+
 		boolean supports(String s) {
-			return ready() && s.codePoints().allMatch(glyphs::containsKey);
+			if (!ready()) return false;
+			for (int i = 0; i < s.length(); ) {
+				int cp = s.codePointAt(i);
+				if (glyph(cp) == null) return false;
+				i += Character.charCount(cp);
+			}
+			return true;
 		}
 
 		float width(String s, float size) {
 			int pen = 0;
-			for (int cp : s.codePoints().toArray()) pen += glyphs.get(cp).adv;
+			for (int i = 0; i < s.length(); ) {
+				int cp = s.codePointAt(i);
+				pen += glyph(cp).adv;
+				i += Character.charCount(cp);
+			}
 			return pen * size / em;
 		}
 
@@ -77,10 +97,12 @@ public final class Txt {
 			g.translate(Math.round(x * k), Math.round(cy * k - cap * scale / 2));
 			g.scale(scale);
 			int pen = 0;
-			for (int cp : s.codePoints().toArray()) {
-				Glyph c = glyphs.get(cp);
+			for (int i = 0; i < s.length(); ) {
+				int cp = s.codePointAt(i);
+				Glyph c = glyph(cp);
 				if (c.w > 0) g.region(atlas, pen + c.xo, c.yo + cap, c.w, c.h, c.u, c.v, texW, texH, argb);
 				pen += c.adv;
+				i += Character.charCount(cp);
 			}
 			g.pop();
 		}

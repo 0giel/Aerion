@@ -6,35 +6,38 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import pl.aerion.mod.Containers;
 
 /** Inventories in the theme's colours: the panel pictures are tinted and dark titles recoloured. */
 @Mixin(GuiGraphicsExtractor.class)
 abstract class GuiGraphicsExtractorMixin {
-	@ModifyArgs(
+	@ModifyArg(
 			method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V"))
-	private void aerion$recolour(Args args) {
-		args.set(1, Containers.texture((Identifier) args.get(1)));
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;innerBlit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V"),
+			index = 1)
+	private Identifier aerion$recolour(Identifier texture) {
+		return Containers.texture(texture);
 	}
 
-	@ModifyArgs(
+	@ModifyArg(
 			method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V"))
-	private void aerion$tintSprite(Args args) {
-		args.set(6, Containers.tintSprite(((TextureAtlasSprite) args.get(1)).contents().name(), (int) args.get(6)));
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;IIIII)V"),
+			index = 6)
+	private int aerion$tintSprite(RenderPipeline pipeline, TextureAtlasSprite sprite, int x, int y, int w, int h, int color) {
+		return Containers.tintSprite(sprite.contents().name(), color);
 	}
 
-	@ModifyArgs(
+	@ModifyArg(
 			method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitNineSlicedSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/resources/metadata/gui/GuiSpriteScaling$NineSlice;IIIII)V"))
-	private void aerion$tintNineSlice(Args args) {
-		args.set(7, Containers.tintSprite(((TextureAtlasSprite) args.get(1)).contents().name(), (int) args.get(7)));
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitNineSlicedSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Lnet/minecraft/client/resources/metadata/gui/GuiSpriteScaling$NineSlice;IIIII)V"),
+			index = 7)
+	private int aerion$tintNineSlice(RenderPipeline pipeline, TextureAtlasSprite sprite, GuiSpriteScaling.NineSlice slice, int x, int y, int w, int h, int color) {
+		return Containers.tintSprite(sprite.contents().name(), color);
 	}
 
 	@ModifyVariable(

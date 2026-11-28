@@ -81,6 +81,8 @@ public final class KeyBoard {
 		if (a.equals("key.debug.crash")) return "debug-hold";
 		if (a.startsWith("key.debug.") && !a.equals("key.debug.overlay")) return "debug";
 		if (a.toLowerCase(java.util.Locale.ROOT).contains("spectator")) return "spectator";
+		// Shulker preview is held only in the inventory, where Shift doesn't sneak.
+		if (a.equals("key.aerion.shulkerPreview")) return "inventory";
 		return "game";
 	}
 
