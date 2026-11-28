@@ -180,6 +180,17 @@ pub fn build_command(
     {
         args.push(format!("--add-modules={VECTOR_MODULE}"));
     }
+    // CVE-2026-114938 ("Java4Shell"): the vectorised Base64 decoder of Java 17 and newer on
+    // AVX-512 processors can be exploited by data any server sends (its icon, signed chat). The
+    // plain decoder is used instead. Before the player's own flags, so they can still change it.
+    if opts.java_major >= 17
+        && !opts
+            .extra_jvm_args
+            .iter()
+            .any(|a| a.contains("UseBASE64Intrinsics"))
+    {
+        args.push(NO_BASE64_INTRINSICS.into());
+    }
     args.extend(opts.extra_jvm_args.iter().cloned());
     args.extend(jvm_args(version, &env, &vars));
     if let Some(l) = &prepared.logging_arg {
@@ -232,6 +243,9 @@ pub struct GameExit {
     pub started: SystemTime,
     pub duration_secs: u64,
 }
+
+/// Turns off the vectorised Base64 decoder (CVE-2026-114938).
+const NO_BASE64_INTRINSICS: &str = "-XX:-UseBASE64Intrinsics";
 
 /// The incubator module with the Vector API.
 const VECTOR_MODULE: &str = "jdk.incubator.vector";
@@ -496,6 +510,28 @@ mod tests {
             has(21, true, vec!["--add-modules=jdk.incubator.vector".into()]),
             1
         );
+    }
+
+    #[test]
+    fn java4shell_mitigation_from_java_17() {
+        let p = prepared("26.3.json");
+        let paths = Paths::at(PathBuf::from("/data"), false);
+        let env = Environment::for_os(Os::Linux, Arch::X64);
+        let count = |major: u32, extra: Vec<String>| {
+            let mut o = options("/g");
+            o.java_major = major;
+            o.extra_jvm_args = extra;
+            build_command(&p, &o, &paths, &env)
+                .args
+                .iter()
+                .filter(|x| x.contains("UseBASE64Intrinsics"))
+                .count()
+        };
+        assert_eq!(count(8, vec![]), 0);
+        assert_eq!(count(17, vec![]), 1);
+        assert_eq!(count(25, vec![]), 1);
+        // A player's own choice stays the only one.
+        assert_eq!(count(25, vec!["-XX:+UseBASE64Intrinsics".into()]), 1);
     }
 
     #[test]
