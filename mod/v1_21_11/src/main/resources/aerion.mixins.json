@@ -8,6 +8,7 @@
 		"AbstractSliderButtonMixin",
 		"CameraMixin",
 		"ChatComponentMixin",
+		"ContainerScreenMixin",
 		"GameRendererMixin",
 		"GuiGraphicsMixin",
 		"GuiMixin",

@@ -9,6 +9,7 @@
 		"GuiGraphicsExtractorMixin",
 		"CameraMixin",
 		"ChatComponentMixin",
+		"ContainerScreenMixin",
 		"HudMixin",
 		"ClockInstanceMixin",
 		"LevelRendererMixin",

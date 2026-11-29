@@ -49,6 +49,7 @@ shulkerPreview
 effects
 wheel
 mapMemory
+quickMove
 streamer
 armor
 clock
