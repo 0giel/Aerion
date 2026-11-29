@@ -1142,6 +1142,11 @@ export type HudFeatures_Deserialize = {
 	/**  The inside of shulker boxes as a grid in their tooltip; on unless switched off. */
 	shulkerPreview?: OnFeature_Deserialize,
 	/**
+	 *  Quick moving in inventories: Shift + drag moves stacks (`options.drag`), the wheel moves
+	 *  single items (`options.wheel`, `options.wheelInvert`); on unless switched off.
+	 */
+	quickMove?: OnFeature_Deserialize,
+	/**
 	 *  The enchantment glint's colour (`options.glint`) and the share of particles kept
 	 *  (`options.particles`, %).
 	 */
@@ -1204,6 +1209,11 @@ export type HudFeatures_Serialize = {
 	streamer: FeatureOptions_Serialize,
 	/**  The inside of shulker boxes as a grid in their tooltip; on unless switched off. */
 	shulkerPreview: OnFeature_Serialize,
+	/**
+	 *  Quick moving in inventories: Shift + drag moves stacks (`options.drag`), the wheel moves
+	 *  single items (`options.wheel`, `options.wheelInvert`); on unless switched off.
+	 */
+	quickMove: OnFeature_Serialize,
 	/**
 	 *  The enchantment glint's colour (`options.glint`) and the share of particles kept
 	 *  (`options.particles`, %).

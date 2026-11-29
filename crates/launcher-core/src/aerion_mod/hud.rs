@@ -218,6 +218,9 @@ pub struct HudFeatures {
     pub streamer: FeatureOptions,
     /// The inside of shulker boxes as a grid in their tooltip; on unless switched off.
     pub shulker_preview: OnFeature,
+    /// Quick moving in inventories: Shift + drag moves stacks (`options.drag`), the wheel moves
+    /// single items (`options.wheel`, `options.wheelInvert`); on unless switched off.
+    pub quick_move: OnFeature,
     /// The enchantment glint's colour (`options.glint`) and the share of particles kept
     /// (`options.particles`, %).
     pub effects: FeatureOptions,
@@ -504,6 +507,7 @@ impl HudConfig {
                 &self.features.tnt_timer.options,
                 &self.features.streamer.options,
                 &self.features.shulker_preview.options,
+                &self.features.quick_move.options,
                 &self.features.effects.options,
                 &self.features.wheel.options,
                 &self.features.map_memory.options,

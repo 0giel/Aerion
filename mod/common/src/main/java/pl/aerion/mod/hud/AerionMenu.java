@@ -1202,7 +1202,7 @@ public final class AerionMenu implements Page {
 			toggle(Lang.tr("aerion.opt.animate"), "1".equals(HudConfig.opt(m, "animate", "1")), v -> setOption(m, "animate", v ? "1" : "0"));
 			slider(Lang.tr("aerion.opt.fade"), HudConfig.num(optionsOf(m), "fade", 170), 50, 1500, 50, " ms", v -> setOption(m, "fade", String.valueOf(v)));
 			// Only modules coloured green/yellow/red can turn worse.
-			if (List.of("fps", "ping", "memory", "light").contains(detail)) toggle(Lang.tr("aerion.opt.pulse"), "1".equals(HudConfig.opt(m, "pulse", "1")), v -> setOption(m, "pulse", v ? "1" : "0"));
+			if (List.of("fps", "ping", "memory", "light", "armorWarn").contains(detail)) toggle(Lang.tr("aerion.opt.pulse"), "1".equals(HudConfig.opt(m, "pulse", "1")), v -> setOption(m, "pulse", v ? "1" : "0"));
 			note(Lang.tr("aerion.hint.behavior"));
 			endCard();
 		}
