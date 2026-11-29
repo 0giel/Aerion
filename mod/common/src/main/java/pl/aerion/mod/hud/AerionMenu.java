@@ -326,8 +326,11 @@ public final class AerionMenu implements Page {
 		return isFeature(id) ? cfg.feature(id) : cfg.module(id);
 	}
 
+	/** Features that work until switched off (as the features themselves read hud.json). */
+	private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory");
+
 	private static boolean enabled(HudConfig cfg, String id) {
-		return HudConfig.bool(item(cfg, id), "enabled", id.equals("zoom") || id.equals("badges"));
+		return HudConfig.bool(item(cfg, id), "enabled", ON_BY_DEFAULT.contains(id));
 	}
 
 	private void toLayout() {
