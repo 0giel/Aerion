@@ -47,7 +47,8 @@ menu (sections, module tiles, a search over all settings at the top).
 |---|---|---|
 | Theme in the game | Menus, buttons, inventories, tooltips, chat, hotbar, player list and furnace/brewing progress in the launcher's colours; title screen with aurora / panorama / your world, "Host a world" (LAN + e4mc), Look panel | `common/.../Theme.java`, `mixin/`, `features/WorldLook.java` |
 | HUD | 30+ modules (FPS, CPS, coordinates, armor, potions, keystrokes, minimap, map with memory of explored terrain, reach, combo, stopwatch, …), looks (Minimal, Glass, Neon, Retro), anchors, auto-hide by situation with show time, HUD profiles | `hud/Hud.java`, `HudEditor.java`, `Profiles.java`, `Situations.java`, `MapMemory.java` |
-| Features | Zoom, freelook, fullbright, hitboxes, sound editor, overlays, crosshair, block outline, light numbers, chunk borders, TNT timer, waypoints (also shared from chat with a `[+]`), streamer mode (F7), quick wheel (`), shulker box preview (hold Shift), food values (AppleSkin-like), enchantment glint colour, fewer particles, badges | `features/` |
+| Features | Zoom, freelook, fullbright, hitboxes, sound editor, overlays, crosshair, block outline, light numbers, chunk borders, TNT timer, waypoints (also shared from chat with a `[+]`), streamer mode (F7), quick wheel (`), shulker box preview (hold Shift), quick moving in inventories (Shift + drag moves stacks, the wheel moves single items; off with Mouse Tweaks and in creative), food values (AppleSkin-like; saturation kept live on servers with Aerion Screens), enchantment glint colour, fewer particles, badges | `features/` |
+| Languages | English, Polish (in `Lang.java`), German (`assets/aerion/lang/de_de.json`, English where a text is missing) | `Lang.java` |
 | Keys | All in the game's controls and the launcher's key editor (names `key.aerion.*`) | `features/Features.java` |
 | Cost meter | Time the mod spends per frame, by part; shown on the launcher's Performance page | `Cost.java`, status file `costMs`/`costParts` |
 | Windows in the world | Comes from Aerion Screens (section 4). Aerion plugs in its settings (`hud.json` feature `mirrors`), its themed picker and typing page, and its cost meter | `mirror/ScreensBridge.java`, `MirrorsPage.java`, `TypePage.java`, menu section "Okna" in `AerionMenu.java` |
@@ -68,7 +69,7 @@ live in `hud.json`. Saved windows: `aerion-mirrors.json` in the game folder (per
 
 | Part | Code |
 |---|---|
-| Messages (`Proto.VERSION = 1`, keep it: 1.3.0 players and servers speak it) | `screens/.../net/Proto.java`, `ScreenPayload.java`, `mixin/DiscardedPayloadMixin.java` |
+| Messages (`Proto.VERSION = 1`, keep it: 1.3.0 players and servers speak it; new kinds are ignored by older players, e.g. `FOOD` = the player's saturation, sent by servers with `saturation=true`, read through `Screens.saturation`, API 2) | `screens/.../net/Proto.java`, `ScreenPayload.java`, `mixin/DiscardedPayloadMixin.java` |
 | Relay (server and hosted worlds): limits, range, sound only to players within 26 blocks, nick lists | `screens/.../screens/Relay.java`, `Config.java`, `mixin/` |
 | Windows and panels | `screens/.../client/Mirrors.java` |
 | Window sources | `X11Source` (Linux X11/XWayland: clicks and the wheel as sent X events; GTK programs such as Firefox and GNOME's ignore those, so for them the wheel becomes arrow keys; typing hands the window the X keyboard focus and watches Esc in the keymap; single keys go through XTest), `Win32Source` (Windows: window messages), `PortalSource` + `assets/aerion_screens/portal-capture.py` (Wayland, view only, through xdg-desktop-portal; force on X11 with `AERION_PORTAL=1`) |
@@ -113,7 +114,8 @@ Not verified yet:
 - clicks into GTK programs (Firefox, GNOME apps): they ignore sent pointer events and the game holds the real pointer, so clicks there may not work; the wheel there moves like the arrow keys (scrolls once the caret reaches the edge in text editors);
 - typing on Windows: keys still go as window messages one by one (no keyboard hand-over yet);
 - the Realms news icon hidden with the Realms button (the icon needs a Realms login to show at all);
-- the Tab list theming in multiplayer; a German mod (the mod knows en/pl only).
+- the Tab list theming in multiplayer;
+- quick moving with Mouse Tweaks installed (it switches itself off then) and in modded containers.
 
 ## 7. Change history in short
 
@@ -125,6 +127,7 @@ Not verified yet:
 | 1.2.0 | Hotbar menu (default), look step on first start, Blocks cards, minimap/map upgrade, new modules, AppleSkin-like food |
 | 1.3.0 | Instance codes, Tune automatically, mod cost meter, skin editor, theme codes, German (beta); in the mod: windows in the world with sharing and sound, streamer mode, quick wheel, shulker preview, map memory, waypoints from chat, Look panel, settings search, glint colour |
 | mod 1.2.0 | Aerion Screens as its own mod (jar-in-jar in Aerion, standalone on Modrinth, game-look menus), Wayland windows (view only), relay fixes (far windows, sound range), smoother others' sound, nick warning on offline servers |
+| unreleased (main) | Mod: feature tiles wrap long names, quick moving, German, live saturation on servers (Aerion Screens API 2), fewer allocations while drawing (mixin `@ModifyArg`, glyph table) |
 
 Full per-release notes: `src/lib/changelog.ts` (shown in the launcher's "What's new").
 
