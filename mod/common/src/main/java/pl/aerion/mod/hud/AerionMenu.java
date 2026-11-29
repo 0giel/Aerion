@@ -213,6 +213,8 @@ public final class AerionMenu implements Page {
 	private String expanded;
 	/** The key waiting for its new binding. */
 	private KeyMapping capturing;
+	/** A command waiting for its key (Esc or a left click cancels). */
+	private pl.aerion.mod.features.CommandKeys.Bind capturingCmd;
 	/** The key picked on the keyboard: the list shows only its actions (null = Aerion's keys). */
 	private static String pickedKey;
 
@@ -351,6 +353,11 @@ public final class AerionMenu implements Page {
 			capturing = null;
 			return false;
 		}
+		if (capturingCmd != null) {
+			if (button != InputConstants.MOUSE_BUTTON_LEFT) bindCommand(InputConstants.Type.MOUSE.getOrCreate(button));
+			capturingCmd = null;
+			return false;
+		}
 		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		commitField();
 		hexRow = null;
@@ -373,6 +380,11 @@ public final class AerionMenu implements Page {
 		if (capturing != null) {
 			if (!escape) bind(key);
 			capturing = null;
+			return true;
+		}
+		if (capturingCmd != null) {
+			if (!escape) bindCommand(key);
+			capturingCmd = null;
 			return true;
 		}
 		if (finding) {
@@ -447,7 +459,8 @@ public final class AerionMenu implements Page {
 	@Override
 	public boolean charTyped(int codepoint) {
 		if (fieldKey != null) {
-			if (fieldText.length() < 400 && !Character.isISOControl(codepoint)) fieldText += new String(Character.toChars(codepoint));
+			int max = fieldKey.startsWith("cmd:") ? pl.aerion.mod.features.CommandKeys.MAX_TEXT : 400;
+			if (fieldText.length() < max && !Character.isISOControl(codepoint)) fieldText += new String(Character.toChars(codepoint));
 			return true;
 		}
 		if (naming != null) {
@@ -480,6 +493,11 @@ public final class AerionMenu implements Page {
 			scroll = 0;
 		}
 		return true;
+	}
+
+	private void bindCommand(InputConstants.Key key) {
+		capturingCmd.key = key.getName();
+		pl.aerion.mod.features.CommandKeys.save();
 	}
 
 	private void bind(InputConstants.Key key) {
@@ -743,6 +761,7 @@ public final class AerionMenu implements Page {
 		if (q.isEmpty()) return out;
 		java.util.function.Predicate<String> hit = s -> s != null && plain(s).contains(q);
 		if (hit.test(Lang.tr("aerion.nav.layout"))) out.add(new Result(Lang.tr("aerion.nav.layout"), "", this::toLayout));
+		if (hit.test(Lang.tr("aerion.cmd.title"))) out.add(new Result(Lang.tr("aerion.cmd.title"), Lang.tr("aerion.nav.keys"), () -> go(Section.KEYS, null)));
 		for (Section s : Section.values()) {
 			String label = Lang.tr("aerion.nav." + navKey(s));
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null)));
@@ -2042,6 +2061,7 @@ public final class AerionMenu implements Page {
 		beginCard(null);
 		keyRow(Lang.tr("aerion.key.menu"), Features.key("menu"));
 		endCard();
+		commandsCard();
 		beginCard(Lang.tr("aerion.key.features"));
 		keyRow(Lang.tr("aerion.feature.zoom"), Features.key("zoom"));
 		keyRow(Lang.tr("aerion.feature.freelook"), Features.key("freelook"));
@@ -2080,6 +2100,79 @@ public final class AerionMenu implements Page {
 		endCard();
 		beginCard(Lang.tr("aerion.key.modules"));
 		for (String id : Features.MODULE_IDS) keyRow(Lang.tr("aerion.module." + id), Features.key(id));
+		endCard();
+	}
+
+	/** Commands and chat messages on keys: key, text, sent at once or put into the chat, remove. */
+	private void commandsCard() {
+		beginCard(Lang.tr("aerion.cmd.title"));
+		toggle(Lang.tr("aerion.cmd.enable"), pl.aerion.mod.features.CommandKeys.enabled(), pl.aerion.mod.features.CommandKeys::setEnabled);
+		List<pl.aerion.mod.features.CommandKeys.Bind> list = pl.aerion.mod.features.CommandKeys.binds();
+		for (int i = 0; i < list.size(); i++) {
+			pl.aerion.mod.features.CommandKeys.Bind b = list.get(i);
+			String field = "cmd:" + i;
+			beginRow(field);
+			int keyW = Math.min(86, colW / 4), bh = ROW - 3;
+			boolean listening = capturingCmd == b;
+			String keyLabel = listening ? Lang.tr("aerion.key.press") : b.key.isEmpty() ? Lang.tr("aerion.cmd.setKey") : keyName(b.key);
+			button(x, y + 1, keyW, bh, ellipsize(keyLabel, keyW - 6, SMALL), listening, () -> {
+				commitField();
+				capturing = null;
+				capturingCmd = b;
+			});
+			String mode = Lang.tr(b.send ? "aerion.cmd.send" : "aerion.cmd.toChat");
+			int modeW = Math.round(Math.max(Txt.width(Lang.tr("aerion.cmd.send"), SMALL), Txt.width(Lang.tr("aerion.cmd.toChat"), SMALL))) + 12;
+			int right = x + colW, closeX = right - bh, modeX = closeX - 3 - modeW;
+			int fx = x + keyW + 4, fw = modeX - 4 - fx;
+			boolean typing = field.equals(fieldKey), over = inside(fx, y + 1, fw, bh);
+			Draw.control(g, fx, y + 1, fw, bh, 3, typing ? accent : over ? track : line, typing ? tile : control);
+			String shown = typing ? fieldText + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : b.text;
+			boolean empty = !typing && b.text.isEmpty();
+			Txt.draw(g, ellipsize(empty ? "/spawn" : shown, fw - 10), fx + 5, y + 1 + bh / 2f, SMALL, empty ? muted : text);
+			hit(fx, y + 1, fw, bh, f -> {
+				capturingCmd = null;
+				fieldKey = field;
+				fieldText = b.text;
+				fieldDone = v -> {
+					b.text = pl.aerion.mod.features.CommandKeys.clean(v);
+					pl.aerion.mod.features.CommandKeys.save();
+				};
+			}, false);
+			smallButton(modeX, y + 2, modeW, bh - 2, mode, b.send, () -> {
+				b.send = !b.send;
+				pl.aerion.mod.features.CommandKeys.save();
+			});
+			iconButton(closeX, y + 1, bh, "close", () -> {
+				if (field.equals(fieldKey)) fieldKey = null;
+				if (capturingCmd == b) capturingCmd = null;
+				pl.aerion.mod.features.CommandKeys.remove(b);
+			});
+			y += ROW;
+			// The key's other actions run too.
+			if (!b.key.isEmpty()) {
+				for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
+					if (!other.isUnbound() && other.saveString().equals(b.key)) {
+						Txt.draw(g, Lang.tr("aerion.key.taken").replace("{}", Component.translatable(other.getName()).getString()), x + keyW + 4, y + 3, SMALL, 0xFFFFAA33);
+						y += 9;
+						break;
+					}
+				}
+			}
+			endRow();
+		}
+		if (list.size() < pl.aerion.mod.features.CommandKeys.MAX) {
+			String add = "+ " + Lang.tr("aerion.cmd.add");
+			button(x, y, Math.round(Txt.width(add, TEXT)) + 20, 15, add, false, () -> {
+				commitField();
+				capturingCmd = pl.aerion.mod.features.CommandKeys.add();
+			});
+			y += 21;
+		}
+		if (capturingCmd != null) {
+			Txt.draw(g, Lang.tr("aerion.cmd.pressKey"), x + 2, y + 2, SMALL, accent);
+			y += 11;
+		}
+		note(Lang.tr("aerion.cmd.hint"));
 		endCard();
 	}
 
@@ -2147,7 +2240,10 @@ public final class AerionMenu implements Page {
 		Txt.center(g, label, cx + w / 2f, cy + h / 2f, size, bound || clash ? text : muted);
 		if (clash) Txt.draw(g, String.valueOf(on.size()), cx + w - 5, cy + 3, 5f, text);
 		hit(cx, cy, w, h, f -> {
-			if (capturing != null) {
+			if (capturingCmd != null) {
+				bindCommand(InputConstants.getKey(c.name()));
+				capturingCmd = null;
+			} else if (capturing != null) {
 				bind(InputConstants.getKey(c.name()));
 				capturing = null;
 			} else {
