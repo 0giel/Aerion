@@ -82,7 +82,8 @@ public final class MenuStylePage implements Page {
 		// Slides in from the right.
 		slideIn = Math.min(1f, (System.nanoTime() - opened) / 2.2e8f);
 		float ease = 1 - (1 - slideIn) * (1 - slideIn);
-		int x0 = g.width() - Math.round((W + 8) * ease), top = 8, h = g.height() - 16;
+		// The bottom stays clear of the game's version and copyright lines.
+		int x0 = g.width() - Math.round((W + 8) * ease), top = 8, h = g.height() - 22;
 		Draw.shadow(g, x0, top, W, h, 8);
 		Draw.rounded(g, x0, top, W, h, 8, Colors.alpha(surface, 0xF4));
 		Txt.Display.draw(g, Lang.tr("aerion.look.title"), x0 + PAD, top + 12, 8.5f, text);
@@ -150,6 +151,12 @@ public final class MenuStylePage implements Page {
 		}
 		contentH = y - startY + 8;
 		g.endScissor();
+		// A thin bar shows that there is more below.
+		if (contentH > viewH) {
+			int barH = Math.max(16, viewH * viewH / contentH);
+			int barY = clipTop + Math.round((viewH - barH) * scroll / (float) (contentH - viewH));
+			Draw.rounded(g, x0 + W - 5, barY, 2, barH, 1, Colors.alpha(text, 0x50));
+		}
 		contentTo = hits.size();
 
 		// Footer: done.

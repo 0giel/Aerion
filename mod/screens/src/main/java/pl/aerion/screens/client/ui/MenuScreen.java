@@ -49,6 +49,15 @@ abstract class MenuScreen extends Screen {
 			if (y >= TOP - 1 && y + r.height() <= height - BOTTOM + 1) r.build().accept(y);
 			y += r.height();
 		}
+		// Arrows beside the rows when more of them are above or below (the wheel scrolls).
+		int ax = Math.min(width - 10, rowX + rowW + 4);
+		if (scroll > 0) arrow("\u25B2", ax, TOP);
+		if (scroll < total - room) arrow("\u25BC", ax, height - BOTTOM - 10);
+	}
+
+	private void arrow(String s, int x, int y) {
+		Component c = Component.literal(s).withStyle(net.minecraft.ChatFormatting.GRAY);
+		addRenderableWidget(new StringWidget(x, y, font.width(c), 10, c, font));
 	}
 
 	/** A row of widgets; `build` gets the row's top. */

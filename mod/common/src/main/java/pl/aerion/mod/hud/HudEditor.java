@@ -151,7 +151,11 @@ public final class HudEditor implements Page {
 	private void center(Gfx g, Theme t, int accent, int mouseX, int mouseY) {
 		int logoH = 24, logoW = Logo.width(logoH);
 		int cy = screenH / 2;
-		Logo.draw(g, t, (screenW - logoW) / 2, cy - logoH - 6, logoH);
+		// Only decoration: left out where it would cover a module.
+		int lx = (screenW - logoW) / 2, ly = cy - logoH - 6;
+		boolean covers = false;
+		for (int[] b : Hud.BOUNDS.values()) covers |= b[0] < lx + logoW && lx < b[0] + b[2] && b[1] < ly + logoH && ly < b[1] + b[3];
+		if (!covers) Logo.draw(g, t, lx, ly, logoH);
 		String label = Lang.tr("aerion.editor.menu");
 		int w = Math.max(84, Math.round(Txt.width(label, 8.5f)) + 30), h = 18;
 		int bx = (screenW - w) / 2, by = cy - 2;
