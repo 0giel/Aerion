@@ -10,6 +10,32 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.4.0",
+    notes: {
+      pl: [
+        "Komendy na klawiszach: przypisz komendę albo wiadomość do klawisza lub przycisku myszy (Aerion → Klawisze). Można ją wysłać od razu albo wstawić do czatu.",
+        "Szybkie przenoszenie: Shift + przeciąganie przenosi każdy mijany stos, a kółko myszy nad stosem przenosi po jednej sztuce.",
+        "Pasek saturacji spada na bieżąco także na serwerach z modem Aerion Screens.",
+        "Mod po niemiecku.",
+        "Poprawki menu: pełne nazwy na kafelkach, pasek przewijania w panelu „Wygląd”, a mod mniej obciąża pamięć w trakcie gry.",
+      ],
+      en: [
+        "Commands on keys: put a command or a message on a key or mouse button (Aerion → Keys). It can be sent at once or put into the chat.",
+        "Quick moving: Shift + drag moves every stack you pass over, and the mouse wheel over a stack moves one item at a time.",
+        "The saturation bar drains live on servers with the Aerion Screens mod too.",
+        "The mod in German.",
+        "Menu fixes: full names on the tiles, a scroll bar in the “Look” panel, and the mod puts less load on memory while you play.",
+      ],
+      de: [
+        "Befehle auf Tasten: lege einen Befehl oder eine Nachricht auf eine Taste oder Maustaste (Aerion → Tasten). Er wird sofort gesendet oder in den Chat gesetzt.",
+        "Schnelles Verschieben: Umschalt + Ziehen verschiebt jeden überstrichenen Stapel, das Mausrad über einem Stapel ein Stück nach dem anderen.",
+        "Die Sättigungsleiste sinkt auch auf Servern mit der Mod Aerion Screens laufend.",
+        "Die Mod auf Deutsch.",
+        "Menü-Korrekturen: ganze Namen auf den Kacheln, eine Bildlaufleiste im Bereich „Aussehen“, und die Mod belastet den Speicher beim Spielen weniger.",
+      ],
+    },
+  },
+  {
     version: "1.3.2",
     notes: {
       pl: [
