@@ -1,4 +1,4 @@
-64 6 384 832
+64 6 384 896
 fps
 coords
 direction
@@ -50,6 +50,7 @@ effects
 wheel
 mapMemory
 quickMove
+hotkeys
 streamer
 armor
 clock

@@ -783,12 +783,12 @@
  "aerion.state.on": "An",
  "aerion.state.off": "Aus",
  "aerion.host.failed": "Aerion: Die Welt konnte nicht für andere geöffnet werden.",
- "aerion.cmd.title": "Befehle auf Tasten",
- "aerion.cmd.enable": "Befehle per Taste senden",
  "aerion.cmd.setKey": "Taste setzen",
  "aerion.cmd.send": "Senden",
  "aerion.cmd.toChat": "In den Chat",
- "aerion.cmd.add": "Befehl hinzufügen",
+ "aerion.cmd.add": "Hotkey hinzufügen",
  "aerion.cmd.pressKey": "Drücke eine Taste oder Maustaste (auch eine seitliche). Esc bricht ab.",
- "aerion.cmd.hint": "Text mit / ist ein Befehl, ohne ihn eine Chatnachricht. Senden: sofort; In den Chat: öffnet den Chat damit, zum Ergänzen und Senden. Ein Druck, eine Nachricht; manche Server verbieten Makros."
+ "aerion.cmd.hint": "Text mit / ist ein Befehl, ohne ihn eine Chatnachricht. Senden: sofort; In den Chat: öffnet den Chat damit, zum Ergänzen und Senden. Ein Druck, eine Nachricht; manche Server verbieten Makros.",
+ "aerion.feature.hotkeys": "Hotkeys",
+ "aerion.desc.hotkeys": "Befehle und Chatnachrichten auf Tasten und Maustasten."
 }

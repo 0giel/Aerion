@@ -48,7 +48,7 @@ public final class AerionMenu implements Page {
 	private static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	private static final int ROW_PAD = 3, ROW_IN = 8;
-	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "mapMemory", "badges"};
+	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "mapMemory", "badges"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -332,7 +332,14 @@ public final class AerionMenu implements Page {
 	private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory");
 
 	private static boolean enabled(HudConfig cfg, String id) {
+		// Hotkeys keep their switch with their list (commands.json), not in hud.json.
+		if (id.equals("hotkeys")) return pl.aerion.mod.features.CommandKeys.enabled();
 		return HudConfig.bool(item(cfg, id), "enabled", ON_BY_DEFAULT.contains(id));
+	}
+
+	private static void setEnabled(HudConfig cfg, String id, boolean on) {
+		if (id.equals("hotkeys")) pl.aerion.mod.features.CommandKeys.setEnabled(on);
+		else item(cfg, id).addProperty("enabled", on);
 	}
 
 	private void toLayout() {
@@ -761,7 +768,6 @@ public final class AerionMenu implements Page {
 		if (q.isEmpty()) return out;
 		java.util.function.Predicate<String> hit = s -> s != null && plain(s).contains(q);
 		if (hit.test(Lang.tr("aerion.nav.layout"))) out.add(new Result(Lang.tr("aerion.nav.layout"), "", this::toLayout));
-		if (hit.test(Lang.tr("aerion.cmd.title"))) out.add(new Result(Lang.tr("aerion.cmd.title"), Lang.tr("aerion.nav.keys"), () -> go(Section.KEYS, null)));
 		for (Section s : Section.values()) {
 			String label = Lang.tr("aerion.nav." + navKey(s));
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null)));
@@ -925,7 +931,7 @@ public final class AerionMenu implements Page {
 		boolean on = enabled(cfg, id);
 		switchAt("head" + id, mx + w - 22, my + 2, on);
 		hit(mx + w - 24, my, 24, 14, f -> {
-			item(cfg, id).addProperty("enabled", !on);
+			setEnabled(cfg, id, !on);
 			changed = true;
 		}, false);
 		int tx = mx;
@@ -1146,7 +1152,7 @@ public final class AerionMenu implements Page {
 		int sx = cx + w - 24, sy = cy + 5;
 		switchAt("tile" + id, sx, sy, on);
 		hit(sx - 3, cy, 27, 16, f -> {
-			item(cfg, id).addProperty("enabled", !on);
+			setEnabled(cfg, id, !on);
 			changed = true;
 		}, false);
 		hit(cx, cy, w, h, f -> {
@@ -1290,6 +1296,10 @@ public final class AerionMenu implements Page {
 	}
 
 	private void featureGeneral(HudConfig cfg) {
+		if (detail.equals("hotkeys")) {
+			hotkeysBody();
+			return;
+		}
 		JsonObject f = cfg.feature(detail);
 		if (detail.equals("crosshair")) crosshairPreview(f);
 		beginCard(null);
@@ -2061,7 +2071,6 @@ public final class AerionMenu implements Page {
 		beginCard(null);
 		keyRow(Lang.tr("aerion.key.menu"), Features.key("menu"));
 		endCard();
-		commandsCard();
 		beginCard(Lang.tr("aerion.key.features"));
 		keyRow(Lang.tr("aerion.feature.zoom"), Features.key("zoom"));
 		keyRow(Lang.tr("aerion.feature.freelook"), Features.key("freelook"));
@@ -2103,10 +2112,9 @@ public final class AerionMenu implements Page {
 		endCard();
 	}
 
-	/** Commands and chat messages on keys: key, text, sent at once or put into the chat, remove. */
-	private void commandsCard() {
-		beginCard(Lang.tr("aerion.cmd.title"));
-		toggle(Lang.tr("aerion.cmd.enable"), pl.aerion.mod.features.CommandKeys.enabled(), pl.aerion.mod.features.CommandKeys::setEnabled);
+	/** Hotkeys: each a key, a command or message, sent at once or put into the chat, and remove. */
+	private void hotkeysBody() {
+		beginCard(null);
 		List<pl.aerion.mod.features.CommandKeys.Bind> list = pl.aerion.mod.features.CommandKeys.binds();
 		for (int i = 0; i < list.size(); i++) {
 			pl.aerion.mod.features.CommandKeys.Bind b = list.get(i);
