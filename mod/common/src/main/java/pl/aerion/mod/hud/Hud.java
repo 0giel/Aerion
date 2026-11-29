@@ -959,7 +959,9 @@ public final class Hud {
 							state.getDestroySpeed(c.mc().level, hit.getBlockPos()));
 				}
 			}
-			return c.preview() ? new Seen(new ItemStack(Items.DIAMOND_ORE), "Diamond Ore", 3f) : null;
+			if (!c.preview()) return null;
+			ItemStack ore = new ItemStack(Items.DIAMOND_ORE);
+			return new Seen(ore, ore.getHoverName().getString(), 3f);
 		}
 
 		private static String detailLine(Ctx c, Seen s) {

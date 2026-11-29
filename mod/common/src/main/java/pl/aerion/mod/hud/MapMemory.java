@@ -61,15 +61,21 @@ public final class MapMemory {
 		if (mc.getCurrentServer() != null && !mc.isLocalServer()) raw = "server:" + mc.getCurrentServer().ip.toLowerCase(java.util.Locale.ROOT);
 		else if (mc.getSingleplayerServer() != null) raw = "world:" + mc.getSingleplayerServer().getWorldData().getLevelName();
 		else return null;
+		// Asked every tick: the hash is made once per world.
+		if (raw.equals(lastRaw)) return lastKey;
 		try {
 			byte[] d = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
 			StringBuilder s = new StringBuilder();
 			for (int i = 0; i < 8; i++) s.append(String.format("%02x", d[i]));
-			return s.toString();
+			lastRaw = raw;
+			lastKey = s.toString();
+			return lastKey;
 		} catch (Exception e) {
 			return null;
 		}
 	}
+
+	private static String lastRaw, lastKey;
 
 	private static Path dir(String world, String dimension) {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-map").resolve(world).resolve(dimension.replace(':', '_').replaceAll("[^a-z0-9_.-]", "_"));

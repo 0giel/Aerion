@@ -849,7 +849,7 @@ public final class AerionMenu implements Page {
 		int iconColor = Colors.mix(over ? text : muted, accentText, cover), nameColor = on || over ? text : muted;
 		navTop.add(() -> {
 			Icons.draw(g, icon, nx + 5, ny + 3, 10, iconColor);
-			Txt.draw(g, Lang.tr(label), nx + 19, ny + h / 2f, TEXT, nameColor);
+			Txt.draw(g, ellipsize(Lang.tr(label), w - 22), nx + 19, ny + h / 2f, TEXT, nameColor);
 		});
 		hit(nx, ny, w, h, f -> {
 			section = which;

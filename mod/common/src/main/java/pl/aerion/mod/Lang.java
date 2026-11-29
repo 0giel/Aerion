@@ -4,8 +4,9 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 
 /**
- * The mod's own texts (key names, editor hints) in Polish and English. Without Fabric API mod
- * language files are not loaded, so a small mixin on the game's language asks here first.
+ * The mod's own texts (key names, editor hints) in Polish and English, and German from
+ * assets/aerion/lang/de_de.json (English where it lacks one). Without Fabric API mod language
+ * files are not loaded, so a small mixin on the game's language asks here first.
  */
 public final class Lang {
 	private Lang() {}
@@ -803,15 +804,44 @@ public final class Lang {
 			Map.entry("aerion.state.off", new String[] {"Off", "Wył."}),
 			Map.entry("aerion.host.failed", new String[] {"Aerion: couldn't open the world to others.", "Aerion: nie udało się otworzyć świata dla innych."}));
 
-	public static boolean polish() {
+	private static Map<String, String> german;
+
+	private static String code() {
 		Minecraft mc = Minecraft.getInstance();
-		return mc != null && mc.options != null && mc.options.languageCode != null && mc.options.languageCode.startsWith("pl");
+		return mc != null && mc.options != null && mc.options.languageCode != null ? mc.options.languageCode : "";
+	}
+
+	public static boolean polish() {
+		return code().startsWith("pl");
+	}
+
+	private static Map<String, String> german() {
+		if (german == null) {
+			Map<String, String> m = new java.util.HashMap<>();
+			try (var in = Lang.class.getResourceAsStream("/assets/aerion/lang/de_de.json")) {
+				if (in != null) {
+					var root = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+					for (var e : root.entrySet()) m.put(e.getKey(), e.getValue().getAsString());
+				}
+			} catch (Exception e) {
+				AerionClient.LOG.warn("Aerion: German texts not read: {}", e.toString());
+			}
+			german = m;
+		}
+		return german;
 	}
 
 	/** The text for `key`, or null when it isn't one of the mod's. */
 	public static String get(String key) {
 		String[] t = TEXTS.get(key);
-		return t == null ? null : t[polish() ? 1 : 0];
+		if (t == null) return null;
+		String code = code();
+		if (code.startsWith("pl")) return t[1];
+		if (code.startsWith("de")) {
+			String d = german().get(key);
+			if (d != null) return d;
+		}
+		return t[0];
 	}
 
 	public static String tr(String key) {

@@ -89,7 +89,10 @@ public final class MirrorsPage implements Page {
 			}
 			y += 4;
 		}
-		if (windows.isEmpty()) Txt.draw(g, Lang.tr("aerion.mirrors.none"), x, y + 5, 7, muted);
+		if (windows.isEmpty()) {
+			Txt.draw(g, Lang.tr("aerion.mirrors.none"), x, y + 5, 7, muted);
+			y += 10;
+		}
 		for (WindowSource.Win win : windows) {
 			boolean over = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + ROW_H;
 			Draw.rounded(g, x, y, w, ROW_H, 4, over ? control : Colors.mix(surface, control, 0.5f));

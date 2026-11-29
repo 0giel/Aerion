@@ -16,7 +16,7 @@ import net.minecraft.client.Minecraft;
 public final class Lang {
 	private Lang() {}
 
-	private static Map<String, String> en, pl;
+	private static Map<String, String> en, pl, de;
 
 	private static Map<String, String> load(String code) {
 		Map<String, String> out = new HashMap<>();
@@ -35,16 +35,17 @@ public final class Lang {
 		return key.startsWith("aerion_screens.") || key.startsWith("key.aerion.mirror") || key.equals("key.category.aerion_screens.main");
 	}
 
-	/** The text for `key` in the game's language (Polish or English), or null when it isn't ours. */
+	/** The text for `key` in the game's language (Polish, German or English), or null when it isn't ours. */
 	public static String get(String key) {
 		if (key == null || !ours(key)) return null;
 		if (en == null) {
 			en = load("en_us");
 			pl = load("pl_pl");
+			de = load("de_de");
 		}
 		Minecraft mc = Minecraft.getInstance();
-		boolean polish = mc != null && mc.options != null && mc.options.languageCode != null && mc.options.languageCode.startsWith("pl");
-		String t = polish ? pl.get(key) : null;
+		String code = mc != null && mc.options != null && mc.options.languageCode != null ? mc.options.languageCode : "";
+		String t = code.startsWith("pl") ? pl.get(key) : code.startsWith("de") ? de.get(key) : null;
 		return t != null ? t : en.get(key);
 	}
 }
