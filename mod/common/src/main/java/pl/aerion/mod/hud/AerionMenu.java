@@ -131,7 +131,7 @@ public final class AerionMenu implements Page {
 			Map.entry("combo", List.of(Option.format("{combo} Combo", "3 Combo", "Combo: {combo}", "Combo: 3", "x{combo}", "x3"), Option.toggle("hideZero", true))),
 			Map.entry("server", List.of(Option.toggle("hideSingle", false))),
 			Map.entry("session", List.of(Option.toggle("label", true))),
-			Map.entry("day", List.of(Option.toggle("time", true))),
+			Map.entry("day", List.of(Option.toggle("time", true), Option.select("count", "age", "age", "clock"))),
 			Map.entry("light", List.of(Option.toggle("colored", true), Option.toggle("sky", false))),
 			Map.entry("packs", List.of(Option.toggle("all", false), Option.toggle("hideEmpty", true))),
 			Map.entry("armorWarn", List.of(Option.number("threshold", 15, 1, 60), Option.toggle("held", true), Option.toggle("sound", true), Option.toggle("blink", true))),

@@ -423,7 +423,10 @@ public final class Hud {
 			List<String> lines(Ctx c) {
 				if (c.mc().level == null) return List.of(Lang.tr("aerion.hud.day") + " 12");
 				long t = WorldLook.actual(() -> Game.dayTime(c.mc().level));
-				String day = Lang.tr("aerion.hud.day") + " " + t / 24000;
+				// Days the world has been running (as other day counters show; /time set doesn't
+				// reset it), or the time-of-day clock's own count, which /time set puts back to 0.
+				long days = "clock".equals(c.opt("count", "age")) ? t / 24000 : c.mc().level.getGameTime() / 24000;
+				String day = Lang.tr("aerion.hud.day") + " " + days;
 				if (!c.flag("time", true)) return List.of(day);
 				long ofDay = (t + 6000) % 24000;
 				return List.of(day + "  " + String.format("%02d:%02d", ofDay / 1000, ofDay % 1000 * 60 / 1000));

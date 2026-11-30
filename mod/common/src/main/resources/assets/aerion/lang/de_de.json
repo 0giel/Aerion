@@ -790,5 +790,8 @@
  "aerion.cmd.pressKey": "Drücke eine Taste oder Maustaste (auch eine seitliche). Esc bricht ab.",
  "aerion.cmd.hint": "Text mit / ist ein Befehl, ohne ihn eine Chatnachricht. Senden: sofort; In den Chat: öffnet den Chat damit, zum Ergänzen und Senden. Ein Druck, eine Nachricht; manche Server verbieten Makros.",
  "aerion.feature.hotkeys": "Hotkeys",
- "aerion.desc.hotkeys": "Befehle und Chatnachrichten auf Tasten und Maustasten."
+ "aerion.desc.hotkeys": "Befehle und Chatnachrichten auf Tasten und Maustasten.",
+ "aerion.opt.day.count": "Tage zählen",
+ "aerion.choice.age": "Alter der Welt",
+ "aerion.choice.clock": "Tageszeit (/time)"
 }
