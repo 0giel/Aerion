@@ -128,7 +128,8 @@ Not verified yet:
 | 1.2.0 | Hotbar menu (default), look step on first start, Blocks cards, minimap/map upgrade, new modules, AppleSkin-like food |
 | 1.3.0 | Instance codes, Tune automatically, mod cost meter, skin editor, theme codes, German (beta); in the mod: windows in the world with sharing and sound, streamer mode, quick wheel, shulker preview, map memory, waypoints from chat, Look panel, settings search, glint colour |
 | mod 1.2.0 | Aerion Screens as its own mod (jar-in-jar in Aerion, standalone on Modrinth, game-look menus), Wayland windows (view only), relay fixes (far windows, sound range), smoother others' sound, nick warning on offline servers |
-| unreleased (main) | Mod: feature tiles wrap long names, quick moving, German, live saturation on servers (Aerion Screens API 2), commands on keys, fewer allocations while drawing (mixin `@ModifyArg`, glyph table) |
+| 1.4.0 (mod 1.3.0) | Mod: feature tiles wrap long names, quick moving, German, live saturation on servers (Aerion Screens API 2, 1.3.0), commands on keys, fewer allocations while drawing (mixin `@ModifyArg`, glyph table) |
+| unreleased (main) | Mod: commands on keys become the Hotkeys tile; the minimap shifts its terrain when walking and renews a band of rows per frame (no once-a-second stutter: worst frame 7.8 → 0.4 ms, average 0.51 → 0.24 ms), map colours read each chunk once, light numbers too, text modules build their lines once per frame, the clock keeps its formatter |
 
 Full per-release notes: `src/lib/changelog.ts` (shown in the launcher's "What's new").
 

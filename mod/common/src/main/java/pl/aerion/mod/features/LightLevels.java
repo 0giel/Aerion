@@ -46,12 +46,16 @@ public final class LightLevels {
 		int skyDarken = level.getSkyDarken();
 		for (int dx = -radius; dx <= radius; dx++) {
 			for (int dz = -radius; dz <= radius; dz++) {
+				int x = center.getX() + dx, z = center.getZ() + dz;
+				// The column's chunk once, not a lookup per block (nothing to stand on where it isn't loaded).
+				if (!level.hasChunk(x >> 4, z >> 4)) continue;
+				net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunk(x >> 4, z >> 4);
 				for (int dy = ABOVE; dy >= -BELOW; dy--) {
-					pos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-					below.set(pos.getX(), pos.getY() - 1, pos.getZ());
-					BlockState state = level.getBlockState(pos);
+					pos.set(x, center.getY() + dy, z);
+					below.set(x, pos.getY() - 1, z);
+					BlockState state = chunk.getBlockState(pos);
 					if (!state.getCollisionShape(level, pos).isEmpty() || !state.getFluidState().isEmpty()) continue;
-					if (!level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) continue;
+					if (!chunk.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) continue;
 					int light = level.getBrightness(LightLayer.BLOCK, pos);
 					if (withSky) light = Math.max(light, level.getBrightness(LightLayer.SKY, pos) - skyDarken);
 					if (light > maxLevel) continue;

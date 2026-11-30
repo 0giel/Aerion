@@ -186,10 +186,29 @@ public final class Hud {
 
 		private int stableW;
 		private double stableAt;
+		/** A frame asks for the lines and the size more than once: made once per frame (per Ctx). */
+		private Ctx linesFor, sizeFor;
+		private List<String> linesMemo;
+		private int[] sizeMemo;
+
+		final List<String> linesOf(Ctx c) {
+			if (c != linesFor) {
+				linesMemo = lines(c);
+				linesFor = c;
+			}
+			return linesMemo;
+		}
 
 		@Override
 		public int[] size(Ctx c) {
-			List<String> l = lines(c);
+			if (c == sizeFor) return sizeMemo;
+			sizeMemo = measure(c);
+			sizeFor = c;
+			return sizeMemo;
+		}
+
+		private int[] measure(Ctx c) {
+			List<String> l = linesOf(c);
 			if (l.isEmpty()) return new int[] {0, 0};
 			int w = minWidth(c);
 			for (String s : l) w = Math.max(w, Hud.width(c, s));
@@ -207,7 +226,7 @@ public final class Hud {
 
 		@Override
 		public void draw(Ctx c, Gfx g) {
-			List<String> l = lines(c);
+			List<String> l = linesOf(c);
 			int[] s = size(c);
 			int p = c.style().padding();
 			int sw = swatchSpace(c, l);
@@ -325,9 +344,17 @@ public final class Hud {
 			List<String> lines(Ctx c) {
 				String pattern = (c.flag("h24", true) ? "HH:mm" : "h:mm") + (c.flag("seconds", false) ? ":ss" : "")
 						+ (c.flag("h24", true) ? "" : " a");
-				String time = LocalTime.now().format(DateTimeFormatter.ofPattern(pattern));
+				String time = LocalTime.now().format(formatter(pattern));
 				if (!c.flag("date", false)) return List.of(time);
-				return List.of(time, LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+				return List.of(time, LocalDate.now().format(DATE));
+			}
+
+			/** Made once per pattern, not every frame. */
+			private final java.util.Map<String, DateTimeFormatter> formats = new java.util.HashMap<>();
+			private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+			private DateTimeFormatter formatter(String pattern) {
+				return formats.computeIfAbsent(pattern, DateTimeFormatter::ofPattern);
 			}
 		});
 		MODULES.put("memory", new Lines() {

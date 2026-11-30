@@ -13,8 +13,10 @@ import pl.aerion.mod.platform.Textures;
 /**
  * A map of the terrain around the player: square or round, north up or turning with the player.
  * It shows blocks only — never other players or mobs (a radar is banned on many servers). The
- * terrain is sampled once a second or when the player walks off the sample; the picture is rebuilt
- * from that only when the player moves a block or turns, and drawn as one texture.
+ * terrain is kept in a square around the player: walking shifts it and samples only the new edge,
+ * and a band of rows is sampled again each frame so changes show within a few seconds, without
+ * a frame that does it all. The picture is rebuilt from that only when the player moves a block,
+ * turns or the terrain changed, and drawn as one texture.
  */
 final class Minimap implements Hud.Module {
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("aerion", "minimap");
@@ -23,7 +25,9 @@ final class Minimap implements Hud.Module {
 	/** The sampled terrain: a square of `grid` blocks with its north-west corner at (gx, gz). */
 	private int[] colors = new int[0];
 	private int grid, gx, gz;
-	private long sampled;
+	/** The next row to sample again, and when the last band was done. */
+	private int refreshRow;
+	private long lastBand;
 	private boolean resampled;
 
 	/** What the texture holds now, so it is rebuilt only when something changed. */
@@ -61,18 +65,95 @@ final class Minimap implements Hud.Module {
 		return new int[] {s + 2 * p, s + 2 * p + (c.flag("coords", true) ? Hud.LINE + 1 : 0)};
 	}
 
-	private void sample(Minecraft mc, LocalPlayer player, int n) {
-		ClientLevel level = mc.level;
-		if (level == null) return;
-		// Enough around the player for any turn of the map (half the diagonal), plus a margin to walk
-		// into before the next sample.
-		int r = (int) Math.ceil(n * 0.71 + n / 8.0) + 3;
+	/** Room around the player for any turn of the map (half the diagonal) plus a margin to walk into. */
+	private static int reach(int n) {
+		return (int) Math.ceil(n * 0.71 + n / 8.0) + 3;
+	}
+
+	/** Everything sampled again: a new size, a new world, or a jump too far to shift. */
+	private void sampleAll(ClientLevel level, LocalPlayer player, int n) {
+		int r = reach(n);
 		grid = 2 * r + 1;
 		gx = player.getBlockX() - r;
 		gz = player.getBlockZ() - r;
 		colors = MapColors.sample(level, gx, gz, grid, grid, 1);
+		refreshRow = 0;
 		resampled = true;
 	}
+
+	/** The square moved to a new corner: what both cover is kept, only the new edge is sampled. */
+	private void shift(ClientLevel level, int nx, int nz) {
+		int[] next = new int[grid * grid];
+		int dx = nx - gx, dz = nz - gz;
+		for (int z = 0; z < grid; z++) {
+			int oz = z + dz;
+			if (oz < 0 || oz >= grid) continue;
+			int from = Math.max(0, dx), to = Math.min(grid, grid + dx);
+			if (from < to) System.arraycopy(colors, oz * grid + from, next, z * grid + from - dx, to - from);
+		}
+		colors = next;
+		gx = nx;
+		gz = nz;
+		// The rows that came into view (north or south), then the columns (west or east) in the rest.
+		int rows0 = dz < 0 ? 0 : grid - dz, rows = Math.min(grid, Math.abs(dz));
+		if (rows > 0) copyIn(level, 0, dz < 0 ? 0 : rows0, grid, rows);
+		int cols0 = dx < 0 ? 0 : grid - dx, cols = Math.min(grid, Math.abs(dx));
+		int zFrom = dz < 0 ? rows : 0, zRows = grid - rows;
+		if (cols > 0 && zRows > 0) copyIn(level, dx < 0 ? 0 : cols0, zFrom, cols, zRows);
+		resampled = true;
+	}
+
+	/** Samples a rectangle of the square (in its own coordinates) into it; true if anything changed. */
+	private boolean copyIn(ClientLevel level, int x, int z, int w, int h) {
+		int[] part = MapColors.sample(level, gx + x, gz + z, w, h, 1);
+		boolean changed = false;
+		for (int row = 0; row < h; row++) {
+			int at = (z + row) * grid + x;
+			for (int col = 0; col < w; col++) {
+				int v = part[row * w + col];
+				if (colors[at + col] != v) {
+					colors[at + col] = v;
+					changed = true;
+				}
+			}
+		}
+		return changed;
+	}
+
+	/** How long renewing the whole square takes: terrain seldom changes, walking is handled apart. */
+	private static final double REFRESH_MS = 3000;
+
+	/** A band of rows sampled again, sized so the whole square is renewed every few seconds. */
+	private void refresh(ClientLevel level, long now) {
+		long dt = lastBand == 0 ? 16 : Math.max(1, Math.min(250, now - lastBand));
+		lastBand = now;
+		int rows = (int) Math.max(1, Math.min(grid / 4, Math.ceil(grid * dt / REFRESH_MS)));
+		if (refreshRow >= grid) refreshRow = 0;
+		rows = Math.min(rows, grid - refreshRow);
+		if (copyIn(level, 0, refreshRow, grid, rows)) resampled = true;
+		refreshRow += rows;
+	}
+
+	private void sample(Minecraft mc, LocalPlayer player, int n, long now) {
+		ClientLevel level = mc.level;
+		if (level == null) return;
+		int r = reach(n);
+		if (level != lastLevel || 2 * r + 1 != grid) {
+			lastLevel = level;
+			sampleAll(level, player, n);
+			return;
+		}
+		int cx = gx + (grid - 1) / 2, cz = gz + (grid - 1) / 2;
+		int offX = player.getBlockX() - cx, offZ = player.getBlockZ() - cz;
+		if (Math.abs(offX) > n / 8 || Math.abs(offZ) > n / 8) {
+			if (Math.abs(offX) >= grid / 2 || Math.abs(offZ) >= grid / 2) sampleAll(level, player, n);
+			else shift(level, player.getBlockX() - r, player.getBlockZ() - r);
+			return;
+		}
+		refresh(level, now);
+	}
+
+	private ClientLevel lastLevel;
 
 	@Override
 	public void draw(Hud.Ctx c, Gfx g) {
@@ -82,15 +163,7 @@ final class Minimap implements Hud.Module {
 		boolean round = "round".equals(c.opt("shape", "square")), rotate = c.flag("rotate", false);
 		LocalPlayer player = c.player();
 		long now = System.currentTimeMillis();
-		if (player != null) {
-			int r = (grid - 1) / 2;
-			boolean walkedOff = Math.abs(player.getBlockX() - (gx + r)) > n / 8 || Math.abs(player.getBlockZ() - (gz + r)) > n / 8;
-			// The terrain itself rarely changes: once a second, or sooner when walking off the sample.
-			if (now - sampled > 1000 || walkedOff || grid < n) {
-				sample(c.mc(), player, n);
-				sampled = now;
-			}
-		}
+		if (player != null) sample(c.mc(), player, n, now);
 		float yaw = player != null ? player.getYRot() : 0;
 		double a = Math.toRadians(yaw);
 		// The player's forward and right on the ground (x east, z south).
@@ -143,6 +216,7 @@ final class Minimap implements Hud.Module {
 			Hud.text(c, g, t, p + (s - Hud.width(c, t)) / 2, p + s + 2, c.style().text(), c.style().shadow());
 		}
 	}
+
 
 	/** Rebuilds the texture from the sampled terrain when the player moved a block or turned. */
 	private void build(LocalPlayer player, int n, boolean round, boolean rotate, float yaw, double fx, double fz, double rx, double rz) {

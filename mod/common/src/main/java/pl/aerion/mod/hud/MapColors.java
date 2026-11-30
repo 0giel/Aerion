@@ -4,6 +4,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 
@@ -22,15 +23,47 @@ final class MapColors {
 	 * `nx` × `nz` pixels (ARGB, row by row; 0 where the chunk isn't loaded), one per `step` blocks,
 	 * starting at block (`x0`, `z0`) in the north-west corner.
 	 */
+	/** The loaded chunks a sample touches, each looked up once (a lookup per block was most of the cost). */
+	private static final class Chunks {
+		private final ClientLevel level;
+		private int lastX = Integer.MIN_VALUE, lastZ;
+		private LevelChunk last;
+
+		Chunks(ClientLevel level) {
+			this.level = level;
+		}
+
+		/** The chunk holding block column (x, z), or null when it isn't loaded. */
+		LevelChunk at(int x, int z) {
+			int cx = x >> 4, cz = z >> 4;
+			if (cx != lastX || cz != lastZ) {
+				lastX = cx;
+				lastZ = cz;
+				last = level.hasChunk(cx, cz) ? level.getChunk(cx, cz) : null;
+			}
+			return last;
+		}
+	}
+
 	static int[] sample(ClientLevel level, int x0, int z0, int nx, int nz, int step) {
-		int[] out = new int[nx * nz];
+		return sample(level, x0, z0, nx, nz, step, new int[nx * nz], new int[(nx + 1) * (nz + 1)]);
+	}
+
+	/**
+	 * As above, into `out` (nx × nz) with `height` ((nx + 1) × (nz + 1)) as room for the heights, so
+	 * a caller sampling often can keep both.
+	 */
+	static int[] sample(ClientLevel level, int x0, int z0, int nx, int nz, int step, int[] out, int[] height) {
+		java.util.Arrays.fill(out, 0, nx * nz, 0);
+		Chunks chunks = new Chunks(level);
 		// Heights with one extra column on the west and one extra row on the north, for the light.
 		int w = nx + 1;
-		int[] height = new int[w * (nz + 1)];
 		for (int dz = -1; dz < nz; dz++) {
 			for (int dx = -1; dx < nx; dx++) {
 				int x = x0 + dx * step, z = z0 + dz * step;
-				height[(dz + 1) * w + dx + 1] = level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1 : Integer.MIN_VALUE;
+				LevelChunk c = chunks.at(x, z);
+				// The chunk's own height is one less than the world's (the top block, not the air above).
+				height[(dz + 1) * w + dx + 1] = c != null ? c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) : Integer.MIN_VALUE;
 			}
 		}
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -39,13 +72,14 @@ final class MapColors {
 				int h = height[(dz + 1) * w + dx + 1];
 				if (h == Integer.MIN_VALUE) continue;
 				int x = x0 + dx * step, z = z0 + dz * step;
+				LevelChunk chunk = chunks.at(x, z);
 				pos.set(x, h, z);
-				BlockState state = level.getBlockState(pos);
+				BlockState state = chunk.getBlockState(pos);
 				MapColor mc = state.getMapColor(level, pos);
 				if (mc.col == 0) continue;
 				int col;
 				if (mc == MapColor.WATER) {
-					col = water(level, pos, x, h, z);
+					col = water(level, chunk, pos, x, h, z);
 				} else {
 					col = mc.col;
 					if (mc == MapColor.GRASS) col = biome(level, pos).getGrassColor(x, z);
@@ -68,12 +102,12 @@ final class MapColors {
 	}
 
 	/** Water: the biome's water over what lies below, darker the deeper it is. */
-	private static int water(ClientLevel level, BlockPos.MutableBlockPos pos, int x, int top, int z) {
+	private static int water(ClientLevel level, LevelChunk chunk, BlockPos.MutableBlockPos pos, int x, int top, int z) {
 		int tint = biome(level, pos).getWaterColor();
 		int depth = 1, floor = 0;
 		for (; depth <= DEPTH; depth++) {
 			pos.set(x, top - depth, z);
-			BlockState below = level.getBlockState(pos);
+			BlockState below = chunk.getBlockState(pos);
 			MapColor mc = below.getMapColor(level, pos);
 			if (mc != MapColor.WATER) {
 				floor = mc.col;
