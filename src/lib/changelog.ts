@@ -10,6 +10,32 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.4.1",
+    notes: {
+      pl: [
+        "Bezpieczeństwo: zaimportowana paczka instancji albo plik ustawień nie przenosi już ustawień, które mogłyby uruchomić program (wrapper, zmienne, argumenty Javy) ani automatycznego wejścia na serwer.",
+        "Modpack z plikami programów spoza sprawdzonych pobrań pokazuje je przed importem i pyta, czy mu ufasz.",
+        "Okna w świecie: udostępnianie trzeba włączyć w każdej sesji, a zamknięcie okna je kończy – nigdy nie przeskoczy na inne okno.",
+        "Udostępniany log ukrywa czat i adres serwera, a eksport instancji pomija Twoje punkty trasy i mapę.",
+        "Hotkeye są teraz w Aerion → Funkcje gry → Hotkeye, licznik dni liczy wiek świata, a minimapa już nie przycina.",
+      ],
+      en: [
+        "Security: an imported instance archive or settings file no longer brings settings that could run a program (wrapper, environment, Java arguments) or join a server on its own.",
+        "A modpack with program files outside the checked downloads lists them before importing and asks whether you trust it.",
+        "Windows in the world: sharing is switched on in every session and stops when the window closes – it never moves to another window.",
+        "Shared logs hide chat and the server address, and instance exports leave out your waypoints and map.",
+        "Hotkeys now live in Aerion → Game features → Hotkeys, the day counter counts the world's age, and the minimap no longer stutters.",
+      ],
+      de: [
+        "Sicherheit: Ein importiertes Instanz-Archiv oder eine Einstellungsdatei bringt keine Einstellungen mehr mit, die ein Programm starten könnten (Wrapper, Umgebung, Java-Argumente), und tritt keinem Server mehr von selbst bei.",
+        "Ein Modpack mit Programmdateien außerhalb der geprüften Downloads zeigt sie vor dem Import und fragt, ob du ihm vertraust.",
+        "Fenster in der Welt: Teilen wird in jeder Sitzung eingeschaltet und endet, wenn das Fenster schließt – es springt nie auf ein anderes Fenster.",
+        "Geteilte Logs verbergen Chat und Serveradresse, und Instanz-Exporte lassen deine Wegpunkte und Karte weg.",
+        "Hotkeys sind jetzt unter Aerion → Spielfunktionen → Hotkeys, der Tageszähler zählt das Alter der Welt, und die Minikarte ruckelt nicht mehr.",
+      ],
+    },
+  },
+  {
     version: "1.4.0",
     notes: {
       pl: [
