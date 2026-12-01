@@ -1752,6 +1752,8 @@ const en = {
       backgroundFps: "Fewer FPS in the background",
       backgroundFpsHint:
         "Fewer frames while the game window isn't in front: cooler, quieter, longer on battery.",
+      reconnect: "Reconnect",
+      reconnectHint: "Back onto the server with one click after a restart or a lost connection.",
       effects: "Glint and particles",
       effectsHint: "The colour of the enchantment glint and fewer particles; set them in the in-game menu.",
       wheel: "Quick wheel",

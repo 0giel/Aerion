@@ -1803,6 +1803,8 @@ const pl: Dict = {
       backgroundFps: "Mniej FPS w tle",
       backgroundFpsHint:
         "Mniej klatek, gdy okno gry nie jest na wierzchu: chłodniej, ciszej, dłużej na baterii.",
+      reconnect: "Ponowne łączenie",
+      reconnectHint: "Powrót na serwer jednym kliknięciem po restarcie albo zerwanym połączeniu.",
       effects: "Połysk i cząsteczki",
       effectsHint: "Kolor połysku zaklęć i mniej cząsteczek; ustawisz je w menu w grze.",
       wheel: "Koło skrótów",

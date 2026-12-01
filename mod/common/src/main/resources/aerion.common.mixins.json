@@ -9,6 +9,7 @@
 		"AvatarRendererMixin",
 		"ClientLanguageMixin",
 		"DebugRendererMixin",
+		"DisconnectedScreenMixin",
 		"EntityMixin",
 		"FramerateLimitMixin",
 		"GameRendererShotMixin",

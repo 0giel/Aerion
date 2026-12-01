@@ -52,6 +52,7 @@ mapMemory
 quickMove
 hotkeys
 backgroundFps
+reconnect
 streamer
 armor
 clock

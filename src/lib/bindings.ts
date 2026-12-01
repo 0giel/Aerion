@@ -1157,6 +1157,11 @@ export type HudFeatures_Deserialize = {
 	 */
 	backgroundFps?: OnFeature_Deserialize,
 	/**
+	 *  "Reconnect" on the disconnect screen (`options.auto`: seconds before trying by itself, 0
+	 *  never); on unless switched off.
+	 */
+	reconnect?: OnFeature_Deserialize,
+	/**
 	 *  The enchantment glint's colour (`options.glint`) and the share of particles kept
 	 *  (`options.particles`, %).
 	 */
@@ -1229,6 +1234,11 @@ export type HudFeatures_Serialize = {
 	 *  `options.minimized`); on unless switched off.
 	 */
 	backgroundFps: OnFeature_Serialize,
+	/**
+	 *  "Reconnect" on the disconnect screen (`options.auto`: seconds before trying by itself, 0
+	 *  never); on unless switched off.
+	 */
+	reconnect: OnFeature_Serialize,
 	/**
 	 *  The enchantment glint's colour (`options.glint`) and the share of particles kept
 	 *  (`options.particles`, %).

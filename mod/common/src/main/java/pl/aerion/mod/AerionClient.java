@@ -153,6 +153,11 @@ public final class AerionClient implements ClientModInitializer {
 			warnOnce("commands", e);
 		}
 		try {
+			pl.aerion.mod.features.Reconnect.tick(Minecraft.getInstance());
+		} catch (RuntimeException e) {
+			warnOnce("reconnect", e);
+		}
+		try {
 			Host.tick(Minecraft.getInstance());
 		} catch (RuntimeException e) {
 			warnOnce("host", e);

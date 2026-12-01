@@ -224,6 +224,9 @@ pub struct HudFeatures {
     /// Fewer frames while the game window isn't in front (`options.unfocused`,
     /// `options.minimized`); on unless switched off.
     pub background_fps: OnFeature,
+    /// "Reconnect" on the disconnect screen (`options.auto`: seconds before trying by itself, 0
+    /// never); on unless switched off.
+    pub reconnect: OnFeature,
     /// The enchantment glint's colour (`options.glint`) and the share of particles kept
     /// (`options.particles`, %).
     pub effects: FeatureOptions,
@@ -512,6 +515,7 @@ impl HudConfig {
                 &self.features.shulker_preview.options,
                 &self.features.quick_move.options,
                 &self.features.background_fps.options,
+                &self.features.reconnect.options,
                 &self.features.effects.options,
                 &self.features.wheel.options,
                 &self.features.map_memory.options,

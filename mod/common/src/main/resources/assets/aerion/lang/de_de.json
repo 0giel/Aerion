@@ -766,7 +766,7 @@
  "aerion.desc.hurtCam": "Wie stark die Ansicht bei Schaden wackelt.",
  "aerion.desc.lightLevels": "Lichtzahlen auf den Blöcken um dich herum, um zu sehen, wo Monster erscheinen können.",
  "aerion.desc.blockOutline": "Der Umriss des Blocks, auf den du schaust: Farbe, Dicke und Füllung.",
- "aerion.desc.chat": "Zeiten neben Nachrichten, gezählte Wiederholungen und ein Verlauf, der nach dem Verlassen bleibt.",
+ "aerion.desc.chat": "Zeiten neben Nachrichten, gezählte Wiederholungen, Verlauf nach dem Verlassen, dein Name markiert und Spam ausgeblendet.",
  "aerion.desc.perspective": "Halte eine Taste, um dich von hinten oder vorne zu sehen, dann zurück.",
  "aerion.desc.fovKey": "Ein anderes Sichtfeld, solange eine Taste gehalten wird.",
  "aerion.desc.fovLock": "Das Sichtfeld bleibt gleich beim Sprinten, unter Tempoeffekten oder beim Spannen eines Bogens.",
@@ -801,5 +801,15 @@
  "aerion.cmd.everywhere": "Überall",
  "aerion.cmd.onlyOn": "Nur auf {}",
  "aerion.cmd.joinToLimit": "Tritt einem Server bei, um es darauf zu beschränken",
- "aerion.cmd.noPlayer": "Sieh zuerst einen Spieler an ({player})"
+ "aerion.cmd.noPlayer": "Sieh zuerst einen Spieler an ({player})",
+ "aerion.feature.reconnect": "Neu verbinden",
+ "aerion.desc.reconnect": "Mit einem Klick zurück auf den Server nach einem Neustart oder Verbindungsabbruch, oder von selbst nach einem Countdown.",
+ "aerion.opt.reconnect.auto": "Von selbst verbinden nach (s, 0 = nie)",
+ "aerion.reconnect.button": "Neu verbinden",
+ "aerion.opt.chat.highlight": "Nachrichten mit meinem Namen markieren",
+ "aerion.opt.chat.ding": "Ton bei markierter Nachricht",
+ "aerion.opt.chat.words": "Auch diese Wörter markieren",
+ "aerion.chat.wordsHint": "z. B. Handel, Hilfe",
+ "aerion.opt.chat.hide": "Ausblenden mit",
+ "aerion.chat.hideHint": "z. B. vote, discord.gg"
 }
