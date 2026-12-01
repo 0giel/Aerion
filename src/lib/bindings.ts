@@ -96,6 +96,11 @@ export const commands = {
 	updateHorizon: (id: string) => __TAURI_INVOKE<string>("update_horizon", { id }),
 	/**  Import a `.mrpack`, CurseForge zip or Aerion archive (also used for drag & drop). */
 	importPack: (path: string) => __TAURI_INVOKE<string>("import_pack", { path }),
+	/**
+	 *  Program files in a pack that would be copied without the usual checks (asked about before
+	 *  importing).
+	 */
+	packUnverifiedFiles: (path: string) => __TAURI_INVOKE<string[]>("pack_unverified_files", { path }),
 	exportInstance: (id: string, path: string, options: ExportOptions_Deserialize) => __TAURI_INVOKE<string>("export_instance", { id, path, options }),
 	/**  Top-level entries of the game directory (export dialog checklist). */
 	listGameDir: (id: string) => __TAURI_INVOKE<string[]>("list_game_dir", { id }),

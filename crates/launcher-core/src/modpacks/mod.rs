@@ -175,10 +175,106 @@ pub fn detect_format(path: &Path) -> Result<PackFormat> {
     ))
 }
 
+/// Program files in a pack that skip the checked downloads: a `.mrpack` lists its mods with
+/// hashes from Modrinth or CurseForge, but files placed in its `overrides/` (or anywhere in an
+/// Aerion archive's `minecraft/`) are copied as they are. Shown to the player before importing,
+/// so a pack from a stranger can't slip in a program unseen. Names relative to the game folder.
+pub fn unverified_files(path: &Path) -> Result<Vec<String>> {
+    const PREFIXES: [&str; 3] = ["overrides/", "client-overrides/", "minecraft/"];
+    const RISKY: [&str; 15] = [
+        ".jar", ".exe", ".dll", ".so", ".dylib", ".jnilib", ".sh", ".bat", ".cmd", ".ps1", ".vbs",
+        ".msi", ".command", ".py", ".js",
+    ];
+    let file = std::fs::File::open(path)
+        .map_err(|e| Error::Invalid(format!("{}: {e}", path.display())))?;
+    let mut zip = zip::ZipArchive::new(file).map_err(|e| Error::Invalid(e.to_string()))?;
+    let mut out = Vec::new();
+    for i in 0..zip.len() {
+        let Ok(f) = zip.by_index_raw(i) else { continue };
+        let Some(name) = f
+            .enclosed_name()
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+        else {
+            continue;
+        };
+        let Some(rel) = PREFIXES.iter().find_map(|p| name.strip_prefix(p)) else {
+            continue;
+        };
+        let lower = rel.to_ascii_lowercase();
+        if RISKY.iter().any(|ext| lower.ends_with(ext)) {
+            out.push(rel.to_owned());
+            if out.len() >= 200 {
+                break;
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Entries in the game directory that are never exported.
 pub fn excluded_from_export(rel: &str) -> bool {
     let first = rel.split('/').next().unwrap_or(rel);
     crate::instances::regenerated_by_game(first)
         || matches!(first, "screenshots" | "debug" | "quickPlay")
         || rel.ends_with(".log")
+        || private_to_the_player(first)
+}
+
+/// What the Aerion mod keeps about the player in the game folder: where their bases are
+/// (waypoints), the terrain they explored, their computer's window titles (and the desktop's
+/// screen-share choices), a picture of their world. A shared instance never carries them.
+fn private_to_the_player(first: &str) -> bool {
+    matches!(
+        first,
+        "aerion-waypoints.json" | "aerion-map" | "aerion-mirrors.json" | "aerion-menu-world.png"
+    )
+}
+
+#[cfg(test)]
+mod export_tests {
+    use super::*;
+
+    #[test]
+    fn lists_program_files_that_skip_the_checks() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.mrpack");
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+        let o = zip::write::SimpleFileOptions::default();
+        for name in [
+            "modrinth.index.json",
+            "overrides/config/a.json",
+            "overrides/mods/evil.jar",
+            "client-overrides/run.SH",
+            "readme.txt",
+        ] {
+            zip.start_file(name, o).unwrap();
+            zip.write_all(b"x").unwrap();
+        }
+        zip.finish().unwrap();
+        assert_eq!(
+            unverified_files(&path).unwrap(),
+            vec!["mods/evil.jar".to_string(), "run.SH".to_string()]
+        );
+    }
+
+    #[test]
+    fn exports_leave_the_players_private_files_out() {
+        for private in [
+            "aerion-waypoints.json",
+            "aerion-map/abc/minecraft_overworld/0.0.png",
+            "aerion-mirrors.json",
+            "aerion-menu-world.png",
+        ] {
+            assert!(excluded_from_export(private), "{private}");
+        }
+        for kept in [
+            "config/sodium.json",
+            "options.txt",
+            "mods/a.jar",
+            "servers.dat",
+        ] {
+            assert!(!excluded_from_export(kept), "{kept}");
+        }
+    }
 }

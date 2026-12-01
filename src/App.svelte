@@ -25,6 +25,7 @@
   import { media } from "./lib/stores/media.svelte";
   import { gameFrames } from "./lib/gameVideo";
   import { t } from "./lib/i18n/index.svelte";
+  import { confirmPack } from "./lib/packCheck";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { themes } from "./lib/theme/engine.svelte";
   import { initFx } from "./lib/fx";
@@ -88,6 +89,7 @@
     for (const path of paths) {
       if (!/\.(mrpack|zip)$/i.test(path)) continue;
       try {
+        if (!(await confirmPack(path))) continue;
         await commands.importPack(path);
       } catch (e) {
         toasts.error(errorMessage(e));

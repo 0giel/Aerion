@@ -191,6 +191,10 @@ pub fn build_command(
     {
         args.push(NO_BASE64_INTRINSICS.into());
     }
+    // Log4Shell (CVE-2021-44228): games before 1.18.1 ship a log4j that looks up `${jndi:...}`
+    // in chat. Mojang's logging configs already turn that off; this property is a second guard
+    // that also covers a version JSON without them, and does nothing on newer log4j.
+    args.push(NO_LOG4J_LOOKUPS.into());
     args.extend(opts.extra_jvm_args.iter().cloned());
     args.extend(jvm_args(version, &env, &vars));
     if let Some(l) = &prepared.logging_arg {
@@ -246,6 +250,9 @@ pub struct GameExit {
 
 /// Turns off the vectorised Base64 decoder (CVE-2026-114938).
 const NO_BASE64_INTRINSICS: &str = "-XX:-UseBASE64Intrinsics";
+
+/// Turns off log4j's message lookups (CVE-2021-44228, Log4Shell).
+const NO_LOG4J_LOOKUPS: &str = "-Dlog4j2.formatMsgNoLookups=true";
 
 /// The incubator module with the Vector API.
 const VECTOR_MODULE: &str = "jdk.incubator.vector";
@@ -532,6 +539,21 @@ mod tests {
         assert_eq!(count(25, vec![]), 1);
         // A player's own choice stays the only one.
         assert_eq!(count(25, vec!["-XX:+UseBASE64Intrinsics".into()]), 1);
+    }
+
+    #[test]
+    fn log4shell_guard_on_every_launch() {
+        let p = prepared("26.3.json");
+        let paths = Paths::at(PathBuf::from("/data"), false);
+        let env = Environment::for_os(Os::Linux, Arch::X64);
+        let args = build_command(&p, &options("/g"), &paths, &env).args;
+        assert_eq!(args.iter().filter(|a| *a == NO_LOG4J_LOOKUPS).count(), 1);
+        // A JVM option: before the main class.
+        let main = args
+            .iter()
+            .position(|a| a == "net.minecraft.client.main.Main")
+            .unwrap();
+        assert!(args.iter().position(|a| a == NO_LOG4J_LOOKUPS).unwrap() < main);
     }
 
     #[test]

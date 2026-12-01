@@ -125,8 +125,12 @@ public final class MirrorsPage implements Page {
 			}
 		}
 		y += 8;
-		for (String line : wrap(Lang.tr("aerion.mirrors.keys"), w)) {
-			Txt.draw(g, line, x, y + 4, 6.5f, muted);
+		// The help below the list, as far as the panel reaches (a long list leaves less room).
+		int bottom = g.height() - 22;
+		List<String> help = wrap(Lang.tr("aerion.mirrors.keys"), w);
+		for (int i = 0; i < help.size() && y + 10 <= bottom; i++) {
+			boolean last = i < help.size() - 1 && y + 20 > bottom;
+			Txt.draw(g, last ? help.get(i) + " …" : help.get(i), x, y + 4, 6.5f, muted);
 			y += 10;
 		}
 	}

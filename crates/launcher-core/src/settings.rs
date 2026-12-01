@@ -396,6 +396,12 @@ impl Settings {
     /// These settings with `other`'s values for what belongs to one computer (folders, Java
     /// paths, this install's id, the last account and instance used).
     pub fn with_machine_values_of(mut self, other: &Settings) -> Settings {
+        // What could run a program or code on this computer never comes from a settings file
+        // made elsewhere (and isn't written into one).
+        self.jvm_args = other.jvm_args.clone();
+        self.game_args = other.game_args.clone();
+        self.env_vars = other.env_vars.clone();
+        self.wrapper = other.wrapper.clone();
         self.data_dir = other.data_dir.clone();
         self.java_overrides = other.java_overrides.clone();
         self.client_id = other.client_id.clone();

@@ -215,6 +215,12 @@ const pl: Dict = {
     doneSkipped: "Zaktualizowano {n} modów w {k} instancjach. Pominięto: {names}.",
   },
   instances: {
+    unverified: {
+      title: "Programy spoza sprawdzonych źródeł",
+      body: "Ta paczka zawiera pliki, które zostaną skopiowane bez sprawdzania, jakie przechodzą pobrania z Modrinth i CurseForge:\n\n{files}\n\nImportuj ją tylko, jeśli ufasz jej autorowi.",
+      more: "…i {n} więcej",
+      import: "Importuj mimo to",
+    },
     codeFormat: "Kod",
     codeLabel: "Kod instancji",
     codeHint:

@@ -204,6 +204,12 @@ const en = {
     doneSkipped: "Updated {n} mods in {k} instances. Skipped: {names}.",
   },
   instances: {
+    unverified: {
+      title: "Programs from outside the checked sources",
+      body: "This pack carries files that will be copied as they are, without the checks Modrinth and CurseForge downloads get:\n\n{files}\n\nImport it only if you trust whoever made the pack.",
+      more: "…and {n} more",
+      import: "Import anyway",
+    },
     codeFormat: "Code",
     codeLabel: "Instance code",
     codeHint:

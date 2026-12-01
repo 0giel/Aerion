@@ -50,8 +50,12 @@ public final class Mirrors {
 		/** Goes along with the player: kept at the same turn and distance from them. */
 		public boolean pinned;
 		public float pinYaw, pinDistance, pinHeight;
-		/** Seen by the other Aerion players nearby (on a server with the Aerion Screens mod). */
-		public boolean shared;
+		/**
+		 * Seen by the other Aerion players nearby (on a server with the Aerion Screens mod). Never
+		 * saved: a saved window may come back as another one of the same program (another browser
+		 * tab), so sharing is switched on again by hand in every session.
+		 */
+		public transient boolean shared;
 		transient long win;
 
 		/** Whether its window is found on the computer now. */
@@ -322,8 +326,16 @@ public final class Mirrors {
 				}
 				WindowSource.Frame f = src.capture(p.win, maxWidth());
 				if (f == null) {
-					// The window is gone or hidden: look for it again later.
-					if (!src.list().stream().anyMatch(w -> w.id() == p.win)) p.win = 0;
+					// The window is gone or hidden: look for it again later. A shared one stops being
+					// shared first, so another window of the same program found in its place is never
+					// sent to others without the player choosing it.
+					if (!src.list().stream().anyMatch(w -> w.id() == p.win)) {
+						p.win = 0;
+						if (p.shared) {
+							p.shared = false;
+							ScreenShare.removed(p);
+						}
+					}
 					continue;
 				}
 				p.pending = f;

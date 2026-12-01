@@ -11,6 +11,7 @@
   import { dialogs } from "../stores/dialogs.svelte";
   import { commands, errorMessage, instanceVersionLabel, type Instance } from "../api";
   import { formatPlayTime, formatRelative, t } from "../i18n/index.svelte";
+  import { confirmPack } from "../packCheck";
 
   type Sort = "recent" | "name" | "version" | "created";
   let query = $state("");
@@ -102,7 +103,8 @@
       multiple: false,
       filters: [{ name: "Modpack", extensions: ["mrpack", "zip"] }],
     });
-    if (typeof file === "string") await commands.importPack(file).catch((e) => toasts.error(errorMessage(e)));
+    if (typeof file === "string" && (await confirmPack(file)))
+      await commands.importPack(file).catch((e) => toasts.error(errorMessage(e)));
   }
 </script>
 

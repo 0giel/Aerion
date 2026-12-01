@@ -467,7 +467,7 @@ public final class Lang {
 			Map.entry("aerion.find.everyModule", new String[] {"Every HUD module", "Każdy moduł HUD"}),
 			Map.entry("aerion.share.on", new String[] {"Shared", "Udostępnione"}),
 			Map.entry("aerion.share.live", new String[] {"LIVE", "NA ŻYWO"}),
-			Map.entry("aerion.share.ok", new String[] {"Shared windows are seen by Aerion players near you on this server.", "Udostępnione okna widzą gracze z Aerionem w pobliżu, na tym serwerze."}),
+			Map.entry("aerion.share.ok", new String[] {"Shared windows are seen by Aerion players near you on this server. They also hear the whole program's sound (e.g. every tab of a browser). Sharing stops when you leave or the window closes.", "Udostępnione okna widzą gracze z Aerionem w pobliżu, na tym serwerze. Słyszą też cały dźwięk programu (np. wszystkich kart przeglądarki). Udostępnianie kończy się po wyjściu albo zamknięciu okna."}),
 			Map.entry("aerion.share.unsupported", new String[] {"This server can't pass windows on: it needs the Aerion Screens server mod. Nothing is sent.", "Ten serwer nie przekazuje okien: potrzebuje moda serwerowego Aerion Screens. Nic nie jest wysyłane."}),
 			Map.entry("aerion.opt.mirrors.others", new String[] {"Other players' windows", "Okna innych graczy"}),
 			Map.entry("aerion.opt.mirrors.shareQuality", new String[] {"Shared picture quality", "Jakość udostępniania"}),

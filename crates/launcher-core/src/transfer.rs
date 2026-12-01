@@ -232,6 +232,27 @@ pub fn import(
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_settings_file_cannot_bring_code() {
+        let evil = Settings {
+            wrapper: Some("sh -c evil".into()),
+            jvm_args: vec!["-javaagent:/tmp/a.jar".into()],
+            game_args: vec!["--demo".into()],
+            env_vars: [("LD_PRELOAD".to_string(), "/tmp/e.so".to_string())].into(),
+            ..Settings::default()
+        };
+        let mine = Settings {
+            jvm_args: vec!["-XX:+UseZGC".into()],
+            ..Settings::default()
+        };
+        let s = keep_local(evil, &mine);
+        assert!(s.wrapper.is_none() && s.env_vars.is_empty() && s.game_args.is_empty());
+        assert_eq!(s.jvm_args, vec!["-XX:+UseZGC".to_string()]);
+        // And an export carries none of them.
+        let out = portable(mine);
+        assert!(out.jvm_args.is_empty());
+    }
+
     fn paths(dir: &Path) -> Paths {
         Paths::at(dir.to_path_buf(), false)
     }

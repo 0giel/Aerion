@@ -12,7 +12,7 @@
 	"aerion_screens.panels": "In this world",
 	"aerion_screens.share": "Share",
 	"aerion_screens.shared": "Shared",
-	"aerion_screens.shareTip": "Aerion Screens players near you see this window and hear it.",
+	"aerion_screens.shareTip": "Aerion Screens players near you see this window and hear the whole program's sound (e.g. every tab of a browser). Sharing stops when you leave or the window closes.",
 	"aerion_screens.pin": "Pin to me",
 	"aerion_screens.pinned": "Unpin",
 	"aerion_screens.remove": "Remove",

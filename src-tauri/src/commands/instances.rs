@@ -195,6 +195,19 @@ pub async fn update_horizon(
     ))
 }
 
+/// Program files in a pack that would be copied without the usual checks (asked about before
+/// importing).
+#[tauri::command]
+#[specta::specta]
+pub async fn pack_unverified_files(path: String) -> CmdResult<Vec<String>> {
+    let path = PathBuf::from(path);
+    Ok(
+        tokio::task::spawn_blocking(move || modpacks::unverified_files(&path))
+            .await
+            .map_err(|e| ErrorInfo::msg("generic", e.to_string()))??,
+    )
+}
+
 /// Import a `.mrpack`, CurseForge zip or Aerion archive (also used for drag & drop).
 #[tauri::command]
 #[specta::specta]

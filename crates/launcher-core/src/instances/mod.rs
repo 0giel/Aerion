@@ -205,6 +205,22 @@ fn prepare_external_game_dir(dir: &Path, id: &str) -> Result<()> {
     std::fs::write(&marker, id).at(&marker)
 }
 
+/// A game or loader version as it may appear in a folder or file name (`versions/<id>/<id>.jar`).
+/// Versions come from instance codes and modpacks too, so nothing that leaves a folder: letters,
+/// digits, spaces (old ids like "1.14 Pre-Release 1") and `._+-_`, never `..`.
+fn validate_version(v: &str) -> Result<()> {
+    let ok = !v.trim().is_empty()
+        && v.len() <= 64
+        && !v.contains("..")
+        && v.chars()
+            .all(|c| c.is_ascii_alphanumeric() || " ._+-_".contains(c));
+    if ok {
+        Ok(())
+    } else {
+        Err(Error::Invalid(format!("invalid version {v:?}")))
+    }
+}
+
 /// `mc:<texture>` (a Minecraft item/block texture, e.g. `mc:item/diamond`),
 /// `file:icon-<millis>.<ext>`, or an older built-in key (`grass`, `diamond`, …).
 fn validate_icon(icon: &str) -> Result<()> {
@@ -348,6 +364,10 @@ impl InstanceManager {
         if spec.game_version.trim().is_empty() {
             return Err(Error::Invalid("missing game version".into()));
         }
+        validate_version(&spec.game_version)?;
+        if let Some(lv) = &spec.loader_version {
+            validate_version(lv)?;
+        }
         // Horizon reimplements exactly one version.
         if spec.loader == LoaderKind::Horizon
             && spec.game_version.trim() != crate::horizon::MINECRAFT
@@ -400,6 +420,10 @@ impl InstanceManager {
         let _g = self.lock.lock().await;
         let current = self.get(&edited.id).await?;
         edited.name = validate_display_name(&edited.name)?;
+        validate_version(&edited.game_version)?;
+        if let Some(lv) = &edited.loader_version {
+            validate_version(lv)?;
+        }
         validate_launch_overrides(
             &edited.jvm_args,
             &edited.game_args,
@@ -642,6 +666,26 @@ impl InstanceManager {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn versions_stay_inside_their_folder() {
+        for ok in [
+            "1.21.11",
+            "26.3",
+            "1.14 Pre-Release 1",
+            "0.16.9",
+            "1.20.1-47.2.0",
+            "0.26.4-beta.1",
+            "21.1.77+fix",
+            "1.14_combat-212796",
+        ] {
+            assert!(validate_version(ok).is_ok(), "{ok}");
+        }
+        for bad in ["", "../../x", "..", "a/b", "a\\b", "C:x", "1.21\0", "x..y"] {
+            assert!(validate_version(bad).is_err(), "{bad:?}");
+        }
+    }
+
     use super::*;
 
     fn spec(name: &str) -> NewInstance {

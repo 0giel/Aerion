@@ -36,6 +36,8 @@ public final class ScreenShare {
 
 	/** The most remote panels shown at once, and the largest picture accepted. */
 	private static final int MAX_REMOTE = 16, MAX_SIDE = 2048;
+	/** At most a Full HD picture per window from others: 16 windows can't fill the game's memory. */
+	private static final long MAX_PIXELS = 1920L * 1200;
 
 	private static final ConcurrentLinkedQueue<byte[]> INBOX = new ConcurrentLinkedQueue<>();
 	private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(r -> {
@@ -341,7 +343,7 @@ public final class ScreenShare {
 			try {
 				reader.setInput(in, true, true);
 				int w = reader.getWidth(0), h = reader.getHeight(0);
-				if (w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE) return null;
+				if (w < 1 || h < 1 || w > MAX_SIDE || h > MAX_SIDE || (long) w * h > MAX_PIXELS) return null;
 				BufferedImage img = reader.read(0);
 				int[] px = img.getRGB(0, 0, w, h, null, 0, w);
 				for (int i = 0; i < px.length; i++) px[i] |= 0xFF000000;

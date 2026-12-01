@@ -209,6 +209,14 @@ const de: Partial2<Dict> = {
     upToDate: "Aerion ist aktuell",
     checkNow: "Jetzt prüfen",
   },
+  instances: {
+    unverified: {
+      title: "Programme aus ungeprüften Quellen",
+      body: "Dieses Paket enthält Dateien, die ohne die Prüfung kopiert werden, die Downloads von Modrinth und CurseForge bekommen:\n\n{files}\n\nImportiere es nur, wenn du dem Ersteller vertraust.",
+      more: "…und {n} weitere",
+      import: "Trotzdem importieren",
+    },
+  },
   layout: {
     navTitle: "Menü anpassen",
     homeTitle: "Startbildschirm anpassen",

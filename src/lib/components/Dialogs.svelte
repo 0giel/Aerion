@@ -20,7 +20,7 @@
 {#if d}
   <Modal open={true} title={d.title} width="28rem" onclose={() => dialogs.close(null)}>
     <form id="dialog-form" class="col gap-3" onsubmit={submit}>
-      {#if d.text}<p class="muted">{d.text}</p>{/if}
+      {#if d.text}<p class="muted text">{d.text}</p>{/if}
       {#if d.kind === "prompt"}
         <!-- svelte-ignore a11y_autofocus -->
         <input class="input" bind:value placeholder={d.placeholder} autofocus />
@@ -42,3 +42,11 @@
     {/snippet}
   </Modal>
 {/if}
+
+<style>
+  /* Lists in a confirm (file names) keep their lines. */
+  .text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -68,6 +68,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             instances::verify_instance,
             instances::update_horizon,
             instances::import_pack,
+            instances::pack_unverified_files,
             instances::export_instance,
             instances::list_game_dir,
             launch::launch_instance,

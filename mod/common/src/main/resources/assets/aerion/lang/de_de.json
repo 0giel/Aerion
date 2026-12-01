@@ -446,7 +446,7 @@
  "aerion.find.everyModule": "Jedes HUD-Modul",
  "aerion.share.on": "Geteilt",
  "aerion.share.live": "LIVE",
- "aerion.share.ok": "Geteilte Fenster sehen Aerion-Spieler in deiner Nähe auf diesem Server.",
+ "aerion.share.ok": "Geteilte Fenster sehen Aerion-Spieler in deiner Nähe auf diesem Server. Sie hören auch den ganzen Ton des Programms (z. B. aller Tabs eines Browsers). Das Teilen endet, wenn du gehst oder das Fenster schließt.",
  "aerion.share.unsupported": "Dieser Server kann keine Fenster weitergeben: Er braucht die Server-Mod Aerion Screens. Es wird nichts gesendet.",
  "aerion.opt.mirrors.others": "Fenster anderer Spieler",
  "aerion.opt.mirrors.shareQuality": "Bildqualität beim Teilen",

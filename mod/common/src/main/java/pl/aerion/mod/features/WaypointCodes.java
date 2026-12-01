@@ -68,7 +68,10 @@ public final class WaypointCodes {
 		String[] parts = copy.value().substring(MARK.length()).split(" ", 5);
 		if (parts.length < 5) return true;
 		try {
-			Waypoints.Point w = Waypoints.addNamed(parts[4], Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), parts[3]);
+			// A server may put its own "[+]" in chat: names and dimensions are kept to what a shared code holds.
+			String name = parts[4].length() > 32 ? parts[4].substring(0, 32) : parts[4];
+			if (parts[3].length() > 40) return true;
+			Waypoints.Point w = Waypoints.addNamed(name, Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), parts[3]);
 			if (w != null) Game.overlayMessage(Component.literal(Lang.tr("aerion.waypoint.added") + ": " + w.name));
 		} catch (NumberFormatException e) {
 			// A changed message: nothing to add.
