@@ -1749,6 +1749,9 @@ const en = {
       quickMove: "Quick moving",
       quickMoveHint:
         "In chests and the inventory: Shift + drag moves every stack passed over; the mouse wheel over a stack moves one item at a time.",
+      backgroundFps: "Fewer FPS in the background",
+      backgroundFpsHint:
+        "Fewer frames while the game window isn't in front: cooler, quieter, longer on battery.",
       effects: "Glint and particles",
       effectsHint: "The colour of the enchantment glint and fewer particles; set them in the in-game menu.",
       wheel: "Quick wheel",

@@ -1800,6 +1800,9 @@ const pl: Dict = {
       quickMove: "Szybkie przenoszenie",
       quickMoveHint:
         "W skrzyniach i ekwipunku: Shift + przeciągnięcie przenosi każdy mijany stos; kółko myszy nad stosem przenosi po jednej sztuce.",
+      backgroundFps: "Mniej FPS w tle",
+      backgroundFpsHint:
+        "Mniej klatek, gdy okno gry nie jest na wierzchu: chłodniej, ciszej, dłużej na baterii.",
       effects: "Połysk i cząsteczki",
       effectsHint: "Kolor połysku zaklęć i mniej cząsteczek; ustawisz je w menu w grze.",
       wheel: "Koło skrótów",

@@ -1152,6 +1152,11 @@ export type HudFeatures_Deserialize = {
 	 */
 	quickMove?: OnFeature_Deserialize,
 	/**
+	 *  Fewer frames while the game window isn't in front (`options.unfocused`,
+	 *  `options.minimized`); on unless switched off.
+	 */
+	backgroundFps?: OnFeature_Deserialize,
+	/**
 	 *  The enchantment glint's colour (`options.glint`) and the share of particles kept
 	 *  (`options.particles`, %).
 	 */
@@ -1219,6 +1224,11 @@ export type HudFeatures_Serialize = {
 	 *  single items (`options.wheel`, `options.wheelInvert`); on unless switched off.
 	 */
 	quickMove: OnFeature_Serialize,
+	/**
+	 *  Fewer frames while the game window isn't in front (`options.unfocused`,
+	 *  `options.minimized`); on unless switched off.
+	 */
+	backgroundFps: OnFeature_Serialize,
 	/**
 	 *  The enchantment glint's colour (`options.glint`) and the share of particles kept
 	 *  (`options.particles`, %).

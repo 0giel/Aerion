@@ -47,7 +47,11 @@ public final class QuickMove {
 	private static Boolean otherMod;
 
 	private static JsonObject settings() {
-		if (otherMod == null) otherMod = FabricLoader.getInstance().isModLoaded("mousetweaks");
+		// Mods that do the same: both together would move every item twice.
+		if (otherMod == null) {
+			FabricLoader l = FabricLoader.getInstance();
+			otherMod = l.isModLoaded("mousetweaks") || l.isModLoaded("itemscroller") || l.isModLoaded("inventoryprofilesnext") || l.isModLoaded("mousewheelie");
+		}
 		if (otherMod) return null;
 		HudConfig cfg = AerionClient.hud();
 		if (cfg == null) return null;

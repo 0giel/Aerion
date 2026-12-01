@@ -788,10 +788,18 @@
  "aerion.cmd.toChat": "In den Chat",
  "aerion.cmd.add": "Hotkey hinzufügen",
  "aerion.cmd.pressKey": "Drücke eine Taste oder Maustaste (auch eine seitliche). Esc bricht ab.",
- "aerion.cmd.hint": "Text mit / ist ein Befehl, ohne ihn eine Chatnachricht. Senden: sofort; In den Chat: öffnet den Chat damit, zum Ergänzen und Senden. Ein Druck, eine Nachricht; manche Server verbieten Makros.",
+ "aerion.cmd.hint": "Text mit / ist ein Befehl, ohne ihn eine Chatnachricht. Senden: sofort; In den Chat: öffnet den Chat damit, zum Ergänzen. {x} {y} {z}: wo du stehst, {player}: der Spieler, den du ansiehst. Ein Druck, eine Nachricht; manche Server verbieten Makros.",
  "aerion.feature.hotkeys": "Hotkeys",
  "aerion.desc.hotkeys": "Befehle und Chatnachrichten auf Tasten und Maustasten.",
  "aerion.opt.day.count": "Tage zählen",
  "aerion.choice.age": "Alter der Welt",
- "aerion.choice.clock": "Tageszeit (/time)"
+ "aerion.choice.clock": "Tageszeit (/time)",
+ "aerion.feature.backgroundFps": "Weniger FPS im Hintergrund",
+ "aerion.desc.backgroundFps": "Weniger Bilder, wenn das Spielfenster nicht vorne ist: kühler, leiser, länger Akku.",
+ "aerion.opt.backgroundFps.unfocused": "FPS, wenn ein anderes Fenster aktiv ist",
+ "aerion.opt.backgroundFps.minimized": "FPS, wenn minimiert",
+ "aerion.cmd.everywhere": "Überall",
+ "aerion.cmd.onlyOn": "Nur auf {}",
+ "aerion.cmd.joinToLimit": "Tritt einem Server bei, um es darauf zu beschränken",
+ "aerion.cmd.noPlayer": "Sieh zuerst einen Spieler an ({player})"
 }

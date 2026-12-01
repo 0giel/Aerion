@@ -48,7 +48,7 @@ public final class AerionMenu implements Page {
 	private static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	private static final int ROW_PAD = 3, ROW_IN = 8;
-	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "mapMemory", "badges"};
+	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "mapMemory", "badges"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -171,6 +171,7 @@ public final class AerionMenu implements Page {
 			Map.entry("shulkerPreview", List.of(Option.toggle("withKey", true))),
 			Map.entry("quickMove", List.of(Option.toggle("drag", true), Option.toggle("wheel", true), Option.toggle("wheelInvert", false))),
 			Map.entry("wheel", List.of(Option.select("slot1", "fullbright", W), Option.select("slot2", "hitboxes", W), Option.select("slot3", "waypoint", W), Option.select("slot4", "map", W), Option.select("slot5", "perspective", W), Option.select("slot6", "streamer", W), Option.select("slot7", "none", W), Option.select("slot8", "none", W))),
+			Map.entry("backgroundFps", List.of(Option.number("unfocused", 30, 5, 120), Option.number("minimized", 5, 1, 10))),
 			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white"), Option.number("particles", 100, 0, 100))),
 			Map.entry("food", List.of(Option.toggle("saturation", true), Option.toggle("preview", true), Option.toggle("tooltip", true))),
 			Map.entry("hitboxes", List.of(
@@ -329,7 +330,7 @@ public final class AerionMenu implements Page {
 	}
 
 	/** Features that work until switched off (as the features themselves read hud.json). */
-	private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory");
+	private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory", "backgroundFps");
 
 	private static boolean enabled(HudConfig cfg, String id) {
 		// Hotkeys keep their switch with their list (commands.json), not in hud.json.
@@ -2156,10 +2157,24 @@ public final class AerionMenu implements Page {
 				pl.aerion.mod.features.CommandKeys.remove(b);
 			});
 			y += ROW;
+			// Where it works: everywhere, or only on one server (switched with the server joined now).
+			String here = Profiles.server();
+			boolean limited = b.server != null && !b.server.isEmpty();
+			String where = limited ? Lang.tr("aerion.cmd.onlyOn").replace("{}", b.server) : Lang.tr("aerion.cmd.everywhere");
+			int ww = Math.round(Txt.width(ellipsize(where, colW - keyW - 10, SMALL), SMALL)) + 12;
+			boolean canChange = limited || here != null;
+			smallButton(x + keyW + 4, y, ww, 11, ellipsize(where, colW - keyW - 10, SMALL), limited, () -> {
+				if (b.server != null && !b.server.isEmpty()) b.server = "";
+				else if (here != null) b.server = here;
+				pl.aerion.mod.features.CommandKeys.save();
+			});
+			if (!canChange) Txt.draw(g, Lang.tr("aerion.cmd.joinToLimit"), x + keyW + 10 + ww, y + 6, SMALL, muted);
+			y += 14;
 			// The key's other actions run too.
 			if (!b.key.isEmpty()) {
 				for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
-					if (!other.isUnbound() && other.saveString().equals(b.key)) {
+					// F3 combinations and spectator keys don't fire on their own: no clash.
+					if (!other.isUnbound() && other.saveString().equals(b.key) && KeyBoard.context(other).equals("game")) {
 						Txt.draw(g, Lang.tr("aerion.key.taken").replace("{}", Component.translatable(other.getName()).getString()), x + keyW + 4, y + 3, SMALL, 0xFFFFAA33);
 						y += 9;
 						break;

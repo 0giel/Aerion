@@ -39,7 +39,15 @@ public final class CommandKeys {
 		public String text = "";
 		/** True: sent at once; false: put into the chat, to be finished and sent by hand. */
 		public boolean send = true;
+		/** Only on this server (its address, lower case); empty: everywhere. */
+		public String server = "";
 		transient long last;
+
+		/** Whether it works where the player is now. */
+		public boolean here() {
+			if (server == null || server.isEmpty()) return true;
+			return server.equals(pl.aerion.mod.hud.Profiles.server());
+		}
 	}
 
 	private static List<Bind> binds;
@@ -66,6 +74,7 @@ public final class CommandKeys {
 							Bind b = GSON.fromJson(e, Bind.class);
 							if (b != null && binds.size() < MAX) {
 								if (b.key == null) b.key = "";
+								if (b.server == null) b.server = "";
 								b.text = clean(b.text == null ? "" : b.text);
 								binds.add(b);
 							}
@@ -130,6 +139,23 @@ public final class CommandKeys {
 		return t.length() > MAX_TEXT ? t.substring(0, MAX_TEXT) : t;
 	}
 
+	/**
+	 * The text with its variables: {x} {y} {z} the player's block, {player} (or {gracz}) the name of
+	 * the player under the crosshair. Null when it needs a player and none is looked at.
+	 */
+	static String fill(String text, Minecraft mc) {
+		if (mc.player == null) return text;
+		String out = text.replace("{x}", String.valueOf(mc.player.getBlockX()))
+				.replace("{y}", String.valueOf(mc.player.getBlockY()))
+				.replace("{z}", String.valueOf(mc.player.getBlockZ()));
+		if (out.contains("{player}") || out.contains("{gracz}")) {
+			if (!(mc.crosshairPickEntity instanceof net.minecraft.world.entity.player.Player p)) return null;
+			String name = p.getScoreboardName();
+			out = out.replace("{player}", name).replace("{gracz}", name);
+		}
+		return out;
+	}
+
 	/** From the game's key handling: a key or mouse button went down or up. */
 	public static void key(InputConstants.Key key, boolean down) {
 		if (!down) {
@@ -141,7 +167,7 @@ public final class CommandKeys {
 		Minecraft mc = Minecraft.getInstance();
 		if (Game.screen() != null || mc.player == null || !enabled() || binds.isEmpty()) return;
 		String name = key.getName();
-		for (Bind b : binds()) if (name.equals(b.key) && !b.text.isEmpty()) QUEUE.add(b);
+		for (Bind b : binds()) if (name.equals(b.key) && !b.text.isEmpty() && b.here()) QUEUE.add(b);
 	}
 
 	/** Every client tick: what was pressed is sent here, after the key's own event is over. */
@@ -156,7 +182,12 @@ public final class CommandKeys {
 		for (Bind b : now) {
 			if (t - b.last < COOLDOWN_MS) continue;
 			b.last = t;
-			String text = clean(b.text);
+			String text = fill(clean(b.text), mc);
+			if (text == null) {
+				Game.overlayMessage(net.minecraft.network.chat.Component.literal(pl.aerion.mod.Lang.tr("aerion.cmd.noPlayer")));
+				continue;
+			}
+			text = clean(text);
 			if (text.isBlank()) continue;
 			if (!b.send) {
 				Game.setScreen(new ChatScreen(text, false));

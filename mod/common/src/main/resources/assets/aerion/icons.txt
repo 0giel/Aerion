@@ -51,6 +51,7 @@ wheel
 mapMemory
 quickMove
 hotkeys
+backgroundFps
 streamer
 armor
 clock

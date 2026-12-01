@@ -221,6 +221,9 @@ pub struct HudFeatures {
     /// Quick moving in inventories: Shift + drag moves stacks (`options.drag`), the wheel moves
     /// single items (`options.wheel`, `options.wheelInvert`); on unless switched off.
     pub quick_move: OnFeature,
+    /// Fewer frames while the game window isn't in front (`options.unfocused`,
+    /// `options.minimized`); on unless switched off.
+    pub background_fps: OnFeature,
     /// The enchantment glint's colour (`options.glint`) and the share of particles kept
     /// (`options.particles`, %).
     pub effects: FeatureOptions,
@@ -508,6 +511,7 @@ impl HudConfig {
                 &self.features.streamer.options,
                 &self.features.shulker_preview.options,
                 &self.features.quick_move.options,
+                &self.features.background_fps.options,
                 &self.features.effects.options,
                 &self.features.wheel.options,
                 &self.features.map_memory.options,

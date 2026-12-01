@@ -178,7 +178,7 @@ public final class Profiles {
 	}
 
 	/** The server joined right now (null in single player and menus). */
-	static String server() {
+	public static String server() {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.getCurrentServer() == null || mc.isLocalServer()) return null;
 		return mc.getCurrentServer().ip.trim().toLowerCase(Locale.ROOT);
