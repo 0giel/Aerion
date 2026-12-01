@@ -10,6 +10,29 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.4.2",
+    notes: {
+      pl: [
+        "Mniej FPS w tle: gdy okno gry jest za innym oknem albo zminimalizowane, gra rysuje mniej klatek – komputer jest chłodniejszy i cichszy, a laptop dłużej działa na baterii (Funkcje gry → Mniej FPS w tle).",
+        "Hotkeye ze zmiennymi: {x} {y} {z} to Twoje położenie, a {gracz} to gracz, na którego patrzysz – np. „/tpa {gracz}”.",
+        "Hotkey może działać tylko na wybranym serwerze.",
+        "Szybkie przenoszenie nie dubluje się z Item Scroller, Inventory Profiles Next i Mouse Wheelie.",
+      ],
+      en: [
+        "Fewer FPS in the background: when the game window is behind another window or minimized, it draws fewer frames – cooler, quieter, longer on battery (Game features → Fewer FPS in the background).",
+        "Hotkeys with variables: {x} {y} {z} are where you stand and {player} is the player you look at – e.g. “/tpa {player}”.",
+        "A hotkey can work on one chosen server only.",
+        "Quick moving no longer doubles up with Item Scroller, Inventory Profiles Next and Mouse Wheelie.",
+      ],
+      de: [
+        "Weniger FPS im Hintergrund: Ist das Spielfenster hinter einem anderen Fenster oder minimiert, zeichnet es weniger Bilder – kühler, leiser, länger Akku (Spielfunktionen → Weniger FPS im Hintergrund).",
+        "Hotkeys mit Variablen: {x} {y} {z} ist, wo du stehst, und {player} der Spieler, den du ansiehst – z. B. „/tpa {player}“.",
+        "Ein Hotkey kann nur auf einem gewählten Server wirken.",
+        "Schnelles Verschieben kommt Item Scroller, Inventory Profiles Next und Mouse Wheelie nicht mehr in die Quere.",
+      ],
+    },
+  },
+  {
     version: "1.4.1",
     notes: {
       pl: [
