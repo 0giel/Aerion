@@ -814,5 +814,16 @@
  "aerion.chat.hideHint": "z. B. vote, discord.gg",
  "aerion.opt.menus.layout": "Aufbau des Aerion-Menüs",
  "aerion.choice.new": "Neu",
- "aerion.choice.classic": "Klassisch"
+ "aerion.choice.classic": "Klassisch",
+ "aerion.nav.start": "Start",
+ "aerion.hint.start": "Profile, Schnellschalter und deine letzten Änderungen.",
+ "aerion.start.search": "Module, Funktionen und Einstellungen suchen",
+ "aerion.start.profiles": "HUD-Profil",
+ "aerion.start.quick": "Schnellschalter",
+ "aerion.start.recent": "Zuletzt geändert",
+ "aerion.start.recentEmpty": "Hier erscheint, was du änderst.",
+ "aerion.ago.now": "gerade eben",
+ "aerion.ago.min": "vor {} Min.",
+ "aerion.ago.hour": "vor {} Std.",
+ "aerion.ago.days": "vor {} T."
 }

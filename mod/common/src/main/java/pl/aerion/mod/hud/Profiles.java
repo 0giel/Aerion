@@ -51,6 +51,12 @@ public final class Profiles {
 		return out;
 	}
 
+	/** A profile's own modules (not the one in use: its layout is the root's "modules"). */
+	static JsonObject modules(HudConfig cfg, String name) {
+		JsonObject p = find(cfg.root, name);
+		return p != null && p.get("modules") instanceof JsonObject m ? m : null;
+	}
+
 	public static String active(HudConfig cfg) {
 		return HudConfig.str(cfg.root, "profile", mainName());
 	}

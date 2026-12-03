@@ -207,12 +207,12 @@ public final class AerionMenu implements Page {
 		}
 	}
 
-	private enum Section { HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, GAME, LOOK }
+	private enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, GAME, LOOK }
 
 	private enum Sub { GENERAL, LOOK, KEY }
 
 	// Kept between openings, so the menu reopens where it was left.
-	private static Section section = Section.HUD;
+	private static Section section = Section.START;
 
 	/** The tile whose settings are shown, or null for the list. */
 	private String detail;
@@ -502,7 +502,7 @@ public final class AerionMenu implements Page {
 				hexText += Character.toLowerCase((char) codepoint);
 				if (hexText.length() == 6) {
 					hexSet.accept("#" + hexText);
-					changed = true;
+					touch();
 					hexRow = null;
 				}
 			}
@@ -557,6 +557,7 @@ public final class AerionMenu implements Page {
 	public void close() {
 		if (changed) AerionClient.saveHud();
 		changed = false;
+		Recent.save();
 		if (gameOptionsChanged) Minecraft.getInstance().options.save();
 		gameOptionsChanged = false;
 		Waypoints.save();
@@ -613,6 +614,8 @@ public final class AerionMenu implements Page {
 	}
 
 	private void window() {
+		// The start page belongs to the new layout.
+		if (section == Section.START && (!newLayout() || docked)) section = Section.HUD;
 		int winW, winH, left, top, side;
 		if (docked) {
 			// Full height at the screen's edge, so the HUD stays in view beside it.
@@ -680,6 +683,7 @@ public final class AerionMenu implements Page {
 		if (searching) resultsPage();
 		else if (detail != null) detailBody();
 		else switch (section) {
+			case START -> startPage();
 			case HUD -> tiles(mainX, mainW, found(List.of(Features.MODULE_IDS)));
 			case FEATURES -> tiles(mainX, mainW, found(List.of(FEATURES)));
 			case SOUNDS -> soundsPage();
@@ -721,7 +725,7 @@ public final class AerionMenu implements Page {
 		switchAt("head" + detail, sx, top + 9, on);
 		hit(sx - 2, top + 6, 24, 14, f -> {
 			setEnabled(cfg, detail, !on);
-			changed = true;
+			touch();
 		}, false);
 		viewTop = top + head;
 		viewBottom = top + winH - 4;
@@ -763,6 +767,148 @@ public final class AerionMenu implements Page {
 		g.endScissor();
 		clipping = false;
 		bar(left + winW - 5, scroll, maxScroll, contentHeight);
+	}
+
+	// --- start page (new layout) ---------------------------------------------------------------
+	/** The switches on the start page: features turned on and off often. */
+	private static final String[] QUICK = {"fullbright", "hitboxes", "zoom", "streamer", "backgroundFps", "chunkBorders"};
+
+	/** Search, the HUD profiles with their layouts, quick switches and what was changed lately. */
+	private void startPage() {
+		HudConfig cfg = AerionClient.hud();
+		int sh = 22;
+		boolean overSearch = inside(x, y, colW, sh);
+		Draw.rounded(g, x, y, colW, sh, 4, finding ? Colors.mix(tile, accent, 0.18f) : overSearch ? control : tile);
+		Icons.draw(g, "search", x + 8, y + 6, 10, muted);
+		Txt.draw(g, Lang.tr("aerion.start.search"), x + 24, y + sh / 2f, TEXT, muted);
+		hit(x, y, colW, sh, f -> {
+			finding = true;
+			query = "";
+		}, false);
+		y += sh + 10;
+
+		startHead("aerion.start.profiles");
+		List<String> names = Profiles.names(cfg);
+		String active = Profiles.active(cfg);
+		int cols = Math.max(2, Math.min(4, (colW + GAP) / (100 + GAP)));
+		int cw = (colW - (cols - 1) * GAP) / cols, thumbH = 40, chH = thumbH + 18;
+		int count = names.size() + (names.size() < 16 ? 1 : 0);
+		for (int i = 0; i < count; i++) {
+			int cx = x + (i % cols) * (cw + GAP), cy = y + (i / cols) * (chH + GAP);
+			boolean over = inside(cx, cy, cw, chH);
+			if (i < names.size()) {
+				String name = names.get(i);
+				boolean on = name.equals(active);
+				Draw.rounded(g, cx, cy, cw, chH, 4, over ? control : tile);
+				thumb(cfg, name, on, cx + 4, cy + 4, cw - 8, thumbH - 4);
+				Txt.draw(g, ellipsize(name, on ? cw - 56 : cw - 12), cx + 6, cy + thumbH + 8, TEXT, text);
+				if (on) {
+					String inUse = Lang.tr("aerion.profile.inUse");
+					Txt.draw(g, inUse, cx + cw - 6 - Txt.width(inUse, SMALL), cy + thumbH + 8, SMALL, accent);
+					Draw.control(g, cx, cy, cw, chH, 4, accent, 0);
+				}
+				hit(cx, cy, cw, chH, f -> {
+					commitField();
+					if (!name.equals(Profiles.active(cfg))) Profiles.switchTo(cfg, name);
+				}, false);
+			} else {
+				Draw.control(g, cx, cy, cw, chH, 4, over ? accent : line, 0);
+				Txt.center(g, "+ " + Lang.tr("aerion.profile.addLong"), cx + cw / 2f, cy + chH / 2f, TEXT, over ? text : muted);
+				hit(cx, cy, cw, chH, f -> {
+					commitField();
+					Profiles.add(cfg);
+				}, false);
+			}
+		}
+		y += ((count + cols - 1) / cols) * (chH + GAP) + 6;
+
+		startHead("aerion.start.quick");
+		int qc = colW >= 420 ? 6 : 3, qw = (colW - (qc - 1) * GAP) / qc, qh = 30;
+		for (int i = 0; i < QUICK.length; i++) {
+			String id = QUICK[i];
+			boolean on = enabled(cfg, id);
+			int cx = x + (i % qc) * (qw + GAP), cy = y + (i / qc) * (qh + GAP);
+			boolean over = inside(cx, cy, qw, qh);
+			if (on) block(cx, cy, qw, qh, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
+			else Draw.rounded(g, cx, cy, qw, qh, 3, over ? control : tile);
+			Txt.draw(g, ellipsize(name(id), qw - 12), cx + 7, cy + 10, TEXT, on ? accentText : text);
+			Txt.draw(g, Lang.tr(on ? "aerion.state.on" : "aerion.state.off"), cx + 7, cy + 21, SMALL, on ? Colors.alpha(accentText, 0xB0) : muted);
+			hit(cx, cy, qw, qh, f -> {
+				setEnabled(cfg, id, !on);
+				changed = true;
+				Recent.note(id);
+			}, false);
+		}
+		y += ((QUICK.length + qc - 1) / qc) * (qh + GAP) + 6;
+
+		startHead("aerion.start.recent");
+		List<Recent.Entry> recent = new ArrayList<>();
+		for (Recent.Entry e : Recent.list()) if (isFeature(e.id()) || List.of(Features.MODULE_IDS).contains(e.id())) recent.add(e);
+		if (recent.isEmpty()) {
+			note(Lang.tr("aerion.start.recentEmpty"));
+			return;
+		}
+		int rw = (colW - GAP) / 2, rh = 18;
+		for (int i = 0; i < recent.size(); i++) {
+			Recent.Entry e = recent.get(i);
+			int cx = x + (i % 2) * (rw + GAP), cy = y + (i / 2) * (rh + 3);
+			boolean over = inside(cx, cy, rw, rh);
+			Draw.rounded(g, cx, cy, rw, rh, 3, over ? control : tile);
+			boolean feature = isFeature(e.id());
+			Icons.draw(g, e.id(), cx + 5, cy + 4, 10, muted);
+			String when = ago(e.at());
+			float ww = Txt.width(when, SMALL);
+			Txt.draw(g, ellipsize(name(e.id()), Math.round(rw - 30 - ww)), cx + 19, cy + rh / 2f, TEXT, text);
+			Txt.draw(g, when, cx + rw - 6 - ww, cy + rh / 2f, SMALL, muted);
+			hit(cx, cy, rw, rh, f -> go(feature ? Section.FEATURES : Section.HUD, e.id()), false);
+		}
+		y += ((recent.size() + 1) / 2) * (rh + 3) + 4;
+	}
+
+	private void startHead(String key) {
+		Txt.Display.draw(g, Lang.tr(key).toUpperCase(Locale.ROOT), x + 1, y + 4, 5.5f, Colors.mix(muted, text, 0.2f));
+		y += 12;
+	}
+
+	/** How long ago, in words. */
+	private static String ago(long at) {
+		long min = Math.max(0, (System.currentTimeMillis() - at) / 60_000);
+		if (min < 1) return Lang.tr("aerion.ago.now");
+		if (min < 60) return Lang.tr("aerion.ago.min").replace("{}", String.valueOf(min));
+		long h = min / 60;
+		if (h < 24) return Lang.tr("aerion.ago.hour").replace("{}", String.valueOf(h));
+		return Lang.tr("aerion.ago.days").replace("{}", String.valueOf(h / 24));
+	}
+
+	/** A profile's layout in small: where its modules are on the screen. */
+	private void thumb(HudConfig cfg, String name, boolean active, int tx, int ty, int tw, int th) {
+		Draw.rounded(g, tx, ty, tw, th, 3, 0xFF2D5A20);
+		JsonObject mods = active ? cfg.modules() : Profiles.modules(cfg, name);
+		if (mods == null) return;
+		var win = Minecraft.getInstance().getWindow();
+		int sw = Math.max(1, win.getGuiScaledWidth()), sh = Math.max(1, win.getGuiScaledHeight());
+		float k = Math.min(tw / (float) sw, th / (float) sh);
+		float ox = tx + (tw - sw * k) / 2f, oy = ty + (th - sh * k) / 2f;
+		for (var e : mods.entrySet()) {
+			if (!(e.getValue() instanceof JsonObject m) || !HudConfig.bool(m, "enabled", false)) continue;
+			int[] b = Hud.BOUNDS.get(e.getKey());
+			int w = b != null ? b[2] : 40, h = b != null ? b[3] : 10;
+			float px, py;
+			if (active && b != null) {
+				px = b[0];
+				py = b[1];
+			} else {
+				px = HudConfig.num(m, "x", 0) / 1000f * Math.max(0, sw - w);
+				py = HudConfig.num(m, "y", 0) / 1000f * Math.max(0, sh - h);
+			}
+			Draw.rounded(g, Math.round(ox + px * k), Math.round(oy + py * k), Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), 1, 0xA6ECECEC);
+		}
+	}
+
+	/** Something was changed: saved on leaving, and the module or feature open goes to the start page's "Recently changed". */
+	private void touch() {
+		changed = true;
+		if (detail != null && !docked) Recent.note(detail);
 	}
 
 	private void bar(int bx, int at, int max, int height) {
@@ -841,8 +987,9 @@ public final class AerionMenu implements Page {
 		g.fill(left + SIDE - 6, top, left + SIDE, top + h, sidebar);
 		Logo.draw(g, AerionClient.theme(), left + 9, top + 8, 13);
 		// A low window can't hold everything: first the player at the foot goes, then the headings.
-		boolean foot = h >= NAV_H + FOOT_H;
-		navCompact = h < NAV_H;
+		int need = NAV_H + (newLayout() ? 18 : 0);
+		boolean foot = h >= need + FOOT_H;
+		navCompact = h < need;
 		int gap = navCompact ? 0 : 5;
 		int nx = left + 5, ny = top + (navCompact ? 26 : 30);
 		if (animationsOn() && navTargetY >= 0) {
@@ -853,6 +1000,7 @@ public final class AerionMenu implements Page {
 		navTop.clear();
 		ny = navSearch(nx, ny) + gap;
 		ny = navHead(nx, ny, "aerion.navhead.mods");
+		if (newLayout()) ny = navItem(nx, ny, Section.START, "layout", "aerion.nav.start");
 		ny = navItem(nx, ny, Section.HUD, "fps", "aerion.nav.hud");
 		ny = navItem(nx, ny, Section.PROFILES, "packs", "aerion.nav.profiles");
 		ny = navItem(nx, ny, Section.FEATURES, "features", "aerion.nav.features") + gap;
@@ -1056,6 +1204,7 @@ public final class AerionMenu implements Page {
 
 	private static String navKey(Section section) {
 		return switch (section) {
+			case START -> "start";
 			case HUD -> "hud";
 			case PROFILES -> "profiles";
 			case FEATURES -> "features";
@@ -1089,7 +1238,7 @@ public final class AerionMenu implements Page {
 		switchAt("head" + id, mx + w - 22, my + 2, on);
 		hit(mx + w - 24, my, 24, 14, f -> {
 			setEnabled(cfg, id, !on);
-			changed = true;
+			touch();
 		}, false);
 		int tx = mx;
 		tx = subTab(tx, my + 19, "aerion.tab.general", Sub.GENERAL);
@@ -1327,7 +1476,7 @@ public final class AerionMenu implements Page {
 		switchAt("tile" + id, sx, sy, on);
 		hit(sx - 3, fresh ? cy + h - band : cy, 27, fresh ? band : 16, f -> {
 			setEnabled(cfg, id, !on);
-			changed = true;
+			touch();
 		}, false);
 		hit(cx, cy, w, h, f -> {
 			// Beside the list, the open one closes again; another one takes its place.
@@ -1481,7 +1630,7 @@ public final class AerionMenu implements Page {
 					m.addProperty("x", vx);
 					m.addProperty("y", vy);
 					setOption(m, "anchor", code);
-					changed = true;
+					touch();
 				}, false);
 			}
 		}
@@ -1641,7 +1790,7 @@ public final class AerionMenu implements Page {
 			if (o == null) return;
 			o.remove(key);
 			if (o.isEmpty()) module.remove("style");
-			changed = true;
+			touch();
 		}
 
 		/** The arrow at the end of a row, when this module differs from the shared look. */
@@ -1716,7 +1865,7 @@ public final class AerionMenu implements Page {
 			smallButton(bx, by, w, ROW - 4, label, id.equals(active), () -> {
 				// Picking the active look again takes it off: back to the default one.
 				applyPreset(cfg.style(), id.equals(active) && !id.equals("default") ? "default" : id);
-				changed = true;
+				touch();
 			});
 			bx += w + 3;
 		}
@@ -1794,7 +1943,7 @@ public final class AerionMenu implements Page {
 			int w = Math.round(Txt.width(label, SMALL)) + 14;
 			smallButton(x, y, w, 13, label, false, () -> {
 				m.remove("style");
-				changed = true;
+				touch();
 			});
 			y += 16;
 		}
@@ -1941,7 +2090,7 @@ public final class AerionMenu implements Page {
 		else Txt.draw(g, query + (blink ? "|" : ""), x + 14, y + 6.5f, SMALL, text);
 		smallButton(x + boxW + 4, y, resetW, 13, reset, false, () -> {
 			f.remove("options");
-			changed = true;
+			touch();
 		});
 		y += 17;
 		List<String> list = shownSounds();
@@ -1991,7 +2140,7 @@ public final class AerionMenu implements Page {
 			} else {
 				setOption(f, id, String.valueOf(v));
 			}
-			changed = true;
+			touch();
 		}, true);
 		int px = bx + w + 2;
 		boolean over = inside(px, y + 1, 14, 12);
@@ -2028,7 +2177,7 @@ public final class AerionMenu implements Page {
 			int bx = x, hw = Math.round(Txt.width(hang, TEXT)) + 20, aw = Math.round(Txt.width(arrange, TEXT)) + 20;
 			button(bx, y, hw, 15, hang, true, () -> {
 				f.addProperty("enabled", true);
-				changed = true;
+				touch();
 				Page.go(new pl.aerion.mod.mirror.MirrorsPage());
 			});
 			button(bx + hw + 6, y, aw, 15, arrange, false, pl.aerion.screens.client.Mirrors::arrange);
@@ -2148,7 +2297,7 @@ public final class AerionMenu implements Page {
 		int addW = Math.round(Txt.width(add, TEXT)) + 20;
 		button(x, y, addW, 15, add, true, () -> {
 			f.addProperty("enabled", true);
-			changed = true;
+			touch();
 			naming = Waypoints.addHere(Lang.tr("aerion.waypoint.default"));
 			namingFresh = true;
 		});
@@ -2663,7 +2812,7 @@ public final class AerionMenu implements Page {
 		switchAt(section + label, x + w - 20, y + 3, on);
 		hit(x - ROW_IN, y - ROW_PAD, w + 2 * ROW_IN, ROW + 2 * ROW_PAD, f -> {
 			set.accept(!on);
-			changed = true;
+			touch();
 		}, false);
 		y += ROW;
 		endRow();
@@ -2685,7 +2834,7 @@ public final class AerionMenu implements Page {
 		hit(bx, y, w, ROW, fr -> {
 			int v = min + Math.round((float) (fr * (max - min)) / step) * step;
 			set.accept(Math.max(min, Math.min(max, v)));
-			changed = true;
+			touch();
 		}, true);
 		y += ROW;
 		endRow();
@@ -2743,7 +2892,7 @@ public final class AerionMenu implements Page {
 				Txt.draw(g, labels[i], bx + 7, iy + ih / 2f, SMALL, on || hover ? text : muted);
 				hit(bx + 2, iy, bw - 4, ih, f -> {
 					set.accept(v);
-					changed = true;
+					touch();
 					expanded = null;
 				}, false);
 				iy += ih;
@@ -2774,7 +2923,7 @@ public final class AerionMenu implements Page {
 			Txt.center(g, labels[i], cx + w / 2f, y + h / 2f, SMALL, on || over ? text : muted);
 			hit(cx, y, w, h, f -> {
 				set.accept(v);
-				changed = true;
+				touch();
 			}, false);
 		}
 	}
@@ -2797,7 +2946,7 @@ public final class AerionMenu implements Page {
 			int w = Math.round(Txt.width(wordLabels[i], SMALL)) + 10;
 			smallButton(bx, by, w, bh, wordLabels[i], v.equals(current), () -> {
 				set.accept(v);
-				changed = true;
+				touch();
 				if (id.equals(expanded)) expanded = null;
 			});
 			bx += w + 2;
@@ -2807,7 +2956,7 @@ public final class AerionMenu implements Page {
 		int cw = Math.round(Txt.width(chromaLabel, SMALL)) + 10;
 		smallButton(bx, by, cw, bh, "", chroma, () -> {
 			set.accept(Chroma.VALUE);
-			changed = true;
+			touch();
 			if (id.equals(expanded)) expanded = null;
 		});
 		// The word itself shows what chroma does.
@@ -2825,7 +2974,7 @@ public final class AerionMenu implements Page {
 		smallButton(bx, by, w, bh, "", custom, () -> {
 			if (!custom) {
 				set.accept(swatchValue);
-				changed = true;
+				touch();
 				expanded = id;
 			} else {
 				expanded = id.equals(expanded) ? null : id;
@@ -2849,7 +2998,7 @@ public final class AerionMenu implements Page {
 		float[] hsv = kept;
 		Runnable apply = () -> {
 			set.accept(hex(Colors.hsv(hsv[0], hsv[1], hsv[2])));
-			changed = true;
+			touch();
 		};
 		int sx = controlX(), total = x + colW - sx - reserve, side = 54, w = total - side - 5, h = 56;
 		for (int i = 0; i < w; i++) {
@@ -2892,7 +3041,7 @@ public final class AerionMenu implements Page {
 			Draw.control(g, cx, y, 11, 11, 2, code.equalsIgnoreCase(current) ? accent : line, c);
 			hit(cx, y, 11, 11, f -> {
 				set.accept(code);
-				changed = true;
+				touch();
 			}, false);
 			cx += 13;
 		}
