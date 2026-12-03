@@ -53,6 +53,12 @@ public final class AerionMenu implements Page {
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
 	private static final int WIN_W = 480, WIN_H = 280;
+	/** The new layout's window: wider, so a module's settings fit beside the list. */
+	private static final int WIN_W_NEW = 600;
+	/** Narrowest content where the list and the inspector go side by side. */
+	private static final int SPLIT_MIN = 430;
+	/** Settings too wide for the inspector: they open as a page. */
+	private static final List<String> FULL_PAGE = List.of("hotkeys", "crosshair");
 
 	/** A module setting; `formats` lists {value, label} choices for a text format. */
 	private record Option(String key, String def, String[] choices, String[] labels, int min, int max, boolean color) {
@@ -150,7 +156,7 @@ public final class AerionMenu implements Page {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.colour("color", "#55aaff"), Option.number("opacity", 70, 0, 100))),
-			Map.entry("menus", List.of(Option.toggle("buttons", true), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "new", "new", "classic"), Option.toggle("buttons", true), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "panorama", "world"), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
 			Map.entry("inventory", List.of(
@@ -246,6 +252,12 @@ public final class AerionMenu implements Page {
 	private Consumer<String> hexSet;
 	private static List<String> allSounds;
 	private int scroll, contentHeight, viewTop, viewBottom;
+	/** The list beside the inspector scrolls on its own; `splitX` is where the inspector starts (-1: no split). */
+	private int listScroll, listHeight, splitX = -1;
+	/** Open sections of a module's settings (the others show one line with what is set). */
+	private static final java.util.Set<String> OPEN = new java.util.HashSet<>(java.util.Set.of("options"));
+	/** While drawing inside a section: cards don't repeat its heading. */
+	private boolean inFold;
 	private int x, y, colW, mouseX, mouseY;
 	private Gfx g;
 	private int text, muted, accent, accentText, surface, sidebar, tile, line, control, track;
@@ -321,6 +333,12 @@ public final class AerionMenu implements Page {
 	private void leave() {
 		if (docked) onClose.run();
 		else toLayout();
+	}
+
+	/** The new layout (live previews, settings beside the list) unless the player chose the classic one. */
+	static boolean newLayout() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null || !"classic".equals(HudConfig.opt(cfg.feature("menus"), "layout", "new"));
 	}
 
 	private static boolean isFeature(String id) {
@@ -531,7 +549,8 @@ public final class AerionMenu implements Page {
 
 	@Override
 	public void scrolled(double px, double py, double amount) {
-		scroll -= (int) Math.signum(amount) * ROW * 2;
+		if (splitX >= 0 && px * toUnits < splitX) listScroll -= (int) Math.signum(amount) * ROW * 2;
+		else scroll -= (int) Math.signum(amount) * ROW * 2;
 	}
 
 	@Override
@@ -603,7 +622,7 @@ public final class AerionMenu implements Page {
 			top = 6;
 			side = 0;
 		} else {
-			winW = Math.min(unitsW - 12, WIN_W);
+			winW = Math.min(unitsW - 12, newLayout() ? WIN_W_NEW : WIN_W);
 			winH = Math.min(unitsH - 12, WIN_H);
 			left = (unitsW - winW) / 2;
 			top = (unitsH - winH) / 2;
@@ -624,6 +643,11 @@ public final class AerionMenu implements Page {
 		int mainX = left + side + 10, mainW = winW - side - 20;
 		iconButton(left + winW - 20, top + 6, 14, "close", this::leave);
 		boolean searching = !find.isEmpty();
+		splitX = -1;
+		if (!docked && !searching && detail != null && newLayout() && (section == Section.HUD || section == Section.FEATURES) && mainW >= SPLIT_MIN && !FULL_PAGE.contains(detail)) {
+			split(left, top, winW, winH, mainX, mainW);
+			return;
+		}
 		int head;
 		if (searching) {
 			Txt.Display.draw(g, Lang.tr("aerion.find.title"), mainX, top + 13, HEADING, text);
@@ -676,6 +700,136 @@ public final class AerionMenu implements Page {
 			int barY = viewTop + (view - barH) * scroll / maxScroll;
 			Draw.rounded(g, left + winW - 5, barY + 1, 2, barH - 2, 1, Colors.mix(surface, text, 0.3f));
 		}
+	}
+
+	/**
+	 * The list and one module's settings side by side: the list keeps its place and scroll while
+	 * modules are set up one after another; each side scrolls on its own.
+	 */
+	private void split(int left, int top, int winW, int winH, int mainX, int mainW) {
+		int inspW = Math.min(250, mainW * 52 / 100), listW = mainW - inspW - 14;
+		int inspX = mainX + listW + 14;
+		splitX = inspX - 7;
+		int head = listHead(mainX, top + 7);
+		searchBox(mainX + listW - 110, top + 6, 110);
+		// The inspector's own heading: what it is and its switch (the window's close button beside).
+		HudConfig cfg = AerionClient.hud();
+		Icons.draw(g, detail, inspX, top + 9, 11, accent);
+		Txt.Display.draw(g, ellipsize(name(detail), inspW - 60), inspX + 15, top + 14, HEADING, text);
+		boolean on = enabled(cfg, detail);
+		int sx = inspX + inspW - 46;
+		switchAt("head" + detail, sx, top + 9, on);
+		hit(sx - 2, top + 6, 24, 14, f -> {
+			setEnabled(cfg, detail, !on);
+			changed = true;
+		}, false);
+		viewTop = top + head;
+		viewBottom = top + winH - 4;
+		Draw.vline(g, splitX, viewTop - 6, viewBottom - viewTop + 2, line);
+		clipping = true;
+
+		// The list.
+		int maxList = Math.max(0, listHeight - (viewBottom - viewTop));
+		listScroll = Math.max(0, Math.min(maxList, listScroll));
+		g.scissor(mainX - 2, viewTop, mainX + listW + 2, viewBottom);
+		x = mainX;
+		colW = listW;
+		y = viewTop + 2 - listScroll;
+		int start = y;
+		tiles(mainX, listW, found(List.of(section == Section.HUD ? Features.MODULE_IDS : FEATURES)));
+		listHeight = y - start + 6;
+		g.endScissor();
+		bar(mainX + listW + 2, listScroll, maxList, listHeight);
+
+		// The inspector.
+		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
+		scroll = Math.max(0, Math.min(maxScroll, scroll));
+		g.scissor(inspX - 2, viewTop, left + winW - 1, viewBottom);
+		x = inspX;
+		colW = inspW;
+		y = viewTop + 2 - scroll;
+		start = y;
+		String key = section + "/" + detail;
+		if (!key.equals(pageKey)) {
+			pageKey = key;
+			pageAt = System.nanoTime();
+		}
+		float slideIn = animationsOn() ? Hud.spring(Math.min(1f, (System.nanoTime() - pageAt) / 2.8e8f)) : 1f;
+		g.push();
+		g.translate((1f - slideIn) * 10f, 0);
+		inspector();
+		g.pop();
+		contentHeight = y - start + 6;
+		g.endScissor();
+		clipping = false;
+		bar(left + winW - 5, scroll, maxScroll, contentHeight);
+	}
+
+	private void bar(int bx, int at, int max, int height) {
+		if (max <= 0) return;
+		int view = viewBottom - viewTop;
+		int barH = Math.max(12, view * view / Math.max(1, height));
+		int barY = viewTop + (view - barH) * at / max;
+		Draw.rounded(g, bx, barY + 1, 2, barH - 2, 1, Colors.mix(surface, text, 0.3f));
+	}
+
+	/**
+	 * One module's or feature's settings in the new layout: how it looks in game, what it does,
+	 * then its settings in sections; the less used ones closed, each with one line of what is set.
+	 * A page opened on a tab (search results, the layout editor) opens that section.
+	 */
+	private void inspector() {
+		HudConfig cfg = AerionClient.hud();
+		if (sub == Sub.LOOK) OPEN.add("look");
+		if (sub == Sub.KEY) OPEN.add("key");
+		sub = Sub.GENERAL;
+		if (!isFeature(detail)) {
+			// The module as it looks now, on a little piece of the world.
+			int ph = 40;
+			Draw.rounded(g, x, y, colW, ph, 4, 0xFF5F8FD0);
+			Draw.rounded(g, x, y + ph / 2, colW, ph / 2, 4, 0xFF3F7228);
+			g.fill(x, y + ph / 2, x + colW, y + ph / 2 + 4, 0xFF3F7228);
+			if (!Hud.drawPreview(g, detail, x + 6, y + 4, colW - 12, ph - 8, toUnits * 1.4f)) {
+				Icons.draw(g, detail, x + colW / 2f - 8, y + ph / 2f - 8, 16, 0xFFFFFFFF);
+			}
+			y += ph + 6;
+		}
+		String about = Lang.get("aerion.desc." + detail);
+		if (about != null) description(about);
+		if (isFeature(detail) && enabled(cfg, detail) && MixinGate.skipped().contains(detail)) description(Lang.tr("aerion.hint.restart"));
+		inFold = true;
+		try {
+			if (isFeature(detail)) {
+				featureGeneral(cfg);
+			} else {
+				JsonObject m = cfg.module(detail);
+				moduleOptions(m);
+				if (fold("look", Lang.tr("aerion.tab.look"), null)) moduleLook(cfg, m);
+				if (!gameElement(detail) && fold("behavior", Lang.tr("aerion.sec.behavior"), Lang.tr("aerion.choice." + HudConfig.opt(m, "showWhen", "always")))) moduleBehavior(m);
+				String anchor = HudConfig.opt(m, "anchor", "free");
+				if (fold("place", Lang.tr("aerion.sec.place"), HudConfig.num(m, "scale", 100) + "% \u00b7 " + Lang.tr("aerion.choice." + anchor))) modulePlace(m);
+			}
+			KeyMapping k = Features.key(detail);
+			if (k != null && fold("key", Lang.tr("aerion.tab.key"), k.isUnbound() ? Lang.tr("aerion.key.none") : k.getTranslatedKeyMessage().getString())) keyTab();
+		} finally {
+			inFold = false;
+		}
+	}
+
+	/** A section's heading; true when it is open. Closed, it shows what is set on the right. */
+	private boolean fold(String key, String title, String summary) {
+		boolean open = OPEN.contains(key);
+		int h = 16;
+		boolean over = inside(x, y, colW, h);
+		Draw.rounded(g, x, y, colW, h, 4, over ? control : Colors.mix(tile, control, 0.4f));
+		Txt.Display.draw(g, title.toUpperCase(Locale.ROOT), x + 7, y + h / 2f, 5.5f, open ? text : Colors.mix(muted, text, 0.4f));
+		String right = open ? "\u2193" : (summary == null ? "" : ellipsize(summary, colW / 2, SMALL) + "  ") + "\u2192";
+		Txt.draw(g, right, x + colW - 7 - Txt.width(right, SMALL), y + h / 2f, SMALL, muted);
+		hit(x, y, colW, h, f -> {
+			if (!OPEN.remove(key)) OPEN.add(key);
+		}, false);
+		y += h + 4;
+		return open;
 	}
 
 	/** Height of the sidebar's entries with their headings, and of the player at its foot. */
@@ -1119,9 +1273,9 @@ public final class AerionMenu implements Page {
 			note(Lang.tr("aerion.sound.empty"));
 			return;
 		}
-		// Four columns on a wide menu, three otherwise; a tile is a little taller than wide.
-		int cols = w >= 4 * 80 + 3 * GAP ? 4 : 3;
-		int cw = (w - (cols - 1) * GAP) / cols, ch = 50;
+		// As many columns as fit tiles of at least 76 units (2 to 4); live previews need some height.
+		int cols = Math.max(2, Math.min(4, (w + GAP) / (76 + GAP)));
+		int cw = (w - (cols - 1) * GAP) / cols, ch = newLayout() ? 54 : 50;
 		for (int i = 0; i < items.size(); i++) {
 			tileAt(cfg, items.get(i), left + (i % cols) * (cw + GAP), y + (i / cols) * (ch + GAP), cw, ch);
 		}
@@ -1137,29 +1291,45 @@ public final class AerionMenu implements Page {
 		float lift = ease("tile" + id, over ? 1 : 0);
 		if (animationsOn()) cy -= Math.round(lift * 2f);
 		// A long name takes two lines in a taller band instead of being cut off.
-		String[] lines = twoLines(name(id), w - 8, SMALL);
+		// New layout: the switch sits in the band beside the name, so it never covers the preview.
+		boolean fresh = newLayout();
+		String[] lines = twoLines(name(id), fresh ? w - 34 : w - 8, SMALL);
 		int band = lines.length == 1 ? 15 : 23;
 		Draw.rounded(g, cx, cy, w, h, 4, Colors.mix(tile, control, lift));
 		int bandColor = Colors.mix(control, track, lift);
 		Draw.rounded(g, cx, cy + h - band, w, band, 4, bandColor);
 		g.fill(cx, cy + h - band, cx + w, cy + h - band + 4, bandColor);
 		int icon = 16;
-		Icons.draw(g, id, cx + (w - icon) / 2f, cy + (h - band - icon) / 2f, icon, on ? accent : muted);
-		int nameColor = on || over ? text : muted;
-		if (lines.length == 1) {
-			Txt.center(g, lines[0], cx + w / 2f, cy + h - band / 2f, SMALL, nameColor);
-		} else {
-			Txt.center(g, lines[0], cx + w / 2f, cy + h - band / 2f - 4, SMALL, nameColor);
-			Txt.center(g, lines[1], cx + w / 2f, cy + h - band / 2f + 4, SMALL, nameColor);
+		// New layout: a module shows itself as it looks in game (its icon when it can't).
+		boolean shown = false;
+		if (newLayout() && !isFeature(id)) {
+			int px = cx + 4, py = cy + 4, pw = w - 8, ph = h - band - 8;
+			Draw.rounded(g, px, py, pw, ph, 3, Colors.mix(tile, 0xFF2E4A26, 0.55f));
+			shown = Hud.drawPreview(g, id, px + 3, py + 3, pw - 6, ph - 6, toUnits);
+			if (shown && !on) Draw.rounded(g, px, py, pw, ph, 3, Colors.alpha(tile, 0x99));
 		}
-		int sx = cx + w - 24, sy = cy + 5;
+		if (!shown) Icons.draw(g, id, cx + (w - icon) / 2f, cy + (h - band - icon) / 2f, icon, on ? accent : muted);
+		if (id.equals(detail)) Draw.control(g, cx, cy, w, h, 4, accent, 0);
+		int nameColor = on || over ? text : muted;
+		float mid = cy + h - band / 2f;
+		if (fresh) {
+			for (int i = 0; i < lines.length; i++) Txt.draw(g, lines[i], cx + 6, mid + (lines.length == 1 ? 0 : i == 0 ? -4 : 4), SMALL, nameColor);
+		} else if (lines.length == 1) {
+			Txt.center(g, lines[0], cx + w / 2f, mid, SMALL, nameColor);
+		} else {
+			Txt.center(g, lines[0], cx + w / 2f, mid - 4, SMALL, nameColor);
+			Txt.center(g, lines[1], cx + w / 2f, mid + 4, SMALL, nameColor);
+		}
+		int sx = cx + w - 24, sy = fresh ? Math.round(mid - 4.5f) : cy + 5;
 		switchAt("tile" + id, sx, sy, on);
-		hit(sx - 3, cy, 27, 16, f -> {
+		hit(sx - 3, fresh ? cy + h - band : cy, 27, fresh ? band : 16, f -> {
 			setEnabled(cfg, id, !on);
 			changed = true;
 		}, false);
 		hit(cx, cy, w, h, f -> {
-			detail = id;
+			// Beside the list, the open one closes again; another one takes its place.
+			boolean again = id.equals(detail) && splitX >= 0;
+			detail = again ? null : id;
 			sub = Sub.GENERAL;
 			scroll = 0;
 		}, false);
@@ -1210,6 +1380,17 @@ public final class AerionMenu implements Page {
 	}
 
 	private void moduleGeneral(JsonObject m) {
+		moduleOptions(m);
+		moduleBehavior(m);
+		modulePlace(m);
+	}
+
+	private static boolean gameElement(String id) {
+		return List.of("bossbar", "scoreboard", "chatbox").contains(id);
+	}
+
+	/** The module's own options (none for some). */
+	private void moduleOptions(JsonObject m) {
 		List<Option> options = OPTIONS.getOrDefault(detail, List.of());
 		if (!options.isEmpty()) {
 			beginCard(Lang.tr("aerion.sec.options"));
@@ -1218,8 +1399,11 @@ public final class AerionMenu implements Page {
 			if (List.of("bossbar", "scoreboard", "chatbox").contains(detail)) note(Lang.tr("aerion.hint.element"));
 			endCard();
 		}
-		// Shown only in some situations, and how it comes and goes.
-		if (!List.of("bossbar", "scoreboard", "chatbox").contains(detail)) {
+	}
+
+	/** Shown only in some situations, and how it comes and goes. */
+	private void moduleBehavior(JsonObject m) {
+		if (!gameElement(detail)) {
 			beginCard(Lang.tr("aerion.sec.behavior"));
 			String[] show = new String[Situations.IDS.size() + 1], hide = new String[Situations.IDS.size() + 1];
 			show[0] = "always";
@@ -1237,6 +1421,10 @@ public final class AerionMenu implements Page {
 			note(Lang.tr("aerion.hint.behavior"));
 			endCard();
 		}
+	}
+
+	/** Size and where it sits on the screen. */
+	private void modulePlace(JsonObject m) {
 		beginCard(Lang.tr("aerion.sec.place"));
 		slider(Lang.tr("aerion.panel.scale"), HudConfig.num(m, "scale", 100), 25, 400, 5, "%", v -> m.addProperty("scale", v));
 		grid(m);
@@ -2393,7 +2581,7 @@ public final class AerionMenu implements Page {
 	private void beginCard(String title) {
 		cardKey = section + ":" + detail + ":" + sub + ":" + cardIndex++;
 		cardTop = y;
-		if (title != null) {
+		if (title != null && !inFold) {
 			Txt.Display.draw(g, title.toUpperCase(Locale.ROOT), x + 2, y + 5, 5.5f, muted);
 			y += 13;
 		}

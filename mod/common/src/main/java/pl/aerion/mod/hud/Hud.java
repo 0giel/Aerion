@@ -214,12 +214,15 @@ public final class Hud {
 			for (String s : l) w = Math.max(w, Hud.width(c, s));
 			// A box only grows while a value is changing (and shrinks back after a while), so the
 			// neighbour placed against it keeps its gap instead of being overlapped now and again.
-			double now = seconds();
-			if (w >= stableW || now - stableAt > 30) {
-				stableW = w;
-				stableAt = now;
+			// Not for a preview (the menu's tiles, the layout editor): it would widen the real box.
+			if (!c.preview()) {
+				double now = seconds();
+				if (w >= stableW || now - stableAt > 30) {
+					stableW = w;
+					stableAt = now;
+				}
+				w = stableW;
 			}
-			w = stableW;
 			int p = c.style().padding();
 			return new int[] {w + swatchSpace(c, l) + 2 * p, l.size() * LINE - 1 + 2 * p};
 		}
@@ -1330,6 +1333,40 @@ public final class Hud {
 			}
 		}
 	}
+
+	/**
+	 * One module drawn as it looks in game, fitted into a box (the menu's tiles and inspector):
+	 * centred, never enlarged past `maxScale`. Writes nothing shared (no bounds, fades, costs).
+	 * False when it has nothing to show this way (then the caller draws its icon): switched off
+	 * things that are empty now, the game's own elements, and modules that keep state of their own.
+	 */
+	public static boolean drawPreview(Gfx g, String id, float x, float y, float maxW, float maxH, float maxScale) {
+		Module mod = MODULES.get(id);
+		HudConfig cfg = AerionClient.hud();
+		if (mod == null || cfg == null || mod instanceof GameElement || NO_PREVIEW.contains(id)) return false;
+		Minecraft mc = Minecraft.getInstance();
+		JsonObject m = cfg.module(id);
+		Theme t = AerionClient.theme();
+		try {
+			Ctx c = new Ctx(mc, mc.player, m, style(cfg, m, t), t, true);
+			int[] s = mod.size(c);
+			if (s[0] <= 0 || s[1] <= 0) return false;
+			float k = Math.min(maxScale, Math.min(maxW / s[0], maxH / s[1]));
+			g.push();
+			g.translate(x + (maxW - s[0] * k) / 2f, y + (maxH - s[1] * k) / 2f);
+			g.scale(k);
+			if (mod.boxed(c)) paintBox(g, c.style(), s[0], s[1]);
+			mod.draw(c, g);
+			g.pop();
+			return true;
+		} catch (RuntimeException e) {
+			AerionClient.warnOnce("preview." + id, e);
+			return false;
+		}
+	}
+
+	/** Modules with state of their own (terrain sampled for the live HUD, a frame history). */
+	private static final java.util.Set<String> NO_PREVIEW = java.util.Set.of("minimap", "fpsGraph");
 
 	/** Background (flat or shaded), border and accent bar of a module box. */
 	private static void paintBox(Gfx g, Style st, int w, int h) {

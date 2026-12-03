@@ -811,5 +811,8 @@
  "aerion.opt.chat.words": "Auch diese Wörter markieren",
  "aerion.chat.wordsHint": "z. B. Handel, Hilfe",
  "aerion.opt.chat.hide": "Ausblenden mit",
- "aerion.chat.hideHint": "z. B. vote, discord.gg"
+ "aerion.chat.hideHint": "z. B. vote, discord.gg",
+ "aerion.opt.menus.layout": "Aufbau des Aerion-Menüs",
+ "aerion.choice.new": "Neu",
+ "aerion.choice.classic": "Klassisch"
 }
