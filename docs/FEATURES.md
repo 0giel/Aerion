@@ -44,7 +44,7 @@ changes up within a second). Menus: **Right Shift** opens the HUD layout, its *M
 menu (sections, module tiles, a search over all settings at the top).
 Menu layout (`features.menus.options.layout`, "new" by default, "classic" the old one):
 - **Menu, new layout:** module tiles show the module live (`Hud.drawPreview`, no side effects; tiles out of view are not drawn); a clicked tile opens its settings beside the list (`AerionMenu.split`/`inspector`), with sections that fold and show a summary when closed. Narrow windows and full pages (hotkeys, crosshair) keep the page with tabs.
-- **HUD layout, new layout:** the selected module's settings in the panel at the screen's edge away from it (as before); a dock with profile, undo, grid (snapping to 8 px), reset, help, Mods and **Done**, beside the panel, where it covers the fewest modules (a list of modules on the left and a card beside the module were tried and dropped, 2026-12-03).
+- **HUD layout:** unchanged by the new layout (a module list, a card beside the module and a bottom dock were tried and dropped by the owner, 2026-12-03).
 
 | Area | What it does | Code |
 |---|---|---|
@@ -134,7 +134,7 @@ Not verified yet:
 | 1.4.0 (mod 1.3.0) | Mod: feature tiles wrap long names, quick moving, German, live saturation on servers (Aerion Screens API 2, 1.3.0), commands on keys, fewer allocations while drawing (mixin `@ModifyArg`, glyph table) |
 | 1.4.1 (mod 1.3.2) | Security review: Aerion archives and settings files no longer bring a wrapper, environment, Java/game arguments, another game folder or auto-join (code could run on the next launch); game/loader versions checked before they name folders; modpack files with programs in overrides are shown and asked about; shared logs hide chat and the server address; instance exports leave waypoints, map memory, saved windows out; window sharing is never saved and stops when the window closes (another window of the same program can't take its place); others' window pictures capped at Full HD; a second Log4Shell guard (`-Dlog4j2.formatMsgNoLookups=true`); waypoint "[+]" names capped |
 | 1.4.2 (mod 1.4.0) | Mod: Fewer FPS in the background (FramerateLimitTracker cap when the window is not active: 30, minimized 5; not while typing into a window in the world); Hotkeys: {x} {y} {z} and {player}/{gracz} (crosshair player), "Only on <server>" per hotkey, F3 combinations no longer reported as clashes; quick moving also steps aside for Item Scroller, Inventory Profiles Next and Mouse Wheelie |
-| unreleased (main) | Mod: Reconnect (button on the disconnect screen, optional countdown, at most 3 tries by itself; `features/Reconnect.java`, `mixin/DisconnectedScreenMixin.java`); chat marks the player's name and chosen words (gold bar, optional sound) and hides messages with chosen words (`ChatTweaks`, version `ChatComponentMixin`); new menu layout (live previews, settings beside the list) and a dock in the HUD layout editor |
+| unreleased (main) | Mod: Reconnect (button on the disconnect screen, optional countdown, at most 3 tries by itself; `features/Reconnect.java`, `mixin/DisconnectedScreenMixin.java`); chat marks the player's name and chosen words (gold bar, optional sound) and hides messages with chosen words (`ChatTweaks`, version `ChatComponentMixin`); new menu layout (live previews, settings beside the list) |
 
 Full per-release notes: `src/lib/changelog.ts` (shown in the launcher's "What's new").
 

@@ -324,11 +324,6 @@ public final class AerionMenu implements Page {
 		dockLeft = left;
 	}
 
-	/** The docked panel's place on the screen, in GUI pixels (left, top, width, height). */
-	int[] screenRect() {
-		return new int[] {Math.round(panelX / toUnits), Math.round(panelY / toUnits), Math.round(panelW / toUnits), Math.round(panelH / toUnits)};
-	}
-
 	/** Whether a point (GUI pixels) is on the docked panel. */
 	boolean contains(double gx, double gy) {
 		double px = gx * toUnits, py = gy * toUnits;

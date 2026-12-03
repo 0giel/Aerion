@@ -814,6 +814,5 @@
  "aerion.chat.hideHint": "z. B. vote, discord.gg",
  "aerion.opt.menus.layout": "Aufbau des Aerion-Menüs",
  "aerion.choice.new": "Neu",
- "aerion.choice.classic": "Klassisch",
- "aerion.editor.grid": "Raster"
+ "aerion.choice.classic": "Klassisch"
 }

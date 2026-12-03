@@ -42,13 +42,6 @@ public final class HudEditor implements Page {
 	/** The pointer went down on the panel: its drags and release are the panel's. */
 	private boolean panelGesture;
 
-	// New layout: the dock of tools at the bottom (or top), beside the settings panel.
-	private static boolean grid;
-	private static final int GRID = 8;
-	private final List<Button> ui = new ArrayList<>();
-	private int[] dockBox;
-	private boolean done;
-
 	/** Open (or move to) the settings of `id` in the side panel. */
 	private void openPanel(String id) {
 		if (panel == null) panel = AerionMenu.docked(id, this::closePanel);
@@ -61,7 +54,6 @@ public final class HudEditor implements Page {
 	private void sidePanel(String id) {
 		int[] b = Hud.BOUNDS.get(id);
 		if (panel != null && b != null) panel.dockLeft(b[0] + b[2] / 2 > screenW / 2);
-		else if (panel != null) panel.dockLeft(false);
 	}
 
 	private void closePanel() {
@@ -107,7 +99,6 @@ public final class HudEditor implements Page {
 	@Override
 	public void render(Gfx g, int mouseX, int mouseY) {
 		buttons.clear();
-		ui.clear();
 		Theme t = AerionClient.theme();
 		int accent = t != null ? t.accent : 0xFF7AA2FF;
 		screenW = g.width();
@@ -117,13 +108,9 @@ public final class HudEditor implements Page {
 			Particles.draw(g, t);
 		}
 		Hud.render(g, true);
-		boolean fresh = AerionMenu.newLayout();
 		if (selected != null && !Hud.BOUNDS.containsKey(selected)) selected = null;
 		boolean busy = dragging != null || corner >= 0;
-		if (!fresh) dockBox = null;
-		boolean onUi = !busy && (in(dockBox, mouseX, mouseY) || panel != null && panel.contains(mouseX, mouseY));
-		String hover = busy ? dragging : onUi ? null : at(mouseX, mouseY);
-		if (fresh && grid) drawGrid(g);
+		String hover = busy ? dragging : at(mouseX, mouseY);
 		for (var e : Hud.BOUNDS.entrySet()) {
 			int[] b = e.getValue();
 			boolean lit = e.getKey().equals(selected) || e.getKey().equals(hover);
@@ -144,110 +131,12 @@ public final class HudEditor implements Page {
 			return;
 		}
 
-		if (fresh) {
-			dock(g, t, accent, mouseX, mouseY);
-		} else if (panel == null) {
+		if (panel == null) {
 			center(g, t, accent, mouseX, mouseY);
 			tools(g, t, accent, mouseX, mouseY);
 		}
-		if (selected != null && Hud.BOUNDS.get(selected) != null) moduleBar(g, t, accent, Hud.BOUNDS.get(selected), mouseX, mouseY);
+		if (selected != null) moduleBar(g, t, accent, Hud.BOUNDS.get(selected), mouseX, mouseY);
 		drawPanel(g, mouseX, mouseY);
-	}
-
-	private static boolean in(int[] r, double x, double y) {
-		return r != null && x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3];
-	}
-
-	private void drawGrid(Gfx g) {
-		for (int gx = GRID; gx < screenW; gx += GRID) Draw.vline(g, gx, 0, screenH, gx % (GRID * 4) == 0 ? 0x24FFFFFF : 0x12FFFFFF);
-		for (int gy = GRID; gy < screenH; gy += GRID) Draw.hline(g, 0, gy, screenW, gy % (GRID * 4) == 0 ? 0x24FFFFFF : 0x12FFFFFF);
-	}
-
-	// --- new layout: the dock ------------------------------------------------------------------
-	private void dock(Gfx g, Theme t, int accent, int mx, int my) {
-		int surface = t != null ? t.surface : 0xFF1A1A1A, ink = t != null ? t.text : 0xFFFFFFFF;
-		int muted = t != null ? t.textMuted : 0xFFA0A0A0, accentText = t != null ? t.accentText : 0xFF000000;
-		float size = 7f;
-		int h = 16, pad = 3, gap = 2;
-		String profile = Profiles.active(AerionClient.hud());
-		String[] labels = {profile, Lang.tr("aerion.editor.undo"), Lang.tr("aerion.editor.grid"), null, null, Lang.tr("aerion.editor.menu"), Lang.tr("aerion.editor.done")};
-		String[] icons = {"packs", "undo", "inventory", "reset", "help", "settings", null};
-		// Beside the settings panel, never under it.
-		int[] side = panel != null ? panel.screenRect() : null;
-		int left = 4, right = screenW - 4;
-		if (side != null && side[0] < screenW / 2) left = side[0] + side[2] + 4;
-		else if (side != null) right = side[0] - 4;
-		int room = right - left;
-		// Too narrow for words: icons only (Done keeps its word).
-		boolean words = width(labels, icons, size, true, h, gap) + 2 * pad <= room;
-		int total = width(labels, icons, size, words, h, gap) + 2 * pad;
-		// Where it covers the least of the modules: the middle of the bottom or top, else a corner.
-		int bh = h + 2 * pad, bottom = screenH - bh - 4;
-		int[][] spots = {{left + Math.max(0, (room - total) / 2), bottom}, {left + Math.max(0, (room - total) / 2), 4}, {right - total, bottom}, {left, bottom}, {right - total, 4}, {left, 4}};
-		int[] box = null;
-		long least = Long.MAX_VALUE;
-		for (int[] sp : spots) {
-			int[] r = {Math.max(left, sp[0]), sp[1], total, bh};
-			long covered = 0;
-			for (int[] b : Hud.BOUNDS.values()) {
-				long ow = Math.min(r[0] + r[2], b[0] + b[2]) - Math.max(r[0], b[0]), oh = Math.min(r[1] + r[3], b[1] + b[3]) - Math.max(r[1], b[1]);
-				if (ow > 0 && oh > 0) covered += ow * oh;
-			}
-			if (covered < least) {
-				least = covered;
-				box = r;
-			}
-		}
-		dockBox = box;
-		int x = box[0], y = box[1];
-		Draw.rounded(g, box[0], y, total, box[3], 4, Colors.alpha(surface, 0xEE));
-		int bx = x + pad, by = y + pad;
-		Runnable[] actions = {() -> Page.go(AerionMenu.profiles()), this::undo, () -> grid = !grid, this::resetLayout, () -> help = !help, () -> Page.go(new AerionMenu()), () -> done = true};
-		for (int i = 0; i < labels.length; i++) {
-			boolean last = i == labels.length - 1, word = labels[i] != null && (words || last);
-			int w = itemWidth(labels[i], icons[i], size, word, h);
-			boolean over = mx >= bx && my >= by && mx < bx + w && my < by + h;
-			boolean active = (i == 2 && grid) || (i == 4 && help), disabled = i == 1 && undo.isEmpty();
-			if (last) {
-				// The one loud button: a block with a darker foot.
-				Draw.rounded(g, bx, by, w, h, 3, over ? Colors.mix(accent, 0xFFFFFFFF, 0.15f) : accent);
-				g.fill(bx + 2, by + h - 2, bx + w - 2, by + h - 1, Colors.mix(accent, 0xFF000000, 0.3f));
-				Txt.center(g, labels[i], bx + w / 2f, by + h / 2f - 0.5f, size, accentText);
-			} else {
-				if (over && !disabled || active || i == 0) Draw.rounded(g, bx, by, w, h, 3, active ? Colors.alpha(accent, 0x60) : over ? 0x30FFFFFF : 0x18FFFFFF);
-				int color = disabled ? Colors.alpha(muted, 0x80) : ink;
-				int ix = bx + 4;
-				if (icons[i] != null) {
-					Icons.draw(g, icons[i], ix, by + 3.5f, h - 7, color);
-					ix += h - 4;
-				}
-				if (word) Txt.draw(g, labels[i], ix, by + h / 2f, size, color);
-			}
-			if (!disabled) ui.add(new Button(bx, by, w, h, actions[i]));
-			bx += w + gap;
-		}
-		if (help || Hud.BOUNDS.isEmpty()) {
-			int boxW = Math.min(240, screenW - 8);
-			String[] rows = wrap(Lang.tr(Hud.BOUNDS.isEmpty() ? "aerion.editor.empty" : "aerion.editor.hint"), boxW - 8, 7.5f);
-			int boxH = rows.length * 10 + 8, boxX = Math.max(4, Math.min(screenW - boxW - 4, x + (total - boxW) / 2));
-			int boxY = box[1] > screenH / 2 ? box[1] - boxH - 4 : box[1] + box[3] + 4;
-			Draw.rounded(g, boxX, boxY, boxW, boxH, 3, 0xE6000000);
-			for (int i = 0; i < rows.length; i++) Txt.draw(g, rows[i], boxX + 4, boxY + 9 + i * 10, 7.5f, 0xFFFFFFFF);
-		}
-	}
-
-	private static int itemWidth(String label, String icon, float size, boolean word, int h) {
-		int w = 8;
-		if (icon != null) w += h - 4;
-		if (word && label != null) w += Math.round(Txt.width(label, size)) + (icon != null ? 0 : 4);
-		if (icon != null && !word) w = h;
-		return Math.max(h, w);
-	}
-
-	private static int width(String[] labels, String[] icons, float size, boolean words, int h, int gap) {
-		int w = 0;
-		for (int i = 0; i < labels.length; i++) w += itemWidth(labels[i], icons[i], size, labels[i] != null && (words || i == labels.length - 1), h) + gap;
-		return w - gap;
 	}
 
 	private void drawPanel(Gfx g, int mouseX, int mouseY) {
@@ -374,11 +263,6 @@ public final class HudEditor implements Page {
 		if (undo.isEmpty()) return;
 		AerionClient.hud().root.add("modules", undo.removeFirst());
 		changed = true;
-		// Undoing an added module takes its settings away too.
-		if (selected != null && !AerionMenu.enabled(AerionClient.hud(), selected)) {
-			selected = null;
-			closePanel();
-		}
 	}
 
 	private void resetLayout() {
@@ -399,20 +283,6 @@ public final class HudEditor implements Page {
 	// --- input -------------------------------------------------------------------------------
 	@Override
 	public boolean pressed(double x, double y, int button) {
-		// New layout: the dock and the list come first, then the card, then the modules under them.
-		if (in(dockBox, x, y)) {
-			panelGesture = false;
-			if (button == InputConstants.MOUSE_BUTTON_LEFT) {
-				for (Button b : List.copyOf(ui)) {
-					if (b.contains(x, y)) {
-						b.action.run();
-						break;
-					}
-				}
-			}
-			gestureSaved = false;
-			return done;
-		}
 		if (panel != null && panel.contains(x, y)) {
 			panelGesture = true;
 			return panel.pressed(x, y, button);
@@ -511,10 +381,6 @@ public final class HudEditor implements Page {
 		// there), small margins, the middle, and the edges and middles of other modules.
 		List<Integer> xs = new ArrayList<>(List.of(0, screenW, EDGE, screenW / 2, screenW - EDGE));
 		List<Integer> ys = new ArrayList<>(List.of(0, screenH, EDGE, screenH / 2, screenH - EDGE));
-		if (grid && AerionMenu.newLayout()) {
-			for (int gx = GRID; gx < screenW; gx += GRID) xs.add(gx);
-			for (int gy = GRID; gy < screenH; gy += GRID) ys.add(gy);
-		}
 		for (var e : Hud.BOUNDS.entrySet()) {
 			if (e.getKey().equals(dragging)) continue;
 			int[] o = e.getValue();

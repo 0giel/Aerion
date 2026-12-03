@@ -283,7 +283,6 @@ public final class Lang {
 			Map.entry("aerion.nav.layout", new String[] {"HUD layout", "Układ HUD"}),
 			Map.entry("aerion.nav.sounds", new String[] {"Sounds", "Dźwięki"}),
 			Map.entry("aerion.hint.sounds", new String[] {"Set a volume for any sound. Move the slider to 0 to mute it.", "Ustaw głośność każdego dźwięku. Suwak na 0 wycisza go."}),
-			Map.entry("aerion.editor.grid", new String[] {"Grid", "Siatka"}),
 			Map.entry("aerion.editor.help", new String[] {"Help", "Pomoc"}),
 			Map.entry("aerion.editor.undo", new String[] {"Undo", "Cofnij"}),
 			Map.entry("aerion.editor.reset", new String[] {"Reset layout", "Przywróć układ"}),
