@@ -815,9 +815,5 @@
  "aerion.opt.menus.layout": "Aufbau des Aerion-Menüs",
  "aerion.choice.new": "Neu",
  "aerion.choice.classic": "Klassisch",
- "aerion.editor.modules": "Module",
- "aerion.editor.onScreen": "Auf dem Bildschirm",
- "aerion.editor.toAdd": "Hinzufügen",
- "aerion.editor.grid": "Raster",
- "aerion.editor.allSettings": "Alle Einstellungen"
+ "aerion.editor.grid": "Raster"
 }
