@@ -324,6 +324,50 @@ public final class AerionMenu implements Page {
 		dockLeft = left;
 	}
 
+	/** Width of the card beside a module in the new layout, in menu units; its heading's height. */
+	private static final int CARD_W = 196, CARD_HEAD = 24;
+	/** New layout: the module the card stands beside and the space it must stay in (GUI pixels). */
+	private int[] anchor;
+	private int roomLeft, roomTop, roomBottom;
+	private boolean card;
+
+	/** Stand beside this module (null: at the screen's edge), within left..right of the screen and top..bottom. */
+	void anchor(int[] bounds, int left, int top, int bottom) {
+		anchor = bounds;
+		roomLeft = left;
+		roomTop = top;
+		roomBottom = bottom;
+	}
+
+	/** The card's place beside the module (left, top, width, height in units), or null where it can't stand without covering it. */
+	private int[] cardRect() {
+		float u = toUnits;
+		int minX = Math.round(roomLeft * u) + 6, minY = Math.round(roomTop * u) + 6, maxY = Math.round(roomBottom * u) - 6;
+		int w = Math.min(CARD_W, unitsW - 12);
+		if (w < 150 || maxY - minY < 80) return null;
+		int h = Math.max(60, Math.min(maxY - minY, CARD_HEAD + contentHeight + 4));
+		// A module not on the screen now (it shows only sometimes): beside the list.
+		if (anchor == null) return new int[] {Math.max(6, Math.min(minX, unitsW - w - 6)), minY, w, h};
+		int bx = Math.round(anchor[0] * u), by = Math.round(anchor[1] * u), bw = Math.round(anchor[2] * u);
+		int left;
+		if (bx + bw + 6 + w <= unitsW - 6) left = bx + bw + 6;
+		else if (bx - 6 - w >= minX) left = bx - 6 - w;
+		// A small screen: over the list rather than over the module.
+		else if (bx - 6 - w >= 6) left = bx - 6 - w;
+		else {
+			// No room beside it: under it, or over it, a little shorter.
+			int bh = Math.round(anchor[3] * u), cx = Math.max(6, Math.min(unitsW - w - 6, bx));
+			if (maxY - (by + bh + 6) >= 80) return new int[] {cx, by + bh + 6, w, Math.min(h, maxY - (by + bh + 6))};
+			if (by - 6 - minY >= 80) {
+				int ch = Math.min(h, by - 6 - minY);
+				return new int[] {cx, by - 6 - ch, w, ch};
+			}
+			return null;
+		}
+		int top = Math.max(minY, Math.min(maxY - h, by));
+		return new int[] {left, top, w, h};
+	}
+
 	/** Whether a point (GUI pixels) is on the docked panel. */
 	boolean contains(double gx, double gy) {
 		double px = gx * toUnits, py = gy * toUnits;
@@ -352,7 +396,7 @@ public final class AerionMenu implements Page {
 	/** Features that work until switched off (as the features themselves read hud.json). */
 	private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory", "backgroundFps", "reconnect");
 
-	private static boolean enabled(HudConfig cfg, String id) {
+	static boolean enabled(HudConfig cfg, String id) {
 		// Hotkeys keep their switch with their list (commands.json), not in hud.json.
 		if (id.equals("hotkeys")) return pl.aerion.mod.features.CommandKeys.enabled();
 		return HudConfig.bool(item(cfg, id), "enabled", ON_BY_DEFAULT.contains(id));
@@ -367,7 +411,7 @@ public final class AerionMenu implements Page {
 		Page.go(new HudEditor());
 	}
 
-	private static String name(String id) {
+	static String name(String id) {
 		return Lang.tr((isFeature(id) ? "aerion.feature." : "aerion.module.") + id);
 	}
 
@@ -614,7 +658,16 @@ public final class AerionMenu implements Page {
 
 	private void window() {
 		int winW, winH, left, top, side;
-		if (docked) {
+		int[] cardAt = docked && newLayout() ? cardRect() : null;
+		card = cardAt != null;
+		if (card) {
+			// New layout: a card right beside the module, as tall as its settings need.
+			left = cardAt[0];
+			top = cardAt[1];
+			winW = cardAt[2];
+			winH = cardAt[3];
+			side = 0;
+		} else if (docked) {
 			// Full height at the screen's edge, so the HUD stays in view beside it.
 			winW = Math.min(unitsW - 12, DOCK_W);
 			winH = unitsH - 12;
@@ -644,6 +697,10 @@ public final class AerionMenu implements Page {
 		iconButton(left + winW - 20, top + 6, 14, "close", this::leave);
 		boolean searching = !find.isEmpty();
 		splitX = -1;
+		if (card) {
+			card(left, top, winW, winH);
+			return;
+		}
 		if (!docked && !searching && detail != null && newLayout() && (section == Section.HUD || section == Section.FEATURES) && mainW >= SPLIT_MIN && !FULL_PAGE.contains(detail)) {
 			split(left, top, winW, winH, mainX, mainW);
 			return;
@@ -765,6 +822,44 @@ public final class AerionMenu implements Page {
 		bar(left + winW - 5, scroll, maxScroll, contentHeight);
 	}
 
+	/** The card beside a module in the layout editor: its name and switch, its settings, a way to all of them. */
+	private void card(int left, int top, int winW, int winH) {
+		HudConfig cfg = AerionClient.hud();
+		int cx = left + 9, cw = winW - 18;
+		Icons.draw(g, detail, cx, top + 7, 11, accent);
+		Txt.Display.draw(g, ellipsize(name(detail), cw - 62), cx + 15, top + 12.5f, HEADING, text);
+		boolean on = enabled(cfg, detail);
+		int sx = left + winW - 48;
+		switchAt("head" + detail, sx, top + 8, on);
+		hit(sx - 2, top + 5, 24, 14, f -> {
+			setEnabled(cfg, detail, !on);
+			changed = true;
+		}, false);
+		viewTop = top + CARD_HEAD;
+		viewBottom = top + winH - 4;
+		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
+		scroll = Math.max(0, Math.min(maxScroll, scroll));
+		clipping = true;
+		g.scissor(left + 1, viewTop, left + winW - 1, viewBottom);
+		x = cx;
+		colW = cw;
+		y = viewTop - scroll;
+		int start = y;
+		inspector();
+		// Everything else about it (and the other modules) in the whole menu.
+		String more = Lang.tr("aerion.editor.allSettings") + "  \u2192";
+		int mw = Math.round(Txt.width(more, SMALL)) + 4;
+		boolean over = inside(x, y, mw, 12);
+		Txt.draw(g, more, x + 2, y + 6, SMALL, over ? text : accent);
+		String id = detail;
+		hit(x, y, mw, 12, f -> Page.go(new AerionMenu(id)), false);
+		y += 14;
+		contentHeight = y - start + 4;
+		g.endScissor();
+		clipping = false;
+		bar(left + winW - 5, scroll, maxScroll, contentHeight);
+	}
+
 	private void bar(int bx, int at, int max, int height) {
 		if (max <= 0) return;
 		int view = viewBottom - viewTop;
@@ -783,7 +878,7 @@ public final class AerionMenu implements Page {
 		if (sub == Sub.LOOK) OPEN.add("look");
 		if (sub == Sub.KEY) OPEN.add("key");
 		sub = Sub.GENERAL;
-		if (!isFeature(detail)) {
+		if (!isFeature(detail) && !card) {
 			// The module as it looks now, on a little piece of the world.
 			int ph = 40;
 			Draw.rounded(g, x, y, colW, ph, 4, 0xFF5F8FD0);
@@ -1277,7 +1372,10 @@ public final class AerionMenu implements Page {
 		int cols = Math.max(2, Math.min(4, (w + GAP) / (76 + GAP)));
 		int cw = (w - (cols - 1) * GAP) / cols, ch = newLayout() ? 54 : 50;
 		for (int i = 0; i < items.size(); i++) {
-			tileAt(cfg, items.get(i), left + (i % cols) * (cw + GAP), y + (i / cols) * (ch + GAP), cw, ch);
+			int ty = y + (i / cols) * (ch + GAP);
+			// Out of view: not drawn at all (each tile draws its module live).
+			if (clipping && (ty + ch < viewTop || ty > viewBottom)) continue;
+			tileAt(cfg, items.get(i), left + (i % cols) * (cw + GAP), ty, cw, ch);
 		}
 		y += ((items.size() + cols - 1) / cols) * (ch + GAP);
 	}
