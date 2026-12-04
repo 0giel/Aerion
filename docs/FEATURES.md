@@ -45,6 +45,7 @@ menu (sections, module tiles, a search over all settings at the top).
 Menu layout (`features.menus.options.layout`, "new" by default, "classic" the old one):
 - **Menu, new layout:** module tiles show the module live (`Hud.drawPreview`, no side effects; tiles out of view are not drawn); a clicked tile opens its settings beside the list (`AerionMenu.split`/`inspector`), with sections that fold and show a summary when closed. Narrow windows and full pages (hotkeys, crosshair) keep the page with tabs.
 - **HUD layout:** unchanged by the new layout (a module list, a card beside the module and a bottom dock were tried and dropped by the owner, 2026-12-03).
+- **Menu opacity:** `features.menus.options.opacity` 50–100 (default 85): the window is a little see-through, lighter at the top, with a faint light line along its top edge (Game look → Aerion menu opacity).
 - **Start page (new layout only):** first in the menu: a search box (the sidebar's search), HUD profile cards with a small map of their layout (click = use it, "+ New profile"), six quick switches (fullbright, hitboxes, zoom, streamer mode, fewer FPS in the background, chunk borders) and "Recently changed" (the last 8 modules/features changed, kept in `aerion-mod/recent.json`; `hud/Recent.java`).
 
 | Area | What it does | Code |

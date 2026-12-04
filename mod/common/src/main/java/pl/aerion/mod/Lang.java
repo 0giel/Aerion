@@ -218,6 +218,7 @@ public final class Lang {
 			Map.entry("aerion.choice.aurora", new String[] {"Aurora", "Zorza"}),
 			Map.entry("aerion.choice.panorama", new String[] {"Game panorama", "Panorama gry"}),
 			Map.entry("aerion.choice.world", new String[] {"Your world", "Twój świat"}),
+			Map.entry("aerion.opt.menus.opacity", new String[] {"Aerion menu opacity (%)", "Krycie menu Aeriona (%)"}),
 			Map.entry("aerion.opt.menus.blur", new String[] {"Background blur", "Rozmycie tła"}),
 			Map.entry("aerion.opt.menus.dim", new String[] {"Background shade (%)", "Przyciemnienie tła (%)"}),
 			Map.entry("aerion.opt.menus.hotbar", new String[] {"Hotbar in the theme", "Pasek przedmiotów w motywie"}),

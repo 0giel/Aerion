@@ -825,5 +825,6 @@
  "aerion.ago.now": "gerade eben",
  "aerion.ago.min": "vor {} Min.",
  "aerion.ago.hour": "vor {} Std.",
- "aerion.ago.days": "vor {} T."
+ "aerion.ago.days": "vor {} T.",
+ "aerion.opt.menus.opacity": "Deckkraft des Aerion-Menüs (%)"
 }

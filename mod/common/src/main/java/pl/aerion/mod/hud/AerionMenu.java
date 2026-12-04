@@ -156,7 +156,7 @@ public final class AerionMenu implements Page {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.colour("color", "#55aaff"), Option.number("opacity", 70, 0, 100))),
-			Map.entry("menus", List.of(Option.select("layout", "new", "new", "classic"), Option.toggle("buttons", true), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "new", "new", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("buttons", true), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "panorama", "world"), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
 			Map.entry("inventory", List.of(
@@ -636,7 +636,12 @@ public final class AerionMenu implements Page {
 		panelW = winW;
 		panelH = winH;
 		Draw.shadow(g, left, top, winW, winH, 6);
-		Draw.rounded(g, left, top, winW, winH, 6, surface);
+		// A little see-through (the player's choice), with a faint light along the top edge like glass.
+		glass = glass();
+		// Lighter at the top, a touch denser at the bottom, so the world shows through mostly up high.
+		int lit = Colors.mix(surface, text, 0.03f);
+		Draw.roundedGradient(g, left, top, winW, winH, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
+		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, winW - 12, Colors.alpha(text, 0x18));
 		if (!docked) {
 			sidebar(left, top, winH);
 			Draw.vline(g, left + SIDE, top + 1, winH - 2, line);
@@ -905,6 +910,20 @@ public final class AerionMenu implements Page {
 		}
 	}
 
+	/** The window's opacity (alpha 0..255) from the "Menu opacity" setting. */
+	private int glass = 0xFF;
+
+	private static int glass() {
+		HudConfig cfg = AerionClient.hud();
+		int pct = 85;
+		try {
+			if (cfg != null) pct = Integer.parseInt(HudConfig.opt(cfg.feature("menus"), "opacity", "85"));
+		} catch (NumberFormatException e) {
+			// a hand-edited value: the default
+		}
+		return Math.round(Math.max(50, Math.min(100, pct)) * 2.55f);
+	}
+
 	/** Something was changed: saved on leaving, and the module or feature open goes to the start page's "Recently changed". */
 	private void touch() {
 		changed = true;
@@ -983,8 +1002,12 @@ public final class AerionMenu implements Page {
 	private boolean navCompact;
 
 	private void sidebar(int left, int top, int h) {
-		Draw.rounded(g, left, top, SIDE, h, 6, sidebar);
-		g.fill(left + SIDE - 6, top, left + SIDE, top + h, sidebar);
+		// Rounded on the left only, drawn once everywhere, so a see-through colour stays even.
+		int side = Colors.alpha(sidebar, glass);
+		g.scissor(left, top, left + 6, top + h);
+		Draw.rounded(g, left, top, 12, h, 6, side);
+		g.endScissor();
+		g.fill(left + 6, top, left + SIDE, top + h, side);
 		Logo.draw(g, AerionClient.theme(), left + 9, top + 8, 13);
 		// A low window can't hold everything: first the player at the foot goes, then the headings.
 		int need = NAV_H + (newLayout() ? 18 : 0);

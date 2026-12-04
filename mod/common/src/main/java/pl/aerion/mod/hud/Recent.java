@@ -58,6 +58,8 @@ final class Recent {
 		l.add(0, new Entry(id, System.currentTimeMillis()));
 		while (l.size() > MAX) l.remove(l.size() - 1);
 		dirty = true;
+		// Small, and written only on a change by hand: kept even if the game is closed abruptly.
+		save();
 	}
 
 	static void save() {
