@@ -2764,8 +2764,9 @@ public final class AerionMenu implements Page {
 
 	private void switchAt(String key, int sx, int sy, boolean on) {
 		float t = ease("sw" + key, on ? 1 : 0);
-		Draw.rounded(g, sx, sy, 20, 9, 4, Colors.mix(track, accent, t));
-		Draw.rounded(g, sx + 1 + Math.round(11 * t), sy + 1, 7, 7, 3, Colors.mix(muted, accentText, t));
+		// Even sizes, so both round ends and the knob's margin come out alike at any scale.
+		Draw.rounded(g, sx, sy, 20, 10, 5, Colors.mix(track, accent, t));
+		Draw.rounded(g, sx + 1 + Math.round(10 * t), sy + 1, 8, 8, 4, Colors.mix(muted, accentText, t));
 	}
 
 	/** A group of settings: a quiet heading over panels of their own (see {@link #beginRow}). */
