@@ -924,6 +924,24 @@ public final class AerionMenu implements Page {
 		return Math.round(Math.max(50, Math.min(100, pct)) * 2.55f);
 	}
 
+	/**
+	 * A little piece of a sunny world behind a module's preview: sky shading down to the horizon,
+	 * a strip of grass with a lighter edge and the dirt under it, like the HUD over the game.
+	 */
+	private void scene(int sx, int sy, int sw, int sh, int r) {
+		Draw.roundedGradient(g, sx, sy, sw, sh, r, 0xFF6E9FDD, 0xFFB9D6F2);
+		int grass = Math.max(4, sh / 5), dirt = Math.max(2, grass / 2), gy = sy + sh - grass;
+		Draw.rounded(g, sx, gy, sw, grass, r, 0xFF6B4A2F);
+		g.fill(sx, gy, sx + sw, gy + Math.min(r, grass), 0xFF6B4A2F);
+		g.fill(sx, gy, sx + sw, gy + grass - dirt, 0xFF5D9A34);
+		g.fill(sx, gy, sx + sw, gy + 1, 0xFF86C653);
+		// Two soft clouds, where the tile is wide enough for them.
+		if (sw > 60) {
+			Draw.rounded(g, sx + sw / 7, sy + sh / 6, sw / 6, 3, 1, 0x80FFFFFF);
+			Draw.rounded(g, sx + sw * 3 / 5, sy + sh / 4, sw / 5, 3, 1, 0x66FFFFFF);
+		}
+	}
+
 	/** Something was changed: saved on leaving, and the module or feature open goes to the start page's "Recently changed". */
 	private void touch() {
 		changed = true;
@@ -951,10 +969,8 @@ public final class AerionMenu implements Page {
 		if (!isFeature(detail)) {
 			// The module as it looks now, on a little piece of the world.
 			int ph = 40;
-			Draw.rounded(g, x, y, colW, ph, 4, 0xFF5F8FD0);
-			Draw.rounded(g, x, y + ph / 2, colW, ph / 2, 4, 0xFF3F7228);
-			g.fill(x, y + ph / 2, x + colW, y + ph / 2 + 4, 0xFF3F7228);
-			if (!Hud.drawPreview(g, detail, x + 6, y + 4, colW - 12, ph - 8, toUnits * 1.4f)) {
+			scene(x, y, colW, ph, 4);
+			if (!Hud.drawPreview(g, detail, x + 6, y + 4, colW - 12, ph - 10, toUnits * 1.4f)) {
 				Icons.draw(g, detail, x + colW / 2f - 8, y + ph / 2f - 8, 16, 0xFFFFFFFF);
 			}
 			y += ph + 6;
@@ -1479,8 +1495,8 @@ public final class AerionMenu implements Page {
 		boolean shown = false;
 		if (newLayout() && !isFeature(id)) {
 			int px = cx + 4, py = cy + 4, pw = w - 8, ph = h - band - 8;
-			Draw.rounded(g, px, py, pw, ph, 3, Colors.mix(tile, 0xFF2E4A26, 0.55f));
-			shown = Hud.drawPreview(g, id, px + 3, py + 3, pw - 6, ph - 6, toUnits);
+			scene(px, py, pw, ph, 3);
+			shown = Hud.drawPreview(g, id, px + 3, py + 2, pw - 6, ph - 7, toUnits);
 			if (shown && !on) Draw.rounded(g, px, py, pw, ph, 3, Colors.alpha(tile, 0x99));
 		}
 		if (!shown) Icons.draw(g, id, cx + (w - icon) / 2f, cy + (h - band - icon) / 2f, icon, on ? accent : muted);
