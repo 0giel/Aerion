@@ -968,9 +968,9 @@ public final class AerionMenu implements Page {
 		sub = Sub.GENERAL;
 		if (!isFeature(detail)) {
 			// The module as it looks now, on a little piece of the world.
-			int ph = 40;
+			int ph = 56;
 			scene(x, y, colW, ph, 4);
-			if (!Hud.drawPreview(g, detail, x + 6, y + 4, colW - 12, ph - 10, toUnits * 1.4f)) {
+			if (!Hud.drawPreview(g, detail, x + 6, y + 4, colW - 12, ph - 10, toUnits * 1.4f, toUnits * 0.8f)) {
 				Icons.draw(g, detail, x + colW / 2f - 8, y + ph / 2f - 8, 16, 0xFFFFFFFF);
 			}
 			y += ph + 6;
@@ -1463,7 +1463,7 @@ public final class AerionMenu implements Page {
 		}
 		// As many columns as fit tiles of at least 76 units (2 to 4); live previews need some height.
 		int cols = Math.max(2, Math.min(4, (w + GAP) / (76 + GAP)));
-		int cw = (w - (cols - 1) * GAP) / cols, ch = newLayout() ? 54 : 50;
+		int cw = (w - (cols - 1) * GAP) / cols, ch = newLayout() ? 64 : 50;
 		for (int i = 0; i < items.size(); i++) {
 			int ty = y + (i / cols) * (ch + GAP);
 			// Out of view: not drawn at all (each tile draws its module live).
@@ -1496,7 +1496,7 @@ public final class AerionMenu implements Page {
 		if (newLayout() && !isFeature(id)) {
 			int px = cx + 4, py = cy + 4, pw = w - 8, ph = h - band - 8;
 			scene(px, py, pw, ph, 3);
-			shown = Hud.drawPreview(g, id, px + 3, py + 2, pw - 6, ph - 7, toUnits);
+			shown = Hud.drawPreview(g, id, px + 3, py + 2, pw - 6, ph - 7, toUnits, toUnits * 0.6f);
 			if (shown && !on) Draw.rounded(g, px, py, pw, ph, 3, Colors.alpha(tile, 0x99));
 		}
 		if (!shown) Icons.draw(g, id, cx + (w - icon) / 2f, cy + (h - band - icon) / 2f, icon, on ? accent : muted);

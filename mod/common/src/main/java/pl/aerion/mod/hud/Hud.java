@@ -1341,6 +1341,14 @@ public final class Hud {
 	 * things that are empty now, the game's own elements, and modules that keep state of their own.
 	 */
 	public static boolean drawPreview(Gfx g, String id, float x, float y, float maxW, float maxH, float maxScale) {
+		return drawPreview(g, id, x, y, maxW, maxH, maxScale, 0);
+	}
+
+	/**
+	 * As above, but never smaller than `minScale`: a module too big for the box at that size shows
+	 * its top (and left) part, cut at the box, so it stays readable instead of tiny.
+	 */
+	public static boolean drawPreview(Gfx g, String id, float x, float y, float maxW, float maxH, float maxScale, float minScale) {
 		Module mod = MODULES.get(id);
 		HudConfig cfg = AerionClient.hud();
 		if (mod == null || cfg == null || mod instanceof GameElement || NO_PREVIEW.contains(id)) return false;
@@ -1351,13 +1359,17 @@ public final class Hud {
 			Ctx c = new Ctx(mc, mc.player, m, style(cfg, m, t), t, true);
 			int[] s = mod.size(c);
 			if (s[0] <= 0 || s[1] <= 0) return false;
-			float k = Math.min(maxScale, Math.min(maxW / s[0], maxH / s[1]));
+			float k = Math.max(Math.min(minScale, maxScale), Math.min(maxScale, Math.min(maxW / s[0], maxH / s[1])));
+			float w = s[0] * k, h = s[1] * k;
+			boolean cut = w > maxW + 0.5f || h > maxH + 0.5f;
+			if (cut) g.scissor((int) Math.floor(x), (int) Math.floor(y), (int) Math.ceil(x + maxW), (int) Math.ceil(y + maxH));
 			g.push();
-			g.translate(x + (maxW - s[0] * k) / 2f, y + (maxH - s[1] * k) / 2f);
+			g.translate(x + (w > maxW ? 0 : (maxW - w) / 2f), y + (h > maxH ? 0 : (maxH - h) / 2f));
 			g.scale(k);
 			if (mod.boxed(c)) paintBox(g, c.style(), s[0], s[1]);
 			mod.draw(c, g);
 			g.pop();
+			if (cut) g.endScissor();
 			return true;
 		} catch (RuntimeException e) {
 			AerionClient.warnOnce("preview." + id, e);
