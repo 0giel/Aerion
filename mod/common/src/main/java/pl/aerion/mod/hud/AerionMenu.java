@@ -671,7 +671,7 @@ public final class AerionMenu implements Page {
 		if (panel) {
 			Hud.render(g, true, false);
 			focusId = liveHover != null ? liveHover : detail;
-			if (focusId != null && !isFeature(focusId)) {
+			if (focusId != null && !isFeature(focusId) && !pl.aerion.mod.features.Streamer.hides(focusId)) {
 				focusOn = enabled(AerionClient.hud(), focusId);
 				focus = focusOn && Hud.BOUNDS.containsKey(focusId) ? Hud.BOUNDS.get(focusId) : Hud.drawGhost(g, focusId);
 			}

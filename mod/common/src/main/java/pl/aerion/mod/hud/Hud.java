@@ -1285,7 +1285,8 @@ public final class Hud {
 			JsonObject m = cfg.module(e.getKey());
 			if (!HudConfig.bool(m, "enabled", false)) continue;
 			if ((!preview || !elements) && e.getValue() instanceof GameElement) continue;
-			if (!preview && pl.aerion.mod.features.Streamer.hides(e.getKey())) continue;
+			// Streamer mode hides them also under the live menu (it is played over, not an editor).
+			if ((!preview || !elements) && pl.aerion.mod.features.Streamer.hides(e.getKey())) continue;
 			Ctx c = new Ctx(mc, mc.player, m, style(cfg, m, t), t, preview);
 			long started = System.nanoTime();
 			try {
