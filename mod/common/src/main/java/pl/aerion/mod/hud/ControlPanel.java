@@ -106,6 +106,9 @@ public final class ControlPanel implements Page {
 		}
 	}
 
+	/** The game's own button numbers (they differ between versions). */
+	private static final int LEFT = InputConstants.MOUSE_BUTTON_LEFT;
+
 	private final List<Hit> hits = new ArrayList<>();
 	private Hit sliding;
 	/** Opened by holding the key: letting it go hides the panel, until something is clicked. */
@@ -296,7 +299,7 @@ public final class ControlPanel implements Page {
 		Draw.rounded(g, x, y, bw, h, 5, over ? control : tile);
 		Icons.draw(g, "search", x + 7, y + 5, 10, accent);
 		Txt.draw(g, ellipsize(Lang.tr("aerion.cc.search"), bw - 30, TEXT), x + 23, y + h / 2f, TEXT, muted);
-		hit(x, y, bw, h, 0, f -> Page.go(AerionMenu.search("")));
+		hit(x, y, bw, h, LEFT, f -> Page.go(AerionMenu.search("")));
 		iconButton(x + bw + GAP, y, h, "settings", () -> Page.go(new AerionMenu()));
 		return y + h + 9;
 	}
@@ -309,7 +312,7 @@ public final class ControlPanel implements Page {
 		boolean over = inside(x + cw - bw, y, bw, bh);
 		block(x + cw - bw, y, bw, bh, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
 		Txt.center(g, done, x + cw - bw / 2f, y + bh / 2f - 1, TEXT, accentText);
-		hit(x + cw - bw, y, bw, bh, 0, f -> editing = false);
+		hit(x + cw - bw, y, bw, bh, LEFT, f -> editing = false);
 		return y + 28;
 	}
 
@@ -339,14 +342,14 @@ public final class ControlPanel implements Page {
 			if (add) {
 				Draw.control(g, cx, y, bw, h, 5, over ? accent : line, 0);
 				Txt.center(g, label, cx + bw / 2f, y + h / 2f, TEXT, over ? text : muted);
-				hit(cx, y, bw, h, 0, f -> Profiles.add(cfg));
+				hit(cx, y, bw, h, LEFT, f -> Profiles.add(cfg));
 			} else {
 				String name = names.get(i);
 				boolean on = name.equals(active);
 				if (on) block(cx, y, bw, h, accent);
 				else Draw.rounded(g, cx, y, bw, h, 5, over ? control : tile);
 				Txt.center(g, ellipsize(label, bw - 10, TEXT), cx + bw / 2f, y + h / 2f - (on ? 1 : 0), TEXT, on ? accentText : text);
-				if (!on) hit(cx, y, bw, h, 0, f -> Profiles.switchTo(cfg, name));
+				if (!on) hit(cx, y, bw, h, LEFT, f -> Profiles.switchTo(cfg, name));
 			}
 			cx += bw + GAP;
 		}
@@ -385,18 +388,18 @@ public final class ControlPanel implements Page {
 				Draw.rounded(g, bx, by, 10, 10, 5, overMinus ? 0xFFFF6B6F : 0xFFE5484D);
 				g.fill(bx + 3, by + 4, bx + 7, by + 5, 0xFFFFFFFF);
 				int at = i;
-				hit(bx - 1, by - 1, 12, 12, 0, f -> {
+				hit(bx - 1, by - 1, 12, 12, LEFT, f -> {
 					tiles().remove(id);
 					tilesChanged = true;
 				});
-				hit(tx, ty, tw, TILE_H, 0, f -> dragging = at);
+				hit(tx, ty, tw, TILE_H, LEFT, f -> dragging = at);
 			} else if (cfg != null) {
-				hit(tx, ty, tw, TILE_H, 0, f -> {
+				hit(tx, ty, tw, TILE_H, LEFT, f -> {
 					AerionMenu.setEnabled(cfg, id, !AerionMenu.enabled(cfg, id));
 					changed = true;
 					Recent.note(id);
 				});
-				hit(tx, ty, tw, TILE_H, 1, f -> Page.go(AerionMenu.settings(id)));
+				hit(tx, ty, tw, TILE_H, InputConstants.MOUSE_BUTTON_RIGHT, f -> Page.go(AerionMenu.settings(id)));
 			}
 		}
 		// The one being moved follows the pointer.
@@ -442,7 +445,7 @@ public final class ControlPanel implements Page {
 			Txt.draw(g, label, cx + 22, cy + h / 2f, SMALL, text);
 			if (cy + h > y && cy < y + view) {
 				int hy = Math.max(cy, y), hh = Math.min(cy + h, y + view) - hy;
-				hit(cx, hy, bw, hh, 0, f -> {
+				hit(cx, hy, bw, hh, LEFT, f -> {
 					if (tiles().size() < MAX_TILES && !tiles().contains(id)) tiles().add(id);
 					tilesChanged = true;
 				});
@@ -499,7 +502,7 @@ public final class ControlPanel implements Page {
 		if (fill > 0) Draw.rounded(g, sx, ty, fill, 4, 2, accent);
 		boolean over = inside(sx, sy + 8, sw, 16);
 		Draw.rounded(g, sx + Math.max(0, Math.min(sw - 9, fill - 4)), ty - 3, 9, 9, 4, over || (sliding != null && sliding.x == sx && sliding.y == sy + 8) ? 0xFFFFFFFF : accent);
-		hits.add(new Hit(sx, sy + 8, sw, 16, 0, fr -> {
+		hits.add(new Hit(sx, sy + 8, sw, 16, LEFT, fr -> {
 			int v = min + Math.round((float) (fr * (max - min)) / step) * step;
 			set.accept(Math.max(min, Math.min(max, v)));
 		}, true));
@@ -523,7 +526,7 @@ public final class ControlPanel implements Page {
 		boolean over = inside(bx, y, bw, h);
 		Draw.rounded(g, bx, y, bw, h, 4, over ? control : tile);
 		Txt.center(g, label, bx + bw / 2f, y + h / 2f, SMALL, over ? text : Colors.mix(muted, text, 0.4f));
-		hit(bx, y, bw, h, 0, f -> action.run());
+		hit(bx, y, bw, h, LEFT, f -> action.run());
 		return bx - 4;
 	}
 
@@ -531,7 +534,7 @@ public final class ControlPanel implements Page {
 		boolean over = inside(bx, by, size, size);
 		Draw.rounded(g, bx, by, size, size, 5, over ? control : tile);
 		Icons.draw(g, icon, bx + 4, by + 4, size - 8, over ? text : muted);
-		hit(bx, by, size, size, 0, f -> action.run());
+		hit(bx, by, size, size, LEFT, f -> action.run());
 	}
 
 	private void block(int bx, int by, int w, int h, int color) {
