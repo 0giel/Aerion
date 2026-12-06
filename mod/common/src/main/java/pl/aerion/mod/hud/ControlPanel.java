@@ -28,8 +28,8 @@ import pl.aerion.mod.platform.Gfx;
 
 /**
  * The control panel: held on the menu key it drops from the top of the screen with the switches
- * used most (the player's own choice), the HUD profiles and three of the game's sliders. Letting
- * the key go hides it again; a click keeps it open. The game goes on behind it.
+ * used most (the player's own choice), the HUD profiles and three of the game's sliders. It stays
+ * open for the mouse and any key closes it. The game goes on behind it.
  */
 public final class ControlPanel implements Page {
 	private static final float TEXT = 8f, SMALL = 7f, HEADING = 9f;
@@ -111,8 +111,6 @@ public final class ControlPanel implements Page {
 
 	private final List<Hit> hits = new ArrayList<>();
 	private Hit sliding;
-	/** Opened by holding the key: letting it go hides the panel, until something is clicked. */
-	private boolean pinned, held;
 	private boolean editing, changed, optionsChanged, closed;
 	/** The switch being moved while editing (its place in the list), and where each was drawn. */
 	private int dragging = -1;
@@ -126,11 +124,7 @@ public final class ControlPanel implements Page {
 	private int unitsW, unitsH, mouseX, mouseY;
 	private int text, muted, accent, accentText, surface, tile, line, control, track;
 
-	/** `held`: opened by holding the menu key, so letting it go closes the panel. */
-	public ControlPanel(boolean held) {
-		this.held = held;
-		this.pinned = !held;
-	}
+	public ControlPanel() {}
 
 	@Override
 	public boolean veil() {
@@ -145,7 +139,6 @@ public final class ControlPanel implements Page {
 	// --- input -----------------------------------------------------------------------------------
 	@Override
 	public boolean pressed(double gx, double gy, int button) {
-		pinned = true;
 		double px = gx * toUnits, py = gy * toUnits;
 		for (Hit h : List.copyOf(hits)) {
 			if (h.button != button || !h.contains(px, py)) continue;
@@ -189,26 +182,16 @@ public final class ControlPanel implements Page {
 
 	@Override
 	public boolean keyPressed(InputConstants.Key key) {
-		if (editing && key.getValue() == InputConstants.KEY_ESCAPE) {
-			editing = false;
-			return true;
-		}
-		return false;
-	}
-
-	@Override
-	public boolean keyReleased(InputConstants.Key key) {
-		if (!held || !Features.isMenuKey(key)) return false;
-		held = false;
-		if (!pinned) dismiss();
+		// The menu key still held from opening repeats: not a press to close on.
+		if (Features.isMenuKey(key) && Features.menuKeyHeld()) return true;
+		// Any other key closes the panel (what is changed is kept). A key held on (say W to walk)
+		// goes on in the game, which picks the held keys up again when the screen closes.
+		dismiss();
 		return true;
 	}
 
 	@Override
 	public boolean charTyped(int codepoint) {
-		// Typing goes straight to the search over all settings.
-		if (editing || Character.isISOControl(codepoint) || Character.isWhitespace(codepoint)) return false;
-		Page.go(AerionMenu.search(new String(Character.toChars(codepoint))));
 		return true;
 	}
 
@@ -515,7 +498,7 @@ public final class ControlPanel implements Page {
 		bx = footButton(bx, y, h, Lang.tr("aerion.cc.all"), () -> Page.go(new AerionMenu()));
 		bx = footButton(bx, y, h, Lang.tr("aerion.cc.editHud"), () -> Page.go(new HudEditor()));
 		bx = footButton(bx, y, h, Lang.tr("aerion.cc.edit"), () -> editing = true);
-		String hint = Lang.tr(held && !pinned ? "aerion.cc.holdHint" : "aerion.cc.pinnedHint");
+		String hint = Lang.tr("aerion.cc.hint");
 		Txt.draw(g, ellipsize(hint, bx - x - 6, SMALL), x, y + h / 2f, SMALL, muted);
 		return y + h;
 	}

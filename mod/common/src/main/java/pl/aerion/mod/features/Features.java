@@ -482,7 +482,7 @@ public final class Features {
 
 	/**
 	 * The menu key: a short press opens the HUD layout, as always; held, the control panel drops
-	 * down while it stays held (unless turned off in the menu settings).
+	 * down and stays until a key is pressed (unless turned off in the menu settings).
 	 */
 	private static void menuKey() {
 		while (editor.consumeClick()) {
@@ -500,7 +500,7 @@ public final class Features {
 		} else if (System.currentTimeMillis() - menuDownAt >= HOLD_MS) {
 			menuDownAt = 0;
 			menuHeld = true;
-			Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.ControlPanel(true), null));
+			Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.ControlPanel(), null));
 		}
 	}
 
