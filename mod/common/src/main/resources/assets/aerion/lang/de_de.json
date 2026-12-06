@@ -826,5 +826,21 @@
  "aerion.ago.min": "vor {} Min.",
  "aerion.ago.hour": "vor {} Std.",
  "aerion.ago.days": "vor {} T.",
- "aerion.opt.menus.opacity": "Deckkraft des Aerion-Menüs (%)"
+ "aerion.opt.menus.opacity": "Deckkraft des Aerion-Menüs (%)",
+ "aerion.cc.search": "Einstellung suchen oder einfach tippen",
+ "aerion.cc.brightness": "Helligkeit",
+ "aerion.cc.fov": "Sichtfeld",
+ "aerion.cc.volume": "Lautstärke",
+ "aerion.cc.holdHint": "Loslassen: weg · Klick: bleibt",
+ "aerion.cc.pinnedHint": "Rechtsklick auf Schalter: Einstellungen",
+ "aerion.cc.edit": "Panel bearbeiten",
+ "aerion.cc.editHud": "HUD bearbeiten",
+ "aerion.cc.all": "Alle Einstellungen",
+ "aerion.cc.editing": "Panel bearbeiten",
+ "aerion.cc.editHint": "Ziehen zum Sortieren. Minus entfernt.",
+ "aerion.cc.done": "Fertig",
+ "aerion.cc.add": "Zum Panel hinzufügen",
+ "aerion.cc.full": "Das Panel ist voll ({} Schalter). Entferne zuerst einen.",
+ "aerion.cc.empty": "Noch keine Schalter: über „Panel bearbeiten“ hinzufügen.",
+ "aerion.opt.menus.panel": "Menütaste halten: Kontrollzentrum"
 }

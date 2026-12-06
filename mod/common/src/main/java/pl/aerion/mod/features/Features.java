@@ -341,6 +341,43 @@ public final class Features {
 		return bright;
 	}
 
+	/**
+	 * Saves the game's options with the player's own gamma in them, not fullbright's: past the
+	 * slider's range, the game would throw it away on the next start and the player's level with it.
+	 */
+	@SuppressWarnings("unchecked")
+	public static void saveOptions() {
+		Minecraft mc = Minecraft.getInstance();
+		if (!bright || gammaBefore == null) {
+			mc.options.save();
+			return;
+		}
+		OptionInstanceAccessor<Double> gamma = (OptionInstanceAccessor<Double>) (Object) mc.options.gamma();
+		Double now = mc.options.gamma().get();
+		gamma.aerion$setValue(gammaBefore);
+		try {
+			mc.options.save();
+		} finally {
+			gamma.aerion$setValue(now);
+		}
+	}
+
+	/** The fullbright level (gamma in %), for the control panel's slider. */
+	public static int fullbrightLevel() {
+		return level();
+	}
+
+	/** Sets the fullbright level and shows it at once (the tick doesn't while a screen is open). */
+	@SuppressWarnings("unchecked")
+	public static void setFullbrightLevel(int value) {
+		int next = Math.max(LEVEL_MIN, Math.min(LEVEL_MAX, value));
+		JsonObject f = feature("fullbright");
+		JsonObject options = f.get("options") instanceof JsonObject o ? o : new JsonObject();
+		options.addProperty("level", String.valueOf(next));
+		f.add("options", options);
+		if (bright) ((OptionInstanceAccessor<Double>) (Object) Minecraft.getInstance().options.gamma()).aerion$setValue(next / 100.0);
+	}
+
 	private static void setBright(Minecraft mc, boolean on) {
 		if (on == bright) return;
 		@SuppressWarnings("unchecked")
@@ -398,7 +435,7 @@ public final class Features {
 		ownSprint = sync(mc.options.toggleSprint(), on("toggleSprint"), ownSprint);
 		ownSneak = sync(mc.options.toggleCrouch(), on("toggleSneak"), ownSneak);
 		if (mc.options.toggleSprint().get() == sprintWas && mc.options.toggleCrouch().get() == sneakWas) return;
-		mc.options.save();
+		saveOptions();
 		try {
 			Files.writeString(file, (ownSprint ? "sprint " : "") + (ownSneak ? "sneak" : ""));
 		} catch (IOException e) {
@@ -426,12 +463,51 @@ public final class Features {
 		return pl.aerion.screens.client.ScreensClient.active();
 	}
 
+	/** When the menu key went down with no screen open (0: not waiting to see if it is held). */
+	private static long menuDownAt;
+
+	/** The control panel was opened by holding the menu key and it is not let go yet. */
+	private static boolean menuHeld;
+
+	public static boolean menuKeyHeld() {
+		return menuHeld;
+	}
+
+	public static void menuKeyReleased(InputConstants.Key key) {
+		if (isMenuKey(key)) menuHeld = false;
+	}
+
+	/** How long the menu key is held before the control panel opens instead of the HUD layout. */
+	private static final long HOLD_MS = 220;
+
+	/**
+	 * The menu key: a short press opens the HUD layout, as always; held, the control panel drops
+	 * down while it stays held (unless turned off in the menu settings).
+	 */
+	private static void menuKey() {
+		while (editor.consumeClick()) {
+			if (Game.screen() != null || menuDownAt != 0) continue;
+			if (!pl.aerion.mod.hud.ControlPanel.wanted()) Game.setScreen(new EditorScreen(new HudEditor(), null));
+			else menuDownAt = System.currentTimeMillis();
+		}
+		if (Game.screen() == null) menuHeld = false;
+		if (menuDownAt == 0) return;
+		if (Game.screen() != null) {
+			menuDownAt = 0;
+		} else if (!editor.isDown()) {
+			menuDownAt = 0;
+			Game.setScreen(new EditorScreen(new HudEditor(), null));
+		} else if (System.currentTimeMillis() - menuDownAt >= HOLD_MS) {
+			menuDownAt = 0;
+			menuHeld = true;
+			Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.ControlPanel(true), null));
+		}
+	}
+
 	/** Called every client tick. */
 	public static void tick(Minecraft mc) {
 		if (keys == null) return;
-		while (editor.consumeClick()) {
-			if (Game.screen() == null) Game.setScreen(new EditorScreen(new HudEditor(), null));
-		}
+		menuKey();
 		syncToggles(mc);
 		toggleOnKey(hitboxes, "hitboxes", false);
 		toggleOnKey(overlays, "overlays", false);

@@ -102,7 +102,8 @@ public final class EditorScreen extends Screen {
 		InputConstants.Key key = InputConstants.getKey(e);
 		if (page.keyPressed(key)) return true;
 		if (Features.isMenuKey(key)) {
-			onClose();
+			// Still held from opening the control panel (the key repeats): not a press to close on.
+			if (!Features.menuKeyHeld()) onClose();
 			return true;
 		}
 		return super.keyPressed(e);
@@ -110,7 +111,10 @@ public final class EditorScreen extends Screen {
 
 	@Override
 	public boolean keyReleased(KeyEvent e) {
-		return page.keyReleased(InputConstants.getKey(e)) || super.keyReleased(e);
+		InputConstants.Key key = InputConstants.getKey(e);
+		boolean used = page.keyReleased(key);
+		Features.menuKeyReleased(key);
+		return used || super.keyReleased(e);
 	}
 
 	@Override

@@ -156,7 +156,7 @@ public final class AerionMenu implements Page {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.colour("color", "#55aaff"), Option.number("opacity", 70, 0, 100))),
-			Map.entry("menus", List.of(Option.select("layout", "new", "new", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("buttons", true), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "new", "new", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("buttons", true), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "panorama", "world"), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
 			Map.entry("inventory", List.of(
@@ -283,6 +283,26 @@ public final class AerionMenu implements Page {
 		return new AerionMenu();
 	}
 
+	/** Opens with the search over all settings, `typed` already in it (from the control panel). */
+	static AerionMenu search(String typed) {
+		AerionMenu m = new AerionMenu();
+		m.finding = true;
+		m.find = typed;
+		return m;
+	}
+
+	/** Opens on a module's or a feature's settings, in its own section. */
+	static AerionMenu settings(String id) {
+		AerionMenu m = new AerionMenu(id);
+		section = isFeature(id) ? Section.FEATURES : Section.HUD;
+		return m;
+	}
+
+	/** Game features, in the menu's order. */
+	static List<String> features() {
+		return List.of(FEATURES);
+	}
+
 	/** Opens directly on one module's settings. */
 	public AerionMenu(String module) {
 		section = Section.HUD;
@@ -341,7 +361,7 @@ public final class AerionMenu implements Page {
 		return cfg == null || !"classic".equals(HudConfig.opt(cfg.feature("menus"), "layout", "new"));
 	}
 
-	private static boolean isFeature(String id) {
+	static boolean isFeature(String id) {
 		return List.of(FEATURES).contains(id);
 	}
 
@@ -358,7 +378,7 @@ public final class AerionMenu implements Page {
 		return HudConfig.bool(item(cfg, id), "enabled", ON_BY_DEFAULT.contains(id));
 	}
 
-	private static void setEnabled(HudConfig cfg, String id, boolean on) {
+	static void setEnabled(HudConfig cfg, String id, boolean on) {
 		if (id.equals("hotkeys")) pl.aerion.mod.features.CommandKeys.setEnabled(on);
 		else item(cfg, id).addProperty("enabled", on);
 	}
@@ -558,7 +578,7 @@ public final class AerionMenu implements Page {
 		if (changed) AerionClient.saveHud();
 		changed = false;
 		Recent.save();
-		if (gameOptionsChanged) Minecraft.getInstance().options.save();
+		if (gameOptionsChanged) Features.saveOptions();
 		gameOptionsChanged = false;
 		Waypoints.save();
 	}
