@@ -1263,6 +1263,11 @@ public final class Hud {
 
 	/** Draw every enabled module; `preview` fills empty ones with samples (editor). */
 	public static void render(Gfx g, boolean preview) {
+		render(g, preview, true);
+	}
+
+	/** As above; without `elements` the game's own elements (chat, boss bar…) get no stand-ins. */
+	public static void render(Gfx g, boolean preview, boolean elements) {
 		Minecraft mc = Minecraft.getInstance();
 		HudConfig cfg = AerionClient.hud();
 		if (cfg == null) return;
@@ -1279,7 +1284,7 @@ public final class Hud {
 		for (var e : MODULES.entrySet()) {
 			JsonObject m = cfg.module(e.getKey());
 			if (!HudConfig.bool(m, "enabled", false)) continue;
-			if (!preview && e.getValue() instanceof GameElement) continue;
+			if ((!preview || !elements) && e.getValue() instanceof GameElement) continue;
 			if (!preview && pl.aerion.mod.features.Streamer.hides(e.getKey())) continue;
 			Ctx c = new Ctx(mc, mc.player, m, style(cfg, m, t), t, preview);
 			long started = System.nanoTime();
@@ -1374,6 +1379,54 @@ public final class Hud {
 		} catch (RuntimeException e) {
 			AerionClient.warnOnce("preview." + id, e);
 			return false;
+		}
+	}
+
+	/** A text module's first line as it reads now (the menu's rows show it); null for the others. */
+	static String valueText(String id) {
+		HudConfig cfg = AerionClient.hud();
+		if (cfg == null || !(MODULES.get(id) instanceof Lines l)) return null;
+		Minecraft mc = Minecraft.getInstance();
+		try {
+			JsonObject m = cfg.module(id);
+			List<String> lines = l.lines(new Ctx(mc, mc.player, m, style(cfg, m, AerionClient.theme()), AerionClient.theme(), mc.player == null));
+			return lines == null || lines.isEmpty() ? null : lines.get(0);
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	/**
+	 * A switched-off module drawn faintly where it would be (GUI pixels), so the menu can show where
+	 * it goes before it is switched on; its bounds, or null. Modules that can't be previewed only
+	 * give their bounds.
+	 */
+	static int[] drawGhost(Gfx g, String id) {
+		Module mod = MODULES.get(id);
+		HudConfig cfg = AerionClient.hud();
+		if (mod == null || cfg == null) return null;
+		Minecraft mc = Minecraft.getInstance();
+		JsonObject m = cfg.module(id);
+		Theme t = AerionClient.theme();
+		try {
+			Ctx c = new Ctx(mc, mc.player, m, style(cfg, m, t).faded(0.45f), t, true);
+			int[] s = mod.size(c);
+			if (s[0] <= 0 || s[1] <= 0) return null;
+			float k = scaleOf(m);
+			int w = Math.round(s[0] * k), h = Math.round(s[1] * k);
+			int[] pos = position(m, g.width(), g.height(), w, h);
+			if (!(mod instanceof GameElement) && !NO_PREVIEW.contains(id)) {
+				g.push();
+				g.translate(pos[0], pos[1]);
+				g.scale(k);
+				if (mod.boxed(c)) paintBox(g, c.style(), s[0], s[1]);
+				mod.draw(c, g);
+				g.pop();
+			}
+			return new int[] {pos[0], pos[1], w, h};
+		} catch (RuntimeException e) {
+			AerionClient.warnOnce("ghost." + id, e);
+			return null;
 		}
 	}
 

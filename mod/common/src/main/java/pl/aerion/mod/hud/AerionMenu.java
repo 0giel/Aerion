@@ -156,7 +156,7 @@ public final class AerionMenu implements Page {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.colour("color", "#55aaff"), Option.number("opacity", 70, 0, 100))),
-			Map.entry("menus", List.of(Option.select("layout", "new", "new", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("buttons", true), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("buttons", true), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "panorama", "world"), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
 			Map.entry("inventory", List.of(
@@ -307,6 +307,7 @@ public final class AerionMenu implements Page {
 	public AerionMenu(String module) {
 		section = Section.HUD;
 		detail = module;
+		reveal = true;
 	}
 
 	/** Width of the docked panel, in menu units. */
@@ -358,7 +359,40 @@ public final class AerionMenu implements Page {
 	/** The new layout (live previews, settings beside the list) unless the player chose the classic one. */
 	static boolean newLayout() {
 		HudConfig cfg = AerionClient.hud();
-		return cfg == null || !"classic".equals(HudConfig.opt(cfg.feature("menus"), "layout", "new"));
+		return cfg == null || !"classic".equals(HudConfig.opt(cfg.feature("menus"), "layout", "live"));
+	}
+
+	/** "Live": a panel at the screen's edge over the HUD itself (in a world; elsewhere the new layout). */
+	static boolean liveLayout() {
+		HudConfig cfg = AerionClient.hud();
+		// "new" was the only choice besides classic before the live one: it means "not classic".
+		String l = cfg == null ? "live" : HudConfig.opt(cfg.feature("menus"), "layout", "live");
+		return l.equals("live") || l.equals("new");
+	}
+
+	private boolean live() {
+		return !docked && liveLayout() && Minecraft.getInstance().level != null;
+	}
+
+	/** The live panel is shown (the HUD's and the game's switches); other sections open the full window. */
+	private boolean panelMode() {
+		return live() && (section == Section.START || section == Section.HUD || section == Section.FEATURES)
+				&& (detail == null || !FULL_PAGE.contains(detail));
+	}
+
+	/** From a full window back to the live panel, on the tab it was left on. */
+	private void backToPanel() {
+		section = liveTab == 0 ? Section.HUD : liveTab == 1 ? Section.FEATURES : Section.START;
+		detail = null;
+		expanded = null;
+		capturing = null;
+		query = "";
+		scroll = 0;
+	}
+
+	@Override
+	public boolean veil() {
+		return !panelMode();
 	}
 
 	static boolean isFeature(String id) {
@@ -496,6 +530,8 @@ public final class AerionMenu implements Page {
 				detail = null;
 				expanded = null;
 				scroll = 0;
+			} else if (live() && !panelMode()) {
+				backToPanel();
 			} else {
 				toLayout();
 			}
@@ -530,6 +566,15 @@ public final class AerionMenu implements Page {
 		}
 		if (finding) {
 			if (find.length() < 40 && Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)) {
+				find += new String(Character.toChars(codepoint));
+				scroll = 0;
+			}
+			return true;
+		}
+		if (panelMode()) {
+			if (find.isEmpty() && Character.isWhitespace(codepoint)) return true;
+			if (find.length() < 40 && Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)) {
+				finding = true;
 				find += new String(Character.toChars(codepoint));
 				scroll = 0;
 			}
@@ -617,14 +662,35 @@ public final class AerionMenu implements Page {
 		unitsH = realH / p;
 		mouseX = (int) (mx * toUnits);
 		mouseY = (int) (my * toUnits);
+		// Live: the HUD stays in view, as in game; the module under the pointer (or open) is marked
+		// on it, a switched-off one shown faintly where it would be.
+		boolean panel = panelMode();
+		int[] focus = null;
+		String focusId = null;
+		boolean focusOn = false;
+		if (panel) {
+			Hud.render(g, true, false);
+			focusId = liveHover != null ? liveHover : detail;
+			if (focusId != null && !isFeature(focusId)) {
+				focusOn = enabled(AerionClient.hud(), focusId);
+				focus = focusOn && Hud.BOUNDS.containsKey(focusId) ? Hud.BOUNDS.get(focusId) : Hud.drawGhost(g, focusId);
+			}
+			liveSide(focusId, focus);
+		}
 		g.push();
 		g.scale(1f / toUnits);
 		Gfx.pixels(p);
-		// The window springs open: it grows from a little smaller and settles with a small overshoot.
 		float open = animationsOn() ? Hud.spring(Math.min(1f, (now - openedAt) / 3.2e8f)) : 1f;
-		float pop = 0.9f + 0.1f * open;
-		g.translate(unitsW / 2f * (1 - pop), unitsH / 2f * (1 - pop));
-		g.scale(pop);
+		if (panel) {
+			if (focus != null) mark(focus, focusId, focusOn);
+			// The panel slides in from its edge.
+			g.translate((1f - open) * (liveLeft ? -30f : 30f), 0);
+		} else {
+			// The window springs open: it grows from a little smaller and settles with a small overshoot.
+			float pop = 0.9f + 0.1f * open;
+			g.translate(unitsW / 2f * (1 - pop), unitsH / 2f * (1 - pop));
+			g.scale(pop);
+		}
 		try {
 			window();
 		} finally {
@@ -636,6 +702,10 @@ public final class AerionMenu implements Page {
 	private void window() {
 		// The start page belongs to the new layout.
 		if (section == Section.START && (!newLayout() || docked)) section = Section.HUD;
+		if (panelMode()) {
+			liveWindow();
+			return;
+		}
 		int winW, winH, left, top, side;
 		if (docked) {
 			// Full height at the screen's edge, so the HUD stays in view beside it.
@@ -792,6 +862,340 @@ public final class AerionMenu implements Page {
 		g.endScissor();
 		clipping = false;
 		bar(left + winW - 5, scroll, maxScroll, contentHeight);
+	}
+
+	// --- live layout ---------------------------------------------------------------------------
+	/** The live panel's width (menu units) and the height of one of its rows. */
+	private static final int LIVE_W = 220, LIVE_ROW = 18;
+	/** The panel's tab: HUD, game, look, more. Kept between openings. */
+	private static int liveTab;
+	/** The panel's rows in groups: the group's name first, then what is in it. */
+	private static final String[][] HUD_GROUPS = {
+		{"info", "fps", "fpsGraph", "ping", "memory", "clock", "session", "server", "speed", "stopwatch", "packs"},
+		{"combat", "cps", "keystrokes", "reach", "combo", "armor", "armorWarn", "totems", "items", "potions", "cooldowns"},
+		{"world", "coords", "direction", "minimap", "day", "light", "blockInfo", "death"},
+		{"screen", "bossbar", "scoreboard", "chatbox", "playerList", "toggles"}
+	};
+	private static final String[][] GAME_GROUPS = {
+		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays"},
+		{"move", "toggleSprint", "toggleSneak"},
+		{"light", "fullbright", "lightLevels", "worldLook", "chunkBorders", "blockOutline", "effects"},
+		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName"},
+		{"chat", "chat", "food", "shulkerPreview", "quickMove", "badges"},
+		{"tools", "wheel", "hotkeys", "streamer", "screens", "backgroundFps", "reconnect", "mapMemory"}
+	};
+	private static String[][] hudGroups, gameGroups;
+	/** The row under the pointer (marked on the HUD next frame); the open row's height last frame. */
+	private String liveHover;
+	private final Map<String, Integer> liveOpen = new HashMap<>();
+	/** Scroll the panel to the open row once (it was opened from the search or another screen). */
+	private boolean reveal;
+	private boolean liveLeft;
+	private float liveSlide = -1;
+
+	/** Groups with everything in `all` that no group names added to the last one. */
+	private static String[][] complete(String[][] groups, String[] all) {
+		List<String> named = new ArrayList<>();
+		for (String[] grp : groups) for (int i = 1; i < grp.length; i++) named.add(grp[i]);
+		List<String> rest = new ArrayList<>();
+		for (String id : all) if (!named.contains(id)) rest.add(id);
+		String[][] out = groups.clone();
+		if (rest.isEmpty()) return out;
+		List<String> last = new ArrayList<>(List.of(out[out.length - 1]));
+		last.addAll(rest);
+		out[out.length - 1] = last.toArray(new String[0]);
+		return out;
+	}
+
+	/** The panel goes to the other edge when the open module is under it (and not under the other side too). */
+	private void liveSide(String focusId, int[] focus) {
+		if (detail == null || isFeature(detail)) return;
+		int[] b = detail.equals(focusId) ? focus : Hud.BOUNDS.get(detail);
+		if (b == null) return;
+		int w = Math.min(unitsW - 12, LIVE_W);
+		float x0 = b[0] * toUnits, x1 = (b[0] + b[2]) * toUnits;
+		boolean underRight = x1 > unitsW - w - 6, underLeft = x0 < w + 6;
+		if (underRight && !underLeft) liveLeft = true;
+		else if (underLeft && !underRight) liveLeft = false;
+	}
+
+	/** A module marked on the HUD: an outline and a tag with its name and what is going on. */
+	private void mark(int[] b, String id, boolean on) {
+		int bx = Math.round(b[0] * toUnits) - 2, by = Math.round(b[1] * toUnits) - 2;
+		int bw = Math.round(b[2] * toUnits) + 4, bh = Math.round(b[3] * toUnits) + 4;
+		int color = on ? accent : Colors.alpha(text, 0xA0);
+		Draw.control(g, bx, by, bw, bh, 3, color, Colors.alpha(on ? accent : text, 0x16));
+		String tag = name(id) + " · " + Lang.tr(id.equals(detail) && on ? "aerion.live.editing" : on ? "aerion.state.on" : "aerion.live.off");
+		int tw = Math.round(Txt.width(tag, SMALL)) + 10, th = 11;
+		int tx = Math.max(2, Math.min(unitsW - tw - 2, bx));
+		int ty = by - th - 2 >= 2 ? by - th - 2 : by + bh + 2;
+		Draw.rounded(g, tx, ty, tw, th, 3, on ? accent : Colors.alpha(surface, 0xE0));
+		Txt.draw(g, tag, tx + 5, ty + th / 2f, SMALL, on ? accentText : text);
+	}
+
+	/**
+	 * The live layout: one panel at the screen's edge over the game and its HUD. Tabs for the HUD's
+	 * modules and the game's features, short rows with what each shows now and its switch; a row
+	 * opens its settings in place. Typing searches everything; other sections open the full window.
+	 */
+	private void liveWindow() {
+		if (section == Section.HUD) liveTab = 0;
+		else if (section == Section.FEATURES) liveTab = 1;
+		// The start section stands for the look and more tabs; opened fresh on it, the panel shows the HUD.
+		else if (liveTab < 2) section = Section.HUD;
+		if (hudGroups == null) {
+			hudGroups = complete(HUD_GROUPS, Features.MODULE_IDS);
+			gameGroups = complete(GAME_GROUPS, FEATURES);
+		}
+		HudConfig cfg = AerionClient.hud();
+		int w = Math.min(unitsW - 12, LIVE_W), h = unitsH - 12;
+		float target = liveLeft ? 6 : unitsW - w - 6;
+		liveSlide = liveSlide < 0 || !animationsOn() ? target : liveSlide + (target - liveSlide) * Math.min(1f, dt * 12f);
+		if (Math.abs(target - liveSlide) < 0.5f) liveSlide = target;
+		int left = Math.round(liveSlide), top = 6;
+		panelX = left;
+		panelY = top;
+		panelW = w;
+		panelH = h;
+		splitX = -1;
+		Draw.shadow(g, left, top, w, h, 6);
+		glass = glass();
+		int lit = Colors.mix(surface, text, 0.03f);
+		Draw.roundedGradient(g, left, top, w, h, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
+		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, w - 12, Colors.alpha(text, 0x18));
+		Draw.control(g, left, top, w, h, 6, line, 0);
+		int px = left + 9, pw = w - 18;
+
+		// Head: the logo, close; the search under it.
+		Logo.draw(g, AerionClient.theme(), px, top + 9, 11);
+		iconButton(left + w - 21, top + 7, 14, "close", this::leave);
+		int yy = top + 26;
+		liveSearch(px, yy, pw);
+		yy += 24;
+		boolean searching = !find.isEmpty();
+		yy = liveTabs(cfg, px, yy, pw, searching);
+		if (!searching && liveTab < 2) yy = liveChips(cfg, px, yy);
+
+		// Foot: the one loud button, to the HUD layout.
+		int footTop = top + h - 40;
+		Draw.hline(g, left + 6, footTop, w - 12, line);
+		int by = footTop + 7, bh = 19;
+		boolean over = inside(px, by, pw, bh);
+		block(px, by, pw, bh, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
+		String edit = Lang.tr("aerion.live.editHud");
+		float ew = Txt.width(edit, TEXT);
+		Icons.draw(g, "layout", px + pw / 2f - ew / 2f - 8, by + 4, 10, accentText);
+		Txt.draw(g, edit, px + pw / 2f - ew / 2f + 6, by + (bh - 2) / 2f, TEXT, accentText);
+		hit(px, by, pw, bh, f -> toLayout(), false);
+		Txt.center(g, ellipsize(Lang.tr("aerion.live.hint"), pw, SMALL), px + pw / 2f, footTop + 33, SMALL, muted);
+
+		// The list.
+		viewTop = yy;
+		viewBottom = footTop - 2;
+		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
+		scroll = Math.max(0, Math.min(maxScroll, scroll));
+		clipping = true;
+		g.scissor(left + 1, viewTop, left + w - 1, viewBottom);
+		x = px;
+		colW = pw;
+		y = viewTop + 2 - scroll;
+		int start = y;
+		liveHover = null;
+		if (searching) resultsPage();
+		else switch (liveTab) {
+			case 0 -> liveList(cfg, hudGroups);
+			case 1 -> liveList(cfg, gameGroups);
+			case 2 -> liveNav(Section.GAME, Section.LOOK);
+			default -> liveNav(Section.PROFILES, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
+		}
+		contentHeight = y - start + 6;
+		g.endScissor();
+		clipping = false;
+		bar(left + w - 5, scroll, maxScroll, contentHeight);
+	}
+
+	/** The search over everything: click it, or just start typing anywhere on the panel. */
+	private void liveSearch(int bx, int by, int w) {
+		int h = 18;
+		boolean over = inside(bx, by, w, h);
+		Draw.rounded(g, bx, by, w, h, 4, finding ? Colors.mix(tile, accent, 0.18f) : over ? control : tile);
+		if (finding) Draw.outline(g, bx, by, w, h, Colors.alpha(accent, 0xC0));
+		Icons.draw(g, "search", bx + 6, by + 5, 8, muted);
+		String shown = finding ? find + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : find;
+		boolean empty = shown.isEmpty();
+		Txt.draw(g, ellipsize(empty ? Lang.tr("aerion.live.search") : shown, w - 40, TEXT), bx + 18, by + h / 2f, TEXT, empty ? muted : text);
+		if (!find.isEmpty()) {
+			iconButton(bx + w - 16, by + 2, 14, "close", () -> {
+				find = "";
+				finding = false;
+				scroll = 0;
+			});
+		}
+		hit(bx, by, w, h, f -> {
+			finding = true;
+			query = "";
+		}, false);
+	}
+
+	private int liveTabs(HudConfig cfg, int tx, int ty, int w, boolean searching) {
+		String[] keys = {"hud", "game", "look", "more"};
+		int gap = 3, tw = (w - 3 * gap) / 4, h = 18;
+		for (int i = 0; i < keys.length; i++) {
+			int cx = tx + i * (tw + gap), tab = i;
+			boolean on = liveTab == i && !searching, over = inside(cx, ty, tw, h);
+			Draw.rounded(g, cx, ty, tw, h, 4, on ? Colors.mix(tile, accent, 0.28f) : over ? control : Colors.alpha(tile, 0x90));
+			String label = Lang.tr("aerion.live.tab." + keys[i]);
+			String count = "";
+			if (i < 2) {
+				int n = 0;
+				for (String id : i == 0 ? Features.MODULE_IDS : FEATURES) if (enabled(cfg, id)) n++;
+				count = String.valueOf(n);
+			}
+			float cw = count.isEmpty() ? 0 : Txt.width(count, SMALL) + 3;
+			label = ellipsize(label, Math.round(tw - 6 - cw));
+			float lw = Txt.width(label, TEXT), lx = cx + (tw - lw - cw) / 2f;
+			Txt.draw(g, label, lx, ty + h / 2f, TEXT, on || over ? text : muted);
+			if (!count.isEmpty()) Txt.draw(g, count, lx + lw + 3, ty + h / 2f, SMALL, on ? Colors.mix(muted, text, 0.5f) : muted);
+			hit(cx, ty, tw, h, f -> {
+				liveTab = tab;
+				section = tab == 0 ? Section.HUD : tab == 1 ? Section.FEATURES : Section.START;
+				detail = null;
+				expanded = null;
+				capturing = null;
+				find = "";
+				finding = false;
+				scroll = 0;
+			}, false);
+		}
+		return ty + h + 6;
+	}
+
+	/** Under the HUD tab: the profile in use (opens the profiles); on both: only what is switched on. */
+	private int liveChips(HudConfig cfg, int cx, int cy) {
+		int h = 14;
+		if (liveTab == 0) {
+			String prof = Lang.tr("aerion.live.profile").replace("{}", Profiles.active(cfg));
+			int w = Math.min(120, Math.round(Txt.width(prof, SMALL)) + 24);
+			boolean over = inside(cx, cy, w, h);
+			Draw.rounded(g, cx, cy, w, h, 3, over ? control : tile);
+			Icons.draw(g, "packs", cx + 4, cy + 3, 8, muted);
+			Txt.draw(g, ellipsize(prof, w - 20, SMALL), cx + 15, cy + h / 2f, SMALL, over ? text : Colors.mix(muted, text, 0.4f));
+			hit(cx, cy, w, h, f -> go(Section.PROFILES, null), false);
+			cx += w + 4;
+		}
+		boolean only = "on".equals(listFilter);
+		String label = Lang.tr("aerion.live.onlyOn");
+		int w = Math.round(Txt.width(label, SMALL)) + 14;
+		boolean over = inside(cx, cy, w, h);
+		Draw.rounded(g, cx, cy, w, h, 3, only ? Colors.mix(tile, accent, 0.28f) : over ? control : tile);
+		Txt.center(g, label, cx + w / 2f, cy + h / 2f, SMALL, only || over ? text : muted);
+		hit(cx, cy, w, h, f -> {
+			listFilter = only ? "all" : "on";
+			scroll = 0;
+		}, false);
+		return cy + h + 6;
+	}
+
+	private void liveList(HudConfig cfg, String[][] groups) {
+		boolean only = "on".equals(listFilter);
+		boolean any = false;
+		for (String[] grp : groups) {
+			List<String> ids = new ArrayList<>();
+			for (int i = 1; i < grp.length; i++) if (!only || enabled(cfg, grp[i]) || grp[i].equals(detail)) ids.add(grp[i]);
+			if (ids.isEmpty()) continue;
+			any = true;
+			startHead("aerion.live.group." + grp[0]);
+			for (String id : ids) liveRow(cfg, id);
+			y += 5;
+		}
+		if (!any) note(Lang.tr("aerion.live.noneOn"));
+	}
+
+	/** One module or feature: icon, name, what it shows now (or its key), switch; a click opens its settings under it. */
+	private void liveRow(HudConfig cfg, String id) {
+		boolean on = enabled(cfg, id), open = id.equals(detail);
+		int rx = x, ry = y, rw = colW;
+		boolean over = inside(rx - 3, ry, rw + 6, LIVE_ROW);
+		if (over) liveHover = id;
+		float glow = ease("live" + id, over ? 1 : 0);
+		if (open) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW + liveOpen.getOrDefault(id, 0), 4, Colors.alpha(Colors.mix(tile, control, 0.5f), 0xE0));
+		else if (glow > 0) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW, 4, Colors.alpha(control, Math.round(0xE0 * glow)));
+		int sx = rx + rw - 21;
+		if (ry + LIVE_ROW >= viewTop && ry <= viewBottom) {
+			Icons.draw(g, id, rx + 1, ry + 4, 10, on ? accent : muted);
+			String value = null;
+			if (isFeature(id)) {
+				KeyMapping k = Features.key(id);
+				if (k != null && !k.isUnbound()) value = k.getTranslatedKeyMessage().getString();
+			} else {
+				value = Hud.valueText(id);
+			}
+			float vw = 0;
+			if (value != null && !value.isBlank()) {
+				value = ellipsize(value, rw * 2 / 5, SMALL);
+				vw = Txt.width(value, SMALL);
+				Txt.draw(g, value, sx - 6 - vw, ry + LIVE_ROW / 2f, SMALL, on ? Colors.mix(muted, text, 0.3f) : Colors.alpha(muted, 0xA0));
+			}
+			Txt.draw(g, ellipsize(name(id), Math.round(sx - 10 - vw - (rx + 16))), rx + 16, ry + LIVE_ROW / 2f, TEXT, on || over || open ? text : muted);
+			switchAt("live" + id, sx, ry + 4, on);
+		}
+		hit(sx - 3, ry, rw - (sx - 3 - rx) + 4, LIVE_ROW, f -> {
+			setEnabled(cfg, id, !on);
+			changed = true;
+			Recent.note(id);
+		}, false);
+		hit(rx - 4, ry, rw + 8, LIVE_ROW, f -> {
+			detail = open ? null : id;
+			sub = Sub.GENERAL;
+			expanded = null;
+			capturing = null;
+		}, false);
+		y += LIVE_ROW;
+		if (open) {
+			int top = y;
+			if (reveal) {
+				// Opened from elsewhere: bring it into view (applied next frame, once the list's height is known).
+				scroll = Math.max(0, ry - (viewTop + 2 - scroll) - 30);
+				reveal = false;
+			}
+			x += 3;
+			colW -= 6;
+			y += 2;
+			inspector();
+			x -= 3;
+			colW += 6;
+			y += 3;
+			liveOpen.put(id, y - top);
+			y += 3;
+		}
+		y += 1;
+	}
+
+	/** The look and more tabs: sections that open the full window (Esc comes back here). */
+	private void liveNav(Section... list) {
+		for (Section s : list) {
+			int rh = 28;
+			boolean over = inside(x - 4, y, colW + 8, rh);
+			float glow = ease("liveNav" + s, over ? 1 : 0);
+			Draw.rounded(g, x - 4, y, colW + 8, rh, 4, Colors.mix(Colors.alpha(tile, 0x90), control, glow));
+			String icon = switch (s) {
+				case GAME -> "inventory";
+				case LOOK -> "look";
+				case PROFILES -> "packs";
+				case SOUNDS -> "sounds";
+				case WAYPOINTS -> "waypoints";
+				case MIRRORS -> "mirrors";
+				case KEYS -> "keys";
+				default -> "settings";
+			};
+			Icons.draw(g, icon, x + 1, y + 9, 10, over ? text : muted);
+			String key = navKey(s);
+			Txt.draw(g, Lang.tr("aerion.nav." + key), x + 16, y + 9, TEXT, text);
+			Txt.draw(g, ellipsize(Lang.tr("aerion.hint." + key), colW - 30, SMALL), x + 16, y + 19, SMALL, muted);
+			Txt.draw(g, "→", x + colW - 6, y + rh / 2f, SMALL, over ? text : muted);
+			hit(x - 4, y, colW + 8, rh, f -> go(s, null), false);
+			y += rh + 3;
+		}
 	}
 
 	// --- start page (new layout) ---------------------------------------------------------------
@@ -986,7 +1390,7 @@ public final class AerionMenu implements Page {
 		if (sub == Sub.LOOK) OPEN.add("look");
 		if (sub == Sub.KEY) OPEN.add("key");
 		sub = Sub.GENERAL;
-		if (!isFeature(detail)) {
+		if (!isFeature(detail) && !panelMode()) {
 			// The module as it looks now, on a little piece of the world.
 			int ph = 56;
 			scene(x, y, colW, ph, 4);
@@ -1059,7 +1463,8 @@ public final class AerionMenu implements Page {
 		navTop.clear();
 		ny = navSearch(nx, ny) + gap;
 		ny = navHead(nx, ny, "aerion.navhead.mods");
-		if (newLayout()) ny = navItem(nx, ny, Section.START, "layout", "aerion.nav.start");
+		if (live()) ny = navAction(nx, ny, "back", "aerion.live.panel", this::backToPanel);
+		else if (newLayout()) ny = navItem(nx, ny, Section.START, "layout", "aerion.nav.start");
 		ny = navItem(nx, ny, Section.HUD, "fps", "aerion.nav.hud");
 		ny = navItem(nx, ny, Section.PROFILES, "packs", "aerion.nav.profiles");
 		ny = navItem(nx, ny, Section.FEATURES, "features", "aerion.nav.features") + gap;
@@ -1119,7 +1524,7 @@ public final class AerionMenu implements Page {
 	}
 
 	/** A hit of the settings search: what it is, where it lives, and how to get there. */
-	private record Result(String title, String where, Runnable open) {}
+	private record Result(String title, String where, Runnable open, String id) {}
 
 	private static String plain(String s) {
 		return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").replace("ł", "l");
@@ -1131,25 +1536,25 @@ public final class AerionMenu implements Page {
 		List<Result> out = new ArrayList<>();
 		if (q.isEmpty()) return out;
 		java.util.function.Predicate<String> hit = s -> s != null && plain(s).contains(q);
-		if (hit.test(Lang.tr("aerion.nav.layout"))) out.add(new Result(Lang.tr("aerion.nav.layout"), "", this::toLayout));
+		if (hit.test(Lang.tr("aerion.nav.layout"))) out.add(new Result(Lang.tr("aerion.nav.layout"), "", this::toLayout, null));
 		for (Section s : Section.values()) {
 			String label = Lang.tr("aerion.nav." + navKey(s));
-			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null)));
+			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null), null));
 		}
-		for (String id : Features.MODULE_IDS) if (hit.test(name(id))) out.add(new Result(name(id), Lang.tr("aerion.nav.hud"), () -> go(Section.HUD, id)));
-		for (String id : FEATURES) if (hit.test(name(id))) out.add(new Result(name(id), Lang.tr("aerion.nav.features"), () -> go(Section.FEATURES, id)));
+		for (String id : Features.MODULE_IDS) if (hit.test(name(id))) out.add(new Result(name(id), Lang.tr("aerion.nav.hud"), () -> go(Section.HUD, id), id));
+		for (String id : FEATURES) if (hit.test(name(id))) out.add(new Result(name(id), Lang.tr("aerion.nav.features"), () -> go(Section.FEATURES, id), id));
 		for (var e : OPTIONS.entrySet()) {
 			String owner = e.getKey();
 			for (Option o : e.getValue()) {
 				String own = Lang.get("aerion.opt." + owner + "." + o.key);
 				String label = own != null ? own : Lang.tr("aerion.opt." + o.key);
-				if (hit.test(label)) out.add(new Result(label, where(owner), () -> openOwner(owner)));
+				if (hit.test(label)) out.add(new Result(label, where(owner), () -> openOwner(owner), null));
 			}
 		}
 		// Settings every HUD module has (when it shows, how it comes and goes).
 		for (String k : new String[] {"showWhen", "hideWhen", "showFor", "delay", "linger", "animate", "fade", "pulse"}) {
 			String label = Lang.tr("aerion.opt." + k);
-			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.everyModule"), () -> go(Section.HUD, null)));
+			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.everyModule"), () -> go(Section.HUD, null), null));
 		}
 		return out.size() > 60 ? out.subList(0, 60) : out;
 	}
@@ -1173,6 +1578,7 @@ public final class AerionMenu implements Page {
 	private void go(Section s, String id) {
 		section = s;
 		detail = id;
+		reveal = id != null;
 		sub = Sub.GENERAL;
 		expanded = null;
 		capturing = null;
@@ -1201,9 +1607,23 @@ public final class AerionMenu implements Page {
 			boolean over = inside(x, y, colW, ROW);
 			if (over) Draw.rounded(g, x - 4, y + 1, colW + 8, ROW - 2, 3, Colors.alpha(control, 0xC0));
 			Txt.draw(g, ellipsize(res.title(), colW / 2), x, y + ROW / 2f, TEXT, text);
+			int right = x + colW;
+			if (res.id() != null) {
+				// A module or a feature is switched right here, without going to it.
+				HudConfig cfg = AerionClient.hud();
+				String id = res.id();
+				boolean on = enabled(cfg, id);
+				switchAt("find" + id, right - 20, y + 3, on);
+				hit(right - 24, y - ROW_PAD, 24 + ROW_IN, ROW + 2 * ROW_PAD, f -> {
+					setEnabled(cfg, id, !on);
+					changed = true;
+					Recent.note(id);
+				}, false);
+				right -= 26;
+			}
 			if (!res.where().isEmpty()) {
-				String w = ellipsize(res.where(), colW / 2 - 20, SMALL);
-				Txt.draw(g, w, x + colW - Txt.width(w, SMALL), y + ROW / 2f, SMALL, muted);
+				String w = ellipsize(res.where(), colW / 2 - 20 - (x + colW - right), SMALL);
+				Txt.draw(g, w, right - Txt.width(w, SMALL), y + ROW / 2f, SMALL, muted);
 			}
 			hit(x, y, colW, ROW, f -> open(res), false);
 			y += ROW;
@@ -1774,6 +2194,7 @@ public final class AerionMenu implements Page {
 		String own = Lang.get("aerion.opt." + owner + "." + o.key);
 		String label = own != null ? own : Lang.tr("aerion.opt." + o.key);
 		String value = HudConfig.opt(m, o.key, o.def);
+		if (owner.equals("menus") && o.key.equals("layout") && value.equals("new")) value = "live";
 		if (o.isToggle()) {
 			toggle(label, "1".equals(value), v -> setOption(m, o.key, v ? "1" : "0"));
 		} else if (o.color) {
