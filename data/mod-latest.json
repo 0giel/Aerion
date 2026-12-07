@@ -1,17 +1,17 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "minLauncher": "1.3.0",
-  "notes": "Aerion mod 1.4.0",
+  "notes": "Aerion mod 1.5.0",
   "jars": {
     "1.21.11": {
-      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.4.0/aerion-ui-1.21.11.jar",
-      "sha256": "fc2274f0973f182ac9f35aa2fba7def2bb9812cfc4a0dcf1b35db3f0fd8181cc",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseERUVXhDeXJaV2Z3LzBPcnBkaWlkcStVWlE5L1Y4MnMzTVhERUNWMy9INk5IMFl2TkFsT2lLN29BV2RuVDhJNStmbFhEdEd3ZkR0ZGZuWnpZVWZBT3djPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTQ2OTE0CWZpbGU6YWVyaW9uLXVpLTEuMjEuMTEuamFyClk3dzcrM080ZVViTEU2UHNwSjN1S0I4UDhFa3ZsTDRld05WOWtOaTBXbWEzalYyd0dqZjdnWGF5a29hclV0OEMvYWpId1I0dUp2ZnlDbjdWcGNJSkFBPT0K"
+      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.5.0/aerion-ui-1.21.11.jar",
+      "sha256": "13ecdabf8f2dded9bfa4079747640e2afeaf8a32438275c79f206385afaf8723",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseEtabTI5cjUxdXo0N0UzMFBVNnh3cEtyWVRaMEJnSEtRbkFvL0IzUlRYbEY0RmRsZ3JiVkVzRFNzWSs4S3dqNXlzaTEzSmRzbnRZWmYxcCtMSlluTUFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjQyODAxCWZpbGU6YWVyaW9uLXVpLTEuMjEuMTEuamFyCktmUFBFUXRHanM0YjFXRWMvT3QrcUMwMGxrcmdCM3RRdm91blZaRkttRWdKSlg5cFVTcnY4TjA2MC9xZXdpUTNzSGZRSTFIeklQTmpSVjNaWDFIMURRPT0K"
     },
     "26.3": {
-      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.4.0/aerion-ui-26.3.jar",
-      "sha256": "18d54a252072b9fde3def9b8f8dfe8995f5989d99d4a31c7f11f9b3f77c37991",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseEk1TlM1RFdIc0x5SnUwaFo5c3N2TTZnY0JFQUZ0WCsxSkRCTEYxNFVDaTRQMTI0bkY4a28vclVyd2l4dkIzYWxKZm1GS1M3UzFUNlJzNmpsRytzOEFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTQ2OTE0CWZpbGU6YWVyaW9uLXVpLTI2LjMuamFyClFWS09vL09qK1lHRTR3dlFsZ2VvNjVQL0Jkb0IvV2puRXU3dGJzTElaV25uSWRTdFZvQTV2MUNtN0dGdUZuTDFVQmM1N0xOTmNmc2R3aFFkRkFQOUFRPT0K"
+      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.5.0/aerion-ui-26.3.jar",
+      "sha256": "ada850e15aa7e8a1279a359dbe16effae4553cee71f36a422ec79e04a85f58f4",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseEMwVUp2Tkw3ZGozWVBXY3Vrc2F0V2d4YjJUeFdaWlNUUWtoUmdGMWIreUxhOE11YnJtUkhkMFVOMUVZaUZVY09tRHIzdnBqcUZ3WlhzQXRBYTZTK3drPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjQyODAyCWZpbGU6YWVyaW9uLXVpLTI2LjMuamFyClhEN2djZnhPVEM3OUtXR0c3dndheUc1MzhVUVB4RXdnczJoZXdiL2I1aTRadU1Wd1EwRGtHVjY0MlU3c0lVZzYvQTdWc040RlVZdGhuR1lWdDFUNEJ3PT0K"
     }
   }
 }
