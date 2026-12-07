@@ -63,9 +63,36 @@
     app.tasks.some((x) => x.instanceId === instance.id && x.kind === "boost" && x.status === "running"),
   );
 
+  /** Mods were changed while the game runs: they need a restart, which can bring the player back. */
+  let modsChanged = $state(false);
+  let restarting = $state(false);
+  const running = $derived(!!app.running[instance.id]);
+
+  async function checkChanged() {
+    modsChanged = running && (await commands.modsChangedWhileRunning(instance.id).catch(() => false));
+  }
+
+  $effect(() => {
+    if (running) void checkChanged();
+    else modsChanged = false;
+  });
+
+  async function restart() {
+    restarting = true;
+    try {
+      await commands.restartInstance(instance.id);
+      modsChanged = false;
+    } catch (e) {
+      toasts.error(errorMessage(e));
+    } finally {
+      restarting = false;
+    }
+  }
+
   async function load() {
     try {
       entries = await commands.listContent(instance.id);
+      void checkChanged();
       boost = await commands.boostStatus(instance.id).catch(() => null);
       if (instance.loader !== "vanilla") issues = await commands.checkModHealth(instance.id);
       // Updates found in the background are shown without another check.
@@ -128,6 +155,7 @@
     try {
       await commands.setContentEnabled(instance.id, e.kind, e.fileName, !e.enabled);
       entries = entries.map((x) => (x === e ? { ...x, enabled: !x.enabled } : x));
+      void checkChanged();
     } catch (err) {
       toasts.error(errorMessage(err));
     }
@@ -145,6 +173,7 @@
     try {
       await commands.removeContent(instance.id, e.kind, e.fileName);
       entries = entries.filter((x) => x !== e);
+      void checkChanged();
     } catch (err) {
       toasts.error(errorMessage(err));
     }
@@ -299,6 +328,21 @@
       >
     </div>
   </div>
+
+  {#if modsChanged}
+    <div class="boost card row" aria-live="polite">
+      <span class="boost-icon"><Icon name="refresh" size={18} /></span>
+      <div class="col grow" style="min-width:0">
+        <strong class="small">{t("instance.content.restartTitle")}</strong>
+        <span class="tiny muted">{t("instance.content.restartHint")}</span>
+      </div>
+      <button class="btn sm primary" disabled={restarting} onclick={restart}
+        >{#if restarting}<span class="spinner sm"></span>{:else}<Icon name="play" size={15} />{/if}{t(
+          "instance.content.restart",
+        )}</button
+      >
+    </div>
+  {/if}
 
   {#if kind === "mod" && boostMissing.length}
     <div class="boost card row">

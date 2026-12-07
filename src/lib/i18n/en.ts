@@ -333,6 +333,9 @@ const en = {
       disable: "Disable",
       removeTitle: "Remove {name}?",
       updatesAvailable: { one: "{n} update available", other: "{n} updates available" },
+      restartTitle: "The game is running",
+      restartHint: "Changed mods start working after a restart. You come back to the same world or server.",
+      restart: "Restart and come back",
       dataPacksHint:
         "Data packs here are a library — copy them into a world's datapacks folder or use a global data pack mod.",
     },
@@ -2012,7 +2015,10 @@ const en = {
       unavailable: "{loader} {version} is not available for Minecraft {gameVersion}.",
       installFailed: "Installing the mod loader failed. Details are in the logs.",
     },
-    launch: { alreadyRunning: "This instance is already running or starting." },
+    launch: {
+      alreadyRunning: "This instance is already running or starting.",
+      restartUnanswered: "The game didn't close for the restart. Close it yourself and start it again.",
+    },
     settings: { memory: "Memory must be between 512 MB and 256 GB." },
     theme: { invalid: "The theme is not valid: {message}" },
     image: { unsupported: "Unsupported image. Icons can be PNG, JPEG, WebP or GIF; skins must be PNG." },

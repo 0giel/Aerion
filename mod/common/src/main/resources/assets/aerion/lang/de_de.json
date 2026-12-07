@@ -862,6 +862,7 @@
  "aerion.live.onlyOn": "Nur aktive",
  "aerion.live.editHudShort": "HUD bearbeiten",
  "aerion.opt.streamer.disguise": "Position im Aussehen der Welt verbergen",
+ "aerion.opt.menus.loadAll": "Jede Funktion ohne Neustart einschaltbar (ab dem nächsten Start)",
  "aerion.wheel.find": "Tippen zum Suchen oder wählen",
  "aerion.wheel.actions": "Aktionen",
  "aerion.wheel.commands": "Befehle aus Tastenkürzeln",

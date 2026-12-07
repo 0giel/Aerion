@@ -60,6 +60,22 @@ struct Session {
     max_memory_mb: u32,
     stop: CancellationToken,
     logs: VecDeque<LogLine>,
+    /// The game's folder and the mods it started with, to tell when they were changed since.
+    game_dir: std::path::PathBuf,
+    mods: Vec<String>,
+}
+
+/// The mod jars a game loads (switched-off ones end in `.disabled`), sorted.
+fn mod_jars(game_dir: &std::path::Path) -> Vec<String> {
+    let mut out: Vec<String> = std::fs::read_dir(game_dir.join("mods"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.to_ascii_lowercase().ends_with(".jar"))
+        .collect();
+    out.sort();
+    out
 }
 
 #[derive(Clone, Default)]
@@ -76,6 +92,18 @@ impl GameRegistry {
 
     pub fn is_running(&self, id: &str) -> bool {
         self.lock().contains_key(id)
+    }
+
+    /// Whether a running game's mods were added, removed or switched since it started.
+    pub fn mods_changed(&self, id: &str) -> bool {
+        let Some((dir, mods)) = self
+            .lock()
+            .get(id)
+            .map(|s| (s.game_dir.clone(), s.mods.clone()))
+        else {
+            return false;
+        };
+        mod_jars(&dir) != mods
     }
 
     pub fn running(&self) -> Vec<RunningGame> {
@@ -162,6 +190,8 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
             max_memory_mb: plan.max_memory_mb,
             stop: stop.clone(),
             logs: header.clone().into(),
+            mods: mod_jars(&plan.game_dir),
+            game_dir: plan.game_dir.clone(),
         },
     );
     let _ = GameLogEvent {

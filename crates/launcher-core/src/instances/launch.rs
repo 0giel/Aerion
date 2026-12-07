@@ -100,13 +100,29 @@ fn resolution(settings: &Settings, inst: &Instance) -> Option<(u32, u32)> {
 
 /// Where Quick Play goes, as (world, server): a server asked for right now wins; otherwise the
 /// instance's world, then its server.
+/// Where a launch goes straight to, instead of the instance's own setting (Quick Play).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Join {
+    /// A multiplayer server's address.
+    Server(String),
+    /// A world in `saves/`, by its folder name (one that doesn't exist is ignored).
+    World(String),
+}
+
 fn quick_play(
     inst: &Instance,
     game_dir: &std::path::Path,
-    join_server: Option<String>,
+    join: Option<Join>,
 ) -> (Option<String>, Option<String>) {
+    let (join_server, join_world) = match join {
+        Some(Join::Server(s)) => (Some(s), None),
+        Some(Join::World(w)) => (None, Some(w)),
+        None => (None, None),
+    };
     let world = if join_server.is_some() {
         None
+    } else if let Some(w) = join_world {
+        super::worlds::resolve_join_world(game_dir, Some(&w))
     } else {
         super::worlds::resolve_join_world(game_dir, inst.join_world.as_deref())
     };
@@ -251,12 +267,12 @@ pub async fn plan(
     instance_id: &str,
     auth: AuthInfo,
     mode: VerifyMode,
-    join_server: Option<String>,
+    join: Option<Join>,
     ctx: &TaskCtx,
 ) -> Result<LaunchPlan> {
     let inst = instances.get(instance_id).await?;
     if inst.loader == LoaderKind::Horizon {
-        return plan_horizon(engine, settings, instances, inst, auth, join_server, ctx).await;
+        return plan_horizon(engine, settings, instances, inst, auth, join, ctx).await;
     }
     let version_id = ensure_version(engine, instances, &inst, ctx).await?;
     let prepared = prepare(&engine.meta, &engine.env, &version_id, mode, ctx).await?;
@@ -332,7 +348,7 @@ pub async fn plan(
             Err(e) => tracing::warn!(error = %e, "couldn't apply the shared game settings"),
         }
     }
-    let (quick_play_world, quick_play_server) = quick_play(&inst, &game_dir, join_server);
+    let (quick_play_world, quick_play_server) = quick_play(&inst, &game_dir, join);
     let opts = LaunchOptions {
         game_dir: game_dir.clone(),
         java: java.path.clone(),
@@ -381,14 +397,14 @@ async fn plan_horizon(
     instances: &InstanceManager,
     inst: Instance,
     auth: AuthInfo,
-    join_server: Option<String>,
+    join: Option<Join>,
     ctx: &TaskCtx,
 ) -> Result<LaunchPlan> {
     let build = horizon_build(engine, instances, &inst, ctx).await?;
     let (resources, prepared, java) = horizon::ensure_resources(engine, &build, ctx).await?;
     let game_dir = instances.game_dir_of(&inst)?;
     tokio::fs::create_dir_all(&game_dir).await.at(&game_dir)?;
-    let (world, server) = quick_play(&inst, &game_dir, join_server);
+    let (world, server) = quick_play(&inst, &game_dir, join);
     let spec = horizon::command(
         &build,
         &auth,

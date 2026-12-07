@@ -103,6 +103,9 @@ pub enum Error {
     #[error("game is already running")]
     AlreadyRunning,
 
+    #[error("the game didn't close for the restart")]
+    RestartUnanswered,
+
     #[error("unsupported image format")]
     UnsupportedImage,
 
@@ -306,6 +309,7 @@ impl Error {
             }
             Error::LoaderInstall(_) => "loader.installFailed",
             Error::AlreadyRunning => "launch.alreadyRunning",
+            Error::RestartUnanswered => "launch.restartUnanswered",
             Error::UnsupportedImage => "image.unsupported",
             Error::FileTooLarge { max_kb } => {
                 put("max", max_kb.to_string());

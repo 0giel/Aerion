@@ -111,6 +111,15 @@ export const commands = {
 	launchInstance: (id: string, accountId: string | null) => __TAURI_INVOKE<string>("launch_instance", { id, accountId }),
 	/**  Launch an instance straight into a multiplayer server (Quick Play). */
 	joinServer: (id: string, address: string) => __TAURI_INVOKE<string>("join_server", { id, address }),
+	/**
+	 *  Restart a running instance and come back where the player was (the world or the server):
+	 *  the Aerion mod notes the place and closes the game the normal way, saving the world, then
+	 *  the game starts again straight into it (Quick Play). A game that doesn't answer (no Aerion
+	 *  mod, a frozen game) is left as it is.
+	 */
+	restartInstance: (id: string) => __TAURI_INVOKE<string>("restart_instance", { id }),
+	/**  Whether a running instance's mods were changed since it started (they need a restart). */
+	modsChangedWhileRunning: (id: string) => __TAURI_INVOKE<boolean>("mods_changed_while_running", { id }),
 	stopInstance: (id: string) => __TAURI_INVOKE<boolean>("stop_instance", { id }),
 	runningGames: () => __TAURI_INVOKE<RunningGame[]>("running_games"),
 	gameLogs: (id: string) => __TAURI_INVOKE<LogLine_Serialize[]>("game_logs", { id }),

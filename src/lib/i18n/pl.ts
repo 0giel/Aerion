@@ -353,6 +353,9 @@ const pl: Dict = {
         many: "Dostępnych {n} aktualizacji",
         other: "Dostępne {n} aktualizacji",
       },
+      restartTitle: "Gra jest uruchomiona",
+      restartHint: "Zmienione mody zadziałają po restarcie. Wrócisz do tego samego świata albo serwera.",
+      restart: "Uruchom ponownie i wróć",
       dataPacksHint:
         "Paczki danych tutaj to biblioteka — skopiuj je do folderu datapacks wybranego świata albo użyj moda do globalnych paczek danych.",
     },
@@ -2068,7 +2071,10 @@ const pl: Dict = {
       unavailable: "{loader} {version} nie jest dostępny dla Minecrafta {gameVersion}.",
       installFailed: "Instalacja loadera modów nie powiodła się. Szczegóły są w logach.",
     },
-    launch: { alreadyRunning: "Ta instancja już działa lub się uruchamia." },
+    launch: {
+      alreadyRunning: "Ta instancja już działa lub się uruchamia.",
+      restartUnanswered: "Gra nie zamknęła się do restartu. Zamknij ją sam i uruchom ponownie.",
+    },
     settings: { memory: "Pamięć musi mieć od 512 MB do 256 GB." },
     theme: { invalid: "Motyw jest nieprawidłowy: {message}" },
     image: {

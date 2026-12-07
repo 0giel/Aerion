@@ -178,7 +178,41 @@ public final class AerionClient implements ClientModInitializer {
 		} catch (RuntimeException e) {
 			warnOnce("profiles", e);
 		}
-		if (status != null) writeStatus();
+		if (status != null) {
+			writeStatus();
+			restartRequest();
+		}
+	}
+
+	/**
+	 * The launcher asks for a restart (mods were changed while playing) by leaving a file beside
+	 * the status: the mod notes where the player is (the world's folder or the server) for the
+	 * launcher to come straight back there, and closes the game the normal way, which saves the
+	 * world first, as closing the window does.
+	 */
+	private static void restartRequest() {
+		Path req = status.resolveSibling(status.getFileName() + ".restart");
+		if (!Files.exists(req)) return;
+		try {
+			Files.deleteIfExists(req);
+			Minecraft mc = Minecraft.getInstance();
+			JsonObject back = new JsonObject();
+			var server = mc.getSingleplayerServer();
+			if (server != null) {
+				Path world = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+				if (world.getFileName() != null) back.addProperty("world", world.getFileName().toString());
+			} else if (mc.getCurrentServer() != null && mc.level != null) {
+				back.addProperty("server", mc.getCurrentServer().ip);
+			}
+			Path out = status.resolveSibling(status.getFileName() + ".rejoin");
+			Path tmp = status.resolveSibling(status.getFileName() + ".rejoin.tmp");
+			Files.writeString(tmp, back.toString(), StandardCharsets.UTF_8);
+			Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			LOG.info("Aerion: the launcher asked for a restart; closing the game to come back to {}", back);
+			mc.stop();
+		} catch (Exception e) {
+			LOG.warn("Aerion: can't restart for the launcher: {}", e.toString());
+		}
 	}
 
 	private static final java.util.Set<String> TOLD = new java.util.HashSet<>();

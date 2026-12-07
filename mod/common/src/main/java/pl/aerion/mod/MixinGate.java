@@ -82,10 +82,20 @@ public final class MixinGate implements IMixinConfigPlugin {
 		}
 	}
 
+	/** The player's choice to have every feature ready from the start ("Game look" → menus). */
+	static boolean loadAll() {
+		if (!(features().get("menus") instanceof JsonObject m) || !(m.get("options") instanceof JsonObject o)) return false;
+		try {
+			return o.has("loadAll") && "1".equals(o.get("loadAll").getAsString());
+		} catch (Exception e) {
+			return false;
+		}
+	}
+
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
 		List<String> serves = SERVES.get(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1));
-		if (serves == null || serves.stream().anyMatch(MixinGate::on)) return true;
+		if (serves == null || loadAll() || serves.stream().anyMatch(MixinGate::on)) return true;
 		synchronized (MixinGate.class) {
 			SKIPPED.addAll(serves);
 			System.setProperty(PROPERTY, String.join(",", SKIPPED));

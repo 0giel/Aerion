@@ -6,7 +6,7 @@ pub mod badges;
 pub mod hud;
 pub mod update;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -217,6 +217,51 @@ fn status_file(paths: &Paths, instance_id: &str) -> PathBuf {
         .aerion_mod_dir()
         .join("status")
         .join(format!("{safe}-{hash:08x}.json"))
+}
+
+/// Asks a running game's mod to close for a restart (mods changed while it ran): the mod notes
+/// where the player is in `<status>.rejoin` and closes the game the normal way (saving the world).
+pub fn request_restart(paths: &Paths, instance_id: &str) -> Result<()> {
+    let status = status_file(paths, instance_id);
+    let dir = status.parent().map(Path::to_path_buf).unwrap_or_default();
+    std::fs::create_dir_all(&dir).at(&dir)?;
+    let _ = std::fs::remove_file(sibling(&status, "rejoin"));
+    let req = sibling(&status, "restart");
+    std::fs::write(&req, b"").at(&req)
+}
+
+/// Takes back an unanswered restart request (the game closed some other way, or has no mod).
+pub fn cancel_restart(paths: &Paths, instance_id: &str) {
+    let _ = std::fs::remove_file(sibling(&status_file(paths, instance_id), "restart"));
+}
+
+/// Where the mod said the player was when it closed for a restart: read once and removed.
+pub fn take_rejoin(paths: &Paths, instance_id: &str) -> Option<crate::instances::launch::Join> {
+    use crate::instances::launch::Join;
+    let path = sibling(&status_file(paths, instance_id), "rejoin");
+    let text = std::fs::read_to_string(&path).ok()?;
+    let _ = std::fs::remove_file(&path);
+    let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let text_of = |k: &str| {
+        value
+            .get(k)
+            .and_then(|v| v.as_str())
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() <= 255)
+            .map(str::to_owned)
+    };
+    if let Some(w) =
+        text_of("world").filter(|w| !w.contains(['/', '\\', '\0']) && w != ".." && w != ".")
+    {
+        return Some(Join::World(w));
+    }
+    text_of("server").map(Join::Server)
+}
+
+fn sibling(status: &Path, suffix: &str) -> PathBuf {
+    let mut name = status.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{suffix}"));
+    status.with_file_name(name)
 }
 
 /// What the mod reports about the running game about once a second.
