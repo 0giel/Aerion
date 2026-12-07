@@ -376,14 +376,18 @@ public final class AerionMenu implements Page {
 
 	/** The live panel is shown (the HUD's and the game's switches); other sections open the full window. */
 	private boolean panelMode() {
-		return live() && (section == Section.START || section == Section.HUD || section == Section.FEATURES)
+		return live() && !liveWide && (section == Section.START || section == Section.HUD || section == Section.FEATURES)
 				&& (detail == null || !FULL_PAGE.contains(detail));
 	}
 
 	/** From a full window back to the live panel, on the tab it was left on. */
 	private void backToPanel() {
-		section = liveTab == 0 ? Section.HUD : liveTab == 1 ? Section.FEATURES : Section.START;
-		detail = null;
+		boolean keep = liveWide && (section == Section.HUD || section == Section.FEATURES);
+		if (!keep) {
+			section = liveTab == 0 ? Section.HUD : liveTab == 1 ? Section.FEATURES : Section.START;
+			detail = null;
+		}
+		liveWide = false;
 		expanded = null;
 		capturing = null;
 		query = "";
@@ -869,6 +873,8 @@ public final class AerionMenu implements Page {
 	private static final int LIVE_W = 220, LIVE_ROW = 18;
 	/** The panel's tab: HUD, game, look, more. Kept between openings. */
 	private static int liveTab;
+	/** The live layout widened to the full window by its button (kept between openings). */
+	private static boolean liveWide;
 	/** The panel's rows in groups: the group's name first, then what is in it. */
 	private static final String[][] HUD_GROUPS = {
 		{"info", "fps", "fpsGraph", "ping", "memory", "clock", "session", "server", "speed", "stopwatch", "packs"},
@@ -969,6 +975,7 @@ public final class AerionMenu implements Page {
 		// Head: the logo, close; the search under it.
 		Logo.draw(g, AerionClient.theme(), px, top + 9, 11);
 		iconButton(left + w - 21, top + 7, 14, "close", this::leave);
+		expandButton(left + w - 37, top + 7, 14);
 		int yy = top + 26;
 		liveSearch(px, yy, pw);
 		yy += 24;
@@ -1012,6 +1019,35 @@ public final class AerionMenu implements Page {
 		g.endScissor();
 		clipping = false;
 		bar(left + w - 5, scroll, maxScroll, contentHeight);
+	}
+
+	/** Widens the panel to the full window, on the same tab (the sidebar and Esc bring the panel back). */
+	private void expandButton(int bx, int by, int size) {
+		boolean over = inside(bx, by, size, size);
+		if (over) Draw.rounded(g, bx, by, size, size, 3, control);
+		int c = over ? text : muted, l = 3, a = bx + 3, b = by + 3, e = size - 7;
+		// Four corners pointing out, as a full-screen button.
+		g.fill(a, b, a + l, b + 1, c);
+		g.fill(a, b, a + 1, b + l, c);
+		g.fill(a + e - l + 1, b, a + e + 1, b + 1, c);
+		g.fill(a + e, b, a + e + 1, b + l, c);
+		g.fill(a, b + e, a + l, b + e + 1, c);
+		g.fill(a, b + e - l + 1, a + 1, b + e + 1, c);
+		g.fill(a + e - l + 1, b + e, a + e + 1, b + e + 1, c);
+		g.fill(a + e, b + e - l + 1, a + e + 1, b + e + 1, c);
+		hit(bx, by, size, size, f -> {
+			liveWide = true;
+			if (liveTab == 2) {
+				section = Section.GAME;
+				detail = null;
+			} else if (liveTab == 3) {
+				section = Section.START;
+				detail = null;
+			}
+			find = "";
+			finding = false;
+			scroll = 0;
+		}, false);
 	}
 
 	/** The search over everything: click it, or just start typing anywhere on the panel. */
