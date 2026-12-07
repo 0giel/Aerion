@@ -401,7 +401,7 @@ public final class AerionMenu implements Page {
 
 	private static final java.util.Set<String> FEATURE_SET = java.util.Set.of(FEATURES);
 
-	static boolean isFeature(String id) {
+	public static boolean isFeature(String id) {
 		return FEATURE_SET.contains(id);
 	}
 
@@ -412,13 +412,13 @@ public final class AerionMenu implements Page {
 	/** Features that work until switched off (as the features themselves read hud.json). */
 	private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory", "backgroundFps", "reconnect");
 
-	static boolean enabled(HudConfig cfg, String id) {
+	public static boolean enabled(HudConfig cfg, String id) {
 		// Hotkeys keep their switch with their list (commands.json), not in hud.json.
 		if (id.equals("hotkeys")) return pl.aerion.mod.features.CommandKeys.enabled();
 		return HudConfig.bool(item(cfg, id), "enabled", ON_BY_DEFAULT.contains(id));
 	}
 
-	static void setEnabled(HudConfig cfg, String id, boolean on) {
+	public static void setEnabled(HudConfig cfg, String id, boolean on) {
 		if (id.equals("hotkeys")) pl.aerion.mod.features.CommandKeys.setEnabled(on);
 		else item(cfg, id).addProperty("enabled", on);
 	}
@@ -499,6 +499,16 @@ public final class AerionMenu implements Page {
 			else if (escape) fieldKey = null;
 			return true;
 		}
+		if (wheelPicking != null && (escape || key.getValue() == InputConstants.KEY_BACKSPACE)) {
+			if (!escape) {
+				if (!wheelFind.isEmpty()) wheelFind = wheelFind.substring(0, wheelFind.length() - 1);
+			} else if (wheelFind.isEmpty()) {
+				wheelPicking = null;
+			} else {
+				wheelFind = "";
+			}
+			return true;
+		}
 		if (naming != null) {
 			if (key.getValue() == InputConstants.KEY_BACKSPACE) {
 				naming.name = namingFresh || naming.name.isEmpty() ? "" : naming.name.substring(0, naming.name.length() - 1);
@@ -568,6 +578,10 @@ public final class AerionMenu implements Page {
 					hexRow = null;
 				}
 			}
+			return true;
+		}
+		if (wheelPicking != null) {
+			if (wheelFind.length() < 30 && !Character.isISOControl(codepoint)) wheelFind += new String(Character.toChars(codepoint));
 			return true;
 		}
 		if (finding) {
@@ -2432,6 +2446,10 @@ public final class AerionMenu implements Page {
 		// A module's own wording when it has one, else the shared one ("Text format", "Color by value").
 		String own = Lang.get("aerion.opt." + owner + "." + o.key);
 		String label = own != null ? own : Lang.tr("aerion.opt." + o.key);
+		if (owner.equals("wheel") && o.key.startsWith("slot")) {
+			wheelSlot(m, o, label);
+			return;
+		}
 		String value = HudConfig.opt(m, o.key, o.def);
 		if (owner.equals("menus") && o.key.equals("layout") && value.equals("new")) value = "live";
 		if (o.isToggle()) {
@@ -2458,6 +2476,105 @@ public final class AerionMenu implements Page {
 			}
 			slider(label, n, o.min, o.max, 1, "", v -> setOption(m, o.key, String.valueOf(v)));
 		}
+	}
+
+	// --- quick wheel slots ----------------------------------------------------------------------
+	/** The slot whose picker is open, and what is typed to narrow it. */
+	private String wheelPicking;
+	private String wheelFind = "";
+	private boolean wheelReveal;
+
+	private static String wheelName(String v) {
+		return "none".equals(v) ? Lang.tr("aerion.choice.none") : Features.wheelLabel(v);
+	}
+
+	/** A slot: what is in it; a click opens the picker under it. */
+	private void wheelSlot(JsonObject m, Option o, String label) {
+		String cur = HudConfig.opt(m, o.key, o.def);
+		boolean open = o.key.equals(wheelPicking), none = "none".equals(cur) || !Features.wheelValid(cur);
+		if (open && wheelReveal) {
+			// Just opened: the slot goes near the top, so its picker is in view.
+			scroll = Math.max(0, y - (viewTop + 2 - scroll) - 4);
+			wheelReveal = false;
+		}
+		beginRow("wheel:" + o.key);
+		Txt.draw(g, label, x, y + ROW / 2f, TEXT, text);
+		int bx = controlX(), bw = controlW(), bh = ROW - 4, by = y + 2;
+		boolean over = inside(bx, by, bw, bh);
+		Draw.rounded(g, bx, by, bw, bh, 3, open ? Colors.mix(control, accent, 0.25f) : over ? Colors.mix(control, text, 0.08f) : control);
+		if (!none) Icons.draw(g, Features.wheelIcon(cur), bx + 4, by + 2, bh - 4, accent);
+		Txt.draw(g, ellipsize(none ? Lang.tr("aerion.choice.none") : wheelName(cur), bw - bh - 10, SMALL), bx + (none ? 7 : bh + 3), by + bh / 2f, SMALL, none ? muted : text);
+		hit(bx, by, bw, bh, f -> {
+			wheelPicking = open ? null : o.key;
+			wheelFind = "";
+			wheelReveal = !open;
+		}, false);
+		y += ROW;
+		endRow();
+		if (open) wheelPicker(m, o.key, cur);
+	}
+
+	/**
+	 * Everything a slot can hold, in groups (actions, game features, HUD modules, the hotkeys'
+	 * commands), narrowed by typing; and a field for a command of the player's own.
+	 */
+	private void wheelPicker(JsonObject m, String key, String cur) {
+		int sh = 14;
+		Draw.rounded(g, x, y, colW, sh, 3, Colors.mix(tile, accent, 0.12f));
+		Draw.outline(g, x, y, colW, sh, Colors.alpha(accent, 0x90));
+		Icons.draw(g, "search", x + 4, y + 3, 8, muted);
+		boolean empty = wheelFind.isEmpty();
+		String shown = empty ? Lang.tr("aerion.wheel.find") : wheelFind + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "");
+		Txt.draw(g, ellipsize(shown, colW - 20, SMALL), x + 15, y + sh / 2f, SMALL, empty ? muted : text);
+		y += sh + 5;
+		List<String> commands = new ArrayList<>();
+		for (var b : pl.aerion.mod.features.CommandKeys.binds()) {
+			String t = b.text == null ? "" : b.text.strip();
+			if (!t.isEmpty() && !commands.contains("cmd:" + t)) commands.add("cmd:" + t);
+		}
+		List<String> feats = new ArrayList<>(), mods = new ArrayList<>();
+		for (String f : FEATURES) if (!f.equals("wheel")) feats.add("f:" + f);
+		for (String id : Features.MODULE_IDS) mods.add("m:" + id);
+		String q = plain(wheelFind.trim());
+		boolean any = false;
+		any |= wheelGroup(m, key, cur, "aerion.wheel.actions", Features.WHEEL_ACTIONS, q);
+		any |= wheelGroup(m, key, cur, "aerion.nav.features", feats, q);
+		any |= wheelGroup(m, key, cur, "aerion.nav.hud", mods, q);
+		any |= wheelGroup(m, key, cur, "aerion.wheel.commands", commands, q);
+		if (!any) note(Lang.tr("aerion.find.none"));
+		textRow("wheelcmd:" + key, Lang.tr("aerion.wheel.custom"), cur.startsWith("cmd:") ? cur.substring(4) : "", "/home", v -> {
+			if (v.isBlank()) return;
+			setOption(m, key, "cmd:" + v.strip());
+			touch();
+			wheelPicking = null;
+		});
+		y += 4;
+	}
+
+	private boolean wheelGroup(JsonObject m, String key, String cur, String title, List<String> values, String q) {
+		List<String> shown = new ArrayList<>();
+		for (String v : values) if (q.isEmpty() || plain(wheelName(v)).contains(q)) shown.add(v);
+		if (shown.isEmpty()) return false;
+		Txt.Display.draw(g, Lang.tr(title).toUpperCase(Locale.ROOT), x + 1, y + 4, 5.5f, muted);
+		y += 11;
+		int cw = (colW - 3) / 2, ch = 14;
+		for (int i = 0; i < shown.size(); i++) {
+			String v = shown.get(i);
+			int cx = x + (i % 2) * (cw + 3), cy = y + (i / 2) * (ch + 2);
+			if (clipping && (cy + ch < viewTop || cy > viewBottom)) continue;
+			boolean on = v.equals(cur), over = inside(cx, cy, cw, ch);
+			Draw.rounded(g, cx, cy, cw, ch, 3, on ? Colors.mix(tile, accent, 0.35f) : over ? control : tile);
+			boolean none = "none".equals(v);
+			if (!none) Icons.draw(g, Features.wheelIcon(v), cx + 3, cy + 3, 8, on ? accent : muted);
+			Txt.draw(g, ellipsize(wheelName(v), cw - (none ? 8 : 16), SMALL), cx + (none ? 5 : 14), cy + ch / 2f, SMALL, on || over ? text : Colors.mix(muted, text, 0.4f));
+			hit(cx, cy, cw, ch, f -> {
+				setOption(m, key, v);
+				touch();
+				wheelPicking = null;
+			}, false);
+		}
+		y += ((shown.size() + 1) / 2) * (ch + 2) + 5;
+		return true;
 	}
 
 	private static void setOption(JsonObject m, String key, String value) {

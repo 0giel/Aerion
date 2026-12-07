@@ -611,17 +611,33 @@ public final class Features {
 		List<String> out = new ArrayList<>();
 		for (int i = 0; i < 8; i++) {
 			String id = HudConfig.opt(f, "slot" + (i + 1), i < WHEEL_DEFAULTS.length ? WHEEL_DEFAULTS[i] : "none");
-			if (!"none".equals(id) && WHEEL_ACTIONS.contains(id)) out.add(id);
+			if (!"none".equals(id) && wheelValid(id)) out.add(id);
 		}
 		return out;
 	}
 
+	/**
+	 * What a slot may hold: one of the actions, any game feature switched on and off ("f:id"), any
+	 * HUD module shown and hidden ("m:id"), or a text sent as a command or to the chat ("cmd:text").
+	 */
+	public static boolean wheelValid(String id) {
+		if (id.startsWith("f:")) return pl.aerion.mod.hud.AerionMenu.isFeature(id.substring(2));
+		if (id.startsWith("m:")) return List.of(MODULE_IDS).contains(id.substring(2));
+		if (id.startsWith("cmd:")) return !id.substring(4).isBlank();
+		return WHEEL_ACTIONS.contains(id);
+	}
+
 	public static String wheelLabel(String id) {
+		if (id.startsWith("f:")) return Lang.tr("aerion.feature." + id.substring(2));
+		if (id.startsWith("m:")) return Lang.tr("aerion.module." + id.substring(2));
+		if (id.startsWith("cmd:")) return id.substring(4).strip();
 		return Lang.tr("aerion.choice." + id);
 	}
 
 	/** The icon (from the menu's icons) shown in a slot. */
 	public static String wheelIcon(String id) {
+		if (id.startsWith("f:") || id.startsWith("m:")) return id.substring(2);
+		if (id.startsWith("cmd:")) return "hotkeys";
 		return switch (id) {
 			case "fullbright" -> "light";
 			case "perspective" -> "fovKey";
@@ -663,7 +679,28 @@ public final class Features {
 			case "mirrors" -> pl.aerion.screens.client.ScreensClient.openPicker();
 			case "streamer" -> Streamer.toggle();
 			case "stopwatch" -> Stopwatch.press();
-			default -> {}
+			default -> {
+				if (id.startsWith("cmd:")) {
+					CommandKeys.send(id.substring(4));
+				} else if (id.equals("f:fullbright")) {
+					runWheel("fullbright");
+				} else if (id.startsWith("f:") || id.startsWith("m:")) {
+					// Switched as in the menu, with a word on screen about the new state.
+					HudConfig cfg = AerionClient.hud();
+					String what = id.substring(2);
+					if (cfg == null) return;
+					boolean next;
+					if (id.startsWith("f:")) {
+						next = !pl.aerion.mod.hud.AerionMenu.enabled(cfg, what);
+						pl.aerion.mod.hud.AerionMenu.setEnabled(cfg, what, next);
+					} else {
+						next = !HudConfig.bool(cfg.module(what), "enabled", false);
+						cfg.module(what).addProperty("enabled", next);
+					}
+					AerionClient.saveHud();
+					Game.overlayMessage(Component.literal(wheelLabel(id) + ": " + Lang.tr(next ? "aerion.state.on" : "aerion.state.off")));
+				}
+			}
 		}
 	}
 

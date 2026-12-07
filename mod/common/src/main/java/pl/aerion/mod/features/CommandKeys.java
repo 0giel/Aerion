@@ -171,6 +171,22 @@ public final class CommandKeys {
 	}
 
 	/** Every client tick: what was pressed is sent here, after the key's own event is over. */
+	/** Sends a text now, as a hotkey would (a quick wheel slot): "/…" as a command, else to the chat. */
+	public static void send(String raw) {
+		Minecraft mc = Minecraft.getInstance();
+		var conn = mc.getConnection();
+		if (conn == null || mc.player == null) return;
+		String text = fill(clean(raw), mc);
+		if (text == null) {
+			Game.overlayMessage(net.minecraft.network.chat.Component.literal(pl.aerion.mod.Lang.tr("aerion.cmd.noPlayer")));
+			return;
+		}
+		text = clean(text).strip();
+		if (text.isEmpty()) return;
+		if (text.startsWith("/")) conn.sendCommand(text.substring(1));
+		else conn.sendChat(text);
+	}
+
 	public static void tick(Minecraft mc) {
 		if (Game.screen() != null) HELD.clear();
 		if (QUEUE.isEmpty()) return;
