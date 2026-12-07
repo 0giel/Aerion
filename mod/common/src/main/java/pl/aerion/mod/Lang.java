@@ -327,6 +327,7 @@ public final class Lang {
 			Map.entry("aerion.live.group.tools", new String[] {"Tools", "Narzędzia"}),
 			Map.entry("aerion.live.profile", new String[] {"Profile: {}", "Profil: {}"}),
 			Map.entry("aerion.live.onlyOn", new String[] {"Only on", "Tylko włączone"}),
+			Map.entry("aerion.live.editHudShort", new String[] {"Edit HUD", "Edytuj HUD"}),
 			Map.entry("aerion.live.editHud", new String[] {"Edit HUD layout", "Edytuj układ HUD"}),
 			Map.entry("aerion.live.hint", new String[] {"Type to search · Esc goes back", "Pisz, żeby szukać · Esc cofa"}),
 			Map.entry("aerion.live.editing", new String[] {"editing", "ustawiasz"}),

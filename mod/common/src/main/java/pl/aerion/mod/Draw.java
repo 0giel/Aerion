@@ -1,6 +1,8 @@
 package pl.aerion.mod;
 
+import net.minecraft.resources.Identifier;
 import pl.aerion.mod.platform.Gfx;
+import pl.aerion.mod.platform.Textures;
 
 /**
  * Flat shapes made of fills, drawn in screen pixels rather than the game's large GUI pixels, so
@@ -11,6 +13,78 @@ public final class Draw {
 
 	/** The drawing target of the widget being rendered, for hooks that aren't handed one. */
 	public static Gfx current;
+
+	// --- corners from a texture ---------------------------------------------------------------
+	// A rounded shape drawn row by row costs about six fills per corner row: hundreds per window, a
+	// few thousand per menu frame. Instead, the corners come from one picture made at first use:
+	// smoothed quarter circles for every radius up to MAX_R screen pixels, so a rounded box is three
+	// fills and four small images, whatever its radius. Bigger radii use the rows as before.
+	private static final Identifier CORNERS = Identifier.fromNamespaceAndPath("aerion", "corners");
+	private static final int MAX_R = 40, ROW_H = 2 * MAX_R + 1, CORNERS_W = (MAX_R + 1) * (MAX_R + 1) - 1, CORNERS_H = 7 * ROW_H;
+	private static boolean cornersLoaded, cornersFailed;
+
+	/** Kinds of corner: a filled disc, a ring `line` wide (1 to 3), and the disc inside that ring. */
+	private static final int DISC = 0;
+
+	private static int ring(int line) {
+		return line;
+	}
+
+	private static int inner(int line) {
+		return 3 + line;
+	}
+
+	private static boolean corners() {
+		if (cornersLoaded || cornersFailed) return cornersLoaded;
+		try {
+			int[] argb = new int[CORNERS_W * CORNERS_H];
+			for (int kind = 0; kind < 7; kind++) {
+				int line = kind == 0 ? 0 : kind <= 3 ? kind : kind - 3;
+				for (int r = 1; r <= MAX_R; r++) {
+					int u = r * r - 1, v = kind * ROW_H;
+					double outer = (double) r * r, in = (double) (r - line) * (r - line);
+					for (int py = 0; py < 2 * r; py++) {
+						for (int px = 0; px < 2 * r; px++) {
+							int hits = 0;
+							for (int sy = 0; sy < 4; sy++) {
+								double dy = py + (sy + 0.5) / 4 - r;
+								for (int sx = 0; sx < 4; sx++) {
+									double dx = px + (sx + 0.5) / 4 - r, d = dx * dx + dy * dy;
+									boolean on = kind == 0 ? d <= outer : kind <= 3 ? d <= outer && d > in : d <= in;
+									if (on) hits++;
+								}
+							}
+							if (hits > 0) argb[(v + py) * CORNERS_W + u + px] = (Math.round(hits * 255f / 16) << 24) | 0xFFFFFF;
+						}
+					}
+				}
+			}
+			Textures.registerSmooth(CORNERS, CORNERS_W, CORNERS_H, argb);
+			cornersLoaded = true;
+		} catch (RuntimeException e) {
+			cornersFailed = true;
+			AerionClient.LOG.warn("Aerion UI: rounded corners drawn row by row: {}", e.toString());
+		}
+		return cornersLoaded;
+	}
+
+	/** Whether a corner of `r` screen pixels (and a ring `line` wide) can come from the picture. */
+	private static boolean fromPicture(int r, int line) {
+		return r > 0 && r <= MAX_R && line <= 3 && line < r && corners();
+	}
+
+	/** The four corners of a W×H box (screen pixels, in a pose scaled to them), `kind` tinted `color`. */
+	private static void cornerImages(Gfx g, int X, int Y, int W, int H, int r, int kind, int color) {
+		cornerImages(g, X, Y, W, H, r, kind, color, color);
+	}
+
+	private static void cornerImages(Gfx g, int X, int Y, int W, int H, int r, int kind, int top, int bottom) {
+		int u = r * r - 1, v = kind * ROW_H;
+		g.region(CORNERS, X, Y, r, r, u, v, CORNERS_W, CORNERS_H, top);
+		g.region(CORNERS, X + W - r, Y, r, r, u + r, v, CORNERS_W, CORNERS_H, top);
+		g.region(CORNERS, X, Y + H - r, r, r, u, v + r, CORNERS_W, CORNERS_H, bottom);
+		g.region(CORNERS, X + W - r, Y + H - r, r, r, u + r, v + r, CORNERS_W, CORNERS_H, bottom);
+	}
 
 	/** Left and right inset of a rounded row: `i` rows from the top or bottom edge. */
 	private static float inset(int i, int r) {
@@ -42,11 +116,19 @@ public final class Draw {
 			g.fill(x, y, x + w, y + h, color);
 			return;
 		}
+		if ((color >>> 24) == 0) return;
 		int k = Gfx.guiScale();
 		int X = x * k, Y = y * k, W = w * k, H = h * k, R = r * k;
 		g.push();
 		g.scale(1f / k);
 		g.fill(X, Y + R, X + W, Y + H - R, color);
+		if (fromPicture(R, 0)) {
+			g.fill(X + R, Y, X + W - R, Y + R, color);
+			g.fill(X + R, Y + H - R, X + W - R, Y + H, color);
+			cornerImages(g, X, Y, W, H, R, DISC, color);
+			g.pop();
+			return;
+		}
 		for (int i = 0; i < R; i++) {
 			float in = inset(i, R);
 			row(g, X, Y + i, W, in, color);
@@ -63,6 +145,19 @@ public final class Draw {
 		int X = x * k, Y = y * k, W = w * k, H = h * k, R = r * k;
 		g.push();
 		g.scale(1f / k);
+		if (H > 1 && (R == 0 || fromPicture(R, 0))) {
+			// Three shaded bands and the corners in the colour at their middle.
+			float span = H - 1;
+			int atR = Colors.mix(top, bottom, R / span), atHR = Colors.mix(top, bottom, (H - R) / span);
+			g.gradient(X, Y + R, X + W, Y + H - R, atR, atHR);
+			if (R > 0) {
+				g.gradient(X + R, Y, X + W - R, Y + R, top, atR);
+				g.gradient(X + R, Y + H - R, X + W - R, Y + H, atHR, bottom);
+				cornerImages(g, X, Y, W, H, R, DISC, Colors.mix(top, bottom, R / 2f / span), Colors.mix(top, bottom, (H - R / 2f) / span));
+			}
+			g.pop();
+			return;
+		}
 		for (int i = 0; i < H; i++) {
 			int d = Math.min(i, H - 1 - i);
 			float in = d < R ? inset(d, R) : 0;
@@ -85,6 +180,21 @@ public final class Draw {
 		int line = Math.max(1, k / 3) * Math.max(1, width);
 		g.push();
 		g.scale(1f / k);
+		if (fromPicture(R, line)) {
+			g.fill(X, Y + R, X + line, Y + H - R, edge);
+			g.fill(X + W - line, Y + R, X + W, Y + H - R, edge);
+			g.fill(X + R, Y, X + W - R, Y + line, edge);
+			g.fill(X + R, Y + H - line, X + W - R, Y + H, edge);
+			cornerImages(g, X, Y, W, H, R, ring(line), edge);
+			if ((fill >>> 24) != 0) {
+				g.fill(X + line, Y + R, X + W - line, Y + H - R, fill);
+				g.fill(X + R, Y + line, X + W - R, Y + R, fill);
+				g.fill(X + R, Y + H - R, X + W - R, Y + H - line, fill);
+				cornerImages(g, X, Y, W, H, R, inner(line), fill);
+			}
+			g.pop();
+			return;
+		}
 		// Middle part, between the rounded corners.
 		g.fill(X, Y + R, X + line, Y + H - R, edge);
 		g.fill(X + W - line, Y + R, X + W, Y + H - R, edge);

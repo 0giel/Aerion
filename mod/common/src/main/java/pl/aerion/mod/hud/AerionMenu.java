@@ -399,8 +399,10 @@ public final class AerionMenu implements Page {
 		return !panelMode();
 	}
 
+	private static final java.util.Set<String> FEATURE_SET = java.util.Set.of(FEATURES);
+
 	static boolean isFeature(String id) {
-		return List.of(FEATURES).contains(id);
+		return FEATURE_SET.contains(id);
 	}
 
 	private static JsonObject item(HudConfig cfg, String id) {
@@ -575,7 +577,7 @@ public final class AerionMenu implements Page {
 			}
 			return true;
 		}
-		if (panelMode()) {
+		if (panelMode() || (live() && (section == Section.HUD || section == Section.FEATURES || section == Section.START))) {
 			if (find.isEmpty() && Character.isWhitespace(codepoint)) return true;
 			if (find.length() < 40 && Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)) {
 				finding = true;
@@ -785,8 +787,13 @@ public final class AerionMenu implements Page {
 
 		int mainX = left + side + 10, mainW = winW - side - 20;
 		iconButton(left + winW - 20, top + 6, 14, "close", this::leave);
+		if (live()) cornersIcon(left + winW - 36, top + 6, 14, false, this::backToPanel);
 		boolean searching = !find.isEmpty();
 		splitX = -1;
+		if (live() && !searching && (section == Section.HUD || section == Section.FEATURES) && mainW >= SPLIT_MIN && (detail == null || !FULL_PAGE.contains(detail))) {
+			liveSplit(left, top, winW, winH, mainX, mainW);
+			return;
+		}
 		if (!docked && !searching && detail != null && newLayout() && (section == Section.HUD || section == Section.FEATURES) && mainW >= SPLIT_MIN && !FULL_PAGE.contains(detail)) {
 			split(left, top, winW, winH, mainX, mainW);
 			return;
@@ -954,6 +961,84 @@ public final class AerionMenu implements Page {
 		return out;
 	}
 
+	private static void groups() {
+		if (hudGroups == null) {
+			hudGroups = complete(HUD_GROUPS, Features.MODULE_IDS);
+			gameGroups = complete(GAME_GROUPS, FEATURES);
+		}
+	}
+
+	/**
+	 * The live layout's full window for modules and features: the panel's own rows and groups on
+	 * the left, the chosen one's settings on the right, so both sizes look and work alike.
+	 */
+	private void liveSplit(int left, int top, int winW, int winH, int mainX, int mainW) {
+		HudConfig cfg = AerionClient.hud();
+		groups();
+		liveTab = section == Section.HUD ? 0 : 1;
+		int listW = Math.min(232, (mainW - 14) / 2), inspX = mainX + listW + 14, inspW = mainX + mainW - inspX;
+		splitX = inspX - 7;
+		liveChips(cfg, mainX, top + 8);
+		viewTop = top + 28;
+		viewBottom = top + winH - 4;
+		Draw.vline(g, splitX, top + 6, winH - 12, line);
+		clipping = true;
+
+		// The rows.
+		int maxList = Math.max(0, listHeight - (viewBottom - viewTop));
+		listScroll = Math.max(0, Math.min(maxList, listScroll));
+		g.scissor(mainX - 5, viewTop, mainX + listW + 5, viewBottom);
+		x = mainX;
+		colW = listW;
+		y = viewTop + 2 - listScroll;
+		int start = y;
+		liveHover = null;
+		liveList(cfg, liveTab == 0 ? hudGroups : gameGroups, false);
+		listHeight = y - start + 6;
+		g.endScissor();
+		bar(mainX + listW + 4, listScroll, maxList, listHeight);
+
+		// The settings of the chosen one, or what to do.
+		if (detail == null) {
+			clipping = false;
+			float mid = top + winH / 2f;
+			Icons.draw(g, liveTab == 0 ? "fps" : "features", inspX + inspW / 2f - 9, mid - 24, 18, Colors.alpha(muted, 0x90));
+			Txt.center(g, ellipsize(Lang.tr("aerion.hint." + navKey(section)), inspW - 10, SMALL), inspX + inspW / 2f, mid + 4, SMALL, muted);
+			return;
+		}
+		Icons.draw(g, detail, inspX, top + 9, 11, accent);
+		Txt.Display.draw(g, ellipsize(name(detail), inspW - 80), inspX + 15, top + 14, HEADING, text);
+		boolean on = enabled(cfg, detail);
+		int sx = inspX + inspW - 62;
+		switchAt("head" + detail, sx, top + 9, on);
+		String id = detail;
+		hit(sx - 2, top + 6, 24, 14, f -> {
+			setEnabled(cfg, id, !on);
+			touch();
+		}, false);
+		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
+		scroll = Math.max(0, Math.min(maxScroll, scroll));
+		g.scissor(inspX - 2, viewTop, left + winW - 1, viewBottom);
+		x = inspX;
+		colW = inspW - 6;
+		y = viewTop + 2 - scroll;
+		start = y;
+		String key = section + "/" + detail;
+		if (!key.equals(pageKey)) {
+			pageKey = key;
+			pageAt = System.nanoTime();
+		}
+		float slideIn = animationsOn() ? Hud.spring(Math.min(1f, (System.nanoTime() - pageAt) / 2.8e8f)) : 1f;
+		g.push();
+		g.translate((1f - slideIn) * 10f, 0);
+		inspector();
+		g.pop();
+		contentHeight = y - start + 6;
+		g.endScissor();
+		clipping = false;
+		bar(left + winW - 5, scroll, maxScroll, contentHeight);
+	}
+
 	/** The panel goes to the other edge when the open module is under it (and not under the other side too). */
 	private void liveSide(String focusId, int[] focus) {
 		if (detail == null || isFeature(detail)) return;
@@ -990,10 +1075,7 @@ public final class AerionMenu implements Page {
 		else if (section == Section.FEATURES) liveTab = 1;
 		// The start section stands for the look and more tabs; opened fresh on it, the panel shows the HUD.
 		else if (liveTab < 2) section = Section.HUD;
-		if (hudGroups == null) {
-			hudGroups = complete(HUD_GROUPS, Features.MODULE_IDS);
-			gameGroups = complete(GAME_GROUPS, FEATURES);
-		}
+		groups();
 		HudConfig cfg = AerionClient.hud();
 		int w = Math.min(unitsW - 12, LIVE_W), h = unitsH - 12;
 		float target = liveLeft ? 6 : unitsW - w - 6;
@@ -1051,8 +1133,8 @@ public final class AerionMenu implements Page {
 		liveHover = null;
 		if (searching) resultsPage();
 		else switch (liveTab) {
-			case 0 -> liveList(cfg, hudGroups);
-			case 1 -> liveList(cfg, gameGroups);
+			case 0 -> liveList(cfg, hudGroups, true);
+			case 1 -> liveList(cfg, gameGroups, true);
 			case 2 -> liveNav(Section.GAME, Section.LOOK);
 			default -> liveNav(Section.PROFILES, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
 		}
@@ -1063,20 +1145,28 @@ public final class AerionMenu implements Page {
 	}
 
 	/** Widens the panel to the full window, on the same tab (the sidebar and Esc bring the panel back). */
-	private void expandButton(int bx, int by, int size) {
+	/** Four corners: pointing out (widen, as a full-screen button) or in (back to the panel). */
+	private void cornersIcon(int bx, int by, int size, boolean out, Runnable action) {
 		boolean over = inside(bx, by, size, size);
 		if (over) Draw.rounded(g, bx, by, size, size, 3, control);
 		int c = over ? text : muted, l = 3, a = bx + 3, b = by + 3, e = size - 7;
-		// Four corners pointing out, as a full-screen button.
-		g.fill(a, b, a + l, b + 1, c);
-		g.fill(a, b, a + 1, b + l, c);
-		g.fill(a + e - l + 1, b, a + e + 1, b + 1, c);
-		g.fill(a + e, b, a + e + 1, b + l, c);
-		g.fill(a, b + e, a + l, b + e + 1, c);
-		g.fill(a, b + e - l + 1, a + 1, b + e + 1, c);
-		g.fill(a + e - l + 1, b + e, a + e + 1, b + e + 1, c);
-		g.fill(a + e, b + e - l + 1, a + e + 1, b + e + 1, c);
-		hit(bx, by, size, size, f -> {
+		for (int cx = 0; cx < 2; cx++) {
+			for (int cy = 0; cy < 2; cy++) {
+				// The corner's point: on the edge when pointing out, l-1 inside when pointing in.
+				int px = cx == 0 ? (out ? a : a + l - 1) : (out ? a + e : a + e - l + 1);
+				int py = cy == 0 ? (out ? b : b + l - 1) : (out ? b + e : b + e - l + 1);
+				// Arms run along the edges when out, towards the edges when in.
+				boolean right = (cx == 0) == out, down = (cy == 0) == out;
+				int hx = right ? px : px - l + 1, vy = down ? py : py - l + 1;
+				g.fill(hx, py, hx + l, py + 1, c);
+				g.fill(px, vy, px + 1, vy + l, c);
+			}
+		}
+		hit(bx, by, size, size, f -> action.run(), false);
+	}
+
+	private void expandButton(int bx, int by, int size) {
+		cornersIcon(bx, by, size, true, () -> {
 			liveWide = true;
 			if (liveTab == 2) {
 				section = Section.GAME;
@@ -1088,7 +1178,7 @@ public final class AerionMenu implements Page {
 			find = "";
 			finding = false;
 			scroll = 0;
-		}, false);
+		});
 	}
 
 	/** The search over everything: click it, or just start typing anywhere on the panel. */
@@ -1173,7 +1263,7 @@ public final class AerionMenu implements Page {
 		return cy + h + 6;
 	}
 
-	private void liveList(HudConfig cfg, String[][] groups) {
+	private void liveList(HudConfig cfg, String[][] groups, boolean inline) {
 		boolean only = "on".equals(listFilter);
 		boolean any = false;
 		for (String[] grp : groups) {
@@ -1182,31 +1272,26 @@ public final class AerionMenu implements Page {
 			if (ids.isEmpty()) continue;
 			any = true;
 			startHead("aerion.live.group." + grp[0]);
-			for (String id : ids) liveRow(cfg, id);
+			for (String id : ids) liveRow(cfg, id, inline);
 			y += 5;
 		}
 		if (!any) note(Lang.tr("aerion.live.noneOn"));
 	}
 
 	/** One module or feature: icon, name, what it shows now (or its key), switch; a click opens its settings under it. */
-	private void liveRow(HudConfig cfg, String id) {
+	private void liveRow(HudConfig cfg, String id, boolean inline) {
 		boolean on = enabled(cfg, id), open = id.equals(detail);
 		int rx = x, ry = y, rw = colW;
 		boolean over = inside(rx - 3, ry, rw + 6, LIVE_ROW);
 		if (over) liveHover = id;
 		float glow = ease("live" + id, over ? 1 : 0);
-		if (open) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW + liveOpen.getOrDefault(id, 0), 4, Colors.alpha(Colors.mix(tile, control, 0.5f), 0xE0));
+		if (open && !inline) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW, 4, Colors.mix(tile, accent, over ? 0.3f : 0.22f));
+		else if (open) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW + liveOpen.getOrDefault(id, 0), 4, Colors.alpha(Colors.mix(tile, control, 0.5f), 0xE0));
 		else if (glow > 0) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW, 4, Colors.alpha(control, Math.round(0xE0 * glow)));
 		int sx = rx + rw - 21;
 		if (ry + LIVE_ROW >= viewTop && ry <= viewBottom) {
 			Icons.draw(g, id, rx + 1, ry + 4, 10, on ? accent : muted);
-			String value = null;
-			if (isFeature(id)) {
-				KeyMapping k = Features.key(id);
-				if (k != null && !k.isUnbound()) value = k.getTranslatedKeyMessage().getString();
-			} else {
-				value = Hud.valueText(id);
-			}
+			String value = rowValue(id);
 			float vw = 0;
 			if (value != null && !value.isBlank()) {
 				value = ellipsize(value, rw * 2 / 5, SMALL);
@@ -1226,9 +1311,14 @@ public final class AerionMenu implements Page {
 			sub = Sub.GENERAL;
 			expanded = null;
 			capturing = null;
+			if (!inline) scroll = 0;
 		}, false);
 		y += LIVE_ROW;
-		if (open) {
+		if (open && !inline && reveal) {
+			listScroll = Math.max(0, ry - (viewTop + 2 - listScroll) - 30);
+			reveal = false;
+		}
+		if (open && inline) {
 			int top = y;
 			if (reveal) {
 				// Opened from elsewhere: bring it into view (applied next frame, once the list's height is known).
@@ -1246,6 +1336,26 @@ public final class AerionMenu implements Page {
 			y += 3;
 		}
 		y += 1;
+	}
+
+	/** What a row shows on the right, worked out at most four times a second (a value that changes faster can't be read anyway). */
+	private final Map<String, String> values = new HashMap<>();
+	private long valuesAt;
+
+	private String rowValue(String id) {
+		long now = System.currentTimeMillis();
+		if (now - valuesAt > 250) {
+			values.clear();
+			valuesAt = now;
+		}
+		return values.computeIfAbsent(id, i -> {
+			if (isFeature(i)) {
+				KeyMapping k = Features.key(i);
+				return k != null && !k.isUnbound() ? k.getTranslatedKeyMessage().getString() : "";
+			}
+			String v = Hud.valueText(i);
+			return v == null ? "" : v;
+		});
 	}
 
 	/** The look and more tabs: sections that open the full window (Esc comes back here). */
@@ -1527,7 +1637,7 @@ public final class AerionMenu implements Page {
 		g.fill(left + 6, top, left + SIDE, top + h, side);
 		Logo.draw(g, AerionClient.theme(), left + 9, top + 8, 13);
 		// A low window can't hold everything: first the player at the foot goes, then the headings.
-		int need = NAV_H + (newLayout() ? 18 : 0);
+		int need = NAV_H + (newLayout() && !live() ? 18 : 0);
 		boolean foot = h >= need + FOOT_H;
 		navCompact = h < need;
 		int gap = navCompact ? 0 : 5;
@@ -1540,8 +1650,7 @@ public final class AerionMenu implements Page {
 		navTop.clear();
 		ny = navSearch(nx, ny) + gap;
 		ny = navHead(nx, ny, "aerion.navhead.mods");
-		if (live()) ny = navAction(nx, ny, "back", "aerion.live.panel", this::backToPanel);
-		else if (newLayout()) ny = navItem(nx, ny, Section.START, "layout", "aerion.nav.start");
+		if (newLayout() && !live()) ny = navItem(nx, ny, Section.START, "layout", "aerion.nav.start");
 		ny = navItem(nx, ny, Section.HUD, "fps", "aerion.nav.hud");
 		ny = navItem(nx, ny, Section.PROFILES, "packs", "aerion.nav.profiles");
 		ny = navItem(nx, ny, Section.FEATURES, "features", "aerion.nav.features") + gap;
@@ -1557,6 +1666,15 @@ public final class AerionMenu implements Page {
 		for (Runnable r : navTop) r.run();
 		navTop.clear();
 		if (!foot) return;
+		if (live()) {
+			// As on the panel: the one loud button, to the HUD layout.
+			int bx = left + 6, bw = SIDE - 12, by = top + h - 26, bh = 19;
+			boolean over = inside(bx, by, bw, bh);
+			block(bx, by, bw, bh, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
+			Txt.center(g, ellipsize(Lang.tr("aerion.live.editHudShort"), bw - 8), bx + bw / 2f, by + (bh - 2) / 2f, TEXT, accentText);
+			hit(bx, by, bw, bh, f -> toLayout(), false);
+			return;
+		}
 		// The player at the foot, as in the launcher's sidebar.
 		int py = top + h - 26;
 		Draw.hline(g, left + 6, py - 4, SIDE - 12, line);
@@ -1608,7 +1726,19 @@ public final class AerionMenu implements Page {
 	}
 
 	/** Everything that matches: sections, modules, features and the settings inside them. */
+	/** The hits for the text last searched: worked out again only when it changes. */
+	private String resultsFor;
+	private List<Result> resultsMemo = List.of();
+
 	private List<Result> results() {
+		if (!find.equals(resultsFor)) {
+			resultsMemo = searchAll();
+			resultsFor = find;
+		}
+		return resultsMemo;
+	}
+
+	private List<Result> searchAll() {
 		String q = plain(find.trim());
 		List<Result> out = new ArrayList<>();
 		if (q.isEmpty()) return out;
@@ -2056,10 +2186,19 @@ public final class AerionMenu implements Page {
 		return ellipsize(s, width, TEXT);
 	}
 
+	/** Cut texts by text, width and size: measuring letter by letter every frame adds up. */
+	private static final Map<String, String> CUT = new HashMap<>();
+
 	private static String ellipsize(String s, int width, float size) {
 		if (Txt.width(s, size) <= width) return s;
-		while (s.length() > 1 && Txt.width(s + "…", size) > width) s = s.substring(0, s.length() - 1);
-		return s + "…";
+		String key = s + '\u0000' + width + '\u0000' + size;
+		String cut = CUT.get(key);
+		if (cut != null) return cut;
+		String t = s;
+		while (t.length() > 1 && Txt.width(t + "…", size) > width) t = t.substring(0, t.length() - 1);
+		if (CUT.size() > 4000) CUT.clear();
+		CUT.put(key, t + "…");
+		return t + "…";
 	}
 
 	// --- settings of one tile ----------------------------------------------------------------
