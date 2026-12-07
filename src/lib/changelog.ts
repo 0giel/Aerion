@@ -10,6 +10,44 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.4.3",
+    notes: {
+      pl: [
+        "Nowe menu w grze „Na żywo”: panel przy krawędzi ekranu, a obok widzisz swój HUD. Najedź na moduł, a podświetli się w grze; kliknij, a otworzą się jego ustawienia. Zmiany widać od razu. Przycisk w rogu rozszerza panel do pełnego menu (poprzedni wygląd: Wygląd gry → Układ menu Aeriona → Kafelki).",
+        "Wystarczy zacząć pisać, żeby szukać w całym menu, z przełącznikami prosto w wynikach.",
+        "Centrum sterowania: przytrzymaj Prawy Shift – szybkie przełączniki, jasność, pole widzenia i głośność. Dowolny klawisz je zamyka.",
+        "Koło skrótów przyjmuje teraz dowolną funkcję, moduł HUD albo komendę.",
+        "Tryb streamera ukrywa też położenie w wyglądzie świata: obrót tekstur, ułożenie trawy i kwiatów oraz chmury nie zdradzają już współrzędnych ze zrzutu ekranu.",
+        "Zmieniłeś mody w trakcie gry? „Uruchom ponownie i wróć” zamyka grę z zapisem i od razu wraca do tego samego świata albo serwera.",
+        "Nowa opcja: każda funkcja Aeriona włącza się bez restartu gry.",
+        "Ponowne łączenie z serwerem, czat zaznacza Twój nick i ukrywa wybrane słowa.",
+        "Menu moda działa wyraźnie szybciej.",
+      ],
+      en: [
+        "New in-game menu “Live”: a panel at the screen’s edge with your HUD beside it. Hover a module and it lights up in the game; click it and its settings open. Changes show at once. The corner button widens the panel to the full menu (the previous look: Game look → Aerion menu layout → Tiles).",
+        "Just start typing to search the whole menu, with switches right in the results.",
+        "Control panel: hold Right Shift – quick switches, brightness, field of view and volume. Any key closes it.",
+        "The quick wheel now takes any feature, HUD module or command.",
+        "Streamer mode also hides where you are in the look of the world: texture turns, the placement of grass and flowers and the clouds no longer give your coordinates away from a screenshot.",
+        "Changed mods while playing? “Restart and come back” closes the game with a save and goes straight back to the same world or server.",
+        "New option: every Aerion feature switches on without restarting the game.",
+        "Reconnecting to a server; the chat marks your name and hides chosen words.",
+        "The mod’s menu is noticeably faster.",
+      ],
+      de: [
+        "Neues Spielmenü „Live“: ein Panel am Bildschirmrand, daneben dein HUD. Fahr über ein Modul und es leuchtet im Spiel auf; klick es an und seine Einstellungen öffnen sich. Änderungen sieht man sofort. Der Eckknopf vergrößert das Panel zum vollen Menü (das bisherige Aussehen: Spielaussehen → Aufbau des Aerion-Menüs → Kacheln).",
+        "Einfach lostippen, um das ganze Menü zu durchsuchen, mit Schaltern direkt in den Treffern.",
+        "Kontrollzentrum: Rechte Umschalttaste halten – Schnellschalter, Helligkeit, Sichtfeld und Lautstärke. Jede Taste schließt es.",
+        "Das Schnellrad nimmt jetzt jede Funktion, jedes HUD-Modul oder einen Befehl.",
+        "Der Streamer-Modus verbirgt auch die Position im Aussehen der Welt: Texturdrehung, Lage von Gras und Blumen und die Wolken verraten keine Koordinaten mehr aus einem Screenshot.",
+        "Mods während des Spiels geändert? „Neu starten und zurück“ beendet das Spiel mit Speichern und kehrt direkt in dieselbe Welt oder auf denselben Server zurück.",
+        "Neue Option: jede Aerion-Funktion lässt sich ohne Neustart des Spiels einschalten.",
+        "Neu verbinden mit einem Server; der Chat markiert deinen Namen und blendet gewählte Wörter aus.",
+        "Das Menü der Mod ist spürbar schneller.",
+      ],
+    },
+  },
+  {
     version: "1.4.2",
     notes: {
       pl: [
