@@ -941,7 +941,6 @@ public final class AerionMenu implements Page {
 	private static String[][] hudGroups, gameGroups;
 	/** The row under the pointer (marked on the HUD next frame); the open row's height last frame. */
 	private String liveHover;
-	private final Map<String, Integer> liveOpen = new HashMap<>();
 	/** Scroll the panel to the open row once (it was opened from the search or another screen). */
 	private boolean reveal;
 	private boolean liveLeft;
@@ -993,7 +992,7 @@ public final class AerionMenu implements Page {
 		y = viewTop + 2 - listScroll;
 		int start = y;
 		liveHover = null;
-		liveList(cfg, liveTab == 0 ? hudGroups : gameGroups, false);
+		liveList(cfg, liveTab == 0 ? hudGroups : gameGroups);
 		listHeight = y - start + 6;
 		g.endScissor();
 		bar(mainX + listW + 4, listScroll, maxList, listHeight);
@@ -1103,8 +1102,14 @@ public final class AerionMenu implements Page {
 		liveSearch(px, yy, pw);
 		yy += 24;
 		boolean searching = !find.isEmpty();
-		yy = liveTabs(cfg, px, yy, pw, searching);
-		if (!searching && liveTab < 2) yy = liveChips(cfg, px, yy);
+		// A module or feature open: its own page over the whole panel (back arrow, name, switch).
+		boolean page = !searching && detail != null && liveTab < 2;
+		if (page) {
+			yy = livePageHead(cfg, px, yy, pw);
+		} else {
+			yy = liveTabs(cfg, px, yy, pw, searching);
+			if (!searching && liveTab < 2) yy = liveChips(cfg, px, yy);
+		}
 
 		// Foot: the one loud button, to the HUD layout.
 		int footTop = top + h - 40;
@@ -1119,29 +1124,72 @@ public final class AerionMenu implements Page {
 		hit(px, by, pw, bh, f -> toLayout(), false);
 		Txt.center(g, ellipsize(Lang.tr("aerion.live.hint"), pw, SMALL), px + pw / 2f, footTop + 33, SMALL, muted);
 
-		// The list.
+		// The list (it keeps its own scroll, so it is where it was after a page), or the page.
 		viewTop = yy;
 		viewBottom = footTop - 2;
-		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
-		scroll = Math.max(0, Math.min(maxScroll, scroll));
+		boolean list = !page && !searching && liveTab < 2;
+		// The wheel goes to the list's scroll left of `splitX`: all of the panel while it shows.
+		splitX = list ? left + w + 1 : -1;
+		int height = list ? listHeight : contentHeight;
+		int max = Math.max(0, height - (viewBottom - viewTop));
+		int off = Math.max(0, Math.min(max, list ? listScroll : scroll));
+		if (list) listScroll = off;
+		else scroll = off;
 		clipping = true;
 		g.scissor(left + 1, viewTop, left + w - 1, viewBottom);
 		x = px;
 		colW = pw;
-		y = viewTop + 2 - scroll;
+		y = viewTop + 2 - off;
 		int start = y;
 		liveHover = null;
-		if (searching) resultsPage();
-		else switch (liveTab) {
-			case 0 -> liveList(cfg, hudGroups, true);
-			case 1 -> liveList(cfg, gameGroups, true);
+		if (page) {
+			reveal = false;
+			String key = "live/" + detail;
+			if (!key.equals(pageKey)) {
+				pageKey = key;
+				pageAt = System.nanoTime();
+			}
+			float slideIn = animationsOn() ? Hud.spring(Math.min(1f, (System.nanoTime() - pageAt) / 2.8e8f)) : 1f;
+			g.push();
+			g.translate((1f - slideIn) * 18f, 0);
+			inspector();
+			g.pop();
+		} else if (searching) {
+			resultsPage();
+		} else switch (liveTab) {
+			case 0 -> liveList(cfg, hudGroups);
+			case 1 -> liveList(cfg, gameGroups);
 			case 2 -> liveNav(Section.GAME, Section.LOOK);
 			default -> liveNav(Section.PROFILES, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
 		}
-		contentHeight = y - start + 6;
+		height = y - start + 6;
+		if (list) listHeight = height;
+		else contentHeight = height;
 		g.endScissor();
 		clipping = false;
-		bar(left + w - 5, scroll, maxScroll, contentHeight);
+		bar(left + w - 5, off, max, height);
+	}
+
+	/** The open page's head: back to the list, what it is, its switch. */
+	private int livePageHead(HudConfig cfg, int px, int py, int pw) {
+		iconButton(px - 3, py + 1, 16, "back", () -> {
+			detail = null;
+			expanded = null;
+			capturing = null;
+			scroll = 0;
+		});
+		String id = detail;
+		Icons.draw(g, id, px + 17, py + 4, 11, accent);
+		Txt.Display.draw(g, ellipsize(name(id), pw - 66), px + 32, py + 9, HEADING, text);
+		boolean on = enabled(cfg, id);
+		int sx = px + pw - 20;
+		switchAt("head" + id, sx, py + 4, on);
+		hit(sx - 3, py, 26, 18, f -> {
+			setEnabled(cfg, id, !on);
+			touch();
+		}, false);
+		Draw.hline(g, px - 3, py + 22, pw + 6, line);
+		return py + 26;
 	}
 
 	/** Widens the panel to the full window, on the same tab (the sidebar and Esc bring the panel back). */
@@ -1263,7 +1311,7 @@ public final class AerionMenu implements Page {
 		return cy + h + 6;
 	}
 
-	private void liveList(HudConfig cfg, String[][] groups, boolean inline) {
+	private void liveList(HudConfig cfg, String[][] groups) {
 		boolean only = "on".equals(listFilter);
 		boolean any = false;
 		for (String[] grp : groups) {
@@ -1272,21 +1320,20 @@ public final class AerionMenu implements Page {
 			if (ids.isEmpty()) continue;
 			any = true;
 			startHead("aerion.live.group." + grp[0]);
-			for (String id : ids) liveRow(cfg, id, inline);
+			for (String id : ids) liveRow(cfg, id);
 			y += 5;
 		}
 		if (!any) note(Lang.tr("aerion.live.noneOn"));
 	}
 
-	/** One module or feature: icon, name, what it shows now (or its key), switch; a click opens its settings under it. */
-	private void liveRow(HudConfig cfg, String id, boolean inline) {
+	/** One module or feature: icon, name, what it shows now (or its key), switch; a click opens its settings (a page on the panel, the right side in the full window). */
+	private void liveRow(HudConfig cfg, String id) {
 		boolean on = enabled(cfg, id), open = id.equals(detail);
 		int rx = x, ry = y, rw = colW;
 		boolean over = inside(rx - 3, ry, rw + 6, LIVE_ROW);
 		if (over) liveHover = id;
 		float glow = ease("live" + id, over ? 1 : 0);
-		if (open && !inline) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW, 4, Colors.mix(tile, accent, over ? 0.3f : 0.22f));
-		else if (open) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW + liveOpen.getOrDefault(id, 0), 4, Colors.alpha(Colors.mix(tile, control, 0.5f), 0xE0));
+		if (open) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW, 4, Colors.mix(tile, accent, over ? 0.3f : 0.22f));
 		else if (glow > 0) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW, 4, Colors.alpha(control, Math.round(0xE0 * glow)));
 		int sx = rx + rw - 21;
 		if (ry + LIVE_ROW >= viewTop && ry <= viewBottom) {
@@ -1311,29 +1358,12 @@ public final class AerionMenu implements Page {
 			sub = Sub.GENERAL;
 			expanded = null;
 			capturing = null;
-			if (!inline) scroll = 0;
+			scroll = 0;
 		}, false);
 		y += LIVE_ROW;
-		if (open && !inline && reveal) {
+		if (open && reveal) {
 			listScroll = Math.max(0, ry - (viewTop + 2 - listScroll) - 30);
 			reveal = false;
-		}
-		if (open && inline) {
-			int top = y;
-			if (reveal) {
-				// Opened from elsewhere: bring it into view (applied next frame, once the list's height is known).
-				scroll = Math.max(0, ry - (viewTop + 2 - scroll) - 30);
-				reveal = false;
-			}
-			x += 3;
-			colW -= 6;
-			y += 2;
-			inspector();
-			x -= 3;
-			colW += 6;
-			y += 3;
-			liveOpen.put(id, y - top);
-			y += 3;
 		}
 		y += 1;
 	}
