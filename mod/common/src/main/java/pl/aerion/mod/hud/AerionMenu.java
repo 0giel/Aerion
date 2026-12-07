@@ -695,12 +695,53 @@ public final class AerionMenu implements Page {
 			g.translate(unitsW / 2f * (1 - pop), unitsH / 2f * (1 - pop));
 			g.scale(pop);
 		}
+		// Between the live panel and the full window the frame morphs from one to the other, the new
+		// view showing inside it as it goes.
+		if (lastPanel != null && lastPanel != panel && lastRect != null && animationsOn()) {
+			morphFrom = lastRect;
+			morphAt = now;
+		}
+		lastPanel = panel;
+		float mt = morphFrom == null ? 1f : Math.min(1f, (now - morphAt) / 2.8e8f);
+		if (mt >= 1f) morphFrom = null;
 		try {
-			window();
+			if (morphFrom != null) {
+				int[] to = targetRect(panel);
+				float e = 1f - (float) Math.pow(1f - mt, 3);
+				int rx = Math.round(morphFrom[0] + (to[0] - morphFrom[0]) * e), ry = Math.round(morphFrom[1] + (to[1] - morphFrom[1]) * e);
+				int rw = Math.round(morphFrom[2] + (to[2] - morphFrom[2]) * e), rh = Math.round(morphFrom[3] + (to[3] - morphFrom[3]) * e);
+				Draw.shadow(g, rx, ry, rw, rh, 6);
+				Draw.rounded(g, rx, ry, rw, rh, 6, Colors.alpha(surface, glass() * 3 / 4));
+				g.scissor(rx, ry, rx + rw, ry + rh);
+				try {
+					window();
+				} finally {
+					g.endScissor();
+				}
+				Draw.control(g, rx, ry, rw, rh, 6, line, 0);
+			} else {
+				window();
+			}
+			lastRect = new int[] {panelX, panelY, panelW, panelH};
 		} finally {
 			Gfx.pixels(0);
 			g.pop();
 		}
+	}
+
+	/** Whether the last frame showed the live panel, and where its frame was (menu units). */
+	private Boolean lastPanel;
+	private int[] lastRect, morphFrom;
+	private long morphAt;
+
+	/** Where the panel or the full window will be (menu units), for the morph between them. */
+	private int[] targetRect(boolean panel) {
+		if (panel) {
+			int w = Math.min(unitsW - 12, LIVE_W);
+			return new int[] {liveLeft ? 6 : unitsW - w - 6, 6, w, unitsH - 12};
+		}
+		int w = Math.min(unitsW - 12, newLayout() ? WIN_W_NEW : WIN_W), h = Math.min(unitsH - 12, WIN_H);
+		return new int[] {(unitsW - w) / 2, (unitsH - h) / 2, w, h};
 	}
 
 	private void window() {
@@ -1939,7 +1980,7 @@ public final class AerionMenu implements Page {
 		}
 		// As many columns as fit tiles of at least 76 units (2 to 4); live previews need some height.
 		int cols = Math.max(2, Math.min(4, (w + GAP) / (76 + GAP)));
-		int cw = (w - (cols - 1) * GAP) / cols, ch = newLayout() ? 64 : 50;
+		int cw = (w - (cols - 1) * GAP) / cols, ch = newLayout() ? 54 : 50;
 		for (int i = 0; i < items.size(); i++) {
 			int ty = y + (i / cols) * (ch + GAP);
 			// Out of view: not drawn at all (each tile draws its module live).
@@ -1966,16 +2007,9 @@ public final class AerionMenu implements Page {
 		int bandColor = Colors.mix(control, track, lift);
 		Draw.rounded(g, cx, cy + h - band, w, band, 4, bandColor);
 		g.fill(cx, cy + h - band, cx + w, cy + h - band + 4, bandColor);
-		int icon = 16;
-		// New layout: a module shows itself as it looks in game (its icon when it can't).
-		boolean shown = false;
-		if (newLayout() && !isFeature(id)) {
-			int px = cx + 4, py = cy + 4, pw = w - 8, ph = h - band - 8;
-			scene(px, py, pw, ph, 3);
-			shown = Hud.drawPreview(g, id, px + 3, py + 2, pw - 6, ph - 7, toUnits, toUnits * 0.6f);
-			if (shown && !on) Draw.rounded(g, px, py, pw, ph, 3, Colors.alpha(tile, 0x99));
-		}
-		if (!shown) Icons.draw(g, id, cx + (w - icon) / 2f, cy + (h - band - icon) / 2f, icon, on ? accent : muted);
+		// An icon, in the accent when on (the owner preferred icons to live previews, 2026-12-07).
+		int icon = fresh ? 18 : 16;
+		Icons.draw(g, id, cx + (w - icon) / 2f, cy + (h - band - icon) / 2f, icon, on ? accent : muted);
 		if (id.equals(detail)) Draw.control(g, cx, cy, w, h, 4, accent, 0);
 		int nameColor = on || over ? text : muted;
 		float mid = cy + h - band / 2f;
