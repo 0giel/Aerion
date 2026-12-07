@@ -131,6 +131,14 @@ public final class Streamer {
 			AerionClient.saveHud();
 		}
 		was = on;
+		// The look of the world from a keyed stand-in position (see Disguise); chunks are built
+		// again when that changes, so it shows at once.
+		boolean disguise = on && "1".equals(HudConfig.opt(cfg.feature("streamer"), "disguise", "1"));
+		Minecraft mc = Minecraft.getInstance();
+		var srv = mc.getSingleplayerServer();
+		boolean changed = disguise != Disguise.active();
+		Disguise.set(disguise, srv == null ? null : srv.getRunningThread());
+		if (changed) Game.rebuildChunks();
 	}
 
 	/** Turns the game's reduced debug info on with the mode and back to what it was after. */
@@ -145,6 +153,6 @@ public final class Streamer {
 			o.remove("keptDebug");
 		}
 		f.add("options", o);
-		Minecraft.getInstance().options.save();
+		Features.saveOptions();
 	}
 }

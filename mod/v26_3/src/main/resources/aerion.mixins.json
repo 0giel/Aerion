@@ -8,6 +8,7 @@
 		"AbstractSliderButtonMixin",
 		"GuiGraphicsExtractorMixin",
 		"CameraMixin",
+		"CloudDisguiseMixin",
 		"ChatComponentMixin",
 		"ContainerScreenMixin",
 		"HudMixin",

@@ -178,6 +178,7 @@ public final class AerionMenu implements Page {
 			Map.entry("shulkerPreview", List.of(Option.toggle("withKey", true))),
 			Map.entry("quickMove", List.of(Option.toggle("drag", true), Option.toggle("wheel", true), Option.toggle("wheelInvert", false))),
 			Map.entry("wheel", List.of(Option.select("slot1", "fullbright", W), Option.select("slot2", "hitboxes", W), Option.select("slot3", "waypoint", W), Option.select("slot4", "map", W), Option.select("slot5", "perspective", W), Option.select("slot6", "streamer", W), Option.select("slot7", "none", W), Option.select("slot8", "none", W))),
+			Map.entry("streamer", List.of(Option.toggle("disguise", true))),
 			Map.entry("reconnect", List.of(Option.number("auto", 0, 0, 60))),
 			Map.entry("backgroundFps", List.of(Option.number("unfocused", 30, 5, 120), Option.number("minimized", 5, 1, 10))),
 			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white"), Option.number("particles", 100, 0, 100))),

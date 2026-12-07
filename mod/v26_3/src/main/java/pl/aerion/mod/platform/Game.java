@@ -7,6 +7,12 @@ import net.minecraft.client.gui.screens.Screen;
 public final class Game {
 	private Game() {}
 
+	/** Builds every chunk's look again (after something that changes how blocks are drawn). */
+	public static void rebuildChunks() {
+		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+		if (mc.level != null) mc.levelExtractor.allChanged();
+	}
+
 	public static Screen screen() {
 		return Minecraft.getInstance().gui.screen();
 	}
