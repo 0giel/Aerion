@@ -1990,6 +1990,7 @@ const pl: Dict = {
       unpack: "Nie udało się rozpakować buildu Horizon: {detail}",
       notInstalled: "Horizon nie jest zainstalowany dla tej instancji.",
       failed: "Horizon: {detail}",
+      gone: "Horizon jest teraz niedostępny: projekt zniknął z GitHuba. Zadziała znowu, gdy wróci.",
     },
     title: "Coś poszło nie tak",
     generic: "{message}",

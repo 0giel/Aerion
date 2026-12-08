@@ -193,7 +193,10 @@ async fn latest(engine: &Engine) -> Result<(String, ReleaseAsset, String)> {
             format!("{:?} {:?}", engine.env.os, engine.env.arch),
         )
     })?;
-    let releases: Vec<Release> = engine.http.get_json(RELEASES).await?;
+    let releases: Vec<Release> = match engine.http.get_json(RELEASES).await {
+        Err(Error::Http { status: 404, .. }) => return Err(err(HorizonFailure::Gone, RELEASES)),
+        r => r?,
+    };
     for r in releases
         .into_iter()
         .filter(|r| r.tag_name.starts_with(CHANNEL))
@@ -235,6 +238,15 @@ async fn latest(engine: &Engine) -> Result<(String, ReleaseAsset, String)> {
         return Ok((id, archive, hash));
     }
     Err(err(HorizonFailure::NoBuild, asset_name))
+}
+
+/// Whether Horizon's release list still exists. Only a 404 counts as gone: offline or a slow
+/// GitHub must not hide Horizon from someone who could still start an installed build.
+pub async fn available(engine: &Engine) -> bool {
+    !matches!(
+        engine.http.get_json::<Vec<Release>>(RELEASES).await,
+        Err(Error::Http { status: 404, .. })
+    )
 }
 
 /// One install at a time: two instances started together would otherwise unpack the same build

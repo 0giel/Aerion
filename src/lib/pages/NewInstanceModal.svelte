@@ -97,7 +97,16 @@
   // Horizon reimplements one version; picking another goes back to vanilla.
   const HORIZON_VERSION = "26.3";
   $effect(() => {
-    if (loader === "horizon" && gameVersion !== HORIZON_VERSION) loader = "vanilla";
+    if (loader === "horizon" && (gameVersion !== HORIZON_VERSION || !horizonUp)) loader = "vanilla";
+  });
+
+  // Horizon's GitHub project can disappear; then it can't be installed and is offered greyed out.
+  let horizonUp = $state(true);
+  $effect(() => {
+    commands.horizonAvailable().then(
+      (up) => (horizonUp = up),
+      () => {},
+    );
   });
 
   // Suggest a name until the user types one.
@@ -225,10 +234,12 @@
           type="button"
           class="horizon"
           aria-pressed={loader === "horizon"}
-          disabled={gameVersion !== HORIZON_VERSION}
-          title={gameVersion === HORIZON_VERSION
-            ? t("newInstance.horizonHint")
-            : t("newInstance.horizonOnly", { version: HORIZON_VERSION })}
+          disabled={gameVersion !== HORIZON_VERSION || !horizonUp}
+          title={!horizonUp
+            ? t("errors.horizon.gone")
+            : gameVersion === HORIZON_VERSION
+              ? t("newInstance.horizonHint")
+              : t("newInstance.horizonOnly", { version: HORIZON_VERSION })}
           onclick={() => ((loader = "horizon"), (withAerion = false))}
           ><Icon name="cpu" size={14} />{t("loaders.horizon")}</button
         >

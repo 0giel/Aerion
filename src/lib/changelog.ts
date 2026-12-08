@@ -10,6 +10,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.4.4",
+    notes: {
+      pl: [
+        "Horizon zniknął z GitHuba, więc nie da się go teraz pobrać. Zamiast niejasnego błędu launcher mówi to wprost, a wybór Horizon przy nowej instancji jest wyszarzony. Wróci sam, gdy projekt wróci.",
+      ],
+      en: [
+        "Horizon has disappeared from GitHub, so it can't be downloaded right now. Instead of an unclear error the launcher says so plainly, and Horizon is greyed out for new instances. It comes back by itself once the project does.",
+      ],
+      de: [
+        "Horizon ist von GitHub verschwunden und lässt sich gerade nicht herunterladen. Statt eines unklaren Fehlers sagt der Launcher das jetzt direkt, und Horizon ist bei neuen Instanzen ausgegraut. Es kommt von selbst zurück, sobald das Projekt zurück ist.",
+      ],
+    },
+  },
+  {
     version: "1.4.3",
     notes: {
       pl: [

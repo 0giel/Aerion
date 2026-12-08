@@ -195,6 +195,14 @@ pub async fn update_horizon(
     ))
 }
 
+/// Whether Horizon can be downloaded (false only when its GitHub project is gone).
+#[tauri::command]
+#[specta::specta]
+pub async fn horizon_available(state: State<'_, AppState>) -> CmdResult<bool> {
+    let engine = state.engine().await;
+    Ok(launcher_core::horizon::available(&engine).await)
+}
+
 /// Program files in a pack that would be copied without the usual checks (asked about before
 /// importing).
 #[tauri::command]

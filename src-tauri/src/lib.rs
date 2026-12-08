@@ -67,6 +67,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             instances::create_shortcut,
             instances::verify_instance,
             instances::update_horizon,
+            instances::horizon_available,
             instances::import_pack,
             instances::pack_unverified_files,
             instances::export_instance,

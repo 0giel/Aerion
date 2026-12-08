@@ -94,6 +94,8 @@ export const commands = {
 	 *  uses it. The old build stays on disk until this one is ready.
 	 */
 	updateHorizon: (id: string) => __TAURI_INVOKE<string>("update_horizon", { id }),
+	/**  Whether Horizon can be downloaded (false only when its GitHub project is gone). */
+	horizonAvailable: () => __TAURI_INVOKE<boolean>("horizon_available"),
 	/**  Import a `.mrpack`, CurseForge zip or Aerion archive (also used for drag & drop). */
 	importPack: (path: string) => __TAURI_INVOKE<string>("import_pack", { path }),
 	/**

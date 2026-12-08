@@ -374,6 +374,8 @@ pub enum HorizonFailure {
     Unpack,
     NotInstalled,
     Download,
+    /// The project's release list is gone (404): the repository was removed or moved.
+    Gone,
 }
 
 impl HorizonFailure {
@@ -387,6 +389,7 @@ impl HorizonFailure {
             Self::Unpack => "unpack",
             Self::NotInstalled => "notInstalled",
             Self::Download => "download",
+            Self::Gone => "gone",
         }
     }
 
@@ -400,6 +403,7 @@ impl HorizonFailure {
             Self::Unpack => "horizon.unpack",
             Self::NotInstalled => "horizon.notInstalled",
             Self::Download => "horizon.failed",
+            Self::Gone => "horizon.gone",
         }
     }
 }

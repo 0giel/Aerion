@@ -1934,6 +1934,7 @@ const en = {
       unpack: "The Horizon build couldn't be unpacked: {detail}",
       notInstalled: "Horizon isn't installed for this instance.",
       failed: "Horizon: {detail}",
+      gone: "Horizon isn't available right now: the project disappeared from GitHub. It will start again once it is back.",
     },
     title: "Something went wrong",
     generic: "{message}",
