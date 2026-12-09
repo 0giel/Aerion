@@ -156,7 +156,7 @@ public final class AerionMenu implements Page {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.colour("color", "#55aaff"), Option.number("opacity", 70, 0, 100))),
-			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("loadAll", false), Option.toggle("buttons", true), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("dragHud", true), Option.toggle("loadAll", false), Option.toggle("buttons", true), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "panorama", "world"), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
 			Map.entry("inventory", List.of(
@@ -455,6 +455,22 @@ public final class AerionMenu implements Page {
 		commitField();
 		hexRow = null;
 		naming = null;
+		if (panelMode() && dragHud() && !onPanel(px, py)) {
+			String id = HudEditor.at(gx, gy);
+			int[] b = id == null ? null : Hud.BOUNDS.get(id);
+			if (b != null) {
+				// Grabbed beside the panel: dragged, it moves with the pointer; only clicked (let go
+				// without moving), its settings open. Opening them while dragging would widen the
+				// panel over where the module is going.
+				hudDrag = id;
+				hudMoved = false;
+				hudGrabX = gx - b[0];
+				hudGrabY = gy - b[1];
+				hudPressX = gx;
+				hudPressY = gy;
+				return false;
+			}
+		}
 		for (Hit h : List.copyOf(hits)) {
 			if (h.clipped && (py < h.clipTop || py >= h.clipBottom)) continue;
 			if (h.contains(px, py)) {
@@ -626,6 +642,17 @@ public final class AerionMenu implements Page {
 
 	@Override
 	public void dragged(double px, double py, int screenW, int screenH) {
+		if (hudDrag != null) {
+			int[] b = Hud.BOUNDS.get(hudDrag);
+			if (b == null) return;
+			if (!hudMoved && Math.abs(px - hudPressX) + Math.abs(py - hudPressY) < 3) return;
+			hudMoved = true;
+			int[] guides = HudEditor.moveTo(hudDrag, b, px - hudGrabX, py - hudGrabY, guiW, guiH);
+			guideX = guides[0];
+			guideY = guides[1];
+			changed = true;
+			return;
+		}
 		if (sliding != null) {
 			hitY = Math.max(0, Math.min(1, (py * toUnits - sliding.y) / Math.max(1, sliding.h - 1)));
 			sliding.fire(px * toUnits);
@@ -635,6 +662,21 @@ public final class AerionMenu implements Page {
 	@Override
 	public void released() {
 		sliding = null;
+		if (hudDrag != null && !hudMoved && !hudDrag.equals(detail)) {
+			section = Section.HUD;
+			liveTab = 0;
+			detail = hudDrag;
+			sub = Sub.GENERAL;
+			expanded = null;
+			capturing = null;
+			scroll = 0;
+			reveal = true;
+			find = "";
+			finding = false;
+		}
+		hudDrag = null;
+		guideX = -1;
+		guideY = -1;
 	}
 
 	@Override
@@ -692,14 +734,23 @@ public final class AerionMenu implements Page {
 		int[] focus = null;
 		String focusId = null;
 		boolean focusOn = false;
+		guiW = g.width();
+		guiH = g.height();
 		if (panel) {
 			Hud.render(g, true, false);
-			focusId = liveHover != null ? liveHover : detail;
+			// A module under the pointer (beside the panel) can be dragged: it is marked as on hover.
+			hudHover = hudDrag == null && dragHud() && !onPanel(mouseX, mouseY) ? HudEditor.at(mx, my) : null;
+			if (hudDrag != null) {
+				if (guideX >= 0) Draw.vline(g, guideX, 0, guiH, accent);
+				if (guideY >= 0) Draw.hline(g, 0, guideY, guiW, accent);
+			}
+			focusId = hudDrag != null ? hudDrag : liveHover != null ? liveHover : hudHover != null ? hudHover : detail;
 			if (focusId != null && !isFeature(focusId) && !pl.aerion.mod.features.Streamer.hides(focusId)) {
 				focusOn = enabled(AerionClient.hud(), focusId);
 				focus = focusOn && Hud.BOUNDS.containsKey(focusId) ? Hud.BOUNDS.get(focusId) : Hud.drawGhost(g, focusId);
 			}
-			liveSide(focusId, focus);
+			// Not while a module is dragged: the panel would jump about under the pointer.
+			if (hudDrag == null) liveSide(focusId, focus);
 		}
 		g.push();
 		g.scale(1f / toUnits);
@@ -1197,6 +1248,22 @@ public final class AerionMenu implements Page {
 	private static final int LIVE_INSP_W = 240;
 	/** The panel's width as it eases between the list alone and the list with settings (-1: not drawn yet). */
 	private float liveW = -1;
+	/** A HUD module dragged beside the live panel, where it was grabbed, and the lines it snaps to (GUI pixels). */
+	private String hudDrag, hudHover;
+	private double hudGrabX, hudGrabY, hudPressX, hudPressY;
+	private boolean hudMoved;
+	private int guideX = -1, guideY = -1, guiW, guiH;
+
+	/** Whether HUD modules can be dragged beside the open panel (the player's choice, on by default). */
+	private static boolean dragHud() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null || "1".equals(HudConfig.opt(cfg.feature("menus"), "dragHud", "1"));
+	}
+
+	/** Whether a point (menu units) is on the panel as last drawn. */
+	private boolean onPanel(double ux, double uy) {
+		return ux >= panelX && uy >= panelY && ux < panelX + panelW && uy < panelY + panelH;
+	}
 	/** The panel's tab: HUD, game, look, more. Kept between openings. */
 	private static int liveTab;
 	/** The live layout widened to the full window by its button (kept between openings). */
@@ -1410,7 +1477,7 @@ public final class AerionMenu implements Page {
 		Icons.draw(g, "layout", px + pw / 2f - ew / 2f - 8, by + 4, 10, accentText);
 		Txt.draw(g, edit, px + pw / 2f - ew / 2f + 6, by + (bh - 2) / 2f, TEXT, accentText);
 		hit(px, by, pw, bh, f -> toLayout(), false);
-		Txt.center(g, ellipsize(Lang.tr("aerion.live.hint"), pw, SMALL), px + pw / 2f, footTop + 33, SMALL, muted);
+		Txt.center(g, ellipsize(Lang.tr(dragHud() ? "aerion.live.hintDrag" : "aerion.live.hint"), pw, SMALL), px + pw / 2f, footTop + 33, SMALL, muted);
 
 		// The list (it keeps its own scroll, so it is where it was after a page), or the page.
 		viewTop = yy;

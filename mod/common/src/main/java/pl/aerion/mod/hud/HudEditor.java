@@ -71,7 +71,7 @@ public final class HudEditor implements Page {
 		return x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
 	}
 
-	private static String at(double x, double y) {
+	static String at(double x, double y) {
 		String hit = null;
 		for (var e : Hud.BOUNDS.entrySet()) if (inside(e.getValue(), x, y)) hit = e.getKey();
 		return hit;
@@ -339,10 +339,14 @@ public final class HudEditor implements Page {
 
 	/** Stores a position as the per-mille of free space hud.json uses. */
 	private void place(String id, double left, double top, int w, int h) {
+		placeAt(id, left, top, w, h, screenW, screenH);
+		changed = true;
+	}
+
+	static void placeAt(String id, double left, double top, int w, int h, int screenW, int screenH) {
 		JsonObject m = AerionClient.hud().module(id);
 		m.addProperty("x", Math.round(Math.max(0, Math.min(1, left / Math.max(1, screenW - w))) * 1000));
 		m.addProperty("y", Math.round(Math.max(0, Math.min(1, top / Math.max(1, screenH - h))) * 1000));
-		changed = true;
 	}
 
 	@Override
@@ -373,10 +377,20 @@ public final class HudEditor implements Page {
 	}
 
 	private void move(double x, double y, int[] b) {
-		double left = Math.max(0, Math.min(screenW - b[2], x - grabX));
-		double top = Math.max(0, Math.min(screenH - b[3], y - grabY));
-		guideX = -1;
-		guideY = -1;
+		int[] guides = moveTo(dragging, b, x - grabX, y - grabY, screenW, screenH);
+		guideX = guides[0];
+		guideY = guides[1];
+		changed = true;
+	}
+
+	/**
+	 * Moves a module with its top left corner wanted at `left`, `top`, kept on the screen and
+	 * snapped to nearby lines; returns the guide lines it snapped to (x, y; -1 none). Also used by
+	 * the menu's live panel, where modules are dragged with the menu open.
+	 */
+	static int[] moveTo(String dragging, int[] b, double wantLeft, double wantTop, int screenW, int screenH) {
+		double left = Math.max(0, Math.min(screenW - b[2], wantLeft));
+		double top = Math.max(0, Math.min(screenH - b[3], wantTop));
 		// Candidate lines: the screen's edges (first, so a module pushed against an edge stays
 		// there), small margins, the middle, and the edges and middles of other modules.
 		List<Integer> xs = new ArrayList<>(List.of(0, screenW, EDGE, screenW / 2, screenW - EDGE));
@@ -389,11 +403,8 @@ public final class HudEditor implements Page {
 		}
 		double[] sx = snap(left, b[2], xs);
 		double[] sy = snap(top, b[3], ys);
-		left = sx[0];
-		top = sy[0];
-		guideX = (int) sx[1];
-		guideY = (int) sy[1];
-		place(dragging, left, top, b[2], b[3]);
+		placeAt(dragging, sx[0], sy[0], b[2], b[3], screenW, screenH);
+		return new int[] {(int) sx[1], (int) sy[1]};
 	}
 
 	/** The position snapped to the nearest line by the box's start, middle or end, and that line. */
