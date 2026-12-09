@@ -2758,11 +2758,11 @@ public final class AerionMenu implements Page {
 			for (int i = 0; i < Situations.IDS.size(); i++) show[i + 1] = hide[i + 1] = Situations.IDS.get(i);
 			cycle(Lang.tr("aerion.opt.showWhen"), show, choiceLabels(show), HudConfig.opt(m, "showWhen", "always"), v -> setOption(m, "showWhen", v));
 			cycle(Lang.tr("aerion.opt.hideWhen"), hide, choiceLabels(hide), HudConfig.opt(m, "hideWhen", "never"), v -> setOption(m, "hideWhen", v));
-			slider(Lang.tr("aerion.opt.showFor"), HudConfig.num(optionsOf(m), "showFor", 0), 0, 60, 1, " s", v -> setOption(m, "showFor", String.valueOf(v)));
-			slider(Lang.tr("aerion.opt.delay"), HudConfig.num(optionsOf(m), "delay", 0), 0, 10, 1, " s", v -> setOption(m, "delay", String.valueOf(v)));
-			slider(Lang.tr("aerion.opt.linger"), HudConfig.num(optionsOf(m), "linger", 0), 0, 30, 1, " s", v -> setOption(m, "linger", String.valueOf(v)));
+			slider(Lang.tr("aerion.opt.showFor"), HudConfig.num(optionsOf(m), "showFor", 0), 0, 0, 60, 1, " s", v -> setOption(m, "showFor", String.valueOf(v)));
+			slider(Lang.tr("aerion.opt.delay"), HudConfig.num(optionsOf(m), "delay", 0), 0, 0, 10, 1, " s", v -> setOption(m, "delay", String.valueOf(v)));
+			slider(Lang.tr("aerion.opt.linger"), HudConfig.num(optionsOf(m), "linger", 0), 0, 0, 30, 1, " s", v -> setOption(m, "linger", String.valueOf(v)));
 			toggle(Lang.tr("aerion.opt.animate"), "1".equals(HudConfig.opt(m, "animate", "1")), v -> setOption(m, "animate", v ? "1" : "0"));
-			slider(Lang.tr("aerion.opt.fade"), HudConfig.num(optionsOf(m), "fade", 170), 50, 1500, 50, " ms", v -> setOption(m, "fade", String.valueOf(v)));
+			slider(Lang.tr("aerion.opt.fade"), HudConfig.num(optionsOf(m), "fade", 170), 170, 50, 1500, 50, " ms", v -> setOption(m, "fade", String.valueOf(v)));
 			// Only modules coloured green/yellow/red can turn worse.
 			if (List.of("fps", "ping", "memory", "light", "armorWarn").contains(detail)) toggle(Lang.tr("aerion.opt.pulse"), "1".equals(HudConfig.opt(m, "pulse", "1")), v -> setOption(m, "pulse", v ? "1" : "0"));
 			note(Lang.tr("aerion.hint.behavior"));
@@ -2773,17 +2773,35 @@ public final class AerionMenu implements Page {
 	/** Size and where it sits on the screen. */
 	private void modulePlace(JsonObject m) {
 		beginCard(Lang.tr("aerion.sec.place"));
-		slider(Lang.tr("aerion.panel.scale"), HudConfig.num(m, "scale", 100), 25, 400, 5, "%", v -> m.addProperty("scale", v));
+		slider(Lang.tr("aerion.panel.scale"), HudConfig.num(m, "scale", 100), defaultOf(m, "scale", 100), 25, 400, 5, "%", v -> m.addProperty("scale", v));
 		grid(m);
 		String[] anchors = {"free", "tl", "t", "tr", "l", "c", "r", "bl", "b", "br"};
 		cycle(Lang.tr("aerion.place.anchor"), anchors, choiceLabels(anchors), HudConfig.opt(m, "anchor", "free"), v -> setOption(m, "anchor", v));
 		if (!"free".equals(HudConfig.opt(m, "anchor", "free"))) {
-			slider(Lang.tr("aerion.place.margin"), HudConfig.num(optionsOf(m), "margin", 4), 0, 40, 1, "", v -> setOption(m, "margin", String.valueOf(v)));
+			slider(Lang.tr("aerion.place.margin"), HudConfig.num(optionsOf(m), "margin", 4), 4, 0, 40, 1, "", v -> setOption(m, "margin", String.valueOf(v)));
 		} else {
-			slider(Lang.tr("aerion.place.x"), HudConfig.num(m, "x", 0) / 10, 0, 100, 1, "%", v -> m.addProperty("x", v * 10));
-			slider(Lang.tr("aerion.place.y"), HudConfig.num(m, "y", 0) / 10, 0, 100, 1, "%", v -> m.addProperty("y", v * 10));
+			slider(Lang.tr("aerion.place.x"), HudConfig.num(m, "x", 0) / 10, defaultOf(m, "x", 0) / 10, 0, 100, 1, "%", v -> m.addProperty("x", v * 10));
+			slider(Lang.tr("aerion.place.y"), HudConfig.num(m, "y", 0) / 10, defaultOf(m, "y", 0) / 10, 0, 100, 1, "%", v -> m.addProperty("y", v * 10));
 		}
 		endCard();
+	}
+
+	private static final HudConfig SHIPPED = HudConfig.defaults();
+
+	/** A module's value as Aerion ships it (its place and size), found by which module {@code m} is. */
+	private static int defaultOf(JsonObject m, String key, int fallback) {
+		for (var e : AerionClient.hud().modules().entrySet()) {
+			if (e.getValue() == m) return HudConfig.num(SHIPPED.module(e.getKey()), key, fallback);
+		}
+		return fallback;
+	}
+
+	private static int defaultNumber(Option o) {
+		try {
+			return Integer.parseInt(o.def);
+		} catch (NumberFormatException e) {
+			return o.min;
+		}
 	}
 
 	private static JsonObject optionsOf(JsonObject m) {
@@ -2846,7 +2864,7 @@ public final class AerionMenu implements Page {
 		if (detail.equals("crosshair")) crosshairPreview(f);
 		beginCard(null);
 		if (detail.equals("zoom")) {
-			slider(Lang.tr("aerion.feature.zoomFactor"), HudConfig.num(f, "factor", 4), 2, 10, 1, "x", v -> f.addProperty("factor", v));
+			slider(Lang.tr("aerion.feature.zoomFactor"), HudConfig.num(f, "factor", 4), 4, 2, 10, 1, "x", v -> f.addProperty("factor", v));
 			toggle(Lang.tr("aerion.feature.zoomSmooth"), HudConfig.bool(f, "smooth", true), v -> f.addProperty("smooth", v));
 			toggle(Lang.tr("aerion.feature.zoomScroll"), HudConfig.bool(f, "scroll", true), v -> f.addProperty("scroll", v));
 		} else if (detail.equals("freelook")) {
@@ -2883,11 +2901,11 @@ public final class AerionMenu implements Page {
 	/** The game's own chat options, here because they belong with the rest. */
 	private void chatOpacity() {
 		var options = Minecraft.getInstance().options;
-		slider(Lang.tr("aerion.chat.background"), (int) Math.round(options.textBackgroundOpacity().get() * 100), 0, 100, 5, "%", v -> {
+		slider(Lang.tr("aerion.chat.background"), (int) Math.round(options.textBackgroundOpacity().get() * 100), 50, 0, 100, 5, "%", v -> {
 			options.textBackgroundOpacity().set(v / 100.0);
 			gameOptionsChanged = true;
 		});
-		slider(Lang.tr("aerion.chat.text"), (int) Math.round(options.chatOpacity().get() * 100), 10, 100, 5, "%", v -> {
+		slider(Lang.tr("aerion.chat.text"), (int) Math.round(options.chatOpacity().get() * 100), 100, 10, 100, 5, "%", v -> {
 			options.chatOpacity().set(v / 100.0);
 			gameOptionsChanged = true;
 		});
@@ -2943,7 +2961,7 @@ public final class AerionMenu implements Page {
 			} catch (NumberFormatException e) {
 				n = Integer.parseInt(o.def);
 			}
-			slider(label, n, o.min, o.max, 1, "", v -> setOption(m, o.key, String.valueOf(v)));
+			slider(label, n, defaultNumber(o), o.min, o.max, 1, "", v -> setOption(m, o.key, String.valueOf(v)));
 		}
 	}
 
@@ -3294,20 +3312,20 @@ public final class AerionMenu implements Page {
 		l.mark("background", top);
 		if (usesChroma(l)) {
 			top = y;
-			slider(Lang.tr("aerion.style.chromaSpeed"), HudConfig.num(l.read("chromaSpeed"), "chromaSpeed", Chroma.DEFAULT_SPEED), 1, 10, 1, "", v -> l.write().addProperty("chromaSpeed", v));
+			slider(Lang.tr("aerion.style.chromaSpeed"), HudConfig.num(l.read("chromaSpeed"), "chromaSpeed", Chroma.DEFAULT_SPEED), Chroma.DEFAULT_SPEED, 1, 10, 1, "", v -> l.write().addProperty("chromaSpeed", v));
 			l.mark("chromaSpeed", top);
 		}
 		top = y;
-		slider(Lang.tr("aerion.style.opacity"), HudConfig.num(l.read("opacity"), "opacity", 55), 0, 100, 5, "%", v -> l.write().addProperty("opacity", v));
+		slider(Lang.tr("aerion.style.opacity"), HudConfig.num(l.read("opacity"), "opacity", 55), 55, 0, 100, 5, "%", v -> l.write().addProperty("opacity", v));
 		l.mark("opacity", top);
 		top = y;
 		color("gradient", Lang.tr("aerion.style.gradient"), new String[] {"none", "accent"}, new String[] {none, acc}, HudConfig.str(l.read("gradient"), "gradient", "none"), v -> l.write().addProperty("gradient", v));
 		l.mark("gradient", top);
 		top = y;
-		slider(Lang.tr("aerion.style.padding"), HudConfig.num(l.read("padding"), "padding", 3), 0, 10, 1, "", v -> l.write().addProperty("padding", v));
+		slider(Lang.tr("aerion.style.padding"), HudConfig.num(l.read("padding"), "padding", 3), 3, 0, 10, 1, "", v -> l.write().addProperty("padding", v));
 		l.mark("padding", top);
 		top = y;
-		slider(Lang.tr("aerion.style.radius"), HudConfig.num(l.read("radius"), "radius", 0), 0, 8, 1, "", v -> l.write().addProperty("radius", v));
+		slider(Lang.tr("aerion.style.radius"), HudConfig.num(l.read("radius"), "radius", 0), 0, 0, 8, 1, "", v -> l.write().addProperty("radius", v));
 		l.mark("radius", top);
 
 		endCard();
@@ -3322,7 +3340,7 @@ public final class AerionMenu implements Page {
 		l.mark("bar", top);
 		if (!"none".equals(border)) {
 			top = y;
-			slider(Lang.tr("aerion.style.borderWidth"), HudConfig.num(l.read("borderWidth"), "borderWidth", 1), 1, 4, 1, "", v -> l.write().addProperty("borderWidth", v));
+			slider(Lang.tr("aerion.style.borderWidth"), HudConfig.num(l.read("borderWidth"), "borderWidth", 1), 1, 1, 4, 1, "", v -> l.write().addProperty("borderWidth", v));
 			l.mark("borderWidth", top);
 		}
 		endCard();
@@ -3418,7 +3436,7 @@ public final class AerionMenu implements Page {
 		} catch (NumberFormatException e) {
 			value = 100;
 		}
-		int bx = x + colW - 110, w = 92;
+		int bx = x + colW - 124, w = 92;
 		// "ambient.basalt_deltas.additions" reads as a faint "ambient" and "Basalt deltas · additions".
 		int dot = shown.indexOf('.');
 		String kind = dot > 0 ? shown.substring(0, dot) : "";
@@ -3447,7 +3465,10 @@ public final class AerionMenu implements Page {
 			}
 			touch();
 		}, true);
-		int px = bx + w + 2;
+		resetButton(bx + w + 2, y + 1, value != 100, () -> {
+			if (f.get("options") instanceof JsonObject o) o.remove(id);
+		});
+		int px = bx + w + 16;
 		boolean over = inside(px, y + 1, 14, 12);
 		if (over) Draw.rounded(g, px, y + 1, 14, 12, 2, control);
 		Icons.draw(g, "play", px + 3, y + 3, 8, over ? text : muted);
@@ -3534,7 +3555,7 @@ public final class AerionMenu implements Page {
 
 	private void particleRow(JsonObject f, String id) {
 		int value = particleValue(f, id);
-		int bx = x + colW - 104, w = 104;
+		int bx = x + colW - 120, w = 104;
 		String label = particleName(id);
 		float room = bx - x - 6;
 		if (Txt.width(label, SMALL) > room) {
@@ -3563,6 +3584,9 @@ public final class AerionMenu implements Page {
 			}
 			touch();
 		}, true);
+		resetButton(bx + w + 2, y + 1, value != 100, () -> {
+			if (f.get("options") instanceof JsonObject o) o.remove(id);
+		});
 	}
 
 	private static int particleValue(JsonObject f, String id) {
@@ -4267,10 +4291,24 @@ public final class AerionMenu implements Page {
 		endRow();
 	}
 
-	/** Value slider; the number sits on the bar. */
-	private void slider(String label, int value, int min, int max, int step, String unit, Consumer<Integer> set) {
+	/**
+	 * A small arrow that puts a slider back to its default value; faint and inactive while the value
+	 * already is the default.
+	 */
+	private void resetButton(int px, int py, boolean changed, Runnable reset) {
+		boolean over = changed && inside(px, py, 12, 12);
+		if (over) Draw.rounded(g, px, py, 12, 12, 2, control);
+		Icons.draw(g, "undo", px + 2, py + 2, 8, over ? text : changed ? muted : Colors.alpha(muted, 0x40));
+		if (changed) hit(px, py, 12, 12, f -> {
+			reset.run();
+			touch();
+		}, false);
+	}
+
+	/** Value slider; the number sits on the bar, the reset arrow after it. */
+	private void slider(String label, int value, int def, int min, int max, int step, String unit, Consumer<Integer> set) {
 		beginRow(label);
-		int bx = controlX(), w = controlW() - 30, ty = y + ROW / 2 - 1;
+		int bx = controlX(), w = controlW() - 44, ty = y + ROW / 2 - 1;
 		Txt.draw(g, ellipsize(label, bx - x - 6), x, y + ROW / 2f, TEXT, text);
 		Draw.rounded(g, bx, ty, w, 3, 1, track);
 		float f = (float) (Math.max(min, Math.min(max, value)) - min) / Math.max(1, max - min);
@@ -4285,6 +4323,7 @@ public final class AerionMenu implements Page {
 			set.accept(Math.max(min, Math.min(max, v)));
 			touch();
 		}, true);
+		resetButton(bx + w + 32, y + (ROW - 12) / 2, value != def, () -> set.accept(def));
 		y += ROW;
 		endRow();
 	}

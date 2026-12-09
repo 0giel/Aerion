@@ -450,32 +450,38 @@ public final class ControlPanel implements Page {
 		var options = Minecraft.getInstance().options;
 		int sw = (cw - 2 * 12) / 3;
 		if (Features.fullbrightOn()) {
-			slider(x, y, sw, Lang.tr("aerion.feature.fullbright"), Features.fullbrightLevel(), 100, 1500, 50, "%", v -> {
+			slider(x, y, sw, Lang.tr("aerion.feature.fullbright"), Features.fullbrightLevel(), 1500, 100, 1500, 50, "%", v -> {
 				Features.setFullbrightLevel(v);
 				changed = true;
 			});
 		} else {
-			slider(x, y, sw, Lang.tr("aerion.cc.brightness"), (int) Math.round(options.gamma().get() * 100), 0, 100, 5, "%", v -> {
+			slider(x, y, sw, Lang.tr("aerion.cc.brightness"), (int) Math.round(options.gamma().get() * 100), 50, 0, 100, 5, "%", v -> {
 				options.gamma().set(v / 100.0);
 				optionsChanged = true;
 			});
 		}
-		slider(x + sw + 12, y, sw, Lang.tr("aerion.cc.fov"), options.fov().get(), 30, 110, 1, "", v -> {
+		slider(x + sw + 12, y, sw, Lang.tr("aerion.cc.fov"), options.fov().get(), 70, 30, 110, 1, "", v -> {
 			options.fov().set(v);
 			optionsChanged = true;
 		});
 		var master = options.getSoundSourceOptionInstance(SoundSource.MASTER);
-		slider(x + 2 * (sw + 12), y, sw, Lang.tr("aerion.cc.volume"), (int) Math.round(master.get() * 100), 0, 100, 5, "%", v -> {
+		slider(x + 2 * (sw + 12), y, sw, Lang.tr("aerion.cc.volume"), (int) Math.round(master.get() * 100), 100, 0, 100, 5, "%", v -> {
 			master.set(v / 100.0);
 			optionsChanged = true;
 		});
 		return y + 28;
 	}
 
-	private void slider(int sx, int sy, int sw, String label, int value, int min, int max, int step, String unit, IntConsumer set) {
+	private void slider(int sx, int sy, int sw, String label, int value, int def, int min, int max, int step, String unit, IntConsumer set) {
 		String shown = value + unit;
 		float vw = Txt.width(shown, SMALL);
-		Txt.draw(g, ellipsize(label, Math.round(sw - vw - 6), SMALL), sx, sy + 5, SMALL, muted);
+		Txt.draw(g, ellipsize(label, Math.round(sw - vw - 20), SMALL), sx, sy + 5, SMALL, muted);
+		// Back to the default: a small arrow before the number, faint while it already is the default.
+		int rx = Math.round(sx + sw - vw - 14), ry = sy - 1;
+		boolean changed = value != def, overReset = changed && inside(rx, ry, 12, 12);
+		if (overReset) Draw.rounded(g, rx, ry, 12, 12, 2, control);
+		Icons.draw(g, "undo", rx + 2, ry + 2, 8, overReset ? text : changed ? muted : Colors.alpha(muted, 0x40));
+		if (changed) hits.add(new Hit(rx, ry, 12, 12, LEFT, fr -> set.accept(def), false));
 		Txt.draw(g, shown, sx + sw - vw, sy + 5, SMALL, accent);
 		int ty = sy + 15;
 		Draw.rounded(g, sx, ty, sw, 4, 2, track);

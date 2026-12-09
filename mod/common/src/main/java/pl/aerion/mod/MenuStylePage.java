@@ -100,8 +100,8 @@ public final class MenuStylePage implements Page {
 		String scene = MenuScene.mode();
 		y = segments(g, x, y, w, new String[] {"aurora", "panorama", "world"}, scene, mouseX, mouseY, v -> set("scene", v));
 		if (!"aurora".equals(scene)) {
-			if ("world".equals(scene)) y = slider(g, Lang.tr("aerion.look.blur"), x, y, w, number("blur", 6), 0, 20, mouseX, mouseY, v -> set("blur", String.valueOf(v)));
-			y = slider(g, Lang.tr("aerion.look.dim"), x, y, w, number("dim", 55), 0, 90, mouseX, mouseY, v -> set("dim", String.valueOf(v)));
+			if ("world".equals(scene)) y = slider(g, Lang.tr("aerion.look.blur"), x, y, w, number("blur", 6), 6, 0, 20, mouseX, mouseY, v -> set("blur", String.valueOf(v)));
+			y = slider(g, Lang.tr("aerion.look.dim"), x, y, w, number("dim", 55), 55, 0, 90, mouseX, mouseY, v -> set("dim", String.valueOf(v)));
 		}
 		if ("world".equals(scene) && !MenuScene.hasWorldPicture()) y = note(g, Lang.tr("aerion.menu.sceneWorldSoon"), x, y, w);
 
@@ -229,10 +229,17 @@ public final class MenuStylePage implements Page {
 		return y + ROW + 1;
 	}
 
-	private int slider(Gfx g, String label, int x, int y, int w, int value, int min, int max, int mx, int my, IntConsumer set) {
+	private int slider(Gfx g, String label, int x, int y, int w, int value, int def, int min, int max, int mx, int my, IntConsumer set) {
 		Txt.draw(g, label, x, y + 6, 7f, text);
 		String v = String.valueOf(value);
-		Txt.draw(g, v, x + w - Txt.width(v, 6.5f), y + 6, 6.5f, muted);
+		float vw = Txt.width(v, 6.5f);
+		Txt.draw(g, v, x + w - vw, y + 6, 6.5f, muted);
+		// Back to the default: a small arrow before the number, faint while it already is the default.
+		int rx = Math.round(x + w - vw - 14), ry = y - 2;
+		boolean changed = value != def, over = changed && inside(mx, my, rx, ry, 12, 12);
+		if (over) Draw.rounded(g, rx, ry, 12, 12, 2, control);
+		Icons.draw(g, "undo", rx + 2, ry + 2, 8, over ? text : changed ? muted : Colors.alpha(muted, 0x40));
+		if (changed) hits.add(new Hit(rx, ry, 12, 12, () -> set.accept(def)));
 		int ty = y + 14, tw = w;
 		float f = (value - min) / (float) Math.max(1, max - min);
 		Draw.rounded(g, x, ty, tw, 4, 2, control);
