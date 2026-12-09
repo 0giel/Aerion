@@ -1249,6 +1249,11 @@ export type HudFeatures_Deserialize = {
 	 *  powder snow (`options.lava`, `options.snow`).
 	 */
 	fog?: FeatureOptions_Deserialize,
+	/**
+	 *  3D skin layers: the outer skin as blocks on the head, body, arms and legs
+	 *  (`options.head`, `body`, `arms`, `legs`), up to `options.distance` blocks away (4–64).
+	 */
+	skinLayers?: FeatureOptions_Deserialize,
 };
 
 export type HudFeatures_Serialize = {
@@ -1388,6 +1393,11 @@ export type HudFeatures_Serialize = {
 	 *  powder snow (`options.lava`, `options.snow`).
 	 */
 	fog: FeatureOptions_Serialize,
+	/**
+	 *  3D skin layers: the outer skin as blocks on the head, body, arms and legs
+	 *  (`options.head`, `body`, `arms`, `legs`), up to `options.distance` blocks away (4–64).
+	 */
+	skinLayers: FeatureOptions_Serialize,
 };
 
 export type HudModule = HudModule_Serialize | HudModule_Deserialize;

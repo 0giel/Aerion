@@ -48,7 +48,7 @@ public final class AerionMenu implements Page {
 	private static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	private static final int ROW_PAD = 3, ROW_IN = 8;
-	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "particles", "fog"};
+	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "particles", "fog", "skinLayers"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -147,6 +147,7 @@ public final class AerionMenu implements Page {
 			Map.entry("title", List.of(Option.toggle("hide", false))),
 			Map.entry("actionbar", List.of(Option.toggle("hide", false))),
 			Map.entry("itemPhysics", List.of(Option.number("spin", 100, 0, 300))),
+			Map.entry("skinLayers", List.of(Option.toggle("head", true), Option.toggle("body", true), Option.toggle("arms", true), Option.toggle("legs", true), Option.number("distance", 24, 4, 64))),
 			Map.entry("nameTags", List.of(Option.number("scale", 100, 50, 200), Option.number("background", 25, 0, 100), Option.toggle("shadow", false))),
 			Map.entry("tabList", List.of(Option.toggle("ping", true), Option.toggle("hideHeader", false), Option.toggle("hideFooter", false))),
 			Map.entry("toasts", List.of(Option.toggle("advancements", true), Option.toggle("recipes", true), Option.toggle("tutorial", true), Option.toggle("music", false), Option.toggle("system", false))),
@@ -1298,7 +1299,7 @@ public final class AerionMenu implements Page {
 		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays", "heldItem", "oldAnimations", "motionBlur"},
 		{"move", "toggleSprint", "toggleSneak"},
 		{"light", "fullbright", "lightLevels", "worldLook", "fog", "chunkBorders", "blockOutline", "effects", "particles", "clearGlass", "itemPhysics"},
-		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName", "nameTags"},
+		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName", "nameTags", "skinLayers"},
 		{"chat", "chat", "food", "shulkerPreview", "quickMove", "invSearch", "tooltips", "badges", "tabList", "toasts"},
 		{"tools", "wheel", "hotkeys", "streamer", "screens", "screenshots", "backgroundFps", "reconnect", "mapMemory"}
 	};

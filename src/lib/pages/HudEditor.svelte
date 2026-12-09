@@ -88,6 +88,7 @@
     "motionBlur",
     "particles",
     "fog",
+    "skinLayers",
     "sounds",
   ] as const;
 

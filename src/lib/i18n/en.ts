@@ -1780,6 +1780,8 @@ const en = {
       clearGlassHint: "Glass without streaks: only its frame is left.",
       motionBlur: "Motion blur",
       motionBlurHint: "Smears the picture when you turn. The HUD stays sharp.",
+      skinLayers: "3D skins",
+      skinLayersHint: "The outer layer of players' skins stands out in 3D, near you. Looks only.",
       fog: "Fog customizer",
       fogHint:
         "Fog far away and in the Nether, sight under water, in lava and in powder snow. Set in the game's menu.",

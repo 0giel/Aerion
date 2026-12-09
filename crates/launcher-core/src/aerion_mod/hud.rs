@@ -278,6 +278,9 @@ pub struct HudFeatures {
     /// (`options.nether`), sight under water in % (`options.water`, 100–400), clear lava and
     /// powder snow (`options.lava`, `options.snow`).
     pub fog: FeatureOptions,
+    /// 3D skin layers: the outer skin as blocks on the head, body, arms and legs
+    /// (`options.head`, `body`, `arms`, `legs`), up to `options.distance` blocks away (4–64).
+    pub skin_layers: FeatureOptions,
 }
 
 /// A saved HUD layout (e.g. PvP, building) the player switches to with a key, in the menus, or
@@ -575,6 +578,7 @@ impl HudConfig {
                 &self.features.motion_blur.options,
                 &self.features.particles.options,
                 &self.features.fog.options,
+                &self.features.skin_layers.options,
             ]
             .iter()
             .all(|o| o.iter().all(|(k, v)| k.len() <= 200 && v.len() <= 64));
