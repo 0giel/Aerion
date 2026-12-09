@@ -32,14 +32,6 @@ public final class LightLevels {
 	private static List<Label> labels = List.of();
 	private static long scanned;
 
-	private static int number(JsonObject f, String key, int fallback, int min, int max) {
-		try {
-			return Math.max(min, Math.min(max, Integer.parseInt(HudConfig.opt(f, key, String.valueOf(fallback)))));
-		} catch (NumberFormatException e) {
-			return fallback;
-		}
-	}
-
 	private static List<Label> scan(ClientLevel level, BlockPos center, int radius, int maxLevel, boolean withSky) {
 		List<Label> out = new ArrayList<>();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(), below = new BlockPos.MutableBlockPos();
@@ -71,19 +63,21 @@ public final class LightLevels {
 	public static void emit() {
 		HudConfig cfg = AerionClient.hud();
 		Minecraft mc = Minecraft.getInstance();
-		if (cfg == null || mc.level == null || mc.player == null) return;
+		var level = mc.level;
+		var player = mc.player;
+		if (cfg == null || level == null || player == null) return;
 		JsonObject f = cfg.feature("lightLevels");
 		if (!HudConfig.bool(f, "enabled", false)) return;
 		long now = System.currentTimeMillis();
 		if (now - scanned > SCAN_MILLIS) {
 			scanned = now;
-			labels = scan(mc.level, mc.player.blockPosition(), number(f, "radius", 8, 2, 16), number(f, "maxLevel", 15, 0, 15),
+			labels = scan(level, player.blockPosition(), HudConfig.number(f, "radius", 8, 2, 16), HudConfig.number(f, "maxLevel", 15, 0, 15),
 					"combined".equals(HudConfig.opt(f, "mode", "block")));
 		}
 		int low = 0xFF000000 | Chroma.parse(HudConfig.opt(f, "lowColor", "#ff5555"), 0xFFFF5555);
 		int mid = 0xFF000000 | Chroma.parse(HudConfig.opt(f, "midColor", "#ffe25a"), 0xFFFFE25A);
 		int high = 0xFF000000 | Chroma.parse(HudConfig.opt(f, "highColor", "#55dd77"), 0xFF55DD77);
-		float scale = TextGizmo.Style.DEFAULT_SCALE * number(f, "scale", 100, 40, 300) / 100f;
+		float scale = TextGizmo.Style.DEFAULT_SCALE * HudConfig.number(f, "scale", 100, 40, 300) / 100f;
 		for (Label l : labels) {
 			int color = l.level == 0 ? low : l.level < 8 ? mid : high;
 			Gizmos.billboardText(String.valueOf(l.level), l.pos, TextGizmo.Style.forColorAndCentered(color).withScale(scale));

@@ -57,7 +57,7 @@ final class RemoteAudio {
 		var player = mc.player;
 		Vec3 cam = player == null ? null : Platform.cameraPosition();
 		for (Player p : PLAYING.values()) {
-			if (cam == null) {
+			if (cam == null || player == null) {
 				p.left = p.right = 0;
 				continue;
 			}

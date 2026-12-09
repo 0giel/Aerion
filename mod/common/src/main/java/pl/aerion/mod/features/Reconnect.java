@@ -23,8 +23,7 @@ public final class Reconnect {
 	private static int autoTries;
 
 	private static JsonObject feature() {
-		HudConfig cfg = AerionClient.hud();
-		return cfg == null ? null : cfg.feature("reconnect");
+		return AerionClient.feature("reconnect");
 	}
 
 	/** Every client tick: which server the player is on, and since when. */

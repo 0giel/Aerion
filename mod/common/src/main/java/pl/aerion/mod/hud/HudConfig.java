@@ -66,7 +66,7 @@ public final class HudConfig {
 			  "hitboxes":{"enabled":false},"overlays":{"enabled":false},"sounds":{"enabled":true},"crosshair":{"enabled":false},"hurtCam":{"enabled":false},"lightLevels":{"enabled":false},
 			  "blockOutline":{"enabled":false},"chat":{"enabled":false},"perspective":{"enabled":false},"fovKey":{"enabled":false},
 			  "worldLook":{"enabled":false},"hitColor":{"enabled":false},"screens":{"enabled":false},"inventory":{"enabled":true},"menus":{"enabled":true},"waypoints":{"enabled":false},"badges":{"enabled":true},
-			  "chunkBorders":{"enabled":false},"ownName":{"enabled":false},"tntTimer":{"enabled":false},"streamer":{"enabled":false},"shulkerPreview":{"enabled":true},"effects":{"enabled":false},"wheel":{"enabled":false},"mapMemory":{"enabled":true},"mirrors":{"enabled":false},"food":{"enabled":true},"quickMove":{"enabled":true},"backgroundFps":{"enabled":true},"reconnect":{"enabled":true}}}
+			  "chunkBorders":{"enabled":false},"ownName":{"enabled":false},"tntTimer":{"enabled":false},"streamer":{"enabled":false},"shulkerPreview":{"enabled":true},"effects":{"enabled":false},"wheel":{"enabled":false},"mapMemory":{"enabled":true},"mirrors":{"enabled":false},"food":{"enabled":true},"quickMove":{"enabled":true},"backgroundFps":{"enabled":true},"reconnect":{"enabled":true},"screenshots":{"enabled":true},"heldItem":{"enabled":false},"invSearch":{"enabled":true},"tooltips":{"enabled":true},"oldAnimations":{"enabled":false}}}
 			""";
 
 	public static HudConfig defaults() {
@@ -153,6 +153,34 @@ public final class HudConfig {
 
 	/** A module option (always strings, as the launcher writes them). */
 	public static String opt(JsonObject module, String key, String fallback) {
-		return module.get("options") instanceof JsonObject o ? str(o, key, fallback) : fallback;
+		return module != null && module.get("options") instanceof JsonObject o ? str(o, key, fallback) : fallback;
+	}
+
+	/** Whether a feature (or module) is switched on; false when there are no settings yet. */
+	public static boolean enabled(JsonObject feature, boolean fallback) {
+		return feature != null && bool(feature, "enabled", fallback);
+	}
+
+	/** A switch option ("1" on, "0" off); false when there are no settings yet. */
+	public static boolean flag(JsonObject module, String key, boolean fallback) {
+		return module != null && "1".equals(opt(module, key, fallback ? "1" : "0"));
+	}
+
+	/** A whole-number option, or the fallback when it isn't one. */
+	public static int number(JsonObject module, String key, int fallback) {
+		try {
+			return Integer.parseInt(opt(module, key, String.valueOf(fallback)).trim());
+		} catch (NumberFormatException e) {
+			return fallback;
+		}
+	}
+
+	/** A whole-number option kept within min…max, or the fallback when it isn't a number. */
+	public static int number(JsonObject module, String key, int fallback, int min, int max) {
+		try {
+			return Math.max(min, Math.min(max, Integer.parseInt(opt(module, key, String.valueOf(fallback)).trim())));
+		} catch (NumberFormatException e) {
+			return fallback;
+		}
 	}
 }

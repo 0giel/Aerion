@@ -44,6 +44,45 @@
   }
 
   /** Situations a module can be shown or hidden in (the mod's `Situations`). */
+  // Features shown as one switch with a hint, in this order (zoom, sprint, sneak and freelook have
+  // their own controls). SERVER_RULED ones sit in the box warning that some servers forbid them.
+  const SERVER_RULED = ["fullbright", "hitboxes", "overlays"] as const;
+  const PLAIN_FEATURES = [
+    "crosshair",
+    "hurtCam",
+    "lightLevels",
+    "blockOutline",
+    "chat",
+    "perspective",
+    "fovKey",
+    "fovLock",
+    "worldLook",
+    "hitColor",
+    "screens",
+    "inventory",
+    "waypoints",
+    "badges",
+    "food",
+    "chunkBorders",
+    "ownName",
+    "streamer",
+    "shulkerPreview",
+    "quickMove",
+    "backgroundFps",
+    "reconnect",
+    "effects",
+    "wheel",
+    "mapMemory",
+    "tntTimer",
+    "mirrors",
+    "screenshots",
+    "heldItem",
+    "invSearch",
+    "tooltips",
+    "oldAnimations",
+    "sounds",
+  ] as const;
+
   const SITUATIONS = [
     "combat",
     "underground",
@@ -408,7 +447,7 @@
     </section>
 
     <div class="layout">
-      <div class="col gap-2">
+      <div class="col gap-2 stage">
         <div class="screen" bind:this={canvas} bind:clientWidth={canvasW} class:off={!cfg.enabled}>
           {#if guides.x !== null}<div class="guide v" style:left="{guides.x}px"></div>{/if}
           {#if guides.y !== null}<div class="guide h" style:top="{guides.y}px"></div>{/if}
@@ -744,44 +783,16 @@
                 >
               </div>
             {/if}
-            <Switch
-              label={t("hudEditor.features.fullbright")}
-              hint={t("hudEditor.features.fullbrightHint")}
-              checked={cfg.features.fullbright.enabled}
-              onchange={(v) => cfg && ((cfg.features.fullbright.enabled = v), changed())}
-            />
-            <Switch
-              label={t("hudEditor.features.hitboxes")}
-              hint={t("hudEditor.features.hitboxesHint")}
-              checked={cfg.features.hitboxes.enabled}
-              onchange={(v) => cfg && ((cfg.features.hitboxes.enabled = v), changed())}
-            />
-            <Switch
-              label={t("hudEditor.features.overlays")}
-              hint={t("hudEditor.features.overlaysHint")}
-              checked={cfg.features.overlays.enabled}
-              onchange={(v) => cfg && ((cfg.features.overlays.enabled = v), changed())}
-            />
+            {#each SERVER_RULED as key (key)}
+              <Switch
+                label={t(`hudEditor.features.${key}`)}
+                hint={t(`hudEditor.features.${key}Hint`)}
+                checked={cfg.features[key].enabled}
+                onchange={(v) => cfg && ((cfg.features[key].enabled = v), changed())}
+              />
+            {/each}
           </div>
-          <Switch
-            label={t("hudEditor.features.crosshair")}
-            hint={t("hudEditor.features.crosshairHint")}
-            checked={cfg.features.crosshair.enabled}
-            onchange={(v) => cfg && ((cfg.features.crosshair.enabled = v), changed())}
-          />
-          <Switch
-            label={t("hudEditor.features.hurtCam")}
-            hint={t("hudEditor.features.hurtCamHint")}
-            checked={cfg.features.hurtCam.enabled}
-            onchange={(v) => cfg && ((cfg.features.hurtCam.enabled = v), changed())}
-          />
-          <Switch
-            label={t("hudEditor.features.lightLevels")}
-            hint={t("hudEditor.features.lightLevelsHint")}
-            checked={cfg.features.lightLevels.enabled}
-            onchange={(v) => cfg && ((cfg.features.lightLevels.enabled = v), changed())}
-          />
-          {#each ["blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "inventory", "waypoints", "badges", "food", "chunkBorders", "ownName", "streamer", "shulkerPreview", "quickMove", "backgroundFps", "reconnect", "effects", "wheel", "mapMemory", "tntTimer", "mirrors"] as const as key (key)}
+          {#each PLAIN_FEATURES as key (key)}
             <Switch
               label={t(`hudEditor.features.${key}`)}
               hint={t(`hudEditor.features.${key}Hint`)}
@@ -789,12 +800,6 @@
               onchange={(v) => cfg && ((cfg.features[key].enabled = v), changed())}
             />
           {/each}
-          <Switch
-            label={t("hudEditor.features.sounds")}
-            hint={t("hudEditor.features.soundsHint")}
-            checked={cfg.features.sounds.enabled}
-            onchange={(v) => cfg && ((cfg.features.sounds.enabled = v), changed())}
-          />
           <p class="tiny muted">{t("hudEditor.keysHint")}</p>
         </section>
       </aside>
@@ -851,9 +856,16 @@
     gap: var(--sp-4);
     align-items: start;
   }
+  /* As tall as the settings beside it, so the preview stays in view while they scroll. */
+  .stage {
+    align-self: stretch;
+  }
   @media (max-width: 1100px) {
     .layout {
       grid-template-columns: 1fr;
+    }
+    .stage {
+      align-self: start;
     }
   }
   .screen {

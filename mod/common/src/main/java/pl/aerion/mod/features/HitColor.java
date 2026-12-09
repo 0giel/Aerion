@@ -1,6 +1,7 @@
 package pl.aerion.mod.features;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Chroma;
@@ -36,9 +37,11 @@ public final class HitColor {
 			wanted = Colors.alpha(Chroma.parse(HudConfig.opt(f, "color", "#55aaff"), 0xFF55AAFF), alpha);
 		}
 		if (wanted == shown) return;
+		// One game version may give no image here, the other always does: a pattern fits both.
+		if (!(texture.getPixels() instanceof NativeImage pixels)) return;
 		shown = wanted;
 		for (int y = 0; y < 8; y++) {
-			for (int x = 0; x < 16; x++) texture.getPixels().setPixel(x, y, wanted);
+			for (int x = 0; x < 16; x++) pixels.setPixel(x, y, wanted);
 		}
 		texture.upload();
 	}

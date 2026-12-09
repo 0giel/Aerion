@@ -13,10 +13,7 @@ public final class Overlays {
 	private Overlays() {}
 
 	private static JsonObject feature() {
-		HudConfig cfg = AerionClient.hud();
-		if (cfg == null) return null;
-		JsonObject f = cfg.feature("overlays");
-		return HudConfig.bool(f, "enabled", false) ? f : null;
+		return AerionClient.featureOn("overlays");
 	}
 
 	/** True when the switched-on feature hides this effect. */
@@ -46,15 +43,7 @@ public final class Overlays {
 	/** Opacity of the fire on screen, 0 to 100; the game's own is 90. */
 	public static int fireOpacity() {
 		JsonObject f = feature();
-		return f == null ? 90 : number(f, "fireOpacity", 90, 0, 100);
-	}
-
-	private static int number(JsonObject f, String key, int fallback, int min, int max) {
-		try {
-			return Math.max(min, Math.min(max, Integer.parseInt(HudConfig.opt(f, key, String.valueOf(fallback)))));
-		} catch (NumberFormatException e) {
-			return fallback;
-		}
+		return f == null ? 90 : HudConfig.number(f, "fireOpacity", 90, 0, 100);
 	}
 
 	/** Multiplier of the hurt cam tilt (its own feature, so it works without the other overlays). */
@@ -63,20 +52,20 @@ public final class Overlays {
 		if (cfg == null) return 1;
 		JsonObject f = cfg.feature("hurtCam");
 		if (!HudConfig.bool(f, "enabled", false)) return 1;
-		return number(f, "strength", 50, 0, 200) / 100.0;
+		return HudConfig.number(f, "strength", 50, 0, 200) / 100.0;
 	}
 
 	/** A colour tint and a red edge at low health, drawn under the HUD modules. */
 	public static void draw(Gfx g) {
 		JsonObject f = feature();
 		if (f == null) return;
-		int tint = number(f, "tintOpacity", 0, 0, 80);
+		int tint = HudConfig.number(f, "tintOpacity", 0, 0, 80);
 		if (tint > 0) {
 			int c = Chroma.parse(HudConfig.opt(f, "tint", "#ff0000"), 0xFFFF0000);
 			g.fill(0, 0, g.width(), g.height(), Colors.alpha(c, tint * 255 / 100));
 		}
 		Minecraft mc = Minecraft.getInstance();
-		if ("1".equals(HudConfig.opt(f, "lowHealth", "0")) && mc.player != null && mc.player.getHealth() <= number(f, "lowHealthAt", 6, 1, 19)) {
+		if ("1".equals(HudConfig.opt(f, "lowHealth", "0")) && mc.player != null && mc.player.getHealth() <= HudConfig.number(f, "lowHealthAt", 6, 1, 19)) {
 			double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 300.0);
 			int peak = (int) (40 + 60 * pulse), w = g.width(), h = g.height();
 			for (int i = 0; i < 14; i++) {

@@ -1188,6 +1188,32 @@ export type HudFeatures_Deserialize = {
 	 *  `options.preview`); on unless switched off.
 	 */
 	food?: OnFeature_Deserialize,
+	/**
+	 *  [Copy] [Folder] [Delete] after "Saved screenshot" in the chat (`options.buttons`), copying
+	 *  each new screenshot by itself (`options.autoCopy`); on unless switched off.
+	 */
+	screenshots?: OnFeature_Deserialize,
+	/**
+	 *  The held item's size (`options.scale`, `options.offScale`, %) and place (`options.x`,
+	 *  `options.y`, `options.z`) in first person.
+	 */
+	heldItem?: FeatureOptions_Deserialize,
+	/**
+	 *  A search box over chests and the inventory that lights up matching items
+	 *  (`options.remember`, `options.dim`); on unless switched off.
+	 */
+	invSearch?: OnFeature_Deserialize,
+	/**
+	 *  More in item tooltips: durability as numbers (`options.durability`), a map's picture
+	 *  (`options.maps`), a book's first page (`options.books`); on unless switched off.
+	 */
+	tooltips?: OnFeature_Deserialize,
+	/**
+	 *  1.7-style looks in first person: the sword held as a block while a shield is raised
+	 *  (`options.swordBlock`), no dip of the item after hitting (`options.noDip`), the camera
+	 *  down at once when sneaking (`options.instantSneak`).
+	 */
+	oldAnimations?: FeatureOptions_Deserialize,
 };
 
 export type HudFeatures_Serialize = {
@@ -1266,6 +1292,32 @@ export type HudFeatures_Serialize = {
 	 *  `options.preview`); on unless switched off.
 	 */
 	food: OnFeature_Serialize,
+	/**
+	 *  [Copy] [Folder] [Delete] after "Saved screenshot" in the chat (`options.buttons`), copying
+	 *  each new screenshot by itself (`options.autoCopy`); on unless switched off.
+	 */
+	screenshots: OnFeature_Serialize,
+	/**
+	 *  The held item's size (`options.scale`, `options.offScale`, %) and place (`options.x`,
+	 *  `options.y`, `options.z`) in first person.
+	 */
+	heldItem: FeatureOptions_Serialize,
+	/**
+	 *  A search box over chests and the inventory that lights up matching items
+	 *  (`options.remember`, `options.dim`); on unless switched off.
+	 */
+	invSearch: OnFeature_Serialize,
+	/**
+	 *  More in item tooltips: durability as numbers (`options.durability`), a map's picture
+	 *  (`options.maps`), a book's first page (`options.books`); on unless switched off.
+	 */
+	tooltips: OnFeature_Serialize,
+	/**
+	 *  1.7-style looks in first person: the sword held as a block while a shield is raised
+	 *  (`options.swordBlock`), no dip of the item after hitting (`options.noDip`), the camera
+	 *  down at once when sneaking (`options.instantSneak`).
+	 */
+	oldAnimations: FeatureOptions_Serialize,
 };
 
 export type HudModule = HudModule_Serialize | HudModule_Deserialize;

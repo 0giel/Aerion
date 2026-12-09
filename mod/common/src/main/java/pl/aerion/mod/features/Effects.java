@@ -36,8 +36,7 @@ public final class Effects {
 	private static final String[] TEXTURES = {"enchanted_glint_item", "enchanted_glint_armor"};
 
 	private static boolean on() {
-		HudConfig cfg = AerionClient.hud();
-		return cfg != null && HudConfig.bool(cfg.feature("effects"), "enabled", false);
+		return HudConfig.enabled(AerionClient.feature("effects"), false);
 	}
 
 	/** The chosen glint colour (0xRRGGBB), or -1 for the game's own. */

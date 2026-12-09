@@ -12,10 +12,7 @@ public final class WorldLook {
 	private static boolean real;
 
 	private static JsonObject feature() {
-		HudConfig cfg = AerionClient.hud();
-		if (cfg == null || real) return null;
-		JsonObject f = cfg.feature("worldLook");
-		return HudConfig.bool(f, "enabled", false) ? f : null;
+		return real ? null : AerionClient.featureOn("worldLook");
 	}
 
 	/** The clock as the sky should show it. Keeps the day, so moon phases stay right. */

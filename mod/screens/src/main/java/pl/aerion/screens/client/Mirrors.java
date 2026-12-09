@@ -153,8 +153,10 @@ public final class Mirrors {
 
 	private static String key() {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.getCurrentServer() != null && !mc.isLocalServer()) return "server:" + mc.getCurrentServer().ip;
-		return mc.getSingleplayerServer() != null ? "world:" + mc.getSingleplayerServer().getWorldData().getLevelName() : null;
+		var server = mc.getCurrentServer();
+		if (server != null && !mc.isLocalServer()) return "server:" + server.ip;
+		var local = mc.getSingleplayerServer();
+		return local != null ? "world:" + local.getWorldData().getLevelName() : null;
 	}
 
 	/** This world's panels; loaded when the world changes. */

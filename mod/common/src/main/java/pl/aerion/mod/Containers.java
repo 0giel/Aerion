@@ -74,8 +74,8 @@ public final class Containers {
 	private static Look make(Theme t, JsonObject f) {
 		String panelOpt = f == null ? "theme" : HudConfig.opt(f, "panel", "theme");
 		String slotOpt = f == null ? "theme" : HudConfig.opt(f, "slotColor", "theme");
-		int panelA = f == null ? 100 : clamp(num(f, "panelOpacity", 100), 10, 100);
-		int slotA = f == null ? 100 : clamp(num(f, "slotOpacity", 100), 0, 100);
+		int panelA = f == null ? 100 : clamp(HudConfig.number(f, "panelOpacity", 100), 10, 100);
+		int slotA = f == null ? 100 : clamp(HudConfig.number(f, "slotOpacity", 100), 0, 100);
 		String edges = f == null ? "bevel" : HudConfig.opt(f, "edges", "bevel");
 
 		int themed = themed(t);
@@ -151,14 +151,6 @@ public final class Containers {
 
 	private static int clamp(int v, int lo, int hi) {
 		return Math.max(lo, Math.min(hi, v));
-	}
-
-	private static int num(JsonObject f, String key, int fallback) {
-		try {
-			return Integer.parseInt(HudConfig.opt(f, key, String.valueOf(fallback)));
-		} catch (NumberFormatException e) {
-			return fallback;
-		}
 	}
 
 	/** True for the pictures of container panels (inventory, chest, furnace, creative tabs...). */

@@ -92,10 +92,12 @@ public final class ShulkerPreview {
 
 	/** The grid for a filled shulker box, empty for anything else. */
 	public static Optional<TooltipComponent> image(ItemStack stack) {
-		if (!shows(stack)) return Optional.empty();
+		ItemContainerContents contents = stack.get(DataComponents.CONTAINER);
+		ShulkerBoxBlock box = box(stack);
+		if (!shows(stack) || contents == null || box == null) return Optional.empty();
 		NonNullList<ItemStack> items = NonNullList.withSize(COLUMNS * ROWS, ItemStack.EMPTY);
-		stack.get(DataComponents.CONTAINER).copyInto(items);
-		DyeColor dye = box(stack).getColor();
+		contents.copyInto(items);
+		DyeColor dye = box.getColor();
 		return Optional.of(new Contents(List.copyOf(items), dye == null ? 0 : dye.getTextureDiffuseColor() | 0xFF000000));
 	}
 

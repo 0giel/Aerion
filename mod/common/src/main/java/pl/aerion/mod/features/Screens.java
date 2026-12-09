@@ -16,10 +16,7 @@ public final class Screens {
 	private Screens() {}
 
 	private static JsonObject feature() {
-		HudConfig cfg = AerionClient.hud();
-		if (cfg == null) return null;
-		JsonObject f = cfg.feature("screens");
-		return HudConfig.bool(f, "enabled", false) ? f : null;
+		return AerionClient.featureOn("screens");
 	}
 
 	/** True when this feature drew (or left out) the veil, so the theme's isn't drawn. */

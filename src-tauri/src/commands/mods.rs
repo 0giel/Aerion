@@ -801,9 +801,11 @@ pub async fn add_content_files(
             continue;
         };
         safe_file_name(&name)?;
+        // `Mod.JAR` from Windows is a jar too.
+        let lower = name.to_ascii_lowercase();
         let ext_ok = match kind {
-            ContentKind::Mod => name.ends_with(".jar"),
-            _ => name.ends_with(".zip"),
+            ContentKind::Mod => lower.ends_with(".jar"),
+            _ => lower.ends_with(".zip"),
         };
         if !ext_ok || !src.is_file() {
             continue;

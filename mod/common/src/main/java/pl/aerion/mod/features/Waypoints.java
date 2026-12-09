@@ -49,7 +49,7 @@ public final class Waypoints {
 
 	private static boolean acrossNether() {
 		HudConfig cfg = AerionClient.hud();
-		return cfg != null && flag(cfg.feature("waypoints"), "nether", true);
+		return cfg != null && HudConfig.flag(cfg.feature("waypoints"), "nether", true);
 	}
 
 	private static boolean wasDead;
@@ -58,9 +58,9 @@ public final class Waypoints {
 	public static void tick(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		boolean dead = p != null && p.isDeadOrDying();
-		if (dead && !wasDead) {
+		if (dead && !wasDead && p != null) {
 			HudConfig cfg = AerionClient.hud();
-			if (cfg != null && flag(cfg.feature("waypoints"), "death", true)) {
+			if (cfg != null && HudConfig.flag(cfg.feature("waypoints"), "death", true)) {
 				all();
 				points.removeIf(w -> "death".equals(w.kind));
 				Point w = add(pl.aerion.mod.Lang.tr("aerion.waypoint.death"), p.getBlockX(), p.getBlockY(), p.getBlockZ(), dimension(p));
@@ -97,8 +97,10 @@ public final class Waypoints {
 
 	private static String key() {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.getCurrentServer() != null && !mc.isLocalServer()) return "server:" + mc.getCurrentServer().ip;
-		return mc.getSingleplayerServer() != null ? "world:" + mc.getSingleplayerServer().getWorldData().getLevelName() : null;
+		var server = mc.getCurrentServer();
+		if (server != null && !mc.isLocalServer()) return "server:" + server.ip;
+		var local = mc.getSingleplayerServer();
+		return local != null ? "world:" + local.getWorldData().getLevelName() : null;
 	}
 
 	/** This world's points; loaded when the world changes. */
@@ -180,15 +182,11 @@ public final class Waypoints {
 		return 0xFF000000 | Chroma.parse(w.color, 0xFF55AAFF);
 	}
 
-	private static boolean flag(JsonObject f, String key, boolean fallback) {
-		return "1".equals(HudConfig.opt(f, key, fallback ? "1" : "0"));
-	}
-
 	public static boolean showOnMinimap() {
 		HudConfig cfg = AerionClient.hud();
 		if (cfg == null) return false;
 		JsonObject f = cfg.feature("waypoints");
-		return HudConfig.bool(f, "enabled", false) && flag(f, "minimap", true);
+		return HudConfig.bool(f, "enabled", false) && HudConfig.flag(f, "minimap", true);
 	}
 
 	/** Called while the game collects the frame's debug shapes. */
@@ -199,7 +197,7 @@ public final class Waypoints {
 		if (cfg == null || p == null) return;
 		JsonObject f = cfg.feature("waypoints");
 		if (!HudConfig.bool(f, "enabled", false)) return;
-		boolean showDistance = flag(f, "distance", true), beam = flag(f, "beam", true);
+		boolean showDistance = HudConfig.flag(f, "distance", true), beam = HudConfig.flag(f, "beam", true);
 		int scalePercent;
 		try {
 			scalePercent = Math.max(40, Math.min(300, Integer.parseInt(HudConfig.opt(f, "scale", "100"))));

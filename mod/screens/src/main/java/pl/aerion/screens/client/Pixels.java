@@ -27,7 +27,7 @@ final class Pixels {
 	static void update(Identifier id, int w, int h, int[] argb) {
 		DynamicTexture t = LIVE.get(id);
 		NativeImage image = t != null ? t.getPixels() : null;
-		if (image == null || image.getWidth() != w || image.getHeight() != h) {
+		if (t == null || image == null || image.getWidth() != w || image.getHeight() != h) {
 			image = new NativeImage(w, h, false);
 			t = new DynamicTexture(id::toString, image);
 			Minecraft.getInstance().getTextureManager().register(id, t);

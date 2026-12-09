@@ -1,0 +1,8 @@
+# Java checks in VS Code (java.settings.url). Minecraft marks its API with non-null annotations;
+# the mod's code has none, so every call would warn about an "unchecked conversion" and every
+# override about a "missing non-null annotation". Those two are off; real possible nulls still warn.
+org.eclipse.jdt.core.compiler.problem.nullUncheckedConversion=ignore
+org.eclipse.jdt.core.compiler.problem.nonnullParameterAnnotationDropped=ignore
+# Notes (not warnings) of the same kind: List.of(...) and Gson results handed to code without marks.
+org.eclipse.jdt.core.compiler.problem.annotatedTypeArgumentToUnannotated=ignore
+org.eclipse.jdt.core.compiler.problem.nonnullTypeVariableFromLegacyInvocation=ignore

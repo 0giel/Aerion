@@ -186,8 +186,9 @@ public final class Profiles {
 	/** The server joined right now (null in single player and menus). */
 	public static String server() {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || mc.getCurrentServer() == null || mc.isLocalServer()) return null;
-		return mc.getCurrentServer().ip.trim().toLowerCase(Locale.ROOT);
+		var joined = mc.getCurrentServer();
+		if (mc.player == null || joined == null || mc.isLocalServer()) return null;
+		return joined.ip.trim().toLowerCase(Locale.ROOT);
 	}
 
 	/** `hypixel.net` matches `hypixel.net`, `mc.hypixel.net` and either with a port. */

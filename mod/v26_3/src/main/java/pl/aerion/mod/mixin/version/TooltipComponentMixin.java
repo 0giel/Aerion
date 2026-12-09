@@ -15,5 +15,6 @@ interface TooltipComponentMixin {
 	@Inject(method = "create(Lnet/minecraft/world/inventory/tooltip/TooltipComponent;)Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipComponent;", at = @At("HEAD"), cancellable = true)
 	private static void aerion$own(TooltipComponent data, CallbackInfoReturnable<ClientTooltipComponent> cir) {
 		if (data instanceof ShulkerPreview.Contents c) cir.setReturnValue(new ShulkerTooltip(c));
+		else if (data instanceof pl.aerion.mod.features.Tooltips.MapImage m) cir.setReturnValue(new pl.aerion.mod.platform.MapTooltip(m));
 	}
 }

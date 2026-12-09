@@ -199,6 +199,9 @@ pub fn jvm_args(
             "-Daerion.status={}",
             display_path(&status_file(paths, instance_id))
         ),
+        // This launcher starts the game again when the mod asks from the game
+        // (`<status>.relaunch`, see [`take_relaunch`]); older ones would only see it close.
+        "-Daerion.relaunch=1".to_owned(),
     ]
 }
 
@@ -235,6 +238,12 @@ pub fn cancel_restart(paths: &Paths, instance_id: &str) {
     let _ = std::fs::remove_file(sibling(&status_file(paths, instance_id), "restart"));
 }
 
+/// Whether the game closed because the player asked from the game to restart it and come back
+/// (the mod leaves `<status>.relaunch`, beside `<status>.rejoin`). Read once and removed.
+pub fn take_relaunch(paths: &Paths, instance_id: &str) -> bool {
+    std::fs::remove_file(sibling(&status_file(paths, instance_id), "relaunch")).is_ok()
+}
+
 /// Where the mod said the player was when it closed for a restart: read once and removed.
 pub fn take_rejoin(paths: &Paths, instance_id: &str) -> Option<crate::instances::launch::Join> {
     use crate::instances::launch::Join;
@@ -255,7 +264,10 @@ pub fn take_rejoin(paths: &Paths, instance_id: &str) -> Option<crate::instances:
     {
         return Some(Join::World(w));
     }
-    text_of("server").map(Join::Server)
+    // A server address is `host[:port]`: nothing that could read as a second argument.
+    text_of("server")
+        .filter(|s| !s.starts_with('-') && !s.chars().any(|c| c.is_whitespace() || c.is_control()))
+        .map(Join::Server)
 }
 
 fn sibling(status: &Path, suffix: &str) -> PathBuf {
@@ -346,7 +358,8 @@ mod tests {
         let paths = Paths::at(dir.path().to_path_buf(), false);
         install_jar(&paths, "26.3", b"jar").unwrap();
         let args = jvm_args(&paths, "a", LoaderKind::Fabric, "26.3");
-        assert_eq!(args.len(), 5);
+        assert_eq!(args.len(), 6);
+        assert!(args.iter().any(|a| a == "-Daerion.relaunch=1"));
         assert!(
             args[0].starts_with("-Dfabric.addMods=") && args[0].ends_with("aerion-ui-26.3.jar")
         );

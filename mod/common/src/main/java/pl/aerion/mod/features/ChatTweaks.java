@@ -16,10 +16,8 @@ public final class ChatTweaks {
 	private static int repeats;
 
 	private static boolean flag(String key, boolean fallback) {
-		HudConfig cfg = AerionClient.hud();
-		if (cfg == null) return false;
-		JsonObject f = cfg.feature("chat");
-		return HudConfig.bool(f, "enabled", false) && "1".equals(HudConfig.opt(f, key, fallback ? "1" : "0"));
+		JsonObject f = AerionClient.feature("chat");
+		return HudConfig.enabled(f, false) && HudConfig.flag(f, key, fallback);
 	}
 
 	public static boolean keepHistory() {
@@ -68,7 +66,7 @@ public final class ChatTweaks {
 
 	/** The message as shown; `removeLast` takes the previous copy away when a repeat is counted. */
 	public static Component process(Component message, Runnable removeLast) {
-		message = WaypointCodes.decorate(message);
+		message = WaypointCodes.decorate(Screenshots.decorate(message));
 		String plain = message.getString();
 		Component shown = message;
 		if (flag("stack", true) && plain.equals(last)) {

@@ -20,15 +20,16 @@ public final class ChunkBorders {
 	public static void emit() {
 		HudConfig cfg = AerionClient.hud();
 		Minecraft mc = Minecraft.getInstance();
+		var level = mc.level;
 		LocalPlayer p = mc.player;
-		if (cfg == null || p == null || mc.level == null) return;
+		if (cfg == null || p == null || level == null) return;
 		JsonObject f = cfg.feature("chunkBorders");
 		if (!HudConfig.bool(f, "enabled", false)) return;
 		Theme t = AerionClient.theme();
 		int accent = 0xFF000000 | (t != null ? t.accent : 0xFFFFE25A);
 		int dim = (accent & 0x00FFFFFF) | 0x70000000;
 		int cx = p.getBlockX() >> 4, cz = p.getBlockZ() >> 4;
-		double y0 = Math.max(mc.level.getMinY(), p.getY() - 24), y1 = Math.min(mc.level.getMaxY() + 1, p.getY() + 24);
+		double y0 = Math.max(level.getMinY(), p.getY() - 24), y1 = Math.min(level.getMaxY() + 1, p.getY() + 24);
 		// Corners of the chunks around (a 5 × 5 grid of corners on the 4 × 4 chunks nearby).
 		for (int dx = -2; dx <= 3; dx++) {
 			for (int dz = -2; dz <= 3; dz++) {

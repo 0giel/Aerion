@@ -25,6 +25,7 @@ abstract class ItemStackMixin {
 		pl.aerion.mod.features.ShulkerPreview.building(null);
 		pl.aerion.mod.features.ShulkerPreview.hint((ItemStack) (Object) this, cir.getReturnValue());
 		FoodOverlay.tooltip((ItemStack) (Object) this, cir.getReturnValue());
+		pl.aerion.mod.features.Tooltips.lines((ItemStack) (Object) this, flag, cir.getReturnValue());
 	}
 
 	@Inject(method = "getTooltipImage", at = @At("RETURN"), cancellable = true)
@@ -32,6 +33,10 @@ abstract class ItemStackMixin {
 		if (cir.getReturnValue().isEmpty()) {
 			var grid = pl.aerion.mod.features.ShulkerPreview.image((ItemStack) (Object) this);
 			if (grid.isPresent()) cir.setReturnValue(grid);
+			else {
+				var map = pl.aerion.mod.features.Tooltips.image((ItemStack) (Object) this);
+				if (map.isPresent()) cir.setReturnValue(map);
+			}
 		}
 	}
 }

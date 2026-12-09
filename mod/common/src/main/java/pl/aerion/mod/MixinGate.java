@@ -37,11 +37,15 @@ public final class MixinGate implements IMixinConfigPlugin {
 			Map.entry("AvatarRendererMixin", List.of("ownName")),
 			Map.entry("NameTagMixin", List.of("badges")),
 			Map.entry("ParticleEngineMixin", List.of("effects")),
-			Map.entry("ContainerScreenMixin", List.of("quickMove")));
+			Map.entry("ContainerScreenMixin", List.of("quickMove")),
+			Map.entry("HeldItemMixin", List.of("heldItem", "oldAnimations")),
+			Map.entry("HandSwapMixin", List.of("oldAnimations")),
+			Map.entry("CameraSneakMixin", List.of("oldAnimations")),
+			Map.entry("InvSearchMixin", List.of("invSearch")));
 	// The chat and player-list mixins always apply: streamer mode (F7) hides the own name in them
 	// the moment it is switched on, also in a game started with it off.
 	/** Features that are on unless hud.json says otherwise (as in HudConfig.DEFAULTS). */
-	private static final Set<String> ON_BY_DEFAULT = Set.of("zoom", "sounds", "badges", "quickMove");
+	private static final Set<String> ON_BY_DEFAULT = Set.of("zoom", "sounds", "badges", "quickMove", "invSearch");
 
 	private static JsonObject features;
 	/** Features whose mixins were left out (in this copy of the class). */

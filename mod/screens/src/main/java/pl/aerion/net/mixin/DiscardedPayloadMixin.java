@@ -15,7 +15,7 @@ import pl.aerion.net.ScreenPayload;
  */
 @Mixin(DiscardedPayload.class)
 abstract class DiscardedPayloadMixin {
-	@SuppressWarnings({"unchecked", "rawtypes"})
+	@SuppressWarnings("rawtypes")
 	@Inject(method = "codec(Lnet/minecraft/resources/Identifier;I)Lnet/minecraft/network/codec/StreamCodec;", at = @At("HEAD"), cancellable = true)
 	private static void aerion$screen(Identifier id, int max, CallbackInfoReturnable<StreamCodec> cir) {
 		if (ScreenPayload.ID.equals(id)) cir.setReturnValue((StreamCodec) ScreenPayload.CODEC);

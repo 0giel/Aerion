@@ -121,7 +121,7 @@ public final class ControlPanel implements Page {
 
 	private Gfx g;
 	private float toUnits = 1f;
-	private int unitsW, unitsH, mouseX, mouseY;
+	private int unitsW, mouseX, mouseY;
 	private int text, muted, accent, accentText, surface, tile, line, control, track;
 
 	public ControlPanel() {}
@@ -230,7 +230,6 @@ public final class ControlPanel implements Page {
 		int p = Math.max(2, (int) (realH * 0.62f / 280));
 		toUnits = (float) k / p;
 		unitsW = realW / p;
-		unitsH = realH / p;
 		mouseX = (int) (mx * toUnits);
 		mouseY = (int) (my * toUnits);
 		g.push();

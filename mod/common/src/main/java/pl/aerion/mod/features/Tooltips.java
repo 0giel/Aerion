@@ -1,0 +1,130 @@
+package pl.aerion.mod.features;
+
+import com.google.gson.JsonObject;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.WritableBookContent;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import pl.aerion.mod.AerionClient;
+import pl.aerion.mod.Lang;
+import pl.aerion.mod.hud.HudConfig;
+import pl.aerion.mod.platform.Gfx;
+import pl.aerion.mod.platform.Textures;
+
+/**
+ * More in item tooltips: durability as numbers (the game shows it only with F3+H), a filled
+ * map's picture, and the first lines of a book.
+ */
+public final class Tooltips {
+	private Tooltips() {}
+
+	/** The map picture's side in the tooltip, in GUI units (the map is 128 pixels). */
+	public static final int MAP_SIZE = 72;
+	private static final Identifier MAP_TEXTURE = Identifier.fromNamespaceAndPath("aerion", "tooltip_map");
+	private static final int BOOK_LINES = 5, BOOK_WIDTH = 34;
+	private static final int[] PIXELS = new int[128 * 128];
+	private static MapItemSavedData shownMap;
+	private static long shownAt;
+
+	/** A filled map to draw in a tooltip. */
+	public record MapImage(MapItemSavedData data) implements TooltipComponent {}
+
+	private static boolean flag(String key) {
+		JsonObject f = AerionClient.feature("tooltips");
+		return HudConfig.enabled(f, true) && HudConfig.flag(f, key, true);
+	}
+
+	/** Lines added at the end of an item's tooltip. */
+	public static void lines(ItemStack stack, TooltipFlag flag, List<Component> lines) {
+		if (stack.isEmpty() || lines == null) return;
+		try {
+			if (flag("durability") && stack.isDamageableItem() && !flag.isAdvanced()) {
+				int max = stack.getMaxDamage(), left = max - stack.getDamageValue();
+				float share = max > 0 ? left / (float) max : 1f;
+				ChatFormatting color = share > 0.5f ? ChatFormatting.GREEN : share > 0.2f ? ChatFormatting.YELLOW : ChatFormatting.RED;
+				lines.add(Component.literal(Lang.tr("aerion.tooltip.durability") + ": ").withStyle(ChatFormatting.GRAY)
+						.append(Component.literal(left + " / " + max).withStyle(color)));
+			}
+			if (flag("books")) book(stack, lines);
+		} catch (RuntimeException e) {
+			// An item with odd data: the game's own tooltip is enough.
+		}
+	}
+
+	private static void book(ItemStack stack, List<Component> lines) {
+		boolean filtered = Minecraft.getInstance().isTextFilteringEnabled();
+		String page = null;
+		int count = 0;
+		WrittenBookContent written = stack.get(DataComponents.WRITTEN_BOOK_CONTENT);
+		if (written != null && !written.pages().isEmpty()) {
+			List<Component> pages = written.getPages(filtered);
+			count = pages.size();
+			page = pages.isEmpty() ? null : pages.get(0).getString();
+		}
+		WritableBookContent writable = stack.get(DataComponents.WRITABLE_BOOK_CONTENT);
+		if (page == null && writable != null && !writable.pages().isEmpty()) {
+			count = writable.pages().size();
+			page = writable.pages().get(0).get(filtered);
+		}
+		if (page == null || page.isBlank()) return;
+		List<String> rows = wrap(page.strip());
+		for (int i = 0; i < Math.min(BOOK_LINES, rows.size()); i++) {
+			String row = rows.get(i) + (i == BOOK_LINES - 1 && rows.size() > BOOK_LINES ? "…" : "");
+			lines.add(Component.literal(row).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+		}
+		if (count > 1) lines.add(Component.literal(Lang.tr("aerion.tooltip.pages").replace("{n}", String.valueOf(count))).withStyle(ChatFormatting.DARK_GRAY));
+	}
+
+	private static List<String> wrap(String text) {
+		List<String> rows = new ArrayList<>();
+		for (String paragraph : text.split("\n")) {
+			StringBuilder row = new StringBuilder();
+			for (String word : paragraph.split(" ")) {
+				if (row.length() > 0 && row.length() + 1 + word.length() > BOOK_WIDTH) {
+					rows.add(row.toString());
+					row.setLength(0);
+				}
+				if (row.length() > 0) row.append(' ');
+				row.append(word.length() > BOOK_WIDTH ? word.substring(0, BOOK_WIDTH) : word);
+			}
+			if (row.length() > 0) rows.add(row.toString());
+			if (rows.size() > BOOK_LINES) break;
+		}
+		return rows;
+	}
+
+	/** A filled map's picture for its tooltip, when the game knows the map. */
+	public static Optional<TooltipComponent> image(ItemStack stack) {
+		if (stack.isEmpty() || !stack.has(DataComponents.MAP_ID) || !flag("maps")) return Optional.empty();
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return Optional.empty();
+		MapItemSavedData data = MapItem.getSavedData(stack, mc.level);
+		return data == null ? Optional.empty() : Optional.of(new MapImage(data));
+	}
+
+	/** Draws the map; its picture is refreshed at most twice a second (one texture, reused). */
+	public static void drawMap(Gfx g, MapImage map, int x, int y) {
+		long now = System.currentTimeMillis();
+		if (map.data() != shownMap || now - shownAt > 500) {
+			byte[] colors = map.data().colors;
+			for (int i = 0; i < PIXELS.length && i < colors.length; i++) PIXELS[i] = MapColor.getColorFromPackedId(colors[i] & 0xFF);
+			Textures.update(MAP_TEXTURE, 128, 128, PIXELS);
+			shownMap = map.data();
+			shownAt = now;
+		}
+		g.fill(x - 1, y - 1, x + MAP_SIZE + 1, y + MAP_SIZE + 1, 0xFF6B5A3E);
+		g.texture(MAP_TEXTURE, x, y, MAP_SIZE, MAP_SIZE, 128, 128, 0xFFFFFFFF);
+	}
+}

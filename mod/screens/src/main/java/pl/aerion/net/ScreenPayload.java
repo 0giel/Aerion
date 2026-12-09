@@ -31,6 +31,9 @@ public record ScreenPayload(byte[] data) implements CustomPacketPayload {
 		return new ScreenPayload(b);
 	}
 
+	// The game's own declaration carries a non-null mark that this one, built for both game
+	// versions, can't name; TYPE is never null.
+	@SuppressWarnings("null")
 	@Override
 	public Type<? extends CustomPacketPayload> type() {
 		return TYPE;

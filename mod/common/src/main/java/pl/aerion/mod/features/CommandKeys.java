@@ -144,10 +144,11 @@ public final class CommandKeys {
 	 * the player under the crosshair. Null when it needs a player and none is looked at.
 	 */
 	static String fill(String text, Minecraft mc) {
-		if (mc.player == null) return text;
-		String out = text.replace("{x}", String.valueOf(mc.player.getBlockX()))
-				.replace("{y}", String.valueOf(mc.player.getBlockY()))
-				.replace("{z}", String.valueOf(mc.player.getBlockZ()));
+		var player = mc.player;
+		if (player == null) return text;
+		String out = text.replace("{x}", String.valueOf(player.getBlockX()))
+				.replace("{y}", String.valueOf(player.getBlockY()))
+				.replace("{z}", String.valueOf(player.getBlockZ()));
 		if (out.contains("{player}") || out.contains("{gracz}")) {
 			if (!(mc.crosshairPickEntity instanceof net.minecraft.world.entity.player.Player p)) return null;
 			String name = p.getScoreboardName();

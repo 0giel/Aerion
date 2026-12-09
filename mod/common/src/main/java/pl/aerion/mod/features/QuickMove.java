@@ -59,10 +59,6 @@ public final class QuickMove {
 		return HudConfig.bool(f, "enabled", true) ? f : null;
 	}
 
-	private static boolean on(JsonObject f, String option) {
-		return f != null && "1".equals(HudConfig.opt(f, option, "1"));
-	}
-
 	/** Shift held now (the event's own flag isn't always set, e.g. for synthetic input). */
 	private static boolean shift(MouseButtonEvent e) {
 		return e.hasShiftDown() || pl.aerion.mod.platform.Game.keyDown(InputConstants.KEY_LSHIFT) || pl.aerion.mod.platform.Game.keyDown(InputConstants.KEY_RSHIFT);
@@ -72,7 +68,7 @@ public final class QuickMove {
 		dragging = false;
 		PASSED.clear();
 		JsonObject f = settings();
-		if (!on(f, "drag") || s.aerion$creative() || e.button() != InputConstants.MOUSE_BUTTON_LEFT || !shift(e)) return;
+		if (!HudConfig.flag(f, "drag", true) || s.aerion$creative() || e.button() != InputConstants.MOUSE_BUTTON_LEFT || !shift(e)) return;
 		if (!s.aerion$menu().getCarried().isEmpty()) return;
 		dragging = true;
 		// The game moves the stack under the mouse itself on this click.
@@ -98,7 +94,7 @@ public final class QuickMove {
 	/** After the game's own use of the wheel (bundles) found nothing to do; true when handled. */
 	public static boolean scrolled(Screen s, double x, double y, double amount) {
 		JsonObject f = settings();
-		if (!on(f, "wheel") || s.aerion$creative() || amount == 0) return false;
+		if (!HudConfig.flag(f, "wheel", true) || s.aerion$creative() || amount == 0) return false;
 		AbstractContainerMenu menu = s.aerion$menu();
 		Player player = Minecraft.getInstance().player;
 		if (player == null || !menu.getCarried().isEmpty()) return false;

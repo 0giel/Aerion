@@ -4,6 +4,9 @@
 	"plugin": "pl.aerion.mod.MixinGate",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"HandSwapMixin",
+		"HeldItemMixin",
+		"InvSearchMixin",
 		"AbstractButtonMixin",
 		"AbstractSliderButtonMixin",
 		"CameraMixin",

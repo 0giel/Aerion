@@ -58,8 +58,10 @@ public final class MapMemory {
 
 	private static String worldKey(Minecraft mc) {
 		String raw;
-		if (mc.getCurrentServer() != null && !mc.isLocalServer()) raw = "server:" + mc.getCurrentServer().ip.toLowerCase(java.util.Locale.ROOT);
-		else if (mc.getSingleplayerServer() != null) raw = "world:" + mc.getSingleplayerServer().getWorldData().getLevelName();
+		var server = mc.getCurrentServer();
+		var local = mc.getSingleplayerServer();
+		if (server != null && !mc.isLocalServer()) raw = "server:" + server.ip.toLowerCase(java.util.Locale.ROOT);
+		else if (local != null) raw = "world:" + local.getWorldData().getLevelName();
 		else return null;
 		// Asked every tick: the hash is made once per world.
 		if (raw.equals(lastRaw)) return lastKey;
@@ -98,7 +100,9 @@ public final class MapMemory {
 		}
 		long started = System.nanoTime();
 		try {
-			record(mc.level, mc.player.getBlockX() >> 4, mc.player.getBlockZ() >> 4);
+			var level = mc.level;
+			var player = mc.player;
+			if (level != null && player != null) record(level, player.getBlockX() >> 4, player.getBlockZ() >> 4);
 		} finally {
 			Cost.part("mapMemory").add(started);
 		}

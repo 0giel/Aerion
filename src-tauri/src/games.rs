@@ -160,6 +160,7 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
     let state = app.state::<AppState>();
     let id = plan.instance.id.clone();
     let stop = CancellationToken::new();
+    launcher_core::aerion_mod::take_relaunch(&state.paths, &id);
     let header = vec![
         launcher_line(format!(
             "Aerion {} — {} ({})",
@@ -367,14 +368,26 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
                 tracing::warn!(error = %e, "couldn't keep the game's performance summary");
             }
         }
+        // The player asked from the game to restart it and come back (a feature needs it).
+        let relaunch =
+            crash.is_none() && launcher_core::aerion_mod::take_relaunch(&state.paths, &id);
         let _ = GameStateEvent {
-            instance_id: id,
+            instance_id: id.clone(),
             state: GameState::Exited,
             exit_code: code,
             crash: crash.clone(),
             play_secs: secs as f64,
         }
         .emit(&app);
+        if relaunch {
+            let join = launcher_core::aerion_mod::take_rejoin(&state.paths, &id);
+            match crate::commands::launch::start_launch(&app, &state, id, None, join).await {
+                Ok(_) => return,
+                Err(e) => {
+                    tracing::warn!(error = ?e, "couldn't start the game again after a restart asked in the game")
+                }
+            }
+        }
         if quit_after && crash.is_none() && state.games.running().is_empty() {
             app.exit(0);
             return;

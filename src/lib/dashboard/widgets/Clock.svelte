@@ -5,9 +5,17 @@
   let { config, edit, onconfig }: WidgetProps = $props();
   let now = $state(new Date());
   const seconds = $derived(config.seconds === "1");
+  // Wakes only when the shown time changes (each second, or each minute without seconds): every
+  // repaint redraws the whole window when WebKitGTK runs without GPU compositing.
   $effect(() => {
-    const timer = setInterval(() => (now = new Date()), 1000);
-    return () => clearInterval(timer);
+    const step = seconds ? 1000 : 60_000;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      now = new Date();
+      timer = setTimeout(tick, step - (now.getTime() % step) + 5);
+    };
+    tick();
+    return () => clearTimeout(timer);
   });
 </script>
 

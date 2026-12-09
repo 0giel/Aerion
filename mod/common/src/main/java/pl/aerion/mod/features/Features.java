@@ -248,9 +248,11 @@ public final class Features {
 	}
 
 	private static void startLooking(Minecraft mc) {
+		var player = mc.player;
+		if (player == null) return;
 		looking = true;
-		yaw = mc.player.getYRot();
-		pitch = mc.player.getXRot();
+		yaw = player.getYRot();
+		pitch = player.getXRot();
 		before = mc.options.getCameraType();
 		if (before.isFirstPerson()) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 	}

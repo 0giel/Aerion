@@ -48,7 +48,7 @@ public final class AerionMenu implements Page {
 	private static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	private static final int ROW_PAD = 3, ROW_IN = 8;
-	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges"};
+	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -176,6 +176,11 @@ public final class AerionMenu implements Page {
 			Map.entry("mirrors", List.of(Option.number("size", 16, 5, 60), Option.number("opacity", 100, 20, 100), Option.toggle("title", true), Option.select("shareQuality", "high", "low", "medium", "high", "max"), Option.toggle("shareSound", true), Option.number("othersVolume", 80, 0, 100), Option.number("fps", 12, 2, 30), Option.select("quality", "medium", "low", "medium", "high"),
 					Option.select("shape", "curve", "curve", "straight"), Option.toggle("handle", true))),
 			Map.entry("shulkerPreview", List.of(Option.toggle("withKey", true))),
+			Map.entry("screenshots", List.of(Option.toggle("buttons", true), Option.toggle("autoCopy", false))),
+			Map.entry("heldItem", List.of(Option.number("scale", 100, 30, 150), Option.number("offScale", 100, 30, 150), Option.number("x", 0, -100, 100), Option.number("y", 0, -100, 100), Option.number("z", 0, -100, 100))),
+			Map.entry("invSearch", List.of(Option.toggle("remember", true), Option.toggle("dim", true))),
+			Map.entry("tooltips", List.of(Option.toggle("durability", true), Option.toggle("maps", true), Option.toggle("books", true))),
+			Map.entry("oldAnimations", List.of(Option.toggle("swordBlock", true), Option.toggle("noDip", true), Option.toggle("instantSneak", true))),
 			Map.entry("quickMove", List.of(Option.toggle("drag", true), Option.toggle("wheel", true), Option.toggle("wheelInvert", false))),
 			Map.entry("wheel", List.of(Option.select("slot1", "fullbright", W), Option.select("slot2", "hitboxes", W), Option.select("slot3", "waypoint", W), Option.select("slot4", "map", W), Option.select("slot5", "perspective", W), Option.select("slot6", "streamer", W), Option.select("slot7", "none", W), Option.select("slot8", "none", W))),
 			Map.entry("streamer", List.of(Option.toggle("disguise", true))),
@@ -262,11 +267,9 @@ public final class AerionMenu implements Page {
 	private int x, y, colW, mouseX, mouseY;
 	private Gfx g;
 	private int text, muted, accent, accentText, surface, sidebar, tile, line, control, track;
-	/** Eased values of switches and hovers, and the height of each card last frame. */
+	/** Eased values of switches and hovers. */
 	private final Map<String, Float> eased = new HashMap<>();
-	private final Map<String, Integer> cards = new HashMap<>();
-	private String cardKey;
-	private int cardTop, cardIndex;
+	private int cardTop;
 	private long lastFrame;
 	private float dt = 0.016f;
 
@@ -411,7 +414,7 @@ public final class AerionMenu implements Page {
 	}
 
 	/** Features that work until switched off (as the features themselves read hud.json). */
-	private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory", "backgroundFps", "reconnect");
+	private static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory", "backgroundFps", "reconnect", "screenshots", "invSearch", "tooltips");
 
 	public static boolean enabled(HudConfig cfg, String id) {
 		// Hotkeys keep their switch with their list (commands.json), not in hud.json.
@@ -653,7 +656,6 @@ public final class AerionMenu implements Page {
 	@Override
 	public void render(Gfx gfx, int mx, int my) {
 		hits.clear();
-		cardIndex = 0;
 		g = gfx;
 		Theme t = AerionClient.theme();
 		text = t != null ? t.text : 0xFFFFFFFF;
@@ -946,12 +948,12 @@ public final class AerionMenu implements Page {
 		{"screen", "bossbar", "scoreboard", "chatbox", "playerList", "toggles"}
 	};
 	private static final String[][] GAME_GROUPS = {
-		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays"},
+		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays", "heldItem", "oldAnimations"},
 		{"move", "toggleSprint", "toggleSneak"},
 		{"light", "fullbright", "lightLevels", "worldLook", "chunkBorders", "blockOutline", "effects"},
 		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName"},
-		{"chat", "chat", "food", "shulkerPreview", "quickMove", "badges"},
-		{"tools", "wheel", "hotkeys", "streamer", "screens", "backgroundFps", "reconnect", "mapMemory"}
+		{"chat", "chat", "food", "shulkerPreview", "quickMove", "invSearch", "tooltips", "badges"},
+		{"tools", "wheel", "hotkeys", "streamer", "screens", "screenshots", "backgroundFps", "reconnect", "mapMemory"}
 	};
 	private static String[][] hudGroups, gameGroups;
 	/** The row under the pointer (marked on the HUD next frame); the open row's height last frame. */
@@ -1633,7 +1635,7 @@ public final class AerionMenu implements Page {
 		}
 		String about = Lang.get("aerion.desc." + detail);
 		if (about != null) description(about);
-		if (isFeature(detail) && enabled(cfg, detail) && MixinGate.skipped().contains(detail)) description(Lang.tr("aerion.hint.restart"));
+		if (isFeature(detail) && enabled(cfg, detail) && MixinGate.skipped().contains(detail)) restartHint(false);
 		inFold = true;
 		try {
 			if (isFeature(detail)) {
@@ -1882,18 +1884,6 @@ public final class AerionMenu implements Page {
 			endRow();
 		}
 		endCard();
-	}
-
-	/** A sidebar entry that does something instead of opening a section. */
-	private int navAction(int nx, int ny, String icon, String label, Runnable run) {
-		int w = SIDE - 10, h = 16;
-		boolean over = inside(nx, ny, w, h);
-		float glow = ease("navAction" + label, over ? 1 : 0);
-		if (glow > 0) Draw.rounded(g, nx, ny, w, h, 3, Colors.alpha(control, Math.round(255 * glow)));
-		Icons.draw(g, icon, nx + 5, ny + 3, 10, over ? text : muted);
-		Txt.draw(g, Lang.tr(label), nx + 19, ny + h / 2f, TEXT, over ? text : muted);
-		hit(nx, ny, w, h, f -> run.run(), false);
-		return ny + h + 2;
 	}
 
 	/** What the sidebar draws over its accent block: the entries' icons and names. */
@@ -2252,7 +2242,7 @@ public final class AerionMenu implements Page {
 		// What the module or feature does, before its settings.
 		String about = sub == Sub.GENERAL ? Lang.get("aerion.desc." + detail) : null;
 		if (about != null) description(about);
-		if (sub == Sub.GENERAL && isFeature(detail) && enabled(cfg, detail) && MixinGate.skipped().contains(detail)) description(Lang.tr("aerion.hint.restart"));
+		if (sub == Sub.GENERAL && isFeature(detail) && enabled(cfg, detail) && MixinGate.skipped().contains(detail)) restartHint(false);
 		if (sub == Sub.KEY) {
 			keyTab();
 		} else if (isFeature(detail)) {
@@ -2900,7 +2890,7 @@ public final class AerionMenu implements Page {
 		HudConfig cfg = AerionClient.hud();
 		JsonObject f = cfg.feature("sounds");
 		toggle(Lang.tr("aerion.sound.enable"), HudConfig.bool(f, "enabled", true), v -> f.addProperty("enabled", v));
-		if (HudConfig.bool(f, "enabled", true) && MixinGate.skipped().contains("sounds")) note(Lang.tr("aerion.hint.restart"));
+		if (HudConfig.bool(f, "enabled", true) && MixinGate.skipped().contains("sounds")) restartHint(true);
 		// Groups, wrapping to a second row when the labels don't fit.
 		int bx = x;
 		for (String group : SOUND_GROUPS) {
@@ -3123,7 +3113,7 @@ public final class AerionMenu implements Page {
 		JsonObject f = cfg.feature("waypoints");
 		beginCard(null);
 		toggle(Lang.tr("aerion.waypoint.show"), HudConfig.bool(f, "enabled", false), v -> f.addProperty("enabled", v));
-		if (HudConfig.bool(f, "enabled", false) && MixinGate.skipped().contains("waypoints")) note(Lang.tr("aerion.hint.restart"));
+		if (HudConfig.bool(f, "enabled", false) && MixinGate.skipped().contains("waypoints")) restartHint(true);
 		for (Option o : List.of(Option.select("labels", "aim", "aim", "always"), Option.toggle("beam", true), Option.toggle("distance", true), Option.toggle("minimap", true), Option.toggle("death", true), Option.toggle("nether", true), Option.number("scale", 100, 40, 300))) {
 			option(f, o, "waypoints");
 		}
@@ -3445,7 +3435,7 @@ public final class AerionMenu implements Page {
 		String label = c.label();
 		if (Txt.width(label, size) > w - 2) label = label.substring(0, Math.min(2, label.length()));
 		Txt.center(g, label, cx + w / 2f, cy + h / 2f, size, bound || clash ? text : muted);
-		if (clash) Txt.draw(g, String.valueOf(on.size()), cx + w - 5, cy + 3, 5f, text);
+		if (clash && on != null) Txt.draw(g, String.valueOf(on.size()), cx + w - 5, cy + 3, 5f, text);
 		hit(cx, cy, w, h, f -> {
 			if (capturingCmd != null) {
 				bindCommand(InputConstants.getKey(c.name()));
@@ -3569,7 +3559,6 @@ public final class AerionMenu implements Page {
 
 	/** A group of settings: a quiet heading over panels of their own (see {@link #beginRow}). */
 	private void beginCard(String title) {
-		cardKey = section + ":" + detail + ":" + sub + ":" + cardIndex++;
 		cardTop = y;
 		if (title != null && !inFold) {
 			Txt.Display.draw(g, title.toUpperCase(Locale.ROOT), x + 2, y + 5, 5.5f, muted);
@@ -3604,6 +3593,23 @@ public final class AerionMenu implements Page {
 		x -= ROW_IN;
 		colW += 2 * ROW_IN;
 		y += 3;
+	}
+
+	/**
+	 * "Starts working after a restart", with a button that restarts the game straight back into
+	 * this world or server when the launcher can bring it back.
+	 */
+	private void restartHint(boolean small) {
+		if (small) note(Lang.tr("aerion.hint.restart"));
+		else description(Lang.tr("aerion.hint.restart"));
+		if (!AerionClient.canRelaunch()) return;
+		String label = Lang.tr("aerion.hint.restartNow");
+		int w = Math.min(colW, (int) Txt.width(label, TEXT) + 20);
+		button(x, y, w, 16, label, true, () -> {
+			close();
+			AerionClient.restartAndReturn();
+		});
+		y += 22;
 	}
 
 	/** A module's description: readable text, a little apart from the settings under it. */

@@ -33,14 +33,28 @@ public final class ScreensBridge {
 		}
 	}
 
+	/**
+	 * The API of the Aerion Screens that is loaded, read while the game runs: {@code Screens.API} is
+	 * a constant, so the compiler would put this build's own number here, not that of an older copy
+	 * a player keeps in mods/.
+	 */
+	private static int api() {
+		try {
+			return Screens.class.getField("API").getInt(null);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			return 0;
+		}
+	}
+
 	public static void install() {
 		if (!FabricLoader.getInstance().isModLoaded("aerion_screens")) return;
 		try {
-			if (Screens.API < NEEDS) {
-				AerionClient.LOG.warn("Aerion: Aerion Screens is too old here (API {}), its own menus stay", Screens.API);
+			int api = api();
+			if (api < NEEDS) {
+				AerionClient.LOG.warn("Aerion: Aerion Screens is too old here (API {}), its own menus stay", api);
 				return;
 			}
-			food = Screens.API >= 2;
+			food = api >= 2;
 			Screens.settings = new Settings();
 			Screens.ui = new Screens.Ui() {
 				@Override
@@ -73,8 +87,7 @@ public final class ScreensBridge {
 	/** The "mirrors" feature in hud.json: enabled, and its options. */
 	private static final class Settings implements Screens.Settings {
 		private static JsonObject feature() {
-			HudConfig cfg = AerionClient.hud();
-			return cfg == null ? null : cfg.feature("mirrors");
+			return AerionClient.feature("mirrors");
 		}
 
 		@Override

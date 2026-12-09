@@ -40,6 +40,10 @@ const MAX_ATTEMPTS: u32 = 4;
 impl Http {
     pub fn new(cfg: &NetConfig) -> Result<Self> {
         TLS_INIT.call_once(|| {
+            // rustls 0.23.48 marks *ring* deprecated because it has no post-quantum key exchange.
+            // It is still sound; aws-lc-rs (which has one) needs a C toolchain with CMake and NASM
+            // that the Windows cross build doesn't have. Revisit when moving to aws-lc-rs.
+            #[allow(deprecated)]
             let _ = rustls::crypto::ring::default_provider().install_default();
         });
         let mut builder = Client::builder()

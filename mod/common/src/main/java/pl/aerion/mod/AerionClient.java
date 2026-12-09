@@ -80,6 +80,18 @@ public final class AerionClient implements ClientModInitializer {
 		return hud;
 	}
 
+	/** One feature's settings in hud.json, or null before they are read. */
+	public static com.google.gson.JsonObject feature(String id) {
+		HudConfig cfg = hud;
+		return cfg == null ? null : cfg.feature(id);
+	}
+
+	/** One feature's settings while it is switched on (features are off unless set), or null. */
+	public static com.google.gson.JsonObject featureOn(String id) {
+		com.google.gson.JsonObject f = feature(id);
+		return HudConfig.enabled(f, false) ? f : null;
+	}
+
 	/** Store the in-game editor's changes; the file stamp is noted so it isn't read back. */
 	public static void saveHud() {
 		if (hudFile == null) return;
@@ -195,23 +207,56 @@ public final class AerionClient implements ClientModInitializer {
 		if (!Files.exists(req)) return;
 		try {
 			Files.deleteIfExists(req);
+		} catch (Exception e) {
+			LOG.warn("Aerion: can't restart for the launcher: {}", e.toString());
+			return;
+		}
+		closeAndComeBack(false);
+	}
+
+	/**
+	 * Whether the launcher that started this game brings it back after {@link #restartAndReturn}
+	 * (launchers from 1.5.0 say so with {@code -Daerion.relaunch=1}; older ones would only see
+	 * the game close).
+	 */
+	public static boolean canRelaunch() {
+		return status != null && "1".equals(System.getProperty("aerion.relaunch"));
+	}
+
+	/**
+	 * The player asked from the game: close it with a save and let the launcher start it again
+	 * straight into the same world or server (a feature switched on needs its mixins).
+	 */
+	public static void restartAndReturn() {
+		if (canRelaunch()) closeAndComeBack(true);
+	}
+
+	/**
+	 * Notes where the player is (the world's folder or the server) for the launcher to come
+	 * straight back there, and closes the game the normal way, which saves the world first, as
+	 * closing the window does. {@code relaunch}: the game asked, so the launcher is told to start
+	 * it again by a file of its own.
+	 */
+	private static void closeAndComeBack(boolean relaunch) {
+		try {
 			Minecraft mc = Minecraft.getInstance();
 			JsonObject back = new JsonObject();
 			var server = mc.getSingleplayerServer();
 			if (server != null) {
 				Path world = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
 				if (world.getFileName() != null) back.addProperty("world", world.getFileName().toString());
-			} else if (mc.getCurrentServer() != null && mc.level != null) {
-				back.addProperty("server", mc.getCurrentServer().ip);
+			} else if (mc.getCurrentServer() instanceof net.minecraft.client.multiplayer.ServerData joined && mc.level != null) {
+				back.addProperty("server", joined.ip);
 			}
 			Path out = status.resolveSibling(status.getFileName() + ".rejoin");
 			Path tmp = status.resolveSibling(status.getFileName() + ".rejoin.tmp");
 			Files.writeString(tmp, back.toString(), StandardCharsets.UTF_8);
 			Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-			LOG.info("Aerion: the launcher asked for a restart; closing the game to come back to {}", back);
+			if (relaunch) Files.writeString(status.resolveSibling(status.getFileName() + ".relaunch"), "", StandardCharsets.UTF_8);
+			LOG.info("Aerion: closing the game for a restart ({}), coming back to {}", relaunch ? "asked in the game" : "asked by the launcher", back);
 			mc.stop();
 		} catch (Exception e) {
-			LOG.warn("Aerion: can't restart for the launcher: {}", e.toString());
+			LOG.warn("Aerion: can't restart: {}", e.toString());
 		}
 	}
 

@@ -20,9 +20,10 @@ public final class TntTimer {
 	public static void emit(float partial) {
 		HudConfig cfg = AerionClient.hud();
 		Minecraft mc = Minecraft.getInstance();
+		var level = mc.level;
 		LocalPlayer p = mc.player;
-		if (cfg == null || p == null || mc.level == null || !HudConfig.bool(cfg.feature("tntTimer"), "enabled", false)) return;
-		for (Entity e : mc.level.entitiesForRendering()) {
+		if (cfg == null || p == null || level == null || !HudConfig.bool(cfg.feature("tntTimer"), "enabled", false)) return;
+		for (Entity e : level.entitiesForRendering()) {
 			if (!(e instanceof PrimedTnt tnt) || e.distanceToSqr(p) > RANGE * RANGE) continue;
 			float left = Math.max(0, tnt.getFuse() - partial) / 20f;
 			// 4 seconds (a fresh fuse) is green, none left is red.

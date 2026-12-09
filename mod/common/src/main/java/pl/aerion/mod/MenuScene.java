@@ -19,22 +19,12 @@ import pl.aerion.mod.platform.Textures;
 public final class MenuScene {
 	private MenuScene() {}
 
-	private static JsonObject menus() {
-		pl.aerion.mod.hud.HudConfig cfg = AerionClient.hud();
-		return cfg == null ? null : cfg.feature("menus");
-	}
-
 	private static String opt(String key, String fallback) {
-		JsonObject f = menus();
-		return f == null ? fallback : HudConfig.opt(f, key, fallback);
+		return HudConfig.opt(AerionClient.feature("menus"), key, fallback);
 	}
 
 	private static int number(String key, int fallback, int min, int max) {
-		try {
-			return Math.max(min, Math.min(max, Integer.parseInt(opt(key, String.valueOf(fallback)))));
-		} catch (NumberFormatException e) {
-			return fallback;
-		}
+		return HudConfig.number(AerionClient.feature("menus"), key, fallback, min, max);
 	}
 
 	/** "aurora", "panorama" or "world". */
@@ -49,7 +39,7 @@ public final class MenuScene {
 		String now = mode();
 		int i = java.util.Arrays.asList(SCENES).indexOf(now);
 		String next = SCENES[(i + 1) % SCENES.length];
-		JsonObject f = menus();
+		JsonObject f = AerionClient.feature("menus");
 		if (f != null) {
 			JsonObject o = f.has("options") && f.get("options").isJsonObject() ? f.getAsJsonObject("options") : new JsonObject();
 			o.addProperty("scene", next);

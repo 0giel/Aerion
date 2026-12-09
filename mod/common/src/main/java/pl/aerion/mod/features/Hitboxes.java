@@ -21,40 +21,30 @@ import pl.aerion.mod.hud.HudConfig;
 public final class Hitboxes {
 	private Hitboxes() {}
 
-	private static int number(JsonObject f, String key, int fallback) {
-		try {
-			return Integer.parseInt(HudConfig.opt(f, key, String.valueOf(fallback)));
-		} catch (NumberFormatException e) {
-			return fallback;
-		}
-	}
-
-	private static boolean flag(JsonObject f, String key, boolean fallback) {
-		return "1".equals(HudConfig.opt(f, key, fallback ? "1" : "0"));
-	}
-
 	/** Called while the game collects the frame's debug shapes. */
 	public static void emit(float partial) {
 		Minecraft mc = Minecraft.getInstance();
+		var level = mc.level;
+		var player = mc.player;
 		HudConfig cfg = AerionClient.hud();
-		if (cfg == null || mc.level == null || mc.player == null) return;
+		if (cfg == null || level == null || player == null) return;
 		JsonObject f = cfg.feature("hitboxes");
 		if (!HudConfig.bool(f, "enabled", false)) return;
 		int normal = Chroma.parse(HudConfig.opt(f, "color", "#ffffff"), 0xFFFFFFFF);
 		int inReach = Chroma.parse(HudConfig.opt(f, "reachColor", "#ff5555"), 0xFFFF5555);
-		boolean reach = flag(f, "reach", true);
-		boolean players = flag(f, "players", true), mobs = flag(f, "mobs", true), others = flag(f, "others", false);
-		boolean look = flag(f, "look", false);
-		float width = Math.max(1, Math.min(6, number(f, "width", 2)));
-		int fill = Math.max(0, Math.min(100, number(f, "fill", 0)));
-		int range = Math.max(4, Math.min(128, number(f, "range", 48)));
+		boolean reach = HudConfig.flag(f, "reach", true);
+		boolean players = HudConfig.flag(f, "players", true), mobs = HudConfig.flag(f, "mobs", true), others = HudConfig.flag(f, "others", false);
+		boolean look = HudConfig.flag(f, "look", false);
+		float width = HudConfig.number(f, "width", 2, 1, 6);
+		int fill = HudConfig.number(f, "fill", 0, 0, 100);
+		int range = HudConfig.number(f, "range", 48, 4, 128);
 		Entity camera = mc.getCameraEntity();
 		boolean firstPerson = mc.options.getCameraType().isFirstPerson();
-		for (Entity e : mc.level.entitiesForRendering()) {
+		for (Entity e : level.entitiesForRendering()) {
 			if (e.isInvisible() || (e == camera && firstPerson)) continue;
 			boolean shown = e instanceof Player ? players : e instanceof LivingEntity ? mobs : others;
-			if (!shown || e.distanceToSqr(mc.player) > (double) range * range) continue;
-			boolean hittable = e != mc.player && e instanceof LivingEntity && mc.player.isWithinEntityInteractionRange(e, 0);
+			if (!shown || e.distanceToSqr(player) > (double) range * range) continue;
+			boolean hittable = e != player && e instanceof LivingEntity && player.isWithinEntityInteractionRange(e, 0);
 			int stroke = 0xFF000000 | (reach && hittable ? inReach : normal);
 			// The box follows the smooth position the entity is drawn at.
 			Vec3 drawn = e.getPosition(partial);

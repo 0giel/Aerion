@@ -323,17 +323,14 @@ public final class Hud {
 		});
 		MODULES.put("ping", new Lines() {
 			List<String> lines(Ctx c) {
-				int ping = 0;
-				if (c.player() != null && c.mc().getConnection() != null) {
-					PlayerInfo info = c.mc().getConnection().getPlayerInfo(c.player().getUUID());
-					if (info != null) ping = info.getLatency();
-				}
-				return List.of(format(c.opt("format", "{ping} ms"), "ping", ping));
+				return List.of(format(c.opt("format", "{ping} ms"), "ping", latency(c)));
 			}
 
 			private int latency(Ctx c) {
-				if (c.player() == null || c.mc().getConnection() == null) return 0;
-				PlayerInfo info = c.mc().getConnection().getPlayerInfo(c.player().getUUID());
+				var player = c.player();
+				var connection = c.mc().getConnection();
+				if (player == null || connection == null) return 0;
+				PlayerInfo info = connection.getPlayerInfo(player.getUUID());
 				return info == null ? 0 : info.getLatency();
 			}
 
@@ -409,7 +406,7 @@ public final class Hud {
 				if (last.isEmpty()) return c.preview() ? List.of(Lang.tr("aerion.hud.death") + " 128 / 64 / -32") : List.of();
 				var pos = last.get().pos();
 				String line = Lang.tr("aerion.hud.death") + " " + pos.getX() + " / " + pos.getY() + " / " + pos.getZ();
-				if (c.flag("distance", true) && last.get().dimension().equals(p.level().dimension())) {
+				if (p != null && c.flag("distance", true) && last.get().dimension().equals(p.level().dimension())) {
 					line += String.format("  %.0f m", Math.sqrt(p.distanceToSqr(pos.getX(), pos.getY(), pos.getZ())));
 				}
 				return List.of(line);
@@ -424,11 +421,12 @@ public final class Hud {
 		});
 		MODULES.put("day", new Lines() {
 			List<String> lines(Ctx c) {
-				if (c.mc().level == null) return List.of(Lang.tr("aerion.hud.day") + " 12");
-				long t = WorldLook.actual(() -> Game.dayTime(c.mc().level));
+				var level = c.mc().level;
+				if (level == null) return List.of(Lang.tr("aerion.hud.day") + " 12");
+				long t = WorldLook.actual(() -> Game.dayTime(level));
 				// Days the world has been running (as other day counters show; /time set doesn't
 				// reset it), or the time-of-day clock's own count, which /time set puts back to 0.
-				long days = "clock".equals(c.opt("count", "age")) ? t / 24000 : c.mc().level.getGameTime() / 24000;
+				long days = "clock".equals(c.opt("count", "age")) ? t / 24000 : level.getGameTime() / 24000;
 				String day = Lang.tr("aerion.hud.day") + " " + days;
 				if (!c.flag("time", true)) return List.of(day);
 				long ofDay = (t + 6000) % 24000;
@@ -437,12 +435,16 @@ public final class Hud {
 		});
 		MODULES.put("light", new Lines() {
 			private int block(Ctx c) {
-				return c.player() == null || c.mc().level == null ? 12 : c.mc().level.getBrightness(LightLayer.BLOCK, c.player().blockPosition());
+				var player = c.player();
+				var level = c.mc().level;
+				return player == null || level == null ? 12 : level.getBrightness(LightLayer.BLOCK, player.blockPosition());
 			}
 
 			private int sky(Ctx c) {
-				if (c.player() == null || c.mc().level == null) return 15;
-				return Math.max(0, c.mc().level.getBrightness(LightLayer.SKY, c.player().blockPosition()) - c.mc().level.getSkyDarken());
+				var player = c.player();
+				var level = c.mc().level;
+				if (player == null || level == null) return 15;
+				return Math.max(0, level.getBrightness(LightLayer.SKY, player.blockPosition()) - level.getSkyDarken());
 			}
 
 			List<String> lines(Ctx c) {
@@ -985,11 +987,12 @@ public final class Hud {
 		private record Seen(ItemStack item, String name, float hardness) {}
 
 		private static Seen seen(Ctx c) {
-			if (c.mc().level != null && c.mc().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
-				BlockState state = c.mc().level.getBlockState(hit.getBlockPos());
+			var level = c.mc().level;
+			if (level != null && c.mc().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+				BlockState state = level.getBlockState(hit.getBlockPos());
 				if (!state.isAir()) {
 					return new Seen(new ItemStack(state.getBlock().asItem()), state.getBlock().getName().getString(),
-							state.getDestroySpeed(c.mc().level, hit.getBlockPos()));
+							state.getDestroySpeed(level, hit.getBlockPos()));
 				}
 			}
 			if (!c.preview()) return null;
@@ -1094,7 +1097,8 @@ public final class Hud {
 		@Override
 		List<String> lines(Ctx c) {
 			List<String> out = new ArrayList<>();
-			if (c.mc().getConnection() == null) {
+			var connection = c.mc().getConnection();
+			if (connection == null) {
 				if (c.preview()) {
 					out.add("Alex  32 ms");
 					out.add("Steve  45 ms");
@@ -1103,7 +1107,7 @@ public final class Hud {
 			}
 			int max = Math.max(1, Math.min(50, c.num("max", 10)));
 			boolean ping = c.flag("ping", true), mode = c.flag("dimension", false);
-			List<PlayerInfo> players = new ArrayList<>(c.mc().getConnection().getOnlinePlayers());
+			List<PlayerInfo> players = new ArrayList<>(connection.getOnlinePlayers());
 			players.sort(Comparator.comparing(pi -> pi.getProfile().name().toLowerCase(Locale.ROOT)));
 			for (PlayerInfo pi : players) {
 				if (out.size() >= max) break;

@@ -22,9 +22,9 @@ public final class BackgroundFps {
 		if (cfg == null) return 0;
 		JsonObject f = cfg.feature("backgroundFps");
 		if (!HudConfig.bool(f, "enabled", true)) return 0;
-		if (mc.getWindow().isIconified()) return number(f, "minimized", 5, 1, 10);
+		if (mc.getWindow().isIconified()) return HudConfig.number(f, "minimized", 5, 1, 10);
 		if (mc.isWindowActive() || typingIntoWindow()) return 0;
-		return number(f, "unfocused", 30, 5, 120);
+		return HudConfig.number(f, "unfocused", 30, 5, 120);
 	}
 
 	private static boolean typingIntoWindow() {
@@ -35,11 +35,4 @@ public final class BackgroundFps {
 		}
 	}
 
-	private static int number(JsonObject f, String key, int def, int min, int max) {
-		try {
-			return Math.max(min, Math.min(max, Integer.parseInt(HudConfig.opt(f, key, String.valueOf(def)).trim())));
-		} catch (NumberFormatException e) {
-			return def;
-		}
-	}
 }

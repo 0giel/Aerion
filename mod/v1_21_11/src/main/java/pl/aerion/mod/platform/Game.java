@@ -51,6 +51,16 @@ public final class Game {
 		return code > 0 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), code);
 	}
 
+	/** Opens a file or folder with the system's program for it. */
+	public static void openPath(java.nio.file.Path path) {
+		net.minecraft.util.Util.getPlatform().openPath(path);
+	}
+
+	/** Asks the game to pass typed characters on (or stop) for a text box that isn't the game's own. */
+	public static void textInput(Object owner, boolean on) {
+		// This version always hands typed characters to the screen.
+	}
+
 	public static void overlayMessage(net.minecraft.network.chat.Component message) {
 		Minecraft.getInstance().gui.setOverlayMessage(message, false);
 	}
