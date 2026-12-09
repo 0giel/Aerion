@@ -381,8 +381,7 @@ public final class AerionMenu implements Page {
 
 	/** The live panel is shown (the HUD's and the game's switches); other sections open the full window. */
 	private boolean panelMode() {
-		return live() && !liveWide && (section == Section.START || section == Section.HUD || section == Section.FEATURES || panelSection())
-				&& (detail == null || !FULL_PAGE.contains(detail));
+		return live() && !liveWide && (section == Section.START || section == Section.HUD || section == Section.FEATURES || panelSection());
 	}
 
 	/** A section from the Look or More tab open in the grown panel (not the full window). */
@@ -1433,11 +1432,13 @@ public final class AerionMenu implements Page {
 		// 2026-12-09); where the screen is too narrow for both, as a page over the list.
 		boolean sectionOpen = !searching && panelSection();
 		boolean open = !searching && detail != null && liveTab < 2;
-		int inspW = sectionOpen ? sectionWidth(section) : LIVE_INSP_W;
+		// Crosshair and hotkeys have wide settings (a preview, command rows): a wider column.
+		boolean wide = open && FULL_PAGE.contains(detail);
+		int inspW = sectionOpen ? sectionWidth(section) : wide ? 330 : LIVE_INSP_W;
 		boolean split = (open || sectionOpen) && unitsW - 12 >= LIVE_W + inspW + 40;
 		boolean page = open && !split;
-		// Too narrow for a section beside the list: the full window, as before.
-		if (sectionOpen && !split) {
+		// Too narrow for a section or a wide page beside the list: the full window, as before.
+		if ((sectionOpen || wide) && !split) {
 			liveSection = null;
 			liveWide = true;
 			return;
