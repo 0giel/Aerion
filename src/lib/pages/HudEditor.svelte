@@ -80,6 +80,12 @@
     "invSearch",
     "tooltips",
     "oldAnimations",
+    "itemPhysics",
+    "nameTags",
+    "tabList",
+    "toasts",
+    "clearGlass",
+    "motionBlur",
     "sounds",
   ] as const;
 

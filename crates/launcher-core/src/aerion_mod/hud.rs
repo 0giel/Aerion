@@ -255,6 +255,22 @@ pub struct HudFeatures {
     /// (`options.swordBlock`), no dip of the item after hitting (`options.noDip`), the camera
     /// down at once when sneaking (`options.instantSneak`).
     pub old_animations: FeatureOptions,
+    /// Dropped items lie flat on the ground and tumble in the air (`options.spin`, %).
+    pub item_physics: FeatureOptions,
+    /// Names above heads: size (`options.scale`, %), the box behind them (`options.background`,
+    /// %), a text shadow (`options.shadow`).
+    pub name_tags: FeatureOptions,
+    /// The player list: ping as a number (`options.ping`), the server's header and footer hidden
+    /// (`options.hideHeader`, `options.hideFooter`).
+    pub tab_list: FeatureOptions,
+    /// Hides the game's pop-ups by kind (`options.advancements`, `recipes`, `tutorial`, `music`,
+    /// `system`).
+    pub toasts: FeatureOptions,
+    /// Glass without its streaks (`options.frame`: keep the frame, `options.stained`: stained glass
+    /// too).
+    pub clear_glass: FeatureOptions,
+    /// The world's picture mixed with the previous frame (`options.strength`, 1–5).
+    pub motion_blur: FeatureOptions,
 }
 
 /// A saved HUD layout (e.g. PvP, building) the player switches to with a key, in the menus, or
@@ -317,6 +333,8 @@ const MODULES: &[(&str, bool, u16, u16)] = &[
     ("bossbar", false, 500, 55),
     ("scoreboard", false, 1000, 500),
     ("chatbox", false, 0, 733),
+    ("title", false, 500, 470),
+    ("actionbar", false, 500, 770),
     ("blockInfo", false, 300, 90),
     ("fpsGraph", false, 992, 700),
     ("playerList", false, 992, 300),
@@ -542,6 +560,12 @@ impl HudConfig {
                 &self.features.inv_search.options,
                 &self.features.tooltips.options,
                 &self.features.old_animations.options,
+                &self.features.item_physics.options,
+                &self.features.name_tags.options,
+                &self.features.tab_list.options,
+                &self.features.toasts.options,
+                &self.features.clear_glass.options,
+                &self.features.motion_blur.options,
             ]
             .iter()
             .all(|o| o.iter().all(|(k, v)| k.len() <= 200 && v.len() <= 64));

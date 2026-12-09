@@ -1,4 +1,4 @@
-64 6 384 960
+64 6 384 1024
 fps
 coords
 direction
@@ -58,6 +58,14 @@ screenshots
 heldItem
 tooltips
 oldAnimations
+title
+actionbar
+itemPhysics
+nameTags
+tabList
+toasts
+clearGlass
+motionBlur
 armor
 clock
 memory

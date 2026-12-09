@@ -85,6 +85,26 @@ abstract class HudMixin {
 		pl.aerion.mod.hud.Hud.endElement(new Gfx(g), "scoreboard");
 	}
 
+	@Inject(method = "extractTitle", at = @At("HEAD"), cancellable = true)
+	private void aerion$titleBegin(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+		if (!pl.aerion.mod.hud.Hud.beginElement(new Gfx(g), "title")) ci.cancel();
+	}
+
+	@Inject(method = "extractTitle", at = @At("RETURN"))
+	private void aerion$titleEnd(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+		pl.aerion.mod.hud.Hud.endElement(new Gfx(g), "title");
+	}
+
+	@Inject(method = "extractOverlayMessage", at = @At("HEAD"), cancellable = true)
+	private void aerion$actionbarBegin(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+		if (!pl.aerion.mod.hud.Hud.beginElement(new Gfx(g), "actionbar")) ci.cancel();
+	}
+
+	@Inject(method = "extractOverlayMessage", at = @At("RETURN"))
+	private void aerion$actionbarEnd(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
+		pl.aerion.mod.hud.Hud.endElement(new Gfx(g), "actionbar");
+	}
+
 	@Inject(method = "extractChat", at = @At("HEAD"), cancellable = true)
 	private void aerion$chatBegin(GuiGraphicsExtractor g, DeltaTracker delta, CallbackInfo ci) {
 		if (!pl.aerion.mod.hud.Hud.beginElement(new Gfx(g), "chatbox")) ci.cancel();

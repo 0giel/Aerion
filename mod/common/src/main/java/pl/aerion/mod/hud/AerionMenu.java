@@ -48,7 +48,7 @@ public final class AerionMenu implements Page {
 	private static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	private static final int ROW_PAD = 3, ROW_IN = 8;
-	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations"};
+	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -144,6 +144,14 @@ public final class AerionMenu implements Page {
 			Map.entry("bossbar", List.of(Option.toggle("hide", false))),
 			Map.entry("scoreboard", List.of(Option.toggle("hide", false))),
 			Map.entry("chatbox", List.of(Option.toggle("hide", false))),
+			Map.entry("title", List.of(Option.toggle("hide", false))),
+			Map.entry("actionbar", List.of(Option.toggle("hide", false))),
+			Map.entry("itemPhysics", List.of(Option.number("spin", 100, 0, 300))),
+			Map.entry("nameTags", List.of(Option.number("scale", 100, 50, 200), Option.number("background", 25, 0, 100), Option.toggle("shadow", false))),
+			Map.entry("tabList", List.of(Option.toggle("ping", true), Option.toggle("hideHeader", false), Option.toggle("hideFooter", false))),
+			Map.entry("toasts", List.of(Option.toggle("advancements", true), Option.toggle("recipes", true), Option.toggle("tutorial", true), Option.toggle("music", false), Option.toggle("system", false))),
+			Map.entry("clearGlass", List.of(Option.toggle("frame", true), Option.toggle("stained", true))),
+			Map.entry("motionBlur", List.of(Option.number("strength", 3, 1, 5))),
 			Map.entry("blockOutline", List.of(
 					Option.colour("color", "#ffffff"), Option.number("opacity", 100, 0, 100), Option.number("width", 2, 1, 8),
 					Option.colour("fillColor", "accent"), Option.number("fill", 0, 0, 100))),
@@ -186,7 +194,8 @@ public final class AerionMenu implements Page {
 			Map.entry("streamer", List.of(Option.toggle("disguise", true))),
 			Map.entry("reconnect", List.of(Option.number("auto", 0, 0, 60))),
 			Map.entry("backgroundFps", List.of(Option.number("unfocused", 30, 5, 120), Option.number("minimized", 5, 1, 10))),
-			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white"), Option.number("particles", 100, 0, 100))),
+			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white"), Option.number("particles", 100, 0, 100),
+					Option.toggle("crits", false), Option.toggle("sharpness", false), Option.number("hitMultiplier", 1, 1, 5))),
 			Map.entry("food", List.of(Option.toggle("saturation", true), Option.toggle("preview", true), Option.toggle("tooltip", true))),
 			Map.entry("hitboxes", List.of(
 					Option.colour("color", "#ffffff"), Option.toggle("reach", true), Option.colour("reachColor", "#ff5555"),
@@ -1279,14 +1288,14 @@ public final class AerionMenu implements Page {
 		{"info", "fps", "fpsGraph", "ping", "memory", "clock", "session", "server", "speed", "stopwatch", "packs"},
 		{"combat", "cps", "keystrokes", "reach", "combo", "armor", "armorWarn", "totems", "items", "potions", "cooldowns"},
 		{"world", "coords", "direction", "minimap", "day", "light", "blockInfo", "death"},
-		{"screen", "bossbar", "scoreboard", "chatbox", "playerList", "toggles"}
+		{"screen", "bossbar", "scoreboard", "chatbox", "title", "actionbar", "playerList", "toggles"}
 	};
 	private static final String[][] GAME_GROUPS = {
-		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays", "heldItem", "oldAnimations"},
+		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays", "heldItem", "oldAnimations", "motionBlur"},
 		{"move", "toggleSprint", "toggleSneak"},
-		{"light", "fullbright", "lightLevels", "worldLook", "chunkBorders", "blockOutline", "effects"},
-		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName"},
-		{"chat", "chat", "food", "shulkerPreview", "quickMove", "invSearch", "tooltips", "badges"},
+		{"light", "fullbright", "lightLevels", "worldLook", "chunkBorders", "blockOutline", "effects", "clearGlass", "itemPhysics"},
+		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName", "nameTags"},
+		{"chat", "chat", "food", "shulkerPreview", "quickMove", "invSearch", "tooltips", "badges", "tabList", "toasts"},
 		{"tools", "wheel", "hotkeys", "streamer", "screens", "screenshots", "backgroundFps", "reconnect", "mapMemory"}
 	};
 	private static String[][] hudGroups, gameGroups;
@@ -2721,7 +2730,7 @@ public final class AerionMenu implements Page {
 	}
 
 	private static boolean gameElement(String id) {
-		return List.of("bossbar", "scoreboard", "chatbox").contains(id);
+		return List.of("bossbar", "scoreboard", "chatbox", "title", "actionbar").contains(id);
 	}
 
 	/** The module's own options (none for some). */
@@ -2731,7 +2740,7 @@ public final class AerionMenu implements Page {
 			beginCard(Lang.tr("aerion.sec.options"));
 			for (Option o : options) option(m, o);
 			if (options.stream().anyMatch(o -> o.key.equals("format"))) note(Lang.tr("aerion.panel.formatHint"));
-			if (List.of("bossbar", "scoreboard", "chatbox").contains(detail)) note(Lang.tr("aerion.hint.element"));
+			if (List.of("bossbar", "scoreboard", "chatbox", "title", "actionbar").contains(detail)) note(Lang.tr("aerion.hint.element"));
 			endCard();
 		}
 	}

@@ -1214,6 +1214,30 @@ export type HudFeatures_Deserialize = {
 	 *  down at once when sneaking (`options.instantSneak`).
 	 */
 	oldAnimations?: FeatureOptions_Deserialize,
+	/**  Dropped items lie flat on the ground and tumble in the air (`options.spin`, %). */
+	itemPhysics?: FeatureOptions_Deserialize,
+	/**
+	 *  Names above heads: size (`options.scale`, %), the box behind them (`options.background`,
+	 *  %), a text shadow (`options.shadow`).
+	 */
+	nameTags?: FeatureOptions_Deserialize,
+	/**
+	 *  The player list: ping as a number (`options.ping`), the server's header and footer hidden
+	 *  (`options.hideHeader`, `options.hideFooter`).
+	 */
+	tabList?: FeatureOptions_Deserialize,
+	/**
+	 *  Hides the game's pop-ups by kind (`options.advancements`, `recipes`, `tutorial`, `music`,
+	 *  `system`).
+	 */
+	toasts?: FeatureOptions_Deserialize,
+	/**
+	 *  Glass without its streaks (`options.frame`: keep the frame, `options.stained`: stained glass
+	 *  too).
+	 */
+	clearGlass?: FeatureOptions_Deserialize,
+	/**  The world's picture mixed with the previous frame (`options.strength`, 1–5). */
+	motionBlur?: FeatureOptions_Deserialize,
 };
 
 export type HudFeatures_Serialize = {
@@ -1318,6 +1342,30 @@ export type HudFeatures_Serialize = {
 	 *  down at once when sneaking (`options.instantSneak`).
 	 */
 	oldAnimations: FeatureOptions_Serialize,
+	/**  Dropped items lie flat on the ground and tumble in the air (`options.spin`, %). */
+	itemPhysics: FeatureOptions_Serialize,
+	/**
+	 *  Names above heads: size (`options.scale`, %), the box behind them (`options.background`,
+	 *  %), a text shadow (`options.shadow`).
+	 */
+	nameTags: FeatureOptions_Serialize,
+	/**
+	 *  The player list: ping as a number (`options.ping`), the server's header and footer hidden
+	 *  (`options.hideHeader`, `options.hideFooter`).
+	 */
+	tabList: FeatureOptions_Serialize,
+	/**
+	 *  Hides the game's pop-ups by kind (`options.advancements`, `recipes`, `tutorial`, `music`,
+	 *  `system`).
+	 */
+	toasts: FeatureOptions_Serialize,
+	/**
+	 *  Glass without its streaks (`options.frame`: keep the frame, `options.stained`: stained glass
+	 *  too).
+	 */
+	clearGlass: FeatureOptions_Serialize,
+	/**  The world's picture mixed with the previous frame (`options.strength`, 1–5). */
+	motionBlur: FeatureOptions_Serialize,
 };
 
 export type HudModule = HudModule_Serialize | HudModule_Deserialize;

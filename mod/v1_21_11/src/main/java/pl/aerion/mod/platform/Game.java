@@ -82,6 +82,11 @@ public final class Game {
 	}
 
 
+	/** The picture the world is drawn into. */
+	public static com.mojang.blaze3d.pipeline.RenderTarget mainTarget() {
+		return Minecraft.getInstance().getMainRenderTarget();
+	}
+
 	/** A picture of the game's frame, ARGB row by row. */
 	public record Frame(int width, int height, int[] argb) {}
 

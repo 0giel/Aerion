@@ -85,6 +85,26 @@ abstract class GuiMixin {
 		pl.aerion.mod.hud.Hud.endElement(new Gfx(g), "scoreboard");
 	}
 
+	@Inject(method = "renderTitle", at = @At("HEAD"), cancellable = true)
+	private void aerion$titleBegin(GuiGraphics g, DeltaTracker delta, CallbackInfo ci) {
+		if (!pl.aerion.mod.hud.Hud.beginElement(new Gfx(g), "title")) ci.cancel();
+	}
+
+	@Inject(method = "renderTitle", at = @At("RETURN"))
+	private void aerion$titleEnd(GuiGraphics g, DeltaTracker delta, CallbackInfo ci) {
+		pl.aerion.mod.hud.Hud.endElement(new Gfx(g), "title");
+	}
+
+	@Inject(method = "renderOverlayMessage", at = @At("HEAD"), cancellable = true)
+	private void aerion$actionbarBegin(GuiGraphics g, DeltaTracker delta, CallbackInfo ci) {
+		if (!pl.aerion.mod.hud.Hud.beginElement(new Gfx(g), "actionbar")) ci.cancel();
+	}
+
+	@Inject(method = "renderOverlayMessage", at = @At("RETURN"))
+	private void aerion$actionbarEnd(GuiGraphics g, DeltaTracker delta, CallbackInfo ci) {
+		pl.aerion.mod.hud.Hud.endElement(new Gfx(g), "actionbar");
+	}
+
 	@Inject(method = "renderChat", at = @At("HEAD"), cancellable = true)
 	private void aerion$chatBegin(GuiGraphics g, DeltaTracker delta, CallbackInfo ci) {
 		if (!pl.aerion.mod.hud.Hud.beginElement(new Gfx(g), "chatbox")) ci.cancel();

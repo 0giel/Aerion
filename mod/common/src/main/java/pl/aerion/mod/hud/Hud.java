@@ -550,6 +550,8 @@ public final class Hud {
 		MODULES.put("bossbar", new GameElement("bossbar", 182, 20));
 		MODULES.put("scoreboard", new GameElement("scoreboard", 90, 100));
 		MODULES.put("chatbox", new GameElement("chatbox", 320, 90));
+		MODULES.put("title", new GameElement("title", 260, 68));
+		MODULES.put("actionbar", new GameElement("actionbar", 200, 12));
 		MODULES.put("totems", new Counter(false, new Counter.Row("totem", Items.TOTEM_OF_UNDYING)));
 		MODULES.put("items", new Counter(true,
 				new Counter.Row("arrow", Items.ARROW),
@@ -608,6 +610,9 @@ public final class Hud {
 		return switch (id) {
 			case "bossbar" -> new int[] {(width - 182) / 2, 12, 182, 20};
 			case "scoreboard" -> new int[] {width - 90, (height - 100) / 2, 90, 100};
+			// The big title (4×) and subtitle (2×) around the middle; the action bar over the hotbar.
+			case "title" -> new int[] {width / 2 - 130, height / 2 - 40, 260, 68};
+			case "actionbar" -> new int[] {width / 2 - 100, height - 72, 200, 12};
 			default -> new int[] {0, height - 130, 320, 90};
 		};
 	}

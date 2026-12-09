@@ -15,6 +15,9 @@ import pl.aerion.mod.features.Combat;
 abstract class MultiPlayerGameModeMixin {
 	@Inject(method = "attack", at = @At("HEAD"))
 	private void aerion$attack(Player player, Entity target, CallbackInfo ci) {
-		if (player instanceof LocalPlayer p) Combat.attacked(p, target);
+		if (player instanceof LocalPlayer p) {
+			Combat.attacked(p, target);
+			pl.aerion.mod.features.Effects.attacked(target);
+		}
 	}
 }

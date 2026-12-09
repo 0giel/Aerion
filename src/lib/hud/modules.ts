@@ -34,6 +34,8 @@ export const MODULE_IDS = [
   "bossbar",
   "scoreboard",
   "chatbox",
+  "title",
+  "actionbar",
   "blockInfo",
   "fpsGraph",
   "playerList",
@@ -147,6 +149,8 @@ export const FIELDS: Record<string, Field[]> = {
   bossbar: [{ key: "hide", type: "toggle", def: "0" }],
   scoreboard: [{ key: "hide", type: "toggle", def: "0" }],
   chatbox: [{ key: "hide", type: "toggle", def: "0" }],
+  title: [{ key: "hide", type: "toggle", def: "0" }],
+  actionbar: [{ key: "hide", type: "toggle", def: "0" }],
   blockInfo: [{ key: "state", type: "toggle", def: "0" }],
   fpsGraph: [
     { key: "width", type: "number", def: "100", min: 50, max: 200 },
@@ -238,6 +242,10 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
       return ["Scoreboard", "Steve 12", "Alex 8"];
     case "chatbox":
       return ["<Steve> Chat"];
+    case "title":
+      return ["Title", "Subtitle"];
+    case "actionbar":
+      return ["Action bar"];
     case "light":
       return [opt("sky", "0") === "1" ? "12  15" : "12"];
     case "blockInfo":

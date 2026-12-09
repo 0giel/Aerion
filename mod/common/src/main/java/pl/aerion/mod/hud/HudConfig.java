@@ -53,6 +53,8 @@ public final class HudConfig {
 			  "bossbar":{"enabled":false,"x":500,"y":55,"scale":100},
 			  "scoreboard":{"enabled":false,"x":1000,"y":500,"scale":100},
 			  "chatbox":{"enabled":false,"x":0,"y":733,"scale":100},
+			  "title":{"enabled":false,"x":500,"y":470,"scale":100},
+			  "actionbar":{"enabled":false,"x":500,"y":770,"scale":100},
 			  "blockInfo":{"enabled":false,"x":300,"y":90,"scale":100},
 			  "fpsGraph":{"enabled":false,"x":992,"y":700,"scale":100},
 			  "playerList":{"enabled":false,"x":992,"y":300,"scale":100},
@@ -66,7 +68,7 @@ public final class HudConfig {
 			  "hitboxes":{"enabled":false},"overlays":{"enabled":false},"sounds":{"enabled":true},"crosshair":{"enabled":false},"hurtCam":{"enabled":false},"lightLevels":{"enabled":false},
 			  "blockOutline":{"enabled":false},"chat":{"enabled":false},"perspective":{"enabled":false},"fovKey":{"enabled":false},
 			  "worldLook":{"enabled":false},"hitColor":{"enabled":false},"screens":{"enabled":false},"inventory":{"enabled":true},"menus":{"enabled":true},"waypoints":{"enabled":false},"badges":{"enabled":true},
-			  "chunkBorders":{"enabled":false},"ownName":{"enabled":false},"tntTimer":{"enabled":false},"streamer":{"enabled":false},"shulkerPreview":{"enabled":true},"effects":{"enabled":false},"wheel":{"enabled":false},"mapMemory":{"enabled":true},"mirrors":{"enabled":false},"food":{"enabled":true},"quickMove":{"enabled":true},"backgroundFps":{"enabled":true},"reconnect":{"enabled":true},"screenshots":{"enabled":true},"heldItem":{"enabled":false},"invSearch":{"enabled":true},"tooltips":{"enabled":true},"oldAnimations":{"enabled":false}}}
+			  "chunkBorders":{"enabled":false},"ownName":{"enabled":false},"tntTimer":{"enabled":false},"streamer":{"enabled":false},"shulkerPreview":{"enabled":true},"effects":{"enabled":false},"wheel":{"enabled":false},"mapMemory":{"enabled":true},"mirrors":{"enabled":false},"food":{"enabled":true},"quickMove":{"enabled":true},"backgroundFps":{"enabled":true},"reconnect":{"enabled":true},"screenshots":{"enabled":true},"heldItem":{"enabled":false},"invSearch":{"enabled":true},"tooltips":{"enabled":true},"oldAnimations":{"enabled":false},"itemPhysics":{"enabled":false},"nameTags":{"enabled":false},"tabList":{"enabled":false},"toasts":{"enabled":false},"clearGlass":{"enabled":false},"motionBlur":{"enabled":false}}}
 			""";
 
 	public static HudConfig defaults() {

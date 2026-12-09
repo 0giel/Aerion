@@ -4,6 +4,10 @@
 	"plugin": "pl.aerion.mod.MixinGate",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
+		"MotionBlurMixin",
+		"ToastManagerMixin",
+		"ItemEntityRendererMixin",
+		"ItemEntityRenderStateMixin",
 		"BlockStateDisguiseMixin",
 		"CameraSneakMixin",
 		"BuiltInPackSourceMixin",

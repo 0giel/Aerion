@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import com.google.gson.JsonObject;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -58,6 +59,34 @@ public final class Effects {
 	}
 
 	private static int kept;
+	/** Set while extra hit particles are being made, so they aren't multiplied again. */
+	private static boolean extra;
+
+	/** The player hit something: crit and sharpness sparks every time, when chosen. */
+	public static void attacked(net.minecraft.world.entity.Entity target) {
+		JsonObject f = on() ? AerionClient.feature("effects") : null;
+		if (f == null || !(target instanceof net.minecraft.world.entity.LivingEntity)) return;
+		var engine = Minecraft.getInstance().particleEngine;
+		if (HudConfig.flag(f, "crits", false)) engine.createTrackingEmitter(target, net.minecraft.core.particles.ParticleTypes.CRIT);
+		if (HudConfig.flag(f, "sharpness", false)) engine.createTrackingEmitter(target, net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT);
+	}
+
+	/** How many times hit sparks (crits, sharpness) are made: 1 is the game's own amount. */
+	public static int hitCopies(net.minecraft.core.particles.ParticleOptions type) {
+		if (extra || !on()) return 1;
+		if (type != net.minecraft.core.particles.ParticleTypes.CRIT && type != net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT) return 1;
+		return HudConfig.number(AerionClient.feature("effects"), "hitMultiplier", 1, 1, 5);
+	}
+
+	/** Makes the extra copies of a burst of hit sparks. */
+	public static void moreHits(Runnable again, int copies) {
+		extra = true;
+		try {
+			for (int i = 1; i < copies; i++) again.run();
+		} finally {
+			extra = false;
+		}
+	}
 
 	/** Whether to let this particle in: the chosen share, spread evenly. */
 	public static boolean keepParticle() {
@@ -80,7 +109,7 @@ public final class Effects {
 	/** The pack with the recoloured glint (written now); nothing when it can't be written. */
 	public static Optional<Pack> pack() {
 		try {
-			write(glint());
+			write();
 			PackLocationInfo info = new PackLocationInfo("aerion_effects", Component.literal("Aerion effects"), PackSource.BUILT_IN, Optional.empty());
 			Pack pack = Pack.readMetaAndCreate(info, new PathPackResources.PathResourcesSupplier(dir()), PackType.CLIENT_RESOURCES,
 					new PackSelectionConfig(true, Pack.Position.TOP, false));
@@ -91,13 +120,26 @@ public final class Effects {
 		}
 	}
 
-	private static int written = Integer.MIN_VALUE;
+	/** What the pack holds now (glint colour and glass), or null before it was first written. */
+	private static String written;
 
-	/** Writes the pack for this colour (-1: an empty pack, the game's own glint shows). */
-	private static void write(int colour) throws Exception {
-		Path root = dir(), misc = root.resolve("assets/minecraft/textures/misc");
+	private static String wanted() {
+		return glint() + "/" + ClearGlass.key();
+	}
+
+	/** Writes the pack for the chosen glint and glass (empty while both are the game's own). */
+	private static void write() throws Exception {
+		String want = wanted();
+		Path root = dir();
 		Files.createDirectories(root);
 		Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"Aerion effects\",\"min_format\":75,\"max_format\":97}}", StandardCharsets.UTF_8);
+		writeGlint(glint());
+		ClearGlass.write(root);
+		written = want;
+	}
+
+	private static void writeGlint(int colour) throws Exception {
+		Path root = dir(), misc = root.resolve("assets/minecraft/textures/misc");
 		for (String name : TEXTURES) {
 			Path png = misc.resolve(name + ".png"), meta = misc.resolve(name + ".png.mcmeta");
 			if (colour < 0) {
@@ -126,22 +168,21 @@ public final class Effects {
 			ImageIO.write(out, "png", png.toFile());
 			Files.writeString(meta, "{\"texture\":{\"blur\":true}}", StandardCharsets.UTF_8);
 		}
-		written = colour;
 	}
 
 	/**
-	 * Every tick: a glint colour changed in the menu (or the launcher) is written and the
+	 * Every tick: a glint colour or glass changed in the menu (or the launcher) is written and the
 	 * resources reloaded, once no menu is open.
 	 */
 	public static void sync() {
-		if (written == Integer.MIN_VALUE || Game.screen() != null) return;
-		int want = glint();
-		if (want == written) return;
+		if (written == null || Game.screen() != null) return;
+		String want = wanted();
+		if (want.equals(written)) return;
 		try {
-			write(want);
+			write();
 			Minecraft.getInstance().reloadResourcePacks();
 		} catch (Exception e) {
-			AerionClient.warnOnce("effects-glint", e);
+			AerionClient.warnOnce("effects-pack", e);
 			written = want;
 		}
 	}

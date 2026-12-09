@@ -41,7 +41,14 @@ public final class MixinGate implements IMixinConfigPlugin {
 			Map.entry("HeldItemMixin", List.of("heldItem", "oldAnimations")),
 			Map.entry("HandSwapMixin", List.of("oldAnimations")),
 			Map.entry("CameraSneakMixin", List.of("oldAnimations")),
-			Map.entry("InvSearchMixin", List.of("invSearch")));
+			Map.entry("InvSearchMixin", List.of("invSearch")),
+			Map.entry("ItemEntityRendererMixin", List.of("itemPhysics")),
+			Map.entry("ItemEntityRenderStateMixin", List.of("itemPhysics")),
+			Map.entry("ToastManagerMixin", List.of("toasts")),
+			Map.entry("MotionBlurMixin", List.of("motionBlur")),
+			Map.entry("NameTagLookMixin", List.of("nameTags")),
+			Map.entry("NameTagShadowMixin", List.of("nameTags")),
+			Map.entry("TabListMixin", List.of("tabList")));
 	// The chat and player-list mixins always apply: streamer mode (F7) hides the own name in them
 	// the moment it is switched on, also in a game started with it off.
 	/** Features that are on unless hud.json says otherwise (as in HudConfig.DEFAULTS). */
