@@ -10,6 +10,41 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.5.0",
+    notes: {
+      pl: [
+        "Szukanie w ekwipunku i skrzyniach: kliknij pole nad oknem albo wciśnij Ctrl+F – pasujące przedmioty się podświetlają, reszta przygasa.",
+        "Przyciski pod „Zapisano zrzut ekranu”: Kopiuj (obraz do schowka), Folder i Usuń. Można też kopiować każdy zrzut od razu.",
+        "Lepsze opisy przedmiotów: wytrzymałość w liczbach, podgląd mapy i pierwsze linie książki.",
+        "Wielkość i położenie przedmiotu w ręce, osobno dla każdej ręki.",
+        "Animacje z 1.7: blokowanie mieczem, gdy unosisz tarczę, przedmiot nie opada po uderzeniu, kamera od razu w dół przy kucaniu. Tylko wygląd.",
+        "Gdy funkcja potrzebuje restartu, przycisk w menu gry zamyka grę z zapisem i wraca do tego samego świata albo serwera.",
+        "Strona HUD: podgląd ekranu gry zostaje na miejscu, gdy przewijasz ustawienia.",
+        "Poprawki bezpieczeństwa i szybkości oraz przeciąganie plików .JAR pisanych wielkimi literami.",
+      ],
+      en: [
+        "Search in the inventory and chests: click the box above the window or press Ctrl+F – matching items light up, the rest dims.",
+        "Buttons under “Saved screenshot”: Copy (the picture to the clipboard), Folder and Delete. Every screenshot can also be copied at once.",
+        "Better item tooltips: durability as numbers, a map’s picture and a book’s first lines.",
+        "Size and place of the held item, for each hand.",
+        "1.7 animations: the sword blocks while you raise a shield, no dip of the item after a hit, the camera goes down at once when sneaking. Looks only.",
+        "When a feature needs a restart, a button in the game’s menu closes the game with a save and comes back to the same world or server.",
+        "HUD page: the game screen preview stays in view while you scroll the settings.",
+        "Security and speed fixes, and dropping .JAR files with capital letters works.",
+      ],
+      de: [
+        "Suche im Inventar und in Truhen: Feld über dem Fenster anklicken oder Strg+F – passende Gegenstände leuchten auf, der Rest wird dunkler.",
+        "Knöpfe unter „Screenshot gespeichert“: Kopieren (Bild in die Zwischenablage), Ordner und Löschen. Jeder Screenshot kann auch sofort kopiert werden.",
+        "Bessere Gegenstandsbeschreibungen: Haltbarkeit als Zahlen, das Bild einer Karte und die ersten Zeilen eines Buchs.",
+        "Größe und Lage des gehaltenen Gegenstands, für jede Hand.",
+        "1.7-Animationen: das Schwert blockt, während du einen Schild hebst, kein Absinken nach einem Schlag, die Kamera geht beim Schleichen sofort runter. Nur Aussehen.",
+        "Braucht eine Funktion einen Neustart, schließt ein Knopf im Spielmenü das Spiel mit Speichern und kehrt in dieselbe Welt oder auf denselben Server zurück.",
+        "HUD-Seite: die Vorschau des Spielbildschirms bleibt beim Scrollen der Einstellungen im Blick.",
+        "Sicherheits- und Geschwindigkeitsverbesserungen, und .JAR-Dateien mit Großbuchstaben lassen sich hineinziehen.",
+      ],
+    },
+  },
+  {
     version: "1.4.4",
     notes: {
       pl: [
