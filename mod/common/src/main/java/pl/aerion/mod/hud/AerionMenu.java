@@ -156,7 +156,7 @@ public final class AerionMenu implements Page {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.colour("color", "#55aaff"), Option.number("opacity", 70, 0, 100))),
-			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("loadAll", false), Option.toggle("buttons", true), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("loadAll", false), Option.toggle("buttons", true), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "panorama", "world"), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
 			Map.entry("inventory", List.of(
@@ -770,6 +770,10 @@ public final class AerionMenu implements Page {
 			liveWindow();
 			return;
 		}
+		if (cards()) {
+			cardsWindow();
+			return;
+		}
 		int winW, winH, left, top, side;
 		if (docked) {
 			// Full height at the screen's edge, so the HUD stays in view beside it.
@@ -825,12 +829,20 @@ public final class AerionMenu implements Page {
 			if (detail == null && (section == Section.HUD || section == Section.FEATURES)) searchBox(left + winW - 134, top + 6, 110);
 		}
 
-		viewTop = top + head;
-		viewBottom = top + winH - 4;
+		pageBody(left + side, left + winW - 1, top + head, top + winH - 4, mainX, mainW, searching, left + winW - 5);
+	}
+
+	/**
+	 * The open page under its heading, between `vTop` and `vBottom`: clipped, scrolled, sliding in
+	 * when it changes, with its scroll bar at `barX`.
+	 */
+	private void pageBody(int clipL, int clipR, int vTop, int vBottom, int mainX, int mainW, boolean searching, int barX) {
+		viewTop = vTop;
+		viewBottom = vBottom;
 		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
 		scroll = Math.max(0, Math.min(maxScroll, scroll));
 		clipping = true;
-		g.scissor(left + side, viewTop, left + winW - 1, viewBottom);
+		g.scissor(clipL, viewTop, clipR, viewBottom);
 		x = mainX;
 		colW = mainW;
 		y = viewTop + 2 - scroll;
@@ -848,8 +860,10 @@ public final class AerionMenu implements Page {
 		else if (detail != null) detailBody();
 		else switch (section) {
 			case START -> startPage();
-			case HUD -> tiles(mainX, mainW, found(List.of(Features.MODULE_IDS)));
-			case FEATURES -> tiles(mainX, mainW, found(List.of(FEATURES)));
+			case HUD, FEATURES -> {
+				if (cards()) cardGrid(mainX, mainW);
+				else tiles(mainX, mainW, found(List.of(section == Section.HUD ? Features.MODULE_IDS : FEATURES)));
+			}
 			case SOUNDS -> soundsPage();
 			case WAYPOINTS -> waypointsPage();
 			case MIRRORS -> mirrorsPage();
@@ -866,7 +880,7 @@ public final class AerionMenu implements Page {
 			int view = viewBottom - viewTop;
 			int barH = Math.max(12, view * view / Math.max(1, contentHeight));
 			int barY = viewTop + (view - barH) * scroll / maxScroll;
-			Draw.rounded(g, left + winW - 5, barY + 1, 2, barH - 2, 1, Colors.mix(surface, text, 0.3f));
+			Draw.rounded(g, barX, barY + 1, 2, barH - 2, 1, Colors.mix(surface, text, 0.3f));
 		}
 	}
 
@@ -931,6 +945,248 @@ public final class AerionMenu implements Page {
 		g.endScissor();
 		clipping = false;
 		bar(left + winW - 5, scroll, maxScroll, contentHeight);
+	}
+
+	// --- cards layout --------------------------------------------------------------------------
+	/**
+	 * "Cards", for players coming from other clients: sections as tabs along the top, the HUD
+	 * profiles on the left, and every module and feature as a card with an Options button over a
+	 * bar that switches it on and off.
+	 */
+	static boolean cardsLayout() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg != null && "cards".equals(HudConfig.opt(cfg.feature("menus"), "layout", "live"));
+	}
+
+	private boolean cards() {
+		return !docked && cardsLayout();
+	}
+
+	/** Which cards the grid shows: everything, the HUD's modules or the game's features. Kept between openings. */
+	private static String cardsKind = "all";
+	/** The grid's cards in name order, per kind; made again when the language changes. */
+	private static final Map<String, List<String>> CARDS_SORTED = new HashMap<>();
+	private static String cardsLang = "";
+	private static final java.text.Collator BY_NAME = java.text.Collator.getInstance();
+	private static final int TOP_BAR = 24, CARD_H = 70;
+	private static final int ON_GREEN = 0xFF3FB950, OFF_RED = 0xFFE5484D;
+
+	private void cardsWindow() {
+		if (section == Section.START) section = Section.HUD;
+		int winW = Math.min(unitsW - 12, WIN_W_NEW), winH = Math.min(unitsH - 12, WIN_H);
+		int left = (unitsW - winW) / 2, top = (unitsH - winH) / 2;
+		panelX = left;
+		panelY = top;
+		panelW = winW;
+		panelH = winH;
+		Draw.shadow(g, left, top, winW, winH, 6);
+		glass = glass();
+		int lit = Colors.mix(surface, text, 0.03f);
+		Draw.roundedGradient(g, left, top, winW, winH, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
+		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, winW - 12, Colors.alpha(text, 0x18));
+		boolean mods = section == Section.HUD || section == Section.FEATURES || section == Section.PROFILES;
+		int side = mods ? SIDE : 0, bodyTop = top + TOP_BAR;
+		cardsTabs(left, top, winW);
+		Draw.hline(g, left + 1, bodyTop, winW - 2, line);
+		splitX = -1;
+		if (mods) {
+			cardsSide(left, bodyTop, winH - TOP_BAR);
+			Draw.vline(g, left + SIDE, bodyTop + 1, winH - TOP_BAR - 2, line);
+		}
+		Draw.control(g, left, top, winW, winH, 6, line, 0);
+
+		int mainX = left + side + 10, mainW = winW - side - 20;
+		boolean searching = !find.isEmpty();
+		int head;
+		if (searching) {
+			Txt.Display.draw(g, Lang.tr("aerion.find.title"), mainX, bodyTop + 13, HEADING, text);
+			Txt.draw(g, Lang.tr("aerion.find.hint"), mainX, bodyTop + 25, SMALL, muted);
+			head = 34;
+		} else if (detail != null) {
+			head = pageHead(mainX, bodyTop + 6, mainW - 18);
+		} else if (section == Section.HUD || section == Section.FEATURES) {
+			head = cardsChips(mainX, bodyTop + 7, mainW);
+		} else {
+			head = listHead(mainX, bodyTop + 7);
+		}
+		pageBody(left + side, left + winW - 1, bodyTop + head, top + winH - 4, mainX, mainW, searching, left + winW - 5);
+	}
+
+	/** The top bar: the logo, the sections as tabs (just icons when the window is too narrow), and close. */
+	private void cardsTabs(int left, int top, int winW) {
+		Theme t = AerionClient.theme();
+		Logo.draw(g, t, left + 9, top + 6, 12);
+		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS, Section.GAME, Section.LOOK};
+		String[] icons = {"features", "sounds", "waypoints", "mirrors", "keys", "inventory", "look"};
+		String[] labels = new String[tabs.length];
+		int tx = left + 14 + Logo.width(12), room = left + winW - 26 - tx, full = 0;
+		for (int i = 0; i < tabs.length; i++) {
+			labels[i] = Lang.tr(tabs[i] == Section.HUD ? "aerion.editor.menu" : "aerion.nav." + navKey(tabs[i]));
+			full += Math.round(Txt.width(labels[i], SMALL)) + 22;
+		}
+		boolean named = full <= room;
+		for (int i = 0; i < tabs.length; i++) {
+			Section s = tabs[i];
+			boolean on = s == section || (s == Section.HUD && (section == Section.FEATURES || section == Section.PROFILES));
+			boolean showName = named || on;
+			int w = showName ? Math.round(Txt.width(labels[i], SMALL)) + 22 : 18, h = 15, ty = top + 5;
+			boolean over = inside(tx, ty, w, h);
+			if (on || over) Draw.rounded(g, tx, ty, w, h, 3, on ? Colors.mix(tile, accent, 0.28f) : control);
+			Icons.draw(g, icons[i], tx + 5, ty + 3.5f, 8, on ? accent : over ? text : muted);
+			if (showName) Txt.draw(g, labels[i], tx + 16, ty + h / 2f, SMALL, on || over ? text : muted);
+			hit(tx, ty, w, h, f -> go(s, null), false);
+			tx += w + 2;
+		}
+		iconButton(left + winW - 20, top + 5, 14, "close", this::leave);
+	}
+
+	/** The left column: the HUD profiles (a click switches, the cog opens its settings), a new one, and the HUD layout. */
+	private void cardsSide(int left, int top, int h) {
+		HudConfig cfg = AerionClient.hud();
+		int side = Colors.alpha(sidebar, glass);
+		g.scissor(left, top, left + 6, top + h);
+		Draw.rounded(g, left, top - 6, 12, h + 6, 6, side);
+		g.endScissor();
+		g.fill(left + 6, top + 1, left + SIDE, top + h, side);
+		int nx = left + 5, w = SIDE - 10, rowH = 18;
+		Txt.Display.draw(g, Lang.tr("aerion.nav.profiles").toUpperCase(Locale.ROOT), nx + 4, top + 10, 5f, Colors.mix(sidebar, muted, 0.85f));
+		int listTop = top + 18, foot = top + h - 44;
+		List<String> names = Profiles.names(cfg);
+		String active = Profiles.active(cfg);
+		// Only whole rows, so nothing half hidden can be clicked; the wheel over the column scrolls it.
+		splitX = left + SIDE;
+		int fit = Math.max(1, (foot - listTop) / rowH), first = Math.max(0, Math.min(names.size() - fit, listScroll / rowH));
+		listScroll = first * rowH;
+		for (int i = first; i < Math.min(names.size(), first + fit); i++) {
+			String name = names.get(i);
+			int ry = listTop + (i - first) * rowH;
+			boolean on = name.equals(active), over = inside(nx, ry, w, rowH - 2);
+			if (on || over) Draw.rounded(g, nx, ry, w, rowH - 2, 3, on ? Colors.mix(tile, accent, 0.22f) : control);
+			Icons.draw(g, "packs", nx + 4, ry + 3, 10, on ? accent : muted);
+			Txt.draw(g, ellipsize(name, w - 36), nx + 18, ry + (rowH - 2) / 2f, TEXT, on || over ? text : muted);
+			iconButton(nx + w - 15, ry + 1, 14, "settings", () -> {
+				commitField();
+				if (!name.equals(Profiles.active(cfg))) Profiles.switchTo(cfg, name);
+				go(Section.PROFILES, null);
+			});
+			if (!on) hit(nx, ry, w, rowH - 2, f -> {
+				commitField();
+				Profiles.switchTo(cfg, name);
+			}, false);
+		}
+		// Below: a new profile (a copy of this one), then the one loud button, to the HUD layout.
+		int by = foot + 4, bh = 15;
+		String add = "+ " + Lang.tr("aerion.profile.addLong");
+		smallButton(nx, by, w, bh, ellipsize(add, w - 8, SMALL), false, () -> {
+			commitField();
+			Profiles.add(cfg);
+			go(Section.PROFILES, null);
+		});
+		by += bh + 4;
+		boolean over = inside(nx, by, w, 19);
+		block(nx, by, w, 19, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
+		Txt.center(g, ellipsize(Lang.tr("aerion.live.editHudShort"), w - 8), nx + w / 2f, by + 17 / 2f, TEXT, accentText);
+		hit(nx, by, w, 19, f -> toLayout(), false);
+	}
+
+	/** Over the grid: which cards (all, HUD, features) and the search, which typing goes straight to. */
+	private int cardsChips(int cx, int cy, int w) {
+		int bx = cx;
+		for (String k : new String[] {"all", "hud", "features"}) {
+			String label = Lang.tr("aerion.menu." + k);
+			int cw = Math.round(Txt.width(label, SMALL)) + 14;
+			boolean on = k.equals(cardsKind) && query.isEmpty(), over = inside(bx, cy, cw, 14);
+			Draw.rounded(g, bx, cy, cw, 14, 3, on ? Colors.mix(tile, accent, 0.28f) : over ? control : tile);
+			Txt.center(g, label, bx + cw / 2f, cy + 7, SMALL, on || over ? text : muted);
+			hit(bx, cy, cw, 14, f -> {
+				cardsKind = k;
+				query = "";
+				scroll = 0;
+			}, false);
+			bx += cw + 3;
+		}
+		int sw = Math.min(130, cx + w - bx - 8);
+		if (sw > 40) searchBox(cx + w - sw, cy, sw);
+		return 26;
+	}
+
+	/** The cards for the chosen kind, or for the search, in name order. */
+	private List<String> cardIds() {
+		String lang = name("fps") + name("zoom");
+		if (!lang.equals(cardsLang)) {
+			CARDS_SORTED.clear();
+			cardsLang = lang;
+		}
+		List<String> sorted = CARDS_SORTED.computeIfAbsent(cardsKind, k -> {
+			List<String> all = new ArrayList<>();
+			if (!k.equals("features")) all.addAll(List.of(Features.MODULE_IDS));
+			if (!k.equals("hud")) all.addAll(List.of(FEATURES));
+			all.sort((a, b) -> BY_NAME.compare(name(a), name(b)));
+			return List.copyOf(all);
+		});
+		if (query.isEmpty()) return sorted;
+		List<String> found = found(List.of());
+		found.sort((a, b) -> BY_NAME.compare(name(a), name(b)));
+		return found;
+	}
+
+	private void cardGrid(int left, int w) {
+		HudConfig cfg = AerionClient.hud();
+		List<String> items = cardIds();
+		if (items.isEmpty()) {
+			note(Lang.tr("aerion.sound.empty"));
+			return;
+		}
+		int cols = Math.max(2, Math.min(5, (w + GAP) / (100 + GAP)));
+		int cw = (w - (cols - 1) * GAP) / cols;
+		for (int i = 0; i < items.size(); i++) {
+			int ty = y + (i / cols) * (CARD_H + GAP);
+			if (ty + CARD_H < viewTop || ty > viewBottom) continue;
+			cardAt(cfg, items.get(i), left + (i % cols) * (cw + GAP), ty, cw, CARD_H);
+		}
+		y += ((items.size() + cols - 1) / cols) * (CARD_H + GAP);
+	}
+
+	/**
+	 * One card: the icon and the name, an Options button (and beside it the HUD layout for a module,
+	 * or the key for a feature that has one), and a bar that says whether it is on and switches it.
+	 */
+	private void cardAt(HudConfig cfg, String id, int cx, int cy, int w, int h) {
+		boolean on = enabled(cfg, id), over = inside(cx, cy, w, h);
+		float lift = ease("card" + id, over ? 1 : 0);
+		Draw.rounded(g, cx, cy, w, h, 4, Colors.mix(tile, control, lift));
+		Icons.draw(g, id, cx + (w - 16) / 2f, cy + 7, 16, on ? accent : muted);
+		Txt.center(g, ellipsize(name(id), w - 10, SMALL), cx + w / 2f, cy + 31, SMALL, on || over ? text : muted);
+		int pad = 4, bw = w - 2 * pad;
+		// The bar: green when on, red when off, as players know it from other clients; soft, so a
+		// page of cards is not a wall of colour.
+		int barY = cy + h - pad - 14;
+		boolean overBar = inside(cx + pad, barY, bw, 14);
+		int bar = on ? Colors.mix(control, ON_GREEN, overBar ? 0.85f : 0.7f) : Colors.mix(control, OFF_RED, overBar ? 0.6f : 0.4f);
+		block(cx + pad, barY, bw, 14, bar);
+		int barText = Colors.luminance(bar) > 0.55f ? 0xFF111111 : 0xFFFFFFFF;
+		Txt.center(g, Lang.tr(on ? "aerion.menu.on" : "aerion.menu.off"), cx + w / 2f, barY + 6, SMALL, barText);
+		hit(cx + pad, barY, bw, 14, f -> {
+			setEnabled(cfg, id, !on);
+			changed = true;
+			Recent.note(id);
+		}, false);
+		// Options, and the second small button.
+		int oy = barY - 15;
+		boolean module = !isFeature(id), key = !module && Features.key(id) != null;
+		int ow = module || key ? bw - 15 : bw;
+		smallButton(cx + pad, oy, ow, 13, Lang.tr("aerion.menu.options").toUpperCase(Locale.ROOT), false, () -> openCard(id, Sub.GENERAL));
+		if (module) iconButton(cx + pad + ow + 2, oy, 13, "layout", this::toLayout);
+		else if (key) iconButton(cx + pad + ow + 2, oy, 13, "keys", () -> openCard(id, Sub.KEY));
+		hit(cx, cy, w, h, f -> openCard(id, Sub.GENERAL), false);
+	}
+
+	private void openCard(String id, Sub tab) {
+		detail = id;
+		section = isFeature(id) ? Section.FEATURES : Section.HUD;
+		sub = tab;
+		expanded = null;
+		scroll = 0;
 	}
 
 	// --- live layout ---------------------------------------------------------------------------

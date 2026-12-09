@@ -311,6 +311,7 @@ public final class Lang {
 			Map.entry("aerion.cc.empty", new String[] {"No switches yet: add them with Edit panel.", "Brak kafelków: dodaj je w „Edytuj panel”."}),
 			Map.entry("aerion.choice.live", new String[] {"Live", "Na żywo"}),
 			Map.entry("aerion.choice.tiles", new String[] {"Tiles", "Kafelki"}),
+			Map.entry("aerion.choice.cards", new String[] {"Cards", "Karty"}),
 			Map.entry("aerion.live.search", new String[] {"Search or just type", "Szukaj albo po prostu pisz"}),
 			Map.entry("aerion.live.tab.hud", new String[] {"HUD", "HUD"}),
 			Map.entry("aerion.live.tab.game", new String[] {"Game", "Gra"}),
