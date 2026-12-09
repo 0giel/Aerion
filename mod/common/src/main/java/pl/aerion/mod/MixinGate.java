@@ -36,21 +36,15 @@ public final class MixinGate implements IMixinConfigPlugin {
 			Map.entry("DebugRendererMixin", List.of("hitboxes", "lightLevels", "blockOutline", "waypoints", "chunkBorders", "tntTimer")),
 			Map.entry("AvatarRendererMixin", List.of("ownName")),
 			Map.entry("NameTagMixin", List.of("badges")),
-			Map.entry("ParticleEngineMixin", List.of("effects")),
 			Map.entry("ContainerScreenMixin", List.of("quickMove")),
 			Map.entry("HeldItemMixin", List.of("heldItem", "oldAnimations")),
 			Map.entry("HandSwapMixin", List.of("oldAnimations")),
 			Map.entry("CameraSneakMixin", List.of("oldAnimations")),
-			Map.entry("InvSearchMixin", List.of("invSearch")),
-			Map.entry("ItemEntityRendererMixin", List.of("itemPhysics")),
-			Map.entry("ItemEntityRenderStateMixin", List.of("itemPhysics")),
-			Map.entry("ToastManagerMixin", List.of("toasts")),
-			Map.entry("MotionBlurMixin", List.of("motionBlur")),
-			Map.entry("NameTagLookMixin", List.of("nameTags")),
-			Map.entry("NameTagShadowMixin", List.of("nameTags")),
-			Map.entry("TabListMixin", List.of("tabList")));
+			Map.entry("InvSearchMixin", List.of("invSearch")));
 	// The chat and player-list mixins always apply: streamer mode (F7) hides the own name in them
-	// the moment it is switched on, also in a game started with it off.
+	// the moment it is switched on, also in a game started with it off. So do the mixins of item
+	// physics, name tags, the Tab list, pop-ups, motion blur and particles (glint and particles):
+	// the owner wants them to work without a restart, and each costs one settings check while off.
 	/** Features that are on unless hud.json says otherwise (as in HudConfig.DEFAULTS). */
 	private static final Set<String> ON_BY_DEFAULT = Set.of("zoom", "sounds", "badges", "quickMove", "invSearch");
 
