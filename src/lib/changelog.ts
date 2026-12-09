@@ -10,6 +10,35 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.0",
+    notes: {
+      pl: [
+        "Nowe w grze: skórki 3D, fizyka przedmiotów, edytor mgły, edytor cząsteczek, motion blur, czyste szkło, wielkość i tło nicków nad głowami, ping w liście Tab jako liczba, ukrywanie wyskakujących okienek, iskry przy każdym uderzeniu i przesuwane tytuły.",
+        "Nowe funkcje działają od razu, bez ponownego uruchamiania gry.",
+        "Długie opisy przedmiotów zaczynają się od góry, a kółkiem myszy przewijasz je w dół.",
+        "Każdy suwak w menu moda ma strzałkę powrotu do wartości domyślnej.",
+        "Jaśniejsze nazwy funkcji, takie jak w innych klientach (np. Keystrokes, Stan zbroi, Makra czatu).",
+        "Menu w grze: ustawienia otwierają się obok listy, moduły HUD przeciągasz przy otwartym panelu, a w Wyglądzie gry jest nowy układ „Karty”.",
+      ],
+      en: [
+        "New in game: 3D skins, item physics, a fog customizer, a particle editor, motion blur, clear glass, size and background of name tags, ping as a number in the Tab list, hidden pop-ups, sparks on every hit and movable titles.",
+        "The new features work at once, without restarting the game.",
+        "Long item tooltips start at the top, and the mouse wheel scrolls them down.",
+        "Every slider in the mod's menu has an arrow back to its default.",
+        "Clearer feature names, as in other clients (e.g. Keystrokes, Armor status, Chat macros).",
+        "In-game menu: settings open beside the list, HUD modules can be dragged with the panel open, and Game look has a new “Cards” layout.",
+      ],
+      de: [
+        "Neu im Spiel: 3D-Skins, Gegenstandsphysik, ein Nebel-Editor, ein Partikel-Editor, Bewegungsunschärfe, klares Glas, Größe und Hintergrund der Namensschilder, Ping als Zahl in der Tab-Liste, ausgeblendete Einblendungen, Funken bei jedem Treffer und verschiebbare Titel.",
+        "Die neuen Funktionen wirken sofort, ohne Neustart des Spiels.",
+        "Lange Gegenstandsinfos beginnen oben, und mit dem Mausrad scrollst du sie nach unten.",
+        "Jeder Schieberegler im Mod-Menü hat einen Pfeil zurück zum Standardwert.",
+        "Klarere Funktionsnamen, wie in anderen Clients (z. B. Keystrokes, Rüstungsstatus, Chat-Makros).",
+        "Menü im Spiel: Einstellungen öffnen sich neben der Liste, HUD-Module lassen sich bei offenem Panel ziehen, und Spielaussehen hat das neue Layout „Karten“.",
+      ],
+    },
+  },
+  {
     version: "1.5.0",
     notes: {
       pl: [
