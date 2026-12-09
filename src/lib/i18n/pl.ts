@@ -1836,7 +1836,7 @@ const pl: Dict = {
       skinLayersHint: "Zewnętrzna warstwa skórek graczy wystaje w 3D, gdy są blisko. Tylko wygląd.",
       fog: "Edytor mgły",
       fogHint:
-        "Mgła w oddali i w Netherze, widoczność pod wodą, w lawie i w sypkim śniegu. Ustawiasz w menu gry.",
+        "Mgła w oddali i w Netherze, widoczność pod wodą, w lawie i w sypkim śniegu. Ustawiasz w menu gry. Widzenie w lawie, śniegu i dalej pod wodą jest zabronione na niektórych serwerach.",
       particles: "Edytor cząsteczek",
       particlesHint: "Ile widać każdej cząsteczki (0% ją ukrywa). Ustawisz w menu gry.",
       shulkerPreview: "Podgląd shulkerów",

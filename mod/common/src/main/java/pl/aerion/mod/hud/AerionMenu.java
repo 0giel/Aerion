@@ -2884,6 +2884,7 @@ public final class AerionMenu implements Page {
 		if (y == cardTop) note(Lang.tr(Features.key(detail) != null ? "aerion.hint.noOptions" : "aerion.hint.noOptionsSwitch"));
 		endCard();
 		if (List.of("freelook", "fullbright", "hitboxes", "overlays").contains(detail)) note(Lang.tr("aerion.panel.serverWarning"));
+		if (detail.equals("fog")) note(Lang.tr("aerion.fog.serverWarning"));
 	}
 
 	/** Which of your badges shows next to your own name (others see the first one on the list). */

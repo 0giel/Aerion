@@ -1784,7 +1784,7 @@ const en = {
       skinLayersHint: "The outer layer of players' skins stands out in 3D, near you. Looks only.",
       fog: "Fog customizer",
       fogHint:
-        "Fog far away and in the Nether, sight under water, in lava and in powder snow. Set in the game's menu.",
+        "Fog far away and in the Nether, sight under water, in lava and in powder snow. Set in the game's menu. Seeing in lava, snow and further under water is forbidden on some servers.",
       particles: "Particle editor",
       particlesHint: "How much of each particle you see (0% hides it). Set in the game's menu.",
       shulkerPreview: "Shulker box preview",
