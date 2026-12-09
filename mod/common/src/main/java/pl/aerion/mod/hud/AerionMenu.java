@@ -2879,7 +2879,9 @@ public final class AerionMenu implements Page {
 
 	/** The crosshair on a sample of sky and ground. */
 	private void crosshairPreview(JsonObject f) {
-		int h = 34, k = Gfx.guiScale();
+		// Drawn in screen pixels at the game's size: the strip grows for a big one.
+		int k = Gfx.guiScale(), reach = (HudConfig.number(f, "size", 8, 1, 30) + HudConfig.number(f, "gap", 3, 0, 20)) * Gfx.realGuiScale();
+		int h = Math.max(34, (reach + 12) / k + 1);
 		g.gradient(x, y, x + colW, y + h / 2, 0xFF6F9BE8, 0xFFA8C8FF);
 		g.gradient(x, y + h / 2, x + colW, y + h, 0xFF6A9A45, 0xFF4B7D2E);
 		g.push();

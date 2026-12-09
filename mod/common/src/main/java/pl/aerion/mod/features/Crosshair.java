@@ -41,9 +41,12 @@ public final class Crosshair {
 		return true;
 	}
 
-	/** Coordinates are screen pixels; also used by the preview in the menu. */
+	/**
+	 * Coordinates are screen pixels; also used by the preview in the menu. Sizes follow the game's
+	 * own GUI scale (not the menu's), so the preview is exactly as big as the crosshair in game.
+	 */
 	public static void paint(Gfx g, JsonObject f, int cx, int cy, int color) {
-		int k = Gfx.guiScale();
+		int k = Gfx.realGuiScale();
 		int size = Math.round(HudConfig.number(f, "size", 8, 1, 30) * k / 2f);
 		int gap = Math.round(HudConfig.number(f, "gap", 3, 0, 20) * k / 2f);
 		int t = Math.max(1, Math.round(HudConfig.number(f, "thickness", 2, 1, 8) * k / 2f));
