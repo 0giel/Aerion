@@ -86,6 +86,7 @@
     "toasts",
     "clearGlass",
     "motionBlur",
+    "particles",
     "sounds",
   ] as const;
 

@@ -48,7 +48,7 @@ public final class AerionMenu implements Page {
 	private static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	private static final int ROW_PAD = 3, ROW_IN = 8;
-	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur"};
+	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "particles"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -58,7 +58,7 @@ public final class AerionMenu implements Page {
 	/** Narrowest content where the list and the inspector go side by side. */
 	private static final int SPLIT_MIN = 430;
 	/** Settings too wide for the inspector: they open as a page. */
-	private static final List<String> FULL_PAGE = List.of("hotkeys", "crosshair");
+	private static final List<String> FULL_PAGE = List.of("hotkeys", "crosshair", "particles");
 
 	/** A module setting; `formats` lists {value, label} choices for a text format. */
 	private record Option(String key, String def, String[] choices, String[] labels, int min, int max, boolean color) {
@@ -195,7 +195,7 @@ public final class AerionMenu implements Page {
 			Map.entry("reconnect", List.of(Option.number("auto", 0, 0, 60))),
 			Map.entry("backgroundFps", List.of(Option.number("unfocused", 30, 5, 120), Option.number("minimized", 5, 1, 10))),
 			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white"), Option.number("particles", 100, 0, 100),
-					Option.toggle("crits", false), Option.toggle("sharpness", false), Option.number("hitMultiplier", 1, 1, 5))),
+					Option.toggle("crits", false), Option.toggle("sharpness", false))),
 			Map.entry("food", List.of(Option.toggle("saturation", true), Option.toggle("preview", true), Option.toggle("tooltip", true))),
 			Map.entry("hitboxes", List.of(
 					Option.colour("color", "#ffffff"), Option.toggle("reach", true), Option.colour("reachColor", "#ff5555"),
@@ -257,6 +257,9 @@ public final class AerionMenu implements Page {
 	private float toUnits = 1f;
 	private int unitsW, unitsH;
 	private String soundGroup = "all", query = "";
+	/** The particle editor's list: which group, and what was searched for. */
+	private String particleGroup = "all", particleFind = "";
+	private static final String[] PARTICLE_GROUPS = {"all", "recent", "changed"};
 	/** The search over all settings in the sidebar: what is typed, and whether typing goes there. */
 	private String find = "";
 	private boolean finding;
@@ -1293,7 +1296,7 @@ public final class AerionMenu implements Page {
 	private static final String[][] GAME_GROUPS = {
 		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays", "heldItem", "oldAnimations", "motionBlur"},
 		{"move", "toggleSprint", "toggleSneak"},
-		{"light", "fullbright", "lightLevels", "worldLook", "chunkBorders", "blockOutline", "effects", "clearGlass", "itemPhysics"},
+		{"light", "fullbright", "lightLevels", "worldLook", "chunkBorders", "blockOutline", "effects", "particles", "clearGlass", "itemPhysics"},
 		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName", "nameTags"},
 		{"chat", "chat", "food", "shulkerPreview", "quickMove", "invSearch", "tooltips", "badges", "tabList", "toasts"},
 		{"tools", "wheel", "hotkeys", "streamer", "screens", "screenshots", "backgroundFps", "reconnect", "mapMemory"}
@@ -2835,6 +2838,10 @@ public final class AerionMenu implements Page {
 			hotkeysBody();
 			return;
 		}
+		if (detail.equals("particles")) {
+			particlesBody(cfg.feature("particles"));
+			return;
+		}
 		JsonObject f = cfg.feature(detail);
 		if (detail.equals("crosshair")) crosshairPreview(f);
 		beginCard(null);
@@ -3456,6 +3463,123 @@ public final class AerionMenu implements Page {
 	private static void preview(String id) {
 		SoundEvent event = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(id));
 		if (event != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, 1f));
+	}
+
+	// --- particle editor -----------------------------------------------------------------------
+	/** Every particle with a slider: 0 % hides it, 500 % makes five times as many. */
+	private void particlesBody(JsonObject f) {
+		int bx = x;
+		for (String group : PARTICLE_GROUPS) {
+			String label = Lang.tr("aerion.particles." + group);
+			int w = Math.round(Txt.width(label, SMALL)) + 10;
+			smallButton(bx, y, w, 12, label, group.equals(particleGroup), () -> {
+				particleGroup = group;
+				scroll = 0;
+			});
+			bx += w + 2;
+		}
+		y += 16;
+		String reset = Lang.tr("aerion.sound.resetAll");
+		int resetW = Math.round(Txt.width(reset, SMALL)) + 10, boxW = colW - resetW - 4;
+		boolean typing = "particleFind".equals(fieldKey);
+		String find = typing ? fieldText : particleFind;
+		Draw.control(g, x, y, boxW, 13, 2, typing ? accent : inside(x, y, boxW, 13) ? track : line, tile);
+		Icons.draw(g, "search", x + 3, y + 2.5f, 8, muted);
+		if (find.isEmpty() && !typing) Txt.draw(g, Lang.tr("aerion.particles.search"), x + 14, y + 6.5f, SMALL, muted);
+		else Txt.draw(g, ellipsize(find, boxW - 22) + (typing && System.currentTimeMillis() / 500 % 2 == 0 ? "|" : ""), x + 14, y + 6.5f, SMALL, text);
+		hit(x, y, boxW, 13, fr -> {
+			fieldKey = "particleFind";
+			fieldText = particleFind;
+			fieldDone = v -> {
+				particleFind = v.trim();
+				scroll = 0;
+			};
+		}, false);
+		smallButton(x + boxW + 4, y, resetW, 13, reset, false, () -> {
+			f.remove("options");
+			touch();
+		});
+		y += 17;
+		List<String> list = shownParticles(f, find);
+		if (list.isEmpty()) {
+			note(Lang.tr(particleGroup.equals("recent") && find.isEmpty() ? "aerion.particles.recentEmpty" : "aerion.particles.empty"));
+			return;
+		}
+		// Only the rows on screen are drawn.
+		for (String id : list) {
+			if (y + 14 > viewTop && y < viewBottom) particleRow(f, id);
+			y += 14;
+		}
+	}
+
+	private List<String> shownParticles(JsonObject f, String find) {
+		List<String> source = particleGroup.equals("recent") ? pl.aerion.mod.features.ParticleEditor.recent() : pl.aerion.mod.features.ParticleEditor.all();
+		String q = find.toLowerCase(Locale.ROOT).trim();
+		List<String> out = new ArrayList<>();
+		for (String id : source) {
+			if (particleGroup.equals("changed") && particleValue(f, id) == 100) continue;
+			if (!q.isEmpty() && !id.replace('_', ' ').contains(q) && !particleName(id).toLowerCase(Locale.ROOT).contains(q)) continue;
+			out.add(id);
+		}
+		// By the name shown (the language's own order); the two block entries stay first.
+		if (!particleGroup.equals("recent")) {
+			out.sort((p1, p2) -> {
+				boolean b1 = p1.startsWith("aerion:"), b2 = p2.startsWith("aerion:");
+				if (b1 != b2) return b1 ? -1 : 1;
+				return BY_NAME.compare(particleName(p1), particleName(p2));
+			});
+		}
+		return out;
+	}
+
+	private void particleRow(JsonObject f, String id) {
+		int value = particleValue(f, id);
+		int bx = x + colW - 104, w = 104;
+		String label = particleName(id);
+		float room = bx - x - 6;
+		if (Txt.width(label, SMALL) > room) {
+			while (label.length() > 1 && Txt.width(label + "…", SMALL) > room) label = label.substring(0, label.length() - 1);
+			label = label + "…";
+		}
+		Txt.draw(g, label, x, y + 7, SMALL, value == 100 ? muted : text);
+		int trackW = w - 32, ty = y + 6, max = pl.aerion.mod.features.ParticleEditor.MAX;
+		Draw.rounded(g, bx, ty, trackW, 3, 1, track);
+		// The game's own amount (100 %) is marked on the track.
+		int mark = Math.round(trackW * 100f / max);
+		g.fill(bx + mark, ty - 1, bx + mark + 1, ty + 4, muted);
+		int fill = Math.round(trackW * value / (float) max);
+		if (fill > 0) Draw.rounded(g, bx, ty, fill, 3, 1, value == 100 ? muted : accent);
+		Draw.rounded(g, bx + Math.max(0, Math.min(trackW - 6, fill - 3)), ty - 2, 6, 7, 3, value == 100 ? text : accent);
+		String pct = value == 0 ? Lang.tr("aerion.particles.off") : value + "%";
+		Txt.draw(g, pct, bx + w - Txt.width(pct, SMALL), y + 7.5f, SMALL, value == 100 ? muted : value == 0 ? 0xFFE5484D : text);
+		hit(bx, y, trackW, 14, fr -> {
+			int v = (int) Math.round(fr * max / 10.0) * 10;
+			// Close to the game's amount snaps to it.
+			if (Math.abs(v - 100) <= 10) v = 100;
+			if (v == 100) {
+				if (f.get("options") instanceof JsonObject o) o.remove(id);
+			} else {
+				setOption(f, id, String.valueOf(v));
+			}
+			touch();
+		}, true);
+	}
+
+	private static int particleValue(JsonObject f, String id) {
+		try {
+			return Math.max(0, Math.min(pl.aerion.mod.features.ParticleEditor.MAX, Integer.parseInt(HudConfig.opt(f, id, "100").trim())));
+		} catch (NumberFormatException e) {
+			return 100;
+		}
+	}
+
+	/** A particle's name: the mod's own for common ones, else its id with spaces. */
+	static String particleName(String id) {
+		String path = id.substring(id.indexOf(':') + 1);
+		String own = Lang.get("aerion.particle." + path);
+		if (own != null) return own;
+		String s = path.replace('_', ' ');
+		return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
 	}
 
 	// --- waypoints ---------------------------------------------------------------------------

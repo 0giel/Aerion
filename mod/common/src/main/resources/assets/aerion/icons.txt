@@ -66,6 +66,7 @@ tabList
 toasts
 clearGlass
 motionBlur
+particles
 armor
 clock
 memory

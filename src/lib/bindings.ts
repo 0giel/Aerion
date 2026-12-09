@@ -1238,6 +1238,11 @@ export type HudFeatures_Deserialize = {
 	clearGlass?: FeatureOptions_Deserialize,
 	/**  The world's picture mixed with the previous frame (`options.strength`, 1–5). */
 	motionBlur?: FeatureOptions_Deserialize,
+	/**
+	 *  The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
+	 *  `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
+	 */
+	particles?: FeatureOptions_Deserialize,
 };
 
 export type HudFeatures_Serialize = {
@@ -1366,6 +1371,11 @@ export type HudFeatures_Serialize = {
 	clearGlass: FeatureOptions_Serialize,
 	/**  The world's picture mixed with the previous frame (`options.strength`, 1–5). */
 	motionBlur: FeatureOptions_Serialize,
+	/**
+	 *  The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
+	 *  `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
+	 */
+	particles: FeatureOptions_Serialize,
 };
 
 export type HudModule = HudModule_Serialize | HudModule_Deserialize;

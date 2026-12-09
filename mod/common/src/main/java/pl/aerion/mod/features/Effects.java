@@ -59,8 +59,6 @@ public final class Effects {
 	}
 
 	private static int kept;
-	/** Set while extra hit particles are being made, so they aren't multiplied again. */
-	private static boolean extra;
 
 	/** The player hit something: crit and sharpness sparks every time, when chosen. */
 	public static void attacked(net.minecraft.world.entity.Entity target) {
@@ -69,23 +67,6 @@ public final class Effects {
 		var engine = Minecraft.getInstance().particleEngine;
 		if (HudConfig.flag(f, "crits", false)) engine.createTrackingEmitter(target, net.minecraft.core.particles.ParticleTypes.CRIT);
 		if (HudConfig.flag(f, "sharpness", false)) engine.createTrackingEmitter(target, net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT);
-	}
-
-	/** How many times hit sparks (crits, sharpness) are made: 1 is the game's own amount. */
-	public static int hitCopies(net.minecraft.core.particles.ParticleOptions type) {
-		if (extra || !on()) return 1;
-		if (type != net.minecraft.core.particles.ParticleTypes.CRIT && type != net.minecraft.core.particles.ParticleTypes.ENCHANTED_HIT) return 1;
-		return HudConfig.number(AerionClient.feature("effects"), "hitMultiplier", 1, 1, 5);
-	}
-
-	/** Makes the extra copies of a burst of hit sparks. */
-	public static void moreHits(Runnable again, int copies) {
-		extra = true;
-		try {
-			for (int i = 1; i < copies; i++) again.run();
-		} finally {
-			extra = false;
-		}
 	}
 
 	/** Whether to let this particle in: the chosen share, spread evenly. */

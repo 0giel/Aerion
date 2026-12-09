@@ -43,7 +43,7 @@ public final class MixinGate implements IMixinConfigPlugin {
 			Map.entry("InvSearchMixin", List.of("invSearch")));
 	// The chat and player-list mixins always apply: streamer mode (F7) hides the own name in them
 	// the moment it is switched on, also in a game started with it off. So do the mixins of item
-	// physics, name tags, the Tab list, pop-ups, motion blur and particles (glint and particles):
+	// physics, name tags, the Tab list, pop-ups, motion blur, particles and the particle editor:
 	// the owner wants them to work without a restart, and each costs one settings check while off.
 	/** Features that are on unless hud.json says otherwise (as in HudConfig.DEFAULTS). */
 	private static final Set<String> ON_BY_DEFAULT = Set.of("zoom", "sounds", "badges", "quickMove", "invSearch");

@@ -271,6 +271,9 @@ pub struct HudFeatures {
     pub clear_glass: FeatureOptions,
     /// The world's picture mixed with the previous frame (`options.strength`, 1–5).
     pub motion_blur: FeatureOptions,
+    /// The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
+    /// `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
+    pub particles: FeatureOptions,
 }
 
 /// A saved HUD layout (e.g. PvP, building) the player switches to with a key, in the menus, or
@@ -566,6 +569,7 @@ impl HudConfig {
                 &self.features.toasts.options,
                 &self.features.clear_glass.options,
                 &self.features.motion_blur.options,
+                &self.features.particles.options,
             ]
             .iter()
             .all(|o| o.iter().all(|(k, v)| k.len() <= 200 && v.len() <= 64));

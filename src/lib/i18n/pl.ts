@@ -1831,6 +1831,8 @@ const pl: Dict = {
       clearGlassHint: "Szkło bez smug: zostaje tylko ramka.",
       motionBlur: "Rozmycie ruchu",
       motionBlurHint: "Rozmywa obraz przy obracaniu. HUD zostaje ostry.",
+      particles: "Edytor cząsteczek",
+      particlesHint: "Ile widać każdej cząsteczki (0% ją ukrywa). Ustawisz w menu gry.",
       shulkerPreview: "Podgląd shulkerów",
       shulkerPreviewHint: "Zawartość shulkera jako siatka przedmiotów w jego opisie.",
       quickMove: "Szybkie przenoszenie",
@@ -1842,7 +1844,8 @@ const pl: Dict = {
       reconnect: "Ponowne łączenie",
       reconnectHint: "Powrót na serwer jednym kliknięciem po restarcie albo zerwanym połączeniu.",
       effects: "Połysk i cząsteczki",
-      effectsHint: "Kolor połysku zaklęć i mniej cząsteczek; ustawisz je w menu w grze.",
+      effectsHint:
+        "Kolor połysku zaklęć, mniej cząsteczek i iskry przy każdym uderzeniu; ustawisz je w menu w grze.",
       wheel: "Koło skrótów",
       wheelHint: "Przytrzymaj ` w grze i wskaż myszą akcję; co jest w kole, ustawisz w menu w grze.",
       mapMemory: "Pamięć mapy",

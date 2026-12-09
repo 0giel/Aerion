@@ -1779,6 +1779,8 @@ const en = {
       clearGlassHint: "Glass without streaks: only its frame is left.",
       motionBlur: "Motion blur",
       motionBlurHint: "Smears the picture when you turn. The HUD stays sharp.",
+      particles: "Particle editor",
+      particlesHint: "How much of each particle you see (0% hides it). Set in the game's menu.",
       shulkerPreview: "Shulker box preview",
       shulkerPreviewHint: "What is inside a shulker box, as a grid of items in its tooltip.",
       quickMove: "Quick moving",
@@ -1790,7 +1792,8 @@ const en = {
       reconnect: "Reconnect",
       reconnectHint: "Back onto the server with one click after a restart or a lost connection.",
       effects: "Glint and particles",
-      effectsHint: "The colour of the enchantment glint and fewer particles; set them in the in-game menu.",
+      effectsHint:
+        "The colour of the enchantment glint, fewer particles and sparks on every hit; set them in the in-game menu.",
       wheel: "Quick wheel",
       wheelHint: "Hold ` in game and point at an action; choose what is in it in the in-game menu.",
       mapMemory: "Map memory",
