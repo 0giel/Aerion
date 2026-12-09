@@ -17,6 +17,8 @@ import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import org.joml.Vector2i;
+import org.joml.Vector2ic;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.hud.HudConfig;
@@ -44,6 +46,38 @@ public final class Tooltips {
 	private static boolean flag(String key) {
 		JsonObject f = AerionClient.feature("tooltips");
 		return HudConfig.enabled(f, true) && HudConfig.flag(f, key, true);
+	}
+
+	// --- tooltips taller than the screen: start at the top, the mouse wheel moves them -----------
+
+	/** Where the top of a tall tooltip sits; how far it is scrolled; how far it can go. */
+	private static final int TOP = 4, STEP = 20;
+	private static int scroll, overflow, mouseX = Integer.MIN_VALUE, mouseY;
+	private static long tallAt;
+
+	/**
+	 * The game puts a tall tooltip's bottom on the screen's edge, so its top (the item's name) is
+	 * cut off. Here it starts at the top and the wheel scrolls it; a new spot under the mouse starts
+	 * from the top again.
+	 */
+	public static Vector2ic place(Vector2ic at, int x, int y, int h) {
+		if (at == null || at.y() >= TOP || !flag("scroll")) return at;
+		if (x != mouseX || y != mouseY) {
+			mouseX = x;
+			mouseY = y;
+			scroll = 0;
+		}
+		overflow = TOP - at.y();
+		scroll = Math.max(0, Math.min(overflow, scroll));
+		tallAt = System.currentTimeMillis();
+		return new Vector2i(at.x(), TOP - scroll);
+	}
+
+	/** The mouse wheel while a tall tooltip is shown: true when it scrolled the tooltip. */
+	public static boolean scrolled(double amount) {
+		if (amount == 0 || System.currentTimeMillis() - tallAt > 150 || !flag("scroll")) return false;
+		scroll = Math.max(0, Math.min(overflow, scroll + (amount < 0 ? STEP : -STEP)));
+		return true;
 	}
 
 	/** Lines added at the end of an item's tooltip. */

@@ -1764,7 +1764,8 @@ const en = {
       invSearch: "Inventory search",
       invSearchHint: "A search box over chests and the inventory that lights up matching items.",
       tooltips: "Better tooltips",
-      tooltipsHint: "Durability as numbers, a map's picture and a book's first page in tooltips.",
+      tooltipsHint:
+        "Durability as numbers, a map's picture and a book's first page in tooltips; long ones scroll with the mouse wheel.",
       oldAnimations: "1.7 animations",
       oldAnimationsHint: "Sword blocking with a shield, no item dip after a hit, instant sneak. Looks only.",
       itemPhysics: "Item physics",
@@ -1779,6 +1780,9 @@ const en = {
       clearGlassHint: "Glass without streaks: only its frame is left.",
       motionBlur: "Motion blur",
       motionBlurHint: "Smears the picture when you turn. The HUD stays sharp.",
+      fog: "Fog customizer",
+      fogHint:
+        "Fog far away and in the Nether, sight under water, in lava and in powder snow. Set in the game's menu.",
       particles: "Particle editor",
       particlesHint: "How much of each particle you see (0% hides it). Set in the game's menu.",
       shulkerPreview: "Shulker box preview",

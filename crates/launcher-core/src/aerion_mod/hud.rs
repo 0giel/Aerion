@@ -274,6 +274,10 @@ pub struct HudFeatures {
     /// The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
     /// `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
     pub particles: FeatureOptions,
+    /// The fog editor: fog far away (`options.distance`), the Nether's thick fog
+    /// (`options.nether`), sight under water in % (`options.water`, 100–400), clear lava and
+    /// powder snow (`options.lava`, `options.snow`).
+    pub fog: FeatureOptions,
 }
 
 /// A saved HUD layout (e.g. PvP, building) the player switches to with a key, in the menus, or
@@ -570,6 +574,7 @@ impl HudConfig {
                 &self.features.clear_glass.options,
                 &self.features.motion_blur.options,
                 &self.features.particles.options,
+                &self.features.fog.options,
             ]
             .iter()
             .all(|o| o.iter().all(|(k, v)| k.len() <= 200 && v.len() <= 64));

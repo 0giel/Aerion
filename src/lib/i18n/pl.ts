@@ -1815,7 +1815,8 @@ const pl: Dict = {
       invSearch: "Szukanie w ekwipunku",
       invSearchHint: "Pole szukania nad skrzyniami i ekwipunkiem, które podświetla pasujące przedmioty.",
       tooltips: "Lepsze opisy",
-      tooltipsHint: "Wytrzymałość w liczbach, obraz mapy i pierwsza strona książki w opisie.",
+      tooltipsHint:
+        "Wytrzymałość w liczbach, obraz mapy i pierwsza strona książki w opisie; długie opisy przewijasz kółkiem.",
       oldAnimations: "Animacje 1.7",
       oldAnimationsHint:
         "Blokowanie mieczem z tarczą, bez opadania przedmiotu po uderzeniu, natychmiastowe kucanie. Tylko wygląd.",
@@ -1831,6 +1832,9 @@ const pl: Dict = {
       clearGlassHint: "Szkło bez smug: zostaje tylko ramka.",
       motionBlur: "Rozmycie ruchu",
       motionBlurHint: "Rozmywa obraz przy obracaniu. HUD zostaje ostry.",
+      fog: "Edytor mgły",
+      fogHint:
+        "Mgła w oddali i w Netherze, widoczność pod wodą, w lawie i w sypkim śniegu. Ustawiasz w menu gry.",
       particles: "Edytor cząsteczek",
       particlesHint: "Ile widać każdej cząsteczki (0% ją ukrywa). Ustawisz w menu gry.",
       shulkerPreview: "Podgląd shulkerów",

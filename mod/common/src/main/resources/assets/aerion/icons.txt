@@ -67,6 +67,7 @@ toasts
 clearGlass
 motionBlur
 particles
+fog
 armor
 clock
 memory

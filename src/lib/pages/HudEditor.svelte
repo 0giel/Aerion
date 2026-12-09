@@ -87,6 +87,7 @@
     "clearGlass",
     "motionBlur",
     "particles",
+    "fog",
     "sounds",
   ] as const;
 

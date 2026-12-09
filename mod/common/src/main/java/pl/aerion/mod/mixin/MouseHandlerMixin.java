@@ -24,4 +24,10 @@ abstract class MouseHandlerMixin {
 	private void aerion$zoomScroll(long window, double dx, double dy, CallbackInfo ci) {
 		if (Features.zoomScroll(dy)) ci.cancel();
 	}
+
+	/** Over a tooltip taller than the screen, the wheel scrolls it instead of the screen under it. */
+	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
+	private void aerion$tooltipScroll(long window, double dx, double dy, CallbackInfo ci) {
+		if (Game.screen() != null && pl.aerion.mod.features.Tooltips.scrolled(dy)) ci.cancel();
+	}
 }

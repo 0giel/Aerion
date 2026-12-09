@@ -1243,6 +1243,12 @@ export type HudFeatures_Deserialize = {
 	 *  `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
 	 */
 	particles?: FeatureOptions_Deserialize,
+	/**
+	 *  The fog editor: fog far away (`options.distance`), the Nether's thick fog
+	 *  (`options.nether`), sight under water in % (`options.water`, 100–400), clear lava and
+	 *  powder snow (`options.lava`, `options.snow`).
+	 */
+	fog?: FeatureOptions_Deserialize,
 };
 
 export type HudFeatures_Serialize = {
@@ -1376,6 +1382,12 @@ export type HudFeatures_Serialize = {
 	 *  `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
 	 */
 	particles: FeatureOptions_Serialize,
+	/**
+	 *  The fog editor: fog far away (`options.distance`), the Nether's thick fog
+	 *  (`options.nether`), sight under water in % (`options.water`, 100–400), clear lava and
+	 *  powder snow (`options.lava`, `options.snow`).
+	 */
+	fog: FeatureOptions_Serialize,
 };
 
 export type HudModule = HudModule_Serialize | HudModule_Deserialize;
