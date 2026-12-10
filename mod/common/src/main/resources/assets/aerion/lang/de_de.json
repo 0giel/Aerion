@@ -958,7 +958,7 @@
  "aerion.opt.skinLayers.body": "Körper",
  "aerion.opt.skinLayers.arms": "Arme",
  "aerion.opt.skinLayers.legs": "Beine",
- "aerion.opt.skinLayers.distance": "Bis (Blöcke)",
+ "aerion.opt.skinLayers.distance": "Andere bis (Blöcke)",
  "aerion.feature.fog": "Nebel-Editor",
  "aerion.desc.fog": "Der Nebel in der Ferne, im Nether, unter Wasser, in Lava und in Pulverschnee.",
  "aerion.fog.serverWarning": "Sicht in Lava, Pulverschnee und weiter unter Wasser ist auf manchen Servern verboten. Lies zuerst die Regeln.",

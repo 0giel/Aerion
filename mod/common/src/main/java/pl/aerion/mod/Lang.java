@@ -827,7 +827,7 @@ public final class Lang {
 			Map.entry("aerion.opt.skinLayers.body", new String[] {"Body", "Tułów"}),
 			Map.entry("aerion.opt.skinLayers.arms", new String[] {"Arms", "Ręce"}),
 			Map.entry("aerion.opt.skinLayers.legs", new String[] {"Legs", "Nogi"}),
-			Map.entry("aerion.opt.skinLayers.distance", new String[] {"Up to (blocks)", "Do odległości (bloki)"}),
+			Map.entry("aerion.opt.skinLayers.distance", new String[] {"Others up to (blocks)", "Inni gracze do (bloki)"}),
 			Map.entry("aerion.feature.fog", new String[] {"Fog customizer", "Edytor mgły"}),
 			Map.entry("aerion.desc.fog", new String[] {"The fog far away, in the Nether, under water, in lava and in powder snow.", "Mgła w oddali, w Netherze, pod wodą, w lawie i w sypkim śniegu."}),
 			Map.entry("aerion.fog.serverWarning", new String[] {"Seeing in lava, powder snow and further under water is forbidden on some servers. Check the rules first.", "Widzenie w lawie, sypkim śniegu i dalej pod wodą jest zabronione na niektórych serwerach. Najpierw sprawdź regulamin."}),

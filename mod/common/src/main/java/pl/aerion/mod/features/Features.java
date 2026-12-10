@@ -347,21 +347,30 @@ public final class Features {
 	 * Saves the game's options with the player's own gamma in them, not fullbright's: past the
 	 * slider's range, the game would throw it away on the next start and the player's level with it.
 	 */
-	@SuppressWarnings("unchecked")
+	/** Saves the game's options (fullbright's gamma is swapped out by {@link #optionsSaving}). */
 	public static void saveOptions() {
-		Minecraft mc = Minecraft.getInstance();
-		if (!bright || gammaBefore == null) {
-			mc.options.save();
-			return;
-		}
-		OptionInstanceAccessor<Double> gamma = (OptionInstanceAccessor<Double>) (Object) mc.options.gamma();
-		Double now = mc.options.gamma().get();
-		gamma.aerion$setValue(gammaBefore);
-		try {
-			mc.options.save();
-		} finally {
-			gamma.aerion$setValue(now);
-		}
+		Minecraft.getInstance().options.save();
+	}
+
+	private static Double gammaWhileSaving;
+
+	/**
+	 * Before options.txt is written, by anyone: the player's own brightness goes in, not
+	 * fullbright's (past the slider's range, so the game would refuse it and lose the line).
+	 */
+	@SuppressWarnings("unchecked")
+	public static void optionsSaving(net.minecraft.client.Options options) {
+		if (!bright || gammaBefore == null || gammaWhileSaving != null) return;
+		gammaWhileSaving = options.gamma().get();
+		((OptionInstanceAccessor<Double>) (Object) options.gamma()).aerion$setValue(gammaBefore);
+	}
+
+	/** After options.txt is written: fullbright's gamma back. */
+	@SuppressWarnings("unchecked")
+	public static void optionsSaved(net.minecraft.client.Options options) {
+		if (gammaWhileSaving == null) return;
+		((OptionInstanceAccessor<Double>) (Object) options.gamma()).aerion$setValue(gammaWhileSaving);
+		gammaWhileSaving = null;
 	}
 
 	/** The fullbright level (gamma in %), for the control panel's slider. */

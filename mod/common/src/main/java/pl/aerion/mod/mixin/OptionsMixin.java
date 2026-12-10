@@ -11,7 +11,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.aerion.mod.features.Features;
 
-/** The mod's keys join the game's list before options.txt is read, so bindings are saved. */
+/**
+ * The mod's keys join the game's list before options.txt is read, so bindings are saved; while it
+ * is written, fullbright's gamma makes way for the player's own.
+ */
 @Mixin(Options.class)
 abstract class OptionsMixin {
 	@Shadow
@@ -26,5 +29,15 @@ abstract class OptionsMixin {
 		System.arraycopy(keyMappings, 0, all, 0, keyMappings.length);
 		System.arraycopy(own, 0, all, keyMappings.length, own.length);
 		keyMappings = all;
+	}
+
+	@Inject(method = "save", at = @At("HEAD"))
+	private void aerion$saving(CallbackInfo ci) {
+		Features.optionsSaving((Options) (Object) this);
+	}
+
+	@Inject(method = "save", at = @At("RETURN"))
+	private void aerion$saved(CallbackInfo ci) {
+		Features.optionsSaved((Options) (Object) this);
 	}
 }

@@ -67,7 +67,10 @@ public final class SkinLayers {
 		JsonObject f = AerionClient.featureOn("skinLayers");
 		if (f == null || s.isInvisible || s.skin == null) return;
 		int distance = HudConfig.number(f, "distance", 24, 4, 64);
-		if (s.distanceToCameraSq > (double) distance * distance) return;
+		// The distance is for other players: the player's own body (F5 puts the camera 4 blocks
+		// away) always gets its blocks.
+		var me = Minecraft.getInstance().player;
+		if ((me == null || s.id != me.getId()) && s.distanceToCameraSq > (double) distance * distance) return;
 		Mesh m = mesh(s.skin);
 		if (m == null) return;
 		int mask = 0;
