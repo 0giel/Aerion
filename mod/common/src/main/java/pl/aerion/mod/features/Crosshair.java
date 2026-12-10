@@ -97,12 +97,46 @@ public final class Crosshair {
 		}
 	}
 
-	/** The level mark: a dot a bit bigger than the crosshair's lines, in its own colour. */
+	/** The level mark in its own shape, size and colour. */
 	public static void levelDot(Gfx g, JsonObject f, int cx, int cy) {
 		int k = Gfx.realGuiScale();
-		int r = Math.max(1, Math.round((HudConfig.number(f, "thickness", 2, 1, 8) + 1) * k / 2f));
+		int r = Math.max(1, Math.round(HudConfig.number(f, "levelSize", 3, 1, 12) * k / 2f));
+		int t = Math.max(1, Math.round(HudConfig.number(f, "thickness", 2, 1, 8) * k / 2f));
 		int color = 0xFF000000 | Chroma.parse(HudConfig.opt(f, "levelColor", "#55ffff"), 0xFF55FFFF);
-		box(g, cx - r, cy - r, cx + r, cy + r, color, HudConfig.flag(f, "outline", true));
+		boolean outline = HudConfig.flag(f, "outline", true);
+		switch (HudConfig.opt(f, "levelShape", "square")) {
+			case "round" -> {
+				if (outline) disc(g, cx, cy, r + 1, -1, 0xC0000000);
+				disc(g, cx, cy, r, -1, color);
+			}
+			case "ring" -> {
+				int in = Math.max(0, r - Math.max(1, t * 2 / 3));
+				if (outline) disc(g, cx, cy, r + 1, in - 1, 0xC0000000);
+				disc(g, cx, cy, r, in, color);
+			}
+			case "line" -> {
+				// A short level line: easy to lay on the crosshair's arms.
+				int a = t / 2, b = t - a;
+				box(g, cx - r * 2, cy - a, cx + r * 2, cy + b, color, outline);
+			}
+			default -> box(g, cx - r, cy - r, cx + r, cy + r, color, outline);
+		}
+	}
+
+	/** A filled circle of radius r, with a hole of radius hole (negative: none), row by row. */
+	private static void disc(Gfx g, int cx, int cy, int r, int hole, int color) {
+		for (int dy = -r; dy < r; dy++) {
+			double y = dy + 0.5;
+			int w = (int) Math.round(Math.sqrt(Math.max(0, r * r - y * y)));
+			if (w <= 0) continue;
+			if (hole > 0 && Math.abs(y) < hole) {
+				int h = (int) Math.round(Math.sqrt(hole * hole - y * y));
+				g.fill(cx - w, cy + dy, cx - h, cy + dy + 1, color);
+				g.fill(cx + h, cy + dy, cx + w, cy + dy + 1, color);
+			} else {
+				g.fill(cx - w, cy + dy, cx + w, cy + dy + 1, color);
+			}
+		}
 	}
 
 	private static void box(Gfx g, int x1, int y1, int x2, int y2, int color, boolean outline) {
