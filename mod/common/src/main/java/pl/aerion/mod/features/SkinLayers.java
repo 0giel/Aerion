@@ -2,6 +2,7 @@ package pl.aerion.mod.features;
 
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -16,9 +17,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Vector3f;
@@ -109,13 +115,15 @@ public final class SkinLayers {
 	public static Mesh mesh(PlayerSkin skin) {
 		Identifier texture = skin.body().texturePath();
 		boolean slim = skin.model() == PlayerModelType.SLIM;
-		String key = texture + (slim ? "#slim" : "#wide");
+		JsonObject f = AerionClient.featureOn("skinLayers");
+		boolean half = f == null || !"full".equals(HudConfig.opt(f, "thickness", "half"));
+		String key = texture + (slim ? "#slim" : "#wide") + (half ? "#half" : "#full");
 		Entry e = MESHES.get(key);
 		long now = System.currentTimeMillis();
 		if (e == null) {
 			if (MESHES.size() >= MAX_SKINS) MESHES.clear();
 			int[] alpha = alpha(texture);
-			CompletableFuture<Mesh> built = alpha == null ? CompletableFuture.completedFuture(null) : CompletableFuture.supplyAsync(() -> build(alpha, slim), BUILDER);
+			CompletableFuture<Mesh> built = alpha == null ? CompletableFuture.completedFuture(null) : CompletableFuture.supplyAsync(() -> build(alpha, slim, half), BUILDER);
 			MESHES.put(key, new Entry(built, now));
 			return null;
 		}
@@ -160,22 +168,53 @@ public final class SkinLayers {
 		return a;
 	}
 
+	/**
+	 * First person, for one arm: -1 leave the game's choice, 0 no sleeve, 1 the flat sleeve, 2 the
+	 * sleeve as blocks. Decided from the player's own skin settings, because on 26.4 the game takes
+	 * the flag from the render state, where 3D skins have already hidden the flat sleeve.
+	 */
+	public static int firstPersonSleeve(PlayerModel model, ModelPart arm) {
+		var player = Minecraft.getInstance().player;
+		if (player == null || (arm != model.leftArm && arm != model.rightArm)) return -1;
+		if (!player.isModelPartShown(arm == model.leftArm ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE)) return 0;
+		JsonObject f = AerionClient.featureOn("skinLayers");
+		if (f == null || !HudConfig.flag(f, "arms", true) || !HudConfig.flag(f, "firstPerson", true)) return 1;
+		return mesh(player.getSkin()) != null ? 2 : 1;
+	}
+
+	/** First person, after the game drew the arm: the sleeve's blocks in the arm's place. */
+	public static void drawFirstPersonSleeve(PlayerModel model, ModelPart arm, PoseStack pose, SubmitNodeCollector out, int light, Identifier texture) {
+		var player = Minecraft.getInstance().player;
+		if (player == null) return;
+		Mesh m = mesh(player.getSkin());
+		if (m == null) return;
+		ModelPart blocks = arm == model.leftArm ? m.leftSleeve() : arm == model.rightArm ? m.rightSleeve() : null;
+		if (blocks == null) return;
+		pose.pushPose();
+		arm.translateAndRotate(pose);
+		out.submitModelPart(blocks, pose, RenderTypes.entityTranslucent(texture), light, OverlayTexture.NO_OVERLAY, null);
+		pose.popPose();
+	}
+
 	// --- building the blocks --------------------------------------------------------------------
 
 	/** The game's outer layer boxes: texture corner and box in the body part's space. */
-	private static Mesh build(int[] alpha, boolean slim) {
+	private static Mesh build(int[] alpha, boolean slim, boolean half) {
 		int arm = slim ? 3 : 4;
 		return new Mesh(
-				part(alpha, 32, 0, -4, -8, -4, 8, 8, 8),
-				part(alpha, 16, 32, -4, 0, -2, 8, 12, 4),
-				part(alpha, 48, 48, -1, -2, -2, arm, 12, 4),
-				part(alpha, 40, 32, slim ? -2 : -3, -2, -2, arm, 12, 4),
-				part(alpha, 0, 48, -2, 0, -2, 4, 12, 4),
-				part(alpha, 0, 32, -2, 0, -2, 4, 12, 4));
+				part(alpha, 32, 0, -4, -8, -4, 8, 8, 8, half),
+				part(alpha, 16, 32, -4, 0, -2, 8, 12, 4, half),
+				part(alpha, 48, 48, -1, -2, -2, arm, 12, 4, half),
+				part(alpha, 40, 32, slim ? -2 : -3, -2, -2, arm, 12, 4, half),
+				part(alpha, 0, 48, -2, 0, -2, 4, 12, 4, half),
+				part(alpha, 0, 32, -2, 0, -2, 4, 12, 4, half));
 	}
 
-	/** One pixel's block: its centre (in pixels) and the pixel it shows. */
-	private record Voxel(float x, float y, float z, int u, int v) {
+	/**
+	 * One pixel's block: the centre of a whole-pixel block (in pixels), which way it stands out of
+	 * the body and the pixel it shows.
+	 */
+	private record Voxel(float x, float y, float z, Vector3f out, int u, int v) {
 		long key() {
 			return key(Math.round(x * 2), Math.round(y * 2), Math.round(z * 2));
 		}
@@ -189,7 +228,7 @@ public final class SkinLayers {
 	 * The blocks over one box: each face of the game's box, as it maps the skin, gives a block per
 	 * visible pixel just outside that face. Faces between two blocks are left out.
 	 */
-	private static ModelPart part(int[] alpha, int u, int v, float x, float y, float z, int w, int h, int d) {
+	private static ModelPart part(int[] alpha, int u, int v, float x, float y, float z, int w, int h, int d, boolean half) {
 		ModelPart.Cube box = new ModelPart.Cube(u, v, x, y, z, w, h, d, 0, 0, 0, false, 64, 64, EnumSet.allOf(Direction.class));
 		float cx = x + w / 2f, cy = y + h / 2f, cz = z + d / 2f;
 		List<Voxel> voxels = new ArrayList<>();
@@ -221,7 +260,7 @@ public final class SkinLayers {
 					float px = p00.x() + (p10.x() - p00.x()) * fu + (p01.x() - p00.x()) * fv;
 					float py = p00.y() + (p10.y() - p00.y()) * fu + (p01.y() - p00.y()) * fv;
 					float pz = p00.z() + (p10.z() - p00.z()) * fu + (p01.z() - p00.z()) * fv;
-					voxels.add(new Voxel(px + out.x * 0.5f, py + out.y * 0.5f, pz + out.z * 0.5f, pu, pv));
+					voxels.add(new Voxel(px + out.x * 0.5f, py + out.y * 0.5f, pz + out.z * 0.5f, out, pu, pv));
 				}
 			}
 		}
@@ -243,8 +282,24 @@ public final class SkinLayers {
 			// texture FINE times as large, that patch shrinks to a dot in the middle of this one pixel,
 			// so every face shows it. Done through the box's own numbers (not by changing its faces
 			// afterwards) because renderers like Sodium copy a box when it is made.
-			int tu = (vx.u() * 2 + 1) * FINE / 2 - 2, tv = (vx.v() * 2 + 1) * FINE / 2 - 1;
-			cubes.add(new ModelPart.Cube(tu, tv, vx.x() - 0.5f, vx.y() - 0.5f, vx.z() - 0.5f, 1, 1, 1, 0, 0, 0, false, 64 * FINE, 64 * FINE, shown));
+			// Half thickness: half a pixel deep, from the body's face outwards.
+			float sx = 1, sy = 1, sz = 1, mx = vx.x() - 0.5f, my = vx.y() - 0.5f, mz = vx.z() - 0.5f;
+			if (half) {
+				Vector3f o = vx.out();
+				if (o.x != 0) {
+					sx = 0.5f;
+					if (o.x < 0) mx += 0.5f;
+				} else if (o.y != 0) {
+					sy = 0.5f;
+					if (o.y < 0) my += 0.5f;
+				} else {
+					sz = 0.5f;
+					if (o.z < 0) mz += 0.5f;
+				}
+			}
+			// The patch is 2(w+d) wide and h+d high: centred on the pixel.
+			int tu = Math.round((vx.u() + 0.5f) * FINE - (sx + sz)), tv = Math.round((vx.v() + 0.5f) * FINE - (sy + sz) / 2f);
+			cubes.add(new ModelPart.Cube(tu, tv, mx, my, mz, sx, sy, sz, 0, 0, 0, false, 64 * FINE, 64 * FINE, shown));
 		}
 		return cubes.isEmpty() ? null : new ModelPart(cubes, Map.of());
 	}
