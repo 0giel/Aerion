@@ -756,7 +756,7 @@ const pl: Dict = {
     gameAdvancedHint: "Pamięć początkowa, argumenty JVM i gry, polecenie opakowujące, zmienne środowiskowe",
     inGame: "W grze (mod Aeriona)",
     inGameHint:
-      "Działa w instancjach z włączonym modem Aeriona (ustawienia instancji → Uruchamianie; Fabric 26.3 i 1.21.11). Zmiany widać od razu, także w uruchomionej grze.",
+      "Działa w instancjach z włączonym modem Aeriona (ustawienia instancji → Uruchamianie; Fabric 26.4, 26.3 i 1.21.11). Zmiany widać od razu, także w uruchomionej grze.",
     inGameOptions: {
       colors: "Przyciski, suwaki i tła menu w kolorach motywu",
       particles: "Cząsteczki w menu (jak w tle launchera)",
@@ -1278,7 +1278,7 @@ const pl: Dict = {
     fpsHistory: "FPS, ostatnia minuta",
     fpsEnableMod: "Włącz mod Aeriona w ustawieniach instancji, aby widzieć FPS.",
     fpsWaiting: "Czekam na pierwszy pomiar z gry…",
-    fpsUnsupported: "FPS jest dostępny z modem Aeriona (Fabric 26.3 i 1.21.11).",
+    fpsUnsupported: "FPS jest dostępny z modem Aeriona (Fabric 26.4, 26.3 i 1.21.11).",
     fpsUnknown: "Brak danych o FPS.",
     gameMemory: "Pamięć gry",
     gameMemoryHint:
@@ -1401,7 +1401,7 @@ const pl: Dict = {
     title: "HUD i funkcje gry",
     open: "Edytuj HUD i funkcje gry",
     intro:
-      "Moduły HUD i funkcje moda Aeriona (instancje Fabric 26.3 i 1.21.11 z włączonym modem). Zmiany zapisują się od razu i działają także w uruchomionej grze. W grze prawy Shift otwiera układ HUD z przyciskiem Mody do wszystkich ustawień.",
+      "Moduły HUD i funkcje moda Aeriona (instancje Fabric 26.4, 26.3 i 1.21.11 z włączonym modem). Zmiany zapisują się od razu i działają także w uruchomionej grze. W grze prawy Shift otwiera układ HUD z przyciskiem Mody do wszystkich ustawień.",
     enabled: "HUD Aeriona",
     animations: "Animacje",
     behavior: {

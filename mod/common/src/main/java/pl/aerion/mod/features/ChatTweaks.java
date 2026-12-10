@@ -81,8 +81,7 @@ public final class ChatTweaks {
 			// A gold mark before the message, and a short sound if wanted.
 			shown = Component.empty().append(Component.literal("\u258C ").withStyle(ChatFormatting.GOLD)).append(shown);
 			if (flag("ding", true)) {
-				net.minecraft.client.Minecraft.getInstance().getSoundManager()
-						.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING, 1.6f));
+				pl.aerion.mod.platform.Game.uiSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING, 1.6f);
 			}
 		}
 		if (flag("time", true)) {

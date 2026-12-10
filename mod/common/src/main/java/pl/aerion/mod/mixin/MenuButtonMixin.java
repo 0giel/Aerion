@@ -38,7 +38,7 @@ abstract class MenuButtonMixin extends Screen {
 		java.util.List<int[]> gone = new java.util.ArrayList<>();
 		java.util.List<net.minecraft.client.gui.components.AbstractWidget> column = new java.util.ArrayList<>();
 		for (var child : children()) {
-			if (!(child instanceof net.minecraft.client.gui.components.AbstractWidget wd) || !wd.visible) continue;
+			if (!(child instanceof net.minecraft.client.gui.components.AbstractWidget wd) || !Game.visible(wd)) continue;
 			int cx = wd.getX() + wd.getWidth() / 2;
 			// The main column only (with the small icons beside its rows, as on 1.21.11): not the
 			// version and copyright lines along the bottom edge.
@@ -47,7 +47,7 @@ abstract class MenuButtonMixin extends Screen {
 			boolean isRealms = wd.getMessage().getString().equals(realmsText);
 			boolean isIcon = wd.getWidth() == 20 && wd.getHeight() == 20;
 			if ((isRealms && !realms) || (isIcon && !icons)) {
-				wd.visible = false;
+				Game.setVisible(wd, false);
 				wd.active = false;
 				boolean known = false;
 				for (int[] r : gone) known |= r[0] == wd.getY();
@@ -56,7 +56,7 @@ abstract class MenuButtonMixin extends Screen {
 		}
 		if (gone.isEmpty()) return;
 		for (var wd : column) {
-			if (!wd.visible) continue;
+			if (!Game.visible(wd)) continue;
 			int dy = 0;
 			for (int[] r : gone) if (r[0] < wd.getY()) dy += r[1] + 4;
 			if (dy > 0) wd.setY(wd.getY() - dy);
@@ -82,7 +82,7 @@ abstract class MenuButtonMixin extends Screen {
 		}
 		java.util.List<int[]> own = new java.util.ArrayList<>();
 		for (var child : children()) {
-			if (child instanceof net.minecraft.client.gui.components.AbstractWidget wd && wd.visible) {
+			if (child instanceof net.minecraft.client.gui.components.AbstractWidget wd && Game.visible(wd)) {
 				own.add(new int[] {wd.getX(), wd.getY(), wd.getWidth(), wd.getHeight()});
 			}
 		}
@@ -98,8 +98,8 @@ abstract class MenuButtonMixin extends Screen {
 			model.setPosition(m[0], m[1]);
 			// The title screen fades its buttons in the first time: the name and hint follow the host
 			// button's alpha, and the model (drawn opaque) appears once the fade is done.
-			addRenderableOnly(Painter.of(g -> {
-				model.visible = host.getAlpha() >= 0.98f;
+			addRenderableWidget(Painter.of(g -> {
+				Game.setVisible(model, host.getAlpha() >= 0.98f);
 				TitleCard.draw(g, card, host.getAlpha());
 			}));
 			addRenderableWidget(model);

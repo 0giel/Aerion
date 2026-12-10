@@ -17,8 +17,6 @@ import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelType;
@@ -26,6 +24,7 @@ import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Vector3f;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.hud.HudConfig;
+import pl.aerion.mod.platform.Textures;
 
 /**
  * 3D skin layers: the outer layer of a player's skin (hat, jacket, sleeves, trousers) as small
@@ -128,8 +127,8 @@ public final class SkinLayers {
 	private static int[] alpha(Identifier texture) {
 		try {
 			Minecraft mc = Minecraft.getInstance();
-			AbstractTexture t = mc.getTextureManager().getTexture(texture);
-			if (t instanceof DynamicTexture d && d.getPixels() != null) return alpha(d.getPixels());
+			int[] held = Textures.heldSkin(texture);
+			if (held != null) return alpha(held, held.length / 64);
 			var resource = mc.getResourceManager().getResource(texture);
 			if (resource.isEmpty()) return null;
 			try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
@@ -141,12 +140,20 @@ public final class SkinLayers {
 	}
 
 	private static int[] alpha(NativeImage image) {
-		int w = image.getWidth(), h = image.getHeight();
-		if (w != 64 || (h != 64 && h != 32)) return null;
-		int[] a = new int[64 * 64];
+		if (image.getWidth() != 64) return null;
+		int h = image.getHeight();
+		int[] argb = new int[64 * h];
 		for (int y = 0; y < h; y++) {
-			for (int x = 0; x < 64; x++) a[y * 64 + x] = image.getPixel(x, y) >>> 24;
+			for (int x = 0; x < 64; x++) argb[y * 64 + x] = image.getPixel(x, y);
 		}
+		return alpha(argb, h);
+	}
+
+	/** Alpha from ARGB pixels, 64 wide and `h` (64, or 32 for an old skin) high. */
+	private static int[] alpha(int[] argb, int h) {
+		if (h != 64 && h != 32) return null;
+		int[] a = new int[64 * 64];
+		for (int i = 0; i < 64 * h; i++) a[i] = argb[i] >>> 24;
 		return a;
 	}
 

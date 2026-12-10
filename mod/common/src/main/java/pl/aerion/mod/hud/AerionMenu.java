@@ -11,11 +11,9 @@ import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Chroma;
 import pl.aerion.mod.Colors;
@@ -3485,8 +3483,8 @@ public final class AerionMenu implements Page {
 	}
 
 	private static void preview(String id) {
-		SoundEvent event = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.parse(id));
-		if (event != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(event, 1f));
+		Identifier key = Identifier.tryParse(id);
+		if (key != null) BuiltInRegistries.SOUND_EVENT.get(key).ifPresent(sound -> pl.aerion.mod.platform.Game.uiSound(sound, 1f));
 	}
 
 	// --- particle editor -----------------------------------------------------------------------

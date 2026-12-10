@@ -15,6 +15,7 @@ import pl.aerion.mod.Colors;
 import pl.aerion.mod.GameLook;
 import pl.aerion.mod.Theme;
 import pl.aerion.mod.hud.HudConfig;
+import pl.aerion.mod.platform.Game;
 import pl.aerion.mod.platform.Gfx;
 
 /**
@@ -98,7 +99,7 @@ public final class ShulkerPreview {
 		NonNullList<ItemStack> items = NonNullList.withSize(COLUMNS * ROWS, ItemStack.EMPTY);
 		contents.copyInto(items);
 		DyeColor dye = box.getColor();
-		return Optional.of(new Contents(List.copyOf(items), dye == null ? 0 : dye.getTextureDiffuseColor() | 0xFF000000));
+		return Optional.of(new Contents(List.copyOf(items), dye == null ? 0 : Game.dyeColor(dye) | 0xFF000000));
 	}
 
 	/** The slots and the items in them, at the tooltip's position. */

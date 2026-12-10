@@ -1,14 +1,12 @@
 package pl.aerion.mod.features;
 
 import com.google.gson.JsonObject;
-import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.hud.HudConfig;
@@ -98,10 +96,7 @@ public final class Streamer {
 		if (!hasName && !hasServer) return message;
 		String alias = alias(), hiddenServer = Lang.tr("aerion.streamer.server");
 		MutableComponent out = Component.empty();
-		message.visit((style, text) -> {
-			out.append(Component.literal(hide(text, name, server, alias, hiddenServer)).setStyle(style));
-			return Optional.empty();
-		}, Style.EMPTY);
+		Game.eachPart(message, (style, text) -> out.append(Component.literal(hide(text, name, server, alias, hiddenServer)).setStyle(style)));
 		return out;
 	}
 

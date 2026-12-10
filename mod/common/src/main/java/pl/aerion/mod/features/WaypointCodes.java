@@ -1,6 +1,5 @@
 package pl.aerion.mod.features;
 
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
@@ -55,10 +54,7 @@ public final class WaypointCodes {
 
 	private static Component coverNumbers(Component message) {
 		MutableComponent out = Component.empty();
-		message.visit((style, text) -> {
-			out.append(Component.literal(NUMBERS.matcher(text).replaceAll("•••")).setStyle(style));
-			return Optional.empty();
-		}, Style.EMPTY);
+		Game.eachPart(message, (style, text) -> out.append(Component.literal(NUMBERS.matcher(text).replaceAll("•••")).setStyle(style)));
 		return out;
 	}
 

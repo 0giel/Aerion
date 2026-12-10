@@ -24,6 +24,7 @@ pub const CF_KEY_ENTRY: &str = "curseforge-api-key";
 
 /// Built from `mod/` by `scripts/build-mod.sh`, one jar per supported Minecraft version.
 const AERION_MOD_JARS: &[(&str, &[u8])] = &[
+    ("26.4", include_bytes!("../resources/aerion-ui-26.4.jar")),
     ("26.3", include_bytes!("../resources/aerion-ui-26.3.jar")),
     (
         "1.21.11",

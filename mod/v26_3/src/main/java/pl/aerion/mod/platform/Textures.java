@@ -69,4 +69,41 @@ public final class Textures {
 		LIVE.remove(id);
 		Minecraft.getInstance().getTextureManager().release(id);
 	}
+
+	private static DynamicTexture hitOverlay;
+
+	/** The game's hit overlay texture (OverlayTextureMixin). */
+	public static void hitOverlay(DynamicTexture texture) {
+		hitOverlay = texture;
+	}
+
+	/** Paint the hit overlay's tint rows (the upper half) in `argb`; false while it can't be. */
+	public static boolean hitTint(int argb) {
+		// One game version may give no image here, the other always does: a pattern fits both.
+		if (hitOverlay == null || !(hitOverlay.getPixels() instanceof NativeImage pixels)) return false;
+		for (int y = 0; y < 8; y++) {
+			for (int x = 0; x < 16; x++) pixels.setPixel(x, y, argb);
+		}
+		hitOverlay.upload();
+		return true;
+	}
+
+	/**
+	 * A downloaded skin's pixels (ARGB, 64 wide, row by row) while the game keeps them, else null.
+	 * May be called from any thread.
+	 */
+	public static int[] heldSkin(Identifier id) {
+		try {
+			if (!(Minecraft.getInstance().getTextureManager().getTexture(id) instanceof DynamicTexture d)) return null;
+			if (!(d.getPixels() instanceof NativeImage image) || image.getWidth() != 64) return null;
+			int h = image.getHeight();
+			int[] argb = new int[64 * h];
+			for (int y = 0; y < h; y++) {
+				for (int x = 0; x < 64; x++) argb[y * 64 + x] = image.getPixel(x, y);
+			}
+			return argb;
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
 }

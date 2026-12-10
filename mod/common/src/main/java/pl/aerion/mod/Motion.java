@@ -39,14 +39,14 @@ public final class Motion {
 	public static float mouseX() {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 		if (mc == null || mc.getWindow() == null) return 0f;
-		double w = Math.max(1, mc.getWindow().getScreenWidth());
-		return (float) Math.max(-1, Math.min(1, mc.mouseHandler.xpos() / w * 2 - 1));
+		double w = Math.max(1, mc.getWindow().getGuiScaledWidth());
+		return (float) Math.max(-1, Math.min(1, mc.mouseHandler.getScaledXPos(mc.getWindow()) / w * 2 - 1));
 	}
 
 	public static float mouseY() {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
 		if (mc == null || mc.getWindow() == null) return 0f;
-		double h = Math.max(1, mc.getWindow().getScreenHeight());
-		return (float) Math.max(-1, Math.min(1, mc.mouseHandler.ypos() / h * 2 - 1));
+		double h = Math.max(1, mc.getWindow().getGuiScaledHeight());
+		return (float) Math.max(-1, Math.min(1, mc.mouseHandler.getScaledYPos(mc.getWindow()) / h * 2 - 1));
 	}
 }

@@ -15,7 +15,7 @@ use crate::loaders::LoaderKind;
 use crate::paths::{Paths, display_path};
 
 /// Game versions the bundled jars are built for (one jar each).
-pub const GAME_VERSIONS: &[&str] = &["26.3", "1.21.11"];
+pub const GAME_VERSIONS: &[&str] = &["26.4", "26.3", "1.21.11"];
 
 /// Game versions the mod runs on: the bundled ones and any a downloaded update adds.
 pub fn game_versions(paths: &Paths) -> Vec<String> {

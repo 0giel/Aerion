@@ -1,0 +1,36 @@
+{
+	"required": true,
+	"package": "pl.aerion.mod.mixin.version",
+	"plugin": "pl.aerion.mod.MixinGate",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"OverlayTextureMixin",
+		"SkinDownloadMixin",
+		"BlockParticlesMixin",
+		"TabListMixin",
+		"NameTagLookMixin",
+		"HandSwapMixin",
+		"HeldItemMixin",
+		"InvSearchMixin",
+		"AbstractButtonMixin",
+		"AbstractSliderButtonMixin",
+		"GuiGraphicsExtractorMixin",
+		"CameraMixin",
+		"CloudDisguiseMixin",
+		"ChatComponentMixin",
+		"ContainerScreenMixin",
+		"HudMixin",
+		"ClockInstanceMixin",
+		"LevelRendererMixin",
+		"LogoRendererMixin",
+		"ScreenEffectRendererMixin",
+		"ScreenMixin",
+		"SplashRendererMixin",
+		"TabListLookMixin",
+		"TooltipLookMixin",
+		"TooltipComponentMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

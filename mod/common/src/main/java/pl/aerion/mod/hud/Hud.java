@@ -14,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -533,7 +532,7 @@ public final class Hud {
 				}
 				if (!c.preview()) {
 					if (!out.isEmpty() && !warned && c.flag("sound", true)) {
-						c.mc().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING, 1.2f));
+						pl.aerion.mod.platform.Game.uiSound(SoundEvents.NOTE_BLOCK_PLING, 1.2f);
 					}
 					warned = !out.isEmpty();
 				}

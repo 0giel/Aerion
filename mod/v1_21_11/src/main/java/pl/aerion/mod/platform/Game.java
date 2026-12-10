@@ -101,4 +101,30 @@ public final class Game {
 			}
 		});
 	}
+
+	/** A sound in the menus' channel (no position, heard as is) at `pitch`. */
+	public static void uiSound(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, float pitch) {
+		Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch));
+	}
+
+	/** Each run of a message's text with its style, in order. */
+	public static void eachPart(net.minecraft.network.chat.Component message, java.util.function.BiConsumer<net.minecraft.network.chat.Style, String> part) {
+		message.visit((style, text) -> {
+			part.accept(style, text);
+			return java.util.Optional.empty();
+		}, net.minecraft.network.chat.Style.EMPTY);
+	}
+
+	/** A dye's colour as the game tints textures with it (RGB). */
+	public static int dyeColor(net.minecraft.world.item.DyeColor dye) {
+		return dye.getTextureDiffuseColor();
+	}
+
+	public static boolean visible(net.minecraft.client.gui.components.AbstractWidget w) {
+		return w.visible;
+	}
+
+	public static void setVisible(net.minecraft.client.gui.components.AbstractWidget w, boolean visible) {
+		w.visible = visible;
+	}
 }

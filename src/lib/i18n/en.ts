@@ -719,7 +719,7 @@ const en = {
     gameAdvancedHint: "Initial memory, JVM and game arguments, wrapper command, environment variables",
     inGame: "In game (Aerion mod)",
     inGameHint:
-      "Applies to instances with the Aerion mod turned on (instance settings → Launching; Fabric 26.3 and 1.21.11). Changes show at once, even in a running game.",
+      "Applies to instances with the Aerion mod turned on (instance settings → Launching; Fabric 26.4, 26.3 and 1.21.11). Changes show at once, even in a running game.",
     inGameOptions: {
       colors: "Buttons, sliders and menu backgrounds in the theme colours",
       particles: "Particles in the menus (like the launcher background)",
@@ -1227,7 +1227,7 @@ const en = {
     fpsHistory: "FPS, last minute",
     fpsEnableMod: "Turn on the Aerion mod in the instance settings to see FPS.",
     fpsWaiting: "Waiting for the first reading from the game…",
-    fpsUnsupported: "FPS comes from the Aerion mod (Fabric 26.3 and 1.21.11).",
+    fpsUnsupported: "FPS comes from the Aerion mod (Fabric 26.4, 26.3 and 1.21.11).",
     fpsUnknown: "No FPS data.",
     gameMemory: "Game memory",
     gameMemoryHint:
@@ -1349,7 +1349,7 @@ const en = {
     title: "HUD and game features",
     open: "Edit HUD and game features",
     intro:
-      "HUD modules and features of the Aerion mod (Fabric 26.3 and 1.21.11 instances with the mod on). Changes save at once and apply to a running game too. In game, Right Shift opens the HUD layout, with a Mods button for all settings.",
+      "HUD modules and features of the Aerion mod (Fabric 26.4, 26.3 and 1.21.11 instances with the mod on). Changes save at once and apply to a running game too. In game, Right Shift opens the HUD layout, with a Mods button for all settings.",
     enabled: "Aerion HUD",
     animations: "Animations",
     behavior: {

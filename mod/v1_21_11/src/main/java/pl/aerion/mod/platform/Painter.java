@@ -3,17 +3,43 @@ package pl.aerion.mod.platform;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 
-/** Something drawn as one of a screen's own parts, so it sits in order among the widgets. */
-public final class Painter {
-	private Painter() {}
+/**
+ * Something drawn as one of a screen's own parts, so it sits in order among the widgets. Added like
+ * a widget (every game version has that), but it takes no clicks, focus or narration.
+ */
+public final class Painter implements Renderable, GuiEventListener, NarratableEntry {
+	private final Consumer<Gfx> paint;
 
-	public static Renderable of(Consumer<Gfx> paint) {
-		return new Renderable() {
-			@Override
-			public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-				paint.accept(new Gfx(g));
-			}
-		};
+	private Painter(Consumer<Gfx> paint) {
+		this.paint = paint;
 	}
+
+	public static Painter of(Consumer<Gfx> paint) {
+		return new Painter(paint);
+	}
+
+	@Override
+	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		paint.accept(new Gfx(g));
+	}
+
+	@Override
+	public void setFocused(boolean focused) {}
+
+	@Override
+	public boolean isFocused() {
+		return false;
+	}
+
+	@Override
+	public NarratableEntry.NarrationPriority narrationPriority() {
+		return NarratableEntry.NarrationPriority.NONE;
+	}
+
+	@Override
+	public void updateNarration(NarrationElementOutput out) {}
 }
