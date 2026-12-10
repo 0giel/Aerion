@@ -358,6 +358,8 @@
  "aerion.opt.crosshair.target": "Farbe bei Ziel ändern",
  "aerion.opt.crosshair.targetColor": "Zielfarbe",
  "aerion.opt.crosshair.attack": "Angriffsabklingleiste",
+ "aerion.opt.crosshair.level": "Horizontpunkt (größte Reichweite)",
+ "aerion.opt.crosshair.levelColor": "Farbe des Horizontpunkts",
  "aerion.choice.cross": "Kreuz",
  "aerion.choice.dot": "Punkt",
  "aerion.choice.circle": "Kreis",

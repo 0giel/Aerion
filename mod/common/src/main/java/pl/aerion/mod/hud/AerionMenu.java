@@ -179,7 +179,8 @@ public final class AerionMenu implements Page {
 					Option.select("shape", "cross", "cross", "dot", "circle", "x"),
 					Option.number("size", 8, 1, 30), Option.number("gap", 3, 0, 20), Option.number("thickness", 2, 1, 8),
 					Option.colour("color", "#ffffff"), Option.toggle("outline", true), Option.toggle("dot", false),
-					Option.toggle("target", false), Option.colour("targetColor", "#ff5555"), Option.toggle("attack", true))),
+					Option.toggle("target", false), Option.colour("targetColor", "#ff5555"), Option.toggle("attack", true),
+					Option.toggle("level", false), Option.colour("levelColor", "#55ffff"))),
 			Map.entry("hurtCam", List.of(Option.number("strength", 50, 0, 200))),
 			Map.entry("mirrors", List.of(Option.number("size", 16, 5, 60), Option.number("opacity", 100, 20, 100), Option.toggle("title", true), Option.select("shareQuality", "high", "low", "medium", "high", "max"), Option.toggle("shareSound", true), Option.number("othersVolume", 80, 0, 100), Option.number("fps", 12, 2, 30), Option.select("quality", "medium", "low", "medium", "high"),
 					Option.select("shape", "curve", "curve", "straight"), Option.toggle("handle", true))),
@@ -2922,6 +2923,8 @@ public final class AerionMenu implements Page {
 		g.push();
 		g.scale(1f / k);
 		Crosshair.paint(g, f, (x + colW / 2) * k, (y + h / 2) * k, 0xFF000000 | Chroma.parse(HudConfig.opt(f, "color", "#ffffff"), 0xFFFFFFFF));
+		// The level mark sits on the horizon; shown a little above, as when looking slightly down.
+		if (HudConfig.flag(f, "level", false)) Crosshair.levelDot(g, f, (x + colW / 2) * k, (y + h / 2) * k - Math.max(6, reach / 2));
 		g.pop();
 		y += h + 5;
 	}

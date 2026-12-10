@@ -29,6 +29,14 @@ public final class Crosshair {
 		g.push();
 		g.scale(1f / k);
 		paint(g, f, cx, cy, 0xFF000000 | color);
+		if (HudConfig.flag(f, "level", false)) {
+			// Where looking straight ahead (pitch 0) is on the screen: the longest reach at a player on
+			// the same height. The game's FOV is vertical; zoom narrows it.
+			double half = Math.toRadians(mc.options.fov().get() * Features.fovMultiplier() / 2.0);
+			double off = Math.tan(Math.toRadians(player.getXRot())) * (g.height() * k / 2.0) / Math.tan(half);
+			int lim = cy - 8 * k, ly = (int) Math.round(Math.max(-lim, Math.min(lim, off)));
+			levelDot(g, f, cx, cy - ly);
+		}
 		if (HudConfig.flag(f, "attack", true)) {
 			float strength = player.getAttackStrengthScale(0f);
 			if (strength < 1f) {
@@ -87,6 +95,14 @@ public final class Crosshair {
 			int a = t / 2, b = t - a;
 			box(g, cx - a, cy - a, cx + b, cy + b, color, outline);
 		}
+	}
+
+	/** The level mark: a dot a bit bigger than the crosshair's lines, in its own colour. */
+	public static void levelDot(Gfx g, JsonObject f, int cx, int cy) {
+		int k = Gfx.realGuiScale();
+		int r = Math.max(1, Math.round((HudConfig.number(f, "thickness", 2, 1, 8) + 1) * k / 2f));
+		int color = 0xFF000000 | Chroma.parse(HudConfig.opt(f, "levelColor", "#55ffff"), 0xFF55FFFF);
+		box(g, cx - r, cy - r, cx + r, cy + r, color, HudConfig.flag(f, "outline", true));
 	}
 
 	private static void box(Gfx g, int x1, int y1, int x2, int y2, int color, boolean outline) {

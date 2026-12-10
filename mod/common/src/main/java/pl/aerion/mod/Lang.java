@@ -434,6 +434,8 @@ public final class Lang {
 			Map.entry("aerion.opt.crosshair.target", new String[] {"Change color on a target", "Zmień kolor na celu"}),
 			Map.entry("aerion.opt.crosshair.targetColor", new String[] {"Target color", "Kolor na celu"}),
 			Map.entry("aerion.opt.crosshair.attack", new String[] {"Attack cooldown bar", "Pasek ładowania ataku"}),
+			Map.entry("aerion.opt.crosshair.level", new String[] {"Level dot (longest reach)", "Kropka poziomu (największy zasięg)"}),
+			Map.entry("aerion.opt.crosshair.levelColor", new String[] {"Level dot color", "Kolor kropki poziomu"}),
 			Map.entry("aerion.choice.cross", new String[] {"Cross", "Krzyż"}),
 			Map.entry("aerion.choice.dot", new String[] {"Dot", "Kropka"}),
 			Map.entry("aerion.choice.circle", new String[] {"Circle", "Koło"}),
