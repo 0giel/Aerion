@@ -61,6 +61,8 @@ public final class SkinLayers {
 	/** Which face closes a corner between two: y (top, bottom) before x before z. */
 	private static final int[] PRIORITY = {1, 2, 0};
 	private static final int MAX_SKINS = 256;
+	/** The thickness (% of a pixel) the kept blocks were built with. */
+	private static volatile int builtThickness = -1;
 	private static final long RETRY_MS = 3000;
 	private static final ExecutorService BUILDER = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "Aerion skin layers");
@@ -118,14 +120,20 @@ public final class SkinLayers {
 		Identifier texture = skin.body().texturePath();
 		boolean slim = skin.model() == PlayerModelType.SLIM;
 		JsonObject f = AerionClient.featureOn("skinLayers");
-		boolean half = f == null || !"full".equals(HudConfig.opt(f, "thickness", "half"));
-		String key = texture + (slim ? "#slim" : "#wide") + (half ? "#half" : "#full");
+		// Thickness in % of a pixel; a new value rebuilds every skin.
+		int thickness = f == null ? 50 : HudConfig.number(f, "thickness", 50, 10, 100);
+		if (thickness != builtThickness) {
+			MESHES.clear();
+			builtThickness = thickness;
+		}
+		float depth = thickness / 100f;
+		String key = texture + (slim ? "#slim" : "#wide");
 		Entry e = MESHES.get(key);
 		long now = System.currentTimeMillis();
 		if (e == null) {
 			if (MESHES.size() >= MAX_SKINS) MESHES.clear();
 			int[] alpha = alpha(texture);
-			CompletableFuture<Mesh> built = alpha == null ? CompletableFuture.completedFuture(null) : CompletableFuture.supplyAsync(() -> build(alpha, slim, half), BUILDER);
+			CompletableFuture<Mesh> built = alpha == null ? CompletableFuture.completedFuture(null) : CompletableFuture.supplyAsync(() -> build(alpha, slim, depth), BUILDER);
 			MESHES.put(key, new Entry(built, now));
 			return null;
 		}
@@ -201,15 +209,15 @@ public final class SkinLayers {
 	// --- building the blocks --------------------------------------------------------------------
 
 	/** The game's outer layer boxes: texture corner and box in the body part's space. */
-	private static Mesh build(int[] alpha, boolean slim, boolean half) {
+	private static Mesh build(int[] alpha, boolean slim, float depth) {
 		int arm = slim ? 3 : 4;
 		return new Mesh(
-				part(alpha, 32, 0, -4, -8, -4, 8, 8, 8, half),
-				part(alpha, 16, 32, -4, 0, -2, 8, 12, 4, half),
-				part(alpha, 48, 48, -1, -2, -2, arm, 12, 4, half),
-				part(alpha, 40, 32, slim ? -2 : -3, -2, -2, arm, 12, 4, half),
-				part(alpha, 0, 48, -2, 0, -2, 4, 12, 4, half),
-				part(alpha, 0, 32, -2, 0, -2, 4, 12, 4, half));
+				part(alpha, 32, 0, -4, -8, -4, 8, 8, 8, depth),
+				part(alpha, 16, 32, -4, 0, -2, 8, 12, 4, depth),
+				part(alpha, 48, 48, -1, -2, -2, arm, 12, 4, depth),
+				part(alpha, 40, 32, slim ? -2 : -3, -2, -2, arm, 12, 4, depth),
+				part(alpha, 0, 48, -2, 0, -2, 4, 12, 4, depth),
+				part(alpha, 0, 32, -2, 0, -2, 4, 12, 4, depth));
 	}
 
 	/**
@@ -230,7 +238,7 @@ public final class SkinLayers {
 	 * The blocks over one box: each face of the game's box, as it maps the skin, gives a block per
 	 * visible pixel just outside that face. Faces between two blocks are left out.
 	 */
-	private static ModelPart part(int[] alpha, int u, int v, float x, float y, float z, int w, int h, int d, boolean half) {
+	private static ModelPart part(int[] alpha, int u, int v, float x, float y, float z, int w, int h, int d, float depth) {
 		ModelPart.Cube box = new ModelPart.Cube(u, v, x, y, z, w, h, d, 0, 0, 0, false, 64, 64, EnumSet.allOf(Direction.class));
 		float cx = x + w / 2f, cy = y + h / 2f, cz = z + d / 2f;
 		List<Voxel> voxels = new ArrayList<>();
@@ -284,8 +292,8 @@ public final class SkinLayers {
 			// texture FINE times as large, that patch shrinks to a dot in the middle of this one pixel,
 			// so every face shows it. Done through the box's own numbers (not by changing its faces
 			// afterwards) because renderers like Sodium copy a box when it is made.
-			// Half thickness: half a pixel deep, from the body's face outwards.
-			float t = half ? 0.5f : 1f;
+			// As deep as set (a share of a pixel), from the body's face outwards.
+			float t = depth;
 			float[] min = {vx.x() - 0.5f, vx.y() - 0.5f, vx.z() - 0.5f}, size = {1, 1, 1};
 			int[] o = {Math.round(vx.out().x), Math.round(vx.out().y), Math.round(vx.out().z)}, k = {kx, ky, kz};
 			int n = o[0] != 0 ? 0 : o[1] != 0 ? 1 : 2;
