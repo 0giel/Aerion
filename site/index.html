@@ -17,6 +17,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.png">
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/island.webp" as="image" fetchpriority="high">
   <script>document.documentElement.classList.add("js")</script>
   <link rel="stylesheet" href="style.css?v=dev">
 </head>
@@ -27,9 +28,9 @@
       <a class="brand" href="#top" aria-label="Aerion"><img src="assets/icon.png" alt="" width="28" height="28"><span>Aerion</span></a>
       <nav aria-label="Sekcje">
         <a href="#hud" data-i18n="nav.hud">HUD</a>
+        <a href="#game" data-i18n="nav.game">W grze</a>
         <a href="#themes" data-i18n="nav.themes">Motywy</a>
         <a href="#mods" data-i18n="nav.mods">Mody</a>
-        <a href="#features" data-i18n="nav.features">Funkcje</a>
         <a href="#faq" data-i18n="nav.faq">FAQ</a>
       </nav>
       <button id="lang" class="lang" type="button" aria-label="Language / Język">EN</button>
@@ -39,14 +40,20 @@
 
   <main id="main">
     <section class="hero" id="top">
-      <div class="wrap narrow">
-        <h1 data-i18n-html="hero.title">Gra ułożona<br>po Twojemu</h1>
-        <p class="lead" data-i18n="hero.lead">Launcher do Minecraft: Java Edition i mod w jednym. HUD układany myszką, motywy także w menu gry, mody z Modrinth i CurseForge. Otwarty kod, bez śledzenia.</p>
-        <div class="cta">
-          <a class="btn primary big" id="hero-dl" href="#download"><span class="big-t"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span id="hero-dl-text" data-i18n="hero.download">Pobierz</span></span><small id="hero-dl-sub" hidden></small></a>
-          <a class="btn big-alt" href="https://discord.gg/AuqDh2Hkgu"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span data-i18n="hero.discord">Discord</span></a>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <a class="news" href="#faq-versions"><b data-i18n="hero.newTag">Nowość</b><span data-i18n="hero.new">Mod działa już na Minecraft 26.4</span><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"/></g></svg></a>
+          <h1 data-i18n-html="hero.title">Gra ułożona<br>po <em>Twojemu</em></h1>
+          <p class="lead" data-i18n="hero.lead">Launcher do Minecraft: Java Edition z własnym modem. HUD układasz myszką, motyw sięga aż do menu gry, a mody z Modrinth i CurseForge dodajesz jednym kliknięciem.</p>
+          <div class="cta">
+            <a class="btn primary big" id="hero-dl" href="#download"><span class="big-t"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z"/></g></svg><span id="hero-dl-text" data-i18n="hero.download">Pobierz</span></span><small id="hero-dl-sub" hidden></small></a>
+            <a class="btn big-alt" href="https://discord.gg/AuqDh2Hkgu"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M108,136a16,16,0,1,1-16-16A16,16,0,0,1,108,136Zm56-16a16,16,0,1,0,16,16A16,16,0,0,0,164,120Zm76.07,76.56-67,29.71A20.15,20.15,0,0,1,146,214.9l-8.54-23.13c-3.13.14-6.27.24-9.45.24s-6.32-.1-9.45-.24L110,214.9a20.19,20.19,0,0,1-27.08,11.37l-67-29.71A19.93,19.93,0,0,1,4.62,173.41L34.15,57A20,20,0,0,1,50.37,42.19l36.06-5.93A20.26,20.26,0,0,1,109.22,51.1l4.41,17.41c4.74-.33,9.52-.51,14.37-.51s9.63.18,14.37.51l4.41-17.41a20.25,20.25,0,0,1,22.79-14.84l36.06,5.93A20,20,0,0,1,221.85,57l29.53,116.38A19.93,19.93,0,0,1,240.07,196.56ZM227.28,176,199.23,65.46l-30.07-4.94-2.84,11.17c2.9.58,5.78,1.2,8.61,1.92a12,12,0,1,1-5.86,23.27A168.43,168.43,0,0,0,128,92a168.43,168.43,0,0,0-41.07,4.88,12,12,0,0,1-5.86-23.27c2.83-.72,5.71-1.34,8.61-1.92L86.85,60.52,56.77,65.46,28.72,176l60.22,26.7,5-13.57c-4.37-.76-8.67-1.65-12.88-2.71a12,12,0,0,1,5.86-23.28A168.43,168.43,0,0,0,128,168a168.43,168.43,0,0,0,41.07-4.88,12,12,0,0,1,5.86,23.28c-4.21,1.06-8.51,1.95-12.88,2.71l5,13.57Z"/></g></svg><span data-i18n="hero.discord">Discord</span></a>
+          </div>
+          <p class="fine" data-i18n-html="hero.need">Darmowy · Windows i Linux · <span id="version-line">Wersja <span id="version"></span></span> · Wymaga Minecraft: Java Edition</p>
         </div>
-        <p class="fine" data-i18n-html="hero.need">Darmowy · Windows i Linux · <span id="version-line">Wersja <span id="version"></span></span> · Wymaga Minecraft: Java Edition</p>
+        <div class="hero-art" aria-hidden="true">
+          <img class="island" src="assets/island.webp" alt="" width="1100" height="1156" fetchpriority="high">
+        </div>
       </div>
       <div class="wrap tour">
         <div class="tabs" role="tablist" aria-label="Prezentacja" id="tour-tabs">
@@ -56,16 +63,16 @@
           <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="menu" data-i18n="tt.4">Menu moda</button>
           <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="instances" data-i18n="tt.5">Instancje</button>
         </div>
-        <figure class="frame"><img id="tour-img" src="assets/shots/home-amber-pl.webp" data-localized="home-amber" width="1280" height="800" alt="Ekran główny Aeriona" fetchpriority="high"></figure>
+        <figure class="frame"><img id="tour-img" src="assets/shots/home-amber-pl.webp" data-localized="home-amber" width="1280" height="800" alt="Ekran główny Aeriona"></figure>
       </div>
     </section>
 
-    <section class="facts" aria-label="Najważniejsze fakty">
-      <div class="wrap facts-row">
-        <div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span data-i18n="fx.1">Otwarty kod GPL-3.0</span></div>
-        <div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg><span data-i18n="fx.2">Bez analityki i śledzenia</span></div>
-        <div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="fx.3">Podpisane aktualizacje</span></div>
-        <div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span data-i18n="fx.4">Oficjalne logowanie Microsoft</span></div>
+    <section class="ground stepped" aria-label="Aerion w liczbach">
+      <div class="wrap numbers">
+        <div><b>34</b><span data-i18n="n.1">moduły HUD do ułożenia</span></div>
+        <div><b>18</b><span data-i18n="n.2">sytuacji, w których moduł może się pokazać albo zniknąć</span></div>
+        <div><b>3</b><span data-i18n="n.3">wersje gry z modem: 26.4, 26.3 i 1.21.11</span></div>
+        <div><b>0</b><span data-i18n="n.4">analityki i śledzenia</span></div>
       </div>
     </section>
 
@@ -73,7 +80,7 @@
       <div class="wrap demo reveal">
         <div class="copy">
           <h2 data-i18n="hud.title">Wypróbuj HUD już tutaj</h2>
-          <p data-i18n="hud.text">Przeciągnij moduły i przełącz styl. W grze masz 27 modułów i elementów, każdy z własnym wyglądem.</p>
+          <p data-i18n="hud.text">Przeciągnij moduły i przełącz styl. W grze robisz to samo myszką, a każdy moduł może mieć własny wygląd.</p>
           <div class="looks" role="group" aria-label="Styl">
             <button type="button" data-look="default" aria-pressed="true" data-i18n="try.default">Domyślny</button>
             <button type="button" data-look="minimal" aria-pressed="false" data-i18n="try.minimal">Minimal</button>
@@ -95,7 +102,7 @@
       </div>
     </section>
 
-    <section class="block">
+    <section class="block tight">
       <div class="wrap split reveal">
         <div class="copy">
           <h2 data-i18n="rules.title">Moduły, które wiedzą, kiedy się pokazać</h2>
@@ -108,6 +115,33 @@
           </ul>
         </div>
         <figure class="frame"><img data-localized="behavior" src="assets/shots/behavior-pl.webp" loading="lazy" width="1280" height="800" alt="Ustawienia zachowania modułu w grze"></figure>
+      </div>
+    </section>
+
+    <section id="game" class="band">
+      <div class="wrap reveal">
+        <div class="band-head">
+          <h2 data-i18n="g.title">Mod, który robi więcej niż HUD</h2>
+          <p data-i18n="g.text">Prawy Shift w grze otwiera menu Aeriona. Każdą funkcję włączasz i zmieniasz tam od razu, bez restartu gry.</p>
+        </div>
+        <div class="bento">
+          <article class="cell pic skin">
+            <img src="assets/game/skin3d.webp" loading="lazy" width="800" height="600" alt="Gracz ze skórką, której druga warstwa wystaje w 3D">
+            <div class="cell-t"><h3 data-i18n="g.1t">Skórki 3D</h3><p data-i18n="g.1d">Druga warstwa skórki wystaje jak prawdziwe bloki, także na Twoich rękach w pierwszej osobie. Grubość ustawiasz suwakiem.</p></div>
+          </article>
+          <article class="cell pic side level">
+            <img class="pixel" src="assets/game/level-dot.webp" loading="lazy" width="480" height="480" alt="Celownik z kropką pokazującą poziom">
+            <div class="cell-t"><h3 data-i18n="g.2t">Kropka poziomu</h3><p data-i18n="g.2d">Pokazuje, gdzie jest poziom. W PvP łatwiej trzymać celownik prosto, a wtedy masz największy zasięg. Kształt, rozmiar i kolor są do wyboru.</p></div>
+          </article>
+          <article class="cell pic side map">
+            <img src="assets/game/minimap.webp" loading="lazy" width="480" height="480" alt="Okrągła minimapa w rogu ekranu">
+            <div class="cell-t"><h3 data-i18n="g.3t">Mapa i punkty</h3><p data-i18n="g.3d">Mapa w grze, punkty dodawane kliknięciem, miejsce śmierci i udostępnianie współrzędnych.</p></div>
+          </article>
+          <article class="cell"><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z"/></g></svg></span><h3 data-i18n="g.4t">Zoom i freelook</h3><p data-i18n="g.4d">Przybliżenie widoku, rozglądanie się bez obracania postaci i rozjaśnienie w ciemności.</p></article>
+          <article class="cell"><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M234.36,170A12,12,0,0,1,230,186.37l-96,56a12,12,0,0,1-12.1,0l-96-56a12,12,0,0,1,12.09-20.74l90,52.48L218,165.63A12,12,0,0,1,234.36,170ZM218,117.63,128,170.11,38.05,117.63A12,12,0,0,0,26,138.37l96,56a12,12,0,0,0,12.1,0l96-56A12,12,0,0,0,218,117.63ZM20,80a12,12,0,0,1,6-10.37l96-56a12.06,12.06,0,0,1,12.1,0l96,56a12,12,0,0,1,0,20.74l-96,56a12,12,0,0,1-12.1,0l-96-56A12,12,0,0,1,20,80Zm35.82,0L128,122.11,200.18,80,128,37.89Z"/></g></svg></span><h3 data-i18n="g.5t">Profile HUD</h3><p data-i18n="g.5d">Osobne układy na PvP, budowanie i survival. Zmieniasz je klawiszem albo same po wejściu na serwer.</p></article>
+          <article class="cell"><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M196,76a16,16,0,1,1-16-16A16,16,0,0,1,196,76Zm48,22.74A84.3,84.3,0,0,1,160.11,180H160a83.52,83.52,0,0,1-23.65-3.38l-7.86,7.87A12,12,0,0,1,120,188H108v12a12,12,0,0,1-12,12H84v12a12,12,0,0,1-12,12H40a20,20,0,0,1-20-20V187.31a19.86,19.86,0,0,1,5.86-14.14l53.52-53.52A84,84,0,1,1,244,98.74ZM202.43,53.57A59.48,59.48,0,0,0,158,36c-32,1-58,27.89-58,59.89a59.69,59.69,0,0,0,4.2,22.19,12,12,0,0,1-2.55,13.21L44,189v23H60V200a12,12,0,0,1,12-12H84V176a12,12,0,0,1,12-12h19l9.65-9.65a12,12,0,0,1,13.22-2.55A59.58,59.58,0,0,0,160,156h.08c32,0,58.87-26.07,59.89-58A59.55,59.55,0,0,0,202.43,53.57Z"/></g></svg></span><h3 data-i18n="g.6t">Edytor klawiszy</h3><p data-i18n="g.6d">Klawiatura w grze i w launcherze, która od razu pokazuje konflikty.</p></article>
+          <article class="cell"><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M225.6,62.64l-88-48.17a19.91,19.91,0,0,0-19.2,0l-88,48.17A20,20,0,0,0,20,80.19v95.62a20,20,0,0,0,10.4,17.55l88,48.17a19.89,19.89,0,0,0,19.2,0l88-48.17A20,20,0,0,0,236,175.81V80.19A20,20,0,0,0,225.6,62.64ZM128,36.57,200,76,178.57,87.73l-72-39.42Zm0,78.83L56,76,81.56,62l72,39.41ZM44,96.79l72,39.4v76.67L44,173.44Zm96,116.07V136.19l24-13.13V152a12,12,0,0,0,24,0V109.92l24-13.13v76.65Z"/></g></svg></span><h3 data-i18n="g.7t">Wygodniejszy ekwipunek</h3><p data-i18n="g.7d">Szukanie w ekwipunku, podgląd shulkerów i szybkie przenoszenie przedmiotów.</p></article>
+        </div>
       </div>
     </section>
 
@@ -130,7 +164,7 @@
       </div>
     </section>
 
-    <section id="mods" class="block">
+    <section id="mods" class="block tight">
       <div class="wrap split flip reveal">
         <figure class="frame"><img data-localized="mods" src="assets/shots/mods-pl.webp" loading="lazy" width="1280" height="800" alt="Przeglądarka modów w launcherze"></figure>
         <div class="copy">
@@ -146,7 +180,7 @@
       </div>
     </section>
 
-    <section id="screens" class="block">
+    <section id="screens" class="block tight">
       <div class="wrap split reveal">
         <div class="copy">
           <h2 data-i18n="w.title">Okna z komputera w świecie gry</h2>
@@ -162,32 +196,36 @@
       </div>
     </section>
 
-    <section id="features" class="block">
+    <section id="features" class="block tight">
       <div class="wrap reveal">
-        <h2 class="c" data-i18n="f.title">I cała reszta</h2>
-        <div class="grid">
-        <article><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><h3 data-i18n="f.1t">Profile HUD</h3><p data-i18n="f.1d">Osobne układy na PvP, budowanie i survival. Zmieniasz je klawiszem albo same po wejściu na serwer.</p></article>
-        <article><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg><h3 data-i18n="f.2t">Mapa i punkty</h3><p data-i18n="f.2d">Mapa w grze, punkty dodawane kliknięciem, punkt śmierci i udostępnianie współrzędnych.</p></article>
-        <article><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></svg><h3 data-i18n="f.3t">Edytor klawiszy</h3><p data-i18n="f.3d">Klawiatura w grze i w launcherze, która od razu pokazuje konflikty.</p></article>
-        <article><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><h3 data-i18n="f.4t">Hostowanie świata</h3><p data-i18n="f.4d">Otwórz świat dla znajomych przez internet jednym przyciskiem, bez przekierowywania portów.</p></article>
-        <article><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><h3 data-i18n="f.5t">Znajomi</h3><p data-i18n="f.5d">Lista znajomych ze skinami i przycisk dołączania do ich świata.</p></article>
-        <article><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><h3 data-i18n="f.6t">Naprawa awarii</h3><p data-i18n="f.6d">Launcher rozpoznaje przyczynę awarii gry i proponuje poprawkę.</p></article>
-        <article><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg><h3 data-i18n="f.7t">Statystyki i wydajność</h3><p data-i18n="f.7d">Czas gry, podsumowanie FPS i pamięci po każdej sesji.</p></article>
-        <article><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><h3 data-i18n="f.8t">Przenosiny</h3><p data-i18n="f.8d">Import instancji z innych launcherów i przeniesienie ustawień na nowy komputer w jednym pliku.</p></article>
-        </div>
+        <h2 data-i18n="f.title">A launcher robi resztę</h2>
+        <ul class="perks">
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,187a113.4,113.4,0,0,1-20.39-35h40.82a116.94,116.94,0,0,1-10,20.77A108.61,108.61,0,0,1,128,207Zm-26.49-59a135.42,135.42,0,0,1,0-40h53a135.42,135.42,0,0,1,0,40ZM44,128a83.49,83.49,0,0,1,2.43-20H77.25a160.63,160.63,0,0,0,0,40H46.43A83.49,83.49,0,0,1,44,128Zm84-79a113.4,113.4,0,0,1,20.39,35H107.59a116.94,116.94,0,0,1,10-20.77A108.61,108.61,0,0,1,128,49Zm50.73,59h30.82a83.52,83.52,0,0,1,0,40H178.75a160.63,160.63,0,0,0,0-40Zm20.77-24H173.71a140.82,140.82,0,0,0-15.5-34.36A84.51,84.51,0,0,1,199.52,84ZM97.79,49.64A140.82,140.82,0,0,0,82.29,84H56.48A84.51,84.51,0,0,1,97.79,49.64ZM56.48,172H82.29a140.82,140.82,0,0,0,15.5,34.36A84.51,84.51,0,0,1,56.48,172Zm101.73,34.36A140.82,140.82,0,0,0,173.71,172h25.81A84.51,84.51,0,0,1,158.21,206.36Z"/></g></svg></span><div><h3 data-i18n="f.4t">Hostowanie świata</h3><p data-i18n="f.4d">Otwórz świat dla znajomych przez internet jednym przyciskiem, bez przekierowywania portów.</p></div></li>
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M125.18,156.94a64,64,0,1,0-82.36,0,100.23,100.23,0,0,0-39.49,32,12,12,0,0,0,19.35,14.2,76,76,0,0,1,122.64,0,12,12,0,0,0,19.36-14.2A100.33,100.33,0,0,0,125.18,156.94ZM44,108a40,40,0,1,1,40,40A40,40,0,0,1,44,108Zm206.1,97.67a12,12,0,0,1-16.78-2.57A76.31,76.31,0,0,0,172,172a12,12,0,0,1,0-24,40,40,0,1,0-10.3-78.67,12,12,0,1,1-6.16-23.19,64,64,0,0,1,57.64,110.8,100.23,100.23,0,0,1,39.49,32A12,12,0,0,1,250.1,205.67Z"/></g></svg></span><div><h3 data-i18n="f.5t">Znajomi</h3><p data-i18n="f.5d">Lista znajomych ze skinami i przycisk dołączania do ich świata.</p></div></li>
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M230.47,67.5a12,12,0,0,0-19.26-4.32L172.43,99l-12.68-2.72L157,83.57l35.79-38.78a12,12,0,0,0-4.32-19.26A76.07,76.07,0,0,0,88.41,121.64L30.92,174.18a4.68,4.68,0,0,0-.39.38,36,36,0,0,0,50.91,50.91l.38-.39,52.54-57.49A76.05,76.05,0,0,0,230.47,67.5ZM160,148a51.5,51.5,0,0,1-23.35-5.52,12,12,0,0,0-14.26,2.62L64.31,208.66a12,12,0,0,1-17-17l63.55-58.07a12,12,0,0,0,2.62-14.26A51.5,51.5,0,0,1,108,96a52.06,52.06,0,0,1,52-52h.89L135.17,71.87a12,12,0,0,0-2.91,10.65l5.66,26.35a12,12,0,0,0,9.21,9.21l26.35,5.66a12,12,0,0,0,10.65-2.91L212,95.12c0,.3,0,.59,0,.89A52.06,52.06,0,0,1,160,148Z"/></g></svg></span><div><h3 data-i18n="f.6t">Naprawa awarii</h3><p data-i18n="f.6d">Launcher rozpoznaje przyczynę awarii gry i proponuje poprawkę.</p></div></li>
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M224,196h-4V40a12,12,0,0,0-12-12H152a12,12,0,0,0-12,12V76H96A12,12,0,0,0,84,88v36H48a12,12,0,0,0-12,12v60H32a12,12,0,0,0,0,24H224a12,12,0,0,0,0-24ZM164,52h32V196H164Zm-56,48h32v96H108ZM60,148H84v48H60Z"/></g></svg></span><div><h3 data-i18n="f.7t">Statystyki i wydajność</h3><p data-i18n="f.7d">Czas gry, podsumowanie FPS i pamięci po każdej sesji.</p></div></li>
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0ZM96.49,80.49,116,61v83a12,12,0,0,0,24,0V61l19.51,19.52a12,12,0,1,0,17-17l-40-40a12,12,0,0,0-17,0l-40,40a12,12,0,1,0,17,17Z"/></g></svg></span><div><h3 data-i18n="f.8t">Przenosiny</h3><p data-i18n="f.8d">Import instancji z innych launcherów i przeniesienie ustawień na nowy komputer w jednym pliku.</p></div></li>
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M228,48V96a12,12,0,0,1-12,12H168a12,12,0,0,1,0-24h19l-7.8-7.8a75.55,75.55,0,0,0-53.32-22.26h-.43A75.49,75.49,0,0,0,72.39,75.57,12,12,0,1,1,55.61,58.41a99.38,99.38,0,0,1,69.87-28.47H126A99.42,99.42,0,0,1,196.2,59.23L204,67V48a12,12,0,0,1,24,0ZM183.61,180.43a75.49,75.49,0,0,1-53.09,21.63h-.43A75.55,75.55,0,0,1,76.77,179.8L69,172H88a12,12,0,0,0,0-24H40a12,12,0,0,0-12,12v48a12,12,0,0,0,24,0V189l7.8,7.8A99.42,99.42,0,0,0,130,226.06h.56a99.38,99.38,0,0,0,69.87-28.47,12,12,0,0,0-16.78-17.16Z"/></g></svg></span><div><h3 data-i18n="f.9t">Same się aktualizują</h3><p data-i18n="f.9d">Launcher i mod pobierają nowe wersje w tle i sprawdzają ich podpis.</p></div></li>
+        </ul>
       </div>
     </section>
 
-    <section class="block open">
-      <div class="wrap open-box reveal">
-        <div>
+    <section class="block tight">
+      <div class="wrap trust reveal">
+        <div class="trust-copy">
           <h2 data-i18n="o.title">Nie musisz wierzyć nam na słowo</h2>
           <p data-i18n="o.text">Cały kod launchera i moda jest publiczny na licencji GPL-3.0. Tokeny logowania trzyma systemowy magazyn haseł, a każda aktualizacja jest podpisana i sprawdzana przed instalacją.</p>
+          <div class="trust-cta">
+            <a class="btn" href="https://github.com/0giel/Aerion"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M212.62,75.17A63.7,63.7,0,0,0,206.39,26,12,12,0,0,0,196,20a63.71,63.71,0,0,0-50,24H126A63.71,63.71,0,0,0,76,20a12,12,0,0,0-10.39,6,63.7,63.7,0,0,0-6.23,49.17A61.5,61.5,0,0,0,52,104v8a60.1,60.1,0,0,0,45.76,58.28A43.66,43.66,0,0,0,92,192v4H76a20,20,0,0,1-20-20,44.05,44.05,0,0,0-44-44,12,12,0,0,0,0,24,20,20,0,0,1,20,20,44.05,44.05,0,0,0,44,44H92v12a12,12,0,0,0,24,0V192a20,20,0,0,1,40,0v40a12,12,0,0,0,24,0V192a43.66,43.66,0,0,0-5.76-21.72A60.1,60.1,0,0,0,220,112v-8A61.5,61.5,0,0,0,212.62,75.17ZM196,112a36,36,0,0,1-36,36H112a36,36,0,0,1-36-36v-8a37.87,37.87,0,0,1,6.13-20.12,11.65,11.65,0,0,0,1.58-11.49,39.9,39.9,0,0,1-.4-27.72,39.87,39.87,0,0,1,26.41,17.8A12,12,0,0,0,119.82,68h32.35a12,12,0,0,0,10.11-5.53,39.84,39.84,0,0,1,26.41-17.8,39.9,39.9,0,0,1-.4,27.72,12,12,0,0,0,1.61,11.53A37.85,37.85,0,0,1,196,104Z"/></g></svg><span data-i18n="o.code">Zobacz kod</span></a>
+            <a class="link" href="privacy.html" data-i18n="o.privacy">Polityka prywatności</a>
+          </div>
         </div>
-        <div class="open-cta">
-          <a class="btn" href="https://github.com/0giel/Aerion"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg><span data-i18n="o.code">Zobacz kod</span></a>
-          <a class="link" href="privacy.html" data-i18n="o.privacy">Polityka prywatności</a>
-        </div>
+        <ul class="facts">
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M212.62,75.17A63.7,63.7,0,0,0,206.39,26,12,12,0,0,0,196,20a63.71,63.71,0,0,0-50,24H126A63.71,63.71,0,0,0,76,20a12,12,0,0,0-10.39,6,63.7,63.7,0,0,0-6.23,49.17A61.5,61.5,0,0,0,52,104v8a60.1,60.1,0,0,0,45.76,58.28A43.66,43.66,0,0,0,92,192v4H76a20,20,0,0,1-20-20,44.05,44.05,0,0,0-44-44,12,12,0,0,0,0,24,20,20,0,0,1,20,20,44.05,44.05,0,0,0,44,44H92v12a12,12,0,0,0,24,0V192a20,20,0,0,1,40,0v40a12,12,0,0,0,24,0V192a43.66,43.66,0,0,0-5.76-21.72A60.1,60.1,0,0,0,220,112v-8A61.5,61.5,0,0,0,212.62,75.17ZM196,112a36,36,0,0,1-36,36H112a36,36,0,0,1-36-36v-8a37.87,37.87,0,0,1,6.13-20.12,11.65,11.65,0,0,0,1.58-11.49,39.9,39.9,0,0,1-.4-27.72,39.87,39.87,0,0,1,26.41,17.8A12,12,0,0,0,119.82,68h32.35a12,12,0,0,0,10.11-5.53,39.84,39.84,0,0,1,26.41-17.8,39.9,39.9,0,0,1-.4,27.72,12,12,0,0,0,1.61,11.53A37.85,37.85,0,0,1,196,104Z"/></g></svg></span><span data-i18n="fx.1">Otwarty kod GPL‑3.0</span></li>
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M56.88,31.93A12,12,0,1,0,39.12,48.07l16,17.65C20.67,88.66,5.72,121.58,5,123.13a12.08,12.08,0,0,0,0,9.75c.37.82,9.13,20.26,28.49,39.61C59.37,198.34,92,212,128,212a131.34,131.34,0,0,0,51-10l20.09,22.1a12,12,0,0,0,17.76-16.14ZM128,188c-29.59,0-55.47-10.73-76.91-31.88A130.69,130.69,0,0,1,29.52,128c5.27-9.31,18.79-29.9,42-44.29l90.09,99.11A109.33,109.33,0,0,1,128,188Zm123-55.12c-.36.81-9,20-28,39.16a12,12,0,1,1-17-16.9A130.48,130.48,0,0,0,226.48,128a130.36,130.36,0,0,0-21.57-28.12C183.46,78.73,157.59,68,128,68c-3.35,0-6.7.14-10,.42a12,12,0,1,1-2-23.91c3.93-.34,8-.51,12-.51,36,0,68.63,13.67,94.49,39.52,19.35,19.35,28.11,38.8,28.48,39.61A12.08,12.08,0,0,1,251,132.88Z"/></g></svg></span><span data-i18n="fx.2">Bez analityki i śledzenia</span></li>
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M208,36H48A20,20,0,0,0,28,56v56c0,54.29,26.32,87.22,48.4,105.29,23.71,19.39,47.44,26,48.44,26.29a12.1,12.1,0,0,0,6.32,0c1-.28,24.73-6.9,48.44-26.29,22.08-18.07,48.4-51,48.4-105.29V56A20,20,0,0,0,208,36Zm-4,76c0,35.71-13.09,64.69-38.91,86.15A126.28,126.28,0,0,1,128,219.38a126.14,126.14,0,0,1-37.09-21.23C65.09,176.69,52,147.71,52,112V60H204Z"/></g></svg></span><span data-i18n="fx.3">Podpisane aktualizacje</span></li>
+          <li><span class="tile"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M208,76H180V56A52,52,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76ZM100,56a28,28,0,0,1,56,0V76H100ZM204,204H52V100H204Zm-60-52a16,16,0,1,1-16-16A16,16,0,0,1,144,152Z"/></g></svg></span><span data-i18n="fx.4">Oficjalne logowanie Microsoft</span></li>
+        </ul>
       </div>
     </section>
 
@@ -245,7 +283,7 @@
         <ol class="steps-list">
           <li><strong data-i18n="s.1t">Zaloguj się</strong><span data-i18n="s.1d">Kontem Microsoft, na którym masz Minecraft: Java Edition.</span></li>
           <li><strong data-i18n="s.2t">Utwórz instancję</strong><span data-i18n="s.2d">Wybierz wersję gry i włącz mod Aeriona. Javę launcher pobierze sam.</span></li>
-          <li><strong data-i18n="s.3t">Zagraj</strong><span data-i18n="s.3d">Naciśnij Graj. Prawy Shift w grze otwiera edytor HUD.</span></li>
+          <li><strong data-i18n="s.3t">Zagraj</strong><span data-i18n="s.3d">Naciśnij Graj. Prawy Shift w grze otwiera menu Aeriona.</span></li>
         </ol>
         <p class="fine c" data-i18n="d.updates">Aktualizacji nie musisz pobierać ręcznie: launcher i mod aktualizują się same.</p>
         <p class="fine c" data-i18n-html="d.signing">Podpisywanie kodu na Windows: projekt ubiega się o darmowy certyfikat SignPath Foundation. <a href="code-signing.html">Code signing policy</a>.</p>
@@ -260,16 +298,20 @@
         <details><summary data-i18n="q.2q">Czy Aerion zbiera moje dane?</summary><p data-i18n="q.2a">Nie. Nie ma analityki ani śledzenia. Launcher łączy się tylko z tym, co jest potrzebne do działania: logowaniem Microsoft, serwerami Mojang, źródłami modów i loaderów oraz GitHubem. Szczegóły są w polityce prywatności.</p></details>
         <details><summary data-i18n="q.3q">Na jakich systemach działa?</summary><p data-i18n="q.3a">Na Windows 10 i 11 oraz na Linuksie, w obu przypadkach 64-bit. Wersji na macOS i telefony nie ma.</p></details>
         <details><summary data-i18n="q.5q">Czy muszę instalować Javę?</summary><p data-i18n="q.5a">Nie. Launcher sam pobiera wersję Javy potrzebną do danej wersji gry.</p></details>
-        <details><summary data-i18n="q.8q">Na których wersjach Minecrafta działa mod?</summary><p data-i18n="q.8a">Mod Aeriona działa z Fabric na wersjach 26.3 i 1.21.11. Sam launcher uruchamia też inne wersje gry, tylko bez moda.</p></details>
+        <details id="faq-versions"><summary data-i18n="q.8q">Na których wersjach Minecrafta działa mod?</summary><p data-i18n="q.8a">Mod Aeriona działa z Fabric na wersjach 26.4, 26.3 i 1.21.11. Sam launcher uruchamia też inne wersje gry, tylko bez moda.</p></details>
         <details><summary data-i18n="q.6q">Dlaczego Windows ostrzega przed instalatorem?</summary><p data-i18n="q.6a">Instalator nie ma płatnego certyfikatu wydawcy, więc SmartScreen go nie rozpoznaje. Kod jest otwarty, a w sekcji pobierania znajdziesz sumę SHA-256 każdego pliku.</p></details>
         <details><summary data-i18n="q.4q">Gdzie zgłosić błąd lub pomysł?</summary><p data-i18n="q.4a">Na Discordzie, w kanałach zgłoszeń i pomysłów, albo w zakładce Issues na GitHubie.</p></details>
       </div>
     </section>
 
     <section class="final">
-      <div class="wrap reveal">
-        <h2 data-i18n="c.title">Gotowy, żeby zagrać po swojemu?</h2>
-        <a class="btn primary big-cta" href="#download" data-i18n="c.get">Pobierz Aeriona</a>
+      <div class="wrap final-grid reveal">
+        <img class="island-night" src="assets/island-night.webp" alt="" width="760" height="799" loading="lazy">
+        <div>
+          <h2 data-i18n="c.title">Bez zakładania konta. Bez opłat.</h2>
+          <p data-i18n="c.text">Logujesz się kontem Microsoft, na którym masz Minecrafta, i grasz. Launcher i mod aktualizują się same.</p>
+          <a class="btn primary big-cta" href="#download"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g transform="scale(0.09375)" fill="currentColor"><path d="M228,144v64a12,12,0,0,1-12,12H40a12,12,0,0,1-12-12V144a12,12,0,0,1,24,0v52H204V144a12,12,0,0,1,24,0Zm-108.49,8.49a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.49,95.51a12,12,0,0,0-17,17Z"/></g></svg><span data-i18n="c.get">Pobierz Aeriona</span></a>
+        </div>
       </div>
     </section>
   </main>

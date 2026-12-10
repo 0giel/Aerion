@@ -1,15 +1,17 @@
 // Aerion's web page: language, product tour, HUD demo, theme preview and downloads.
 (function () {
   const EN = {
-    "nav.skip": "Skip to content", "nav.hud": "HUD", "nav.themes": "Themes", "nav.mods": "Mods", "nav.features": "Features", "nav.faq": "FAQ", "nav.get": "Download",
-    "hero.title": "Your game,<br>arranged your way",
-    "hero.lead": "A launcher for Minecraft: Java Edition and a mod in one. A HUD you arrange with the mouse, themes in the game menus too, mods from Modrinth and CurseForge. Open source, no tracking.",
+    "nav.skip": "Skip to content", "nav.hud": "HUD", "nav.themes": "Themes", "nav.mods": "Mods", "nav.game": "In game", "nav.faq": "FAQ", "nav.get": "Download",
+    "hero.title": "Your game,<br>arranged <em>your way</em>",
+    "hero.newTag": "New", "hero.new": "The mod now runs on Minecraft 26.4",
+    "hero.lead": "A launcher for Minecraft: Java Edition with its own mod. You arrange the HUD with the mouse, your theme reaches the game menus, and mods from Modrinth and CurseForge install in one click.",
     "hero.download": "Download", "hero.discord": "Discord",
     "hero.need": 'Free · Windows and Linux · <span id="version-line">Version <span id="version"></span></span> · Needs Minecraft: Java Edition',
     "tt.1": "Home", "tt.2": "In-game HUD", "tt.3": "Arranging the HUD", "tt.4": "Mod menu", "tt.5": "Instances",
-    "fx.1": "Open source, GPL-3.0", "fx.2": "No analytics or tracking", "fx.3": "Signed updates", "fx.4": "Official Microsoft sign-in",
+    "n.1": "HUD modules to arrange", "n.2": "situations in which a module can show up or hide", "n.3": "game versions with the mod: 26.4, 26.3 and 1.21.11", "n.4": "analytics and tracking",
+    "fx.1": "Open source, GPL‑3.0", "fx.2": "No analytics or tracking", "fx.3": "Signed updates", "fx.4": "Official Microsoft sign-in",
     "hud.title": "Try the HUD right here",
-    "hud.text": "Drag the modules and switch the look. In the game you get 27 modules and elements, each with its own style.",
+    "hud.text": "Drag the modules and switch the look. In the game you do the same with the mouse, and every module can have its own look.",
     "try.default": "Default", "try.minimal": "Minimal", "try.glass": "Glass", "try.neon": "Neon", "try.retro": "Retro", "try.combat": "Simulate a fight",
     "try.note": "The coordinates module, set to “hide in combat”, disappears and health takes its place.", "try.potion": "Speed II",
     "rules.title": "Modules that know when to appear",
@@ -27,15 +29,22 @@
     "w.text": "Hang YouTube, Discord or any program in the world and click into it without leaving the game. Friends with Aerion see and hear what you share.",
     "w.1": "In a world opened with “Host a world” or on a server with the Aerion Screens mod", "w.2": "You choose who watches", "w.3": "Linux (view only on Wayland) and Windows (test version)", "w.4": "Friends without Aerion get just the Aerion Screens mod (Fabric)",
     "m.1": "Fabric, Quilt, Forge and NeoForge", "m.2": "Java downloaded automatically", "m.3": "Performance mods in one click for every Fabric and Quilt instance:",
-    "f.title": "And everything else",
-    "f.1t": "HUD profiles", "f.1d": "Separate layouts for PvP, building and survival, switched with a key or by themselves when you join a server.",
-    "f.2t": "Map and waypoints", "f.2d": "An in-game map, waypoints added with a click, a death point and sharing coordinates.",
-    "f.3t": "Key editor", "f.3d": "A keyboard in the game and the launcher that shows conflicts at once.",
+    "g.title": "A mod that does more than the HUD",
+    "g.text": "Right Shift in the game opens Aerion's menu. You turn every feature on and change it there at once, without restarting the game.",
+    "g.1t": "3D skins", "g.1d": "The outer layer of a skin sticks out like real blocks, on your own arms in first person too. A slider sets how thick it is.",
+    "g.2t": "Level dot", "g.2d": "Shows where level is. In PvP it helps you keep the crosshair straight, which gives you the longest reach. Shape, size and colour are yours to pick.",
+    "g.3t": "Map and waypoints", "g.3d": "An in-game map, waypoints added with a click, a death point and sharing coordinates.",
+    "g.4t": "Zoom and freelook", "g.4d": "Zoom in, look around without turning your character, and brighten the dark.",
+    "g.5t": "HUD profiles", "g.5d": "Separate layouts for PvP, building and survival, switched with a key or by themselves when you join a server.",
+    "g.6t": "Key editor", "g.6d": "A keyboard in the game and the launcher that shows conflicts at once.",
+    "g.7t": "A handier inventory", "g.7d": "Inventory search, shulker box previews and quick item moving.",
+    "f.title": "And the launcher does the rest",
     "f.4t": "World hosting", "f.4d": "Open your world to friends over the internet with one button, no port forwarding.",
     "f.5t": "Friends", "f.5d": "A friends list with skins and a button to join their world.",
     "f.6t": "Crash fixes", "f.6d": "The launcher recognizes why the game crashed and suggests a fix.",
     "f.7t": "Stats and performance", "f.7d": "Play time, plus an FPS and memory summary after every session.",
     "f.8t": "Moving in", "f.8d": "Import instances from other launchers and move your settings to a new computer in one file.",
+    "f.9t": "Updates itself", "f.9d": "The launcher and the mod fetch new versions in the background and check their signature.",
     "o.title": "You don't have to take our word for it",
     "o.text": "All the code of the launcher and the mod is public under GPL-3.0. Sign-in tokens stay in the system's password store, and every update is signed and checked before it installs.",
     "o.code": "View the code", "o.privacy": "Privacy policy",
@@ -54,7 +63,7 @@
     "d.debN": "After downloading, run this command in the file's folder. Dependencies install by themselves.",
     "s.1t": "Sign in", "s.1d": "With the Microsoft account that owns Minecraft: Java Edition.",
     "s.2t": "Create an instance", "s.2d": "Pick a game version and turn on the Aerion mod. The launcher downloads Java by itself.",
-    "s.3t": "Play", "s.3d": "Press Play. Right Shift in the game opens the HUD editor.",
+    "s.3t": "Play", "s.3d": "Press Play. Right Shift in the game opens Aerion's menu.",
     "d.signing": "Code signing on Windows: the project is applying for free code signing by the SignPath Foundation. <a href=\"code-signing.html\">Code signing policy</a>.",
     "d.updates": "You don't have to download updates by hand: the launcher and the mod update themselves.",
     "q.title": "Questions",
@@ -63,10 +72,10 @@
     "q.2q": "Does Aerion collect my data?", "q.2a": "No. There is no analytics or tracking. The launcher only connects to what it needs to work: Microsoft sign-in, Mojang's servers, mod and loader sources, and GitHub. The privacy policy has the details.",
     "q.3q": "Which systems does it run on?", "q.3a": "Windows 10 and 11, and Linux, 64-bit in both cases. There is no macOS or phone version.",
     "q.5q": "Do I need to install Java?", "q.5a": "No. The launcher downloads the Java version each game version needs.",
-    "q.8q": "Which Minecraft versions does the mod support?", "q.8a": "The Aerion mod runs with Fabric on 26.3 and 1.21.11. The launcher also starts other game versions, just without the mod.",
+    "q.8q": "Which Minecraft versions does the mod support?", "q.8a": "The Aerion mod runs with Fabric on 26.4, 26.3 and 1.21.11. The launcher also starts other game versions, just without the mod.",
     "q.6q": "Why does Windows warn about the installer?", "q.6a": "The installer has no paid publisher certificate, so SmartScreen doesn't recognize it. The code is open, and the download section lists the SHA-256 of every file.",
     "q.4q": "Where do I report a bug or an idea?", "q.4a": "On the Discord, in the report and ideas channels, or in Issues on GitHub.",
-    "c.title": "Ready to play your way?", "c.get": "Download Aerion",
+    "c.title": "No account to create. Nothing to pay.", "c.text": "Sign in with the Microsoft account that owns Minecraft and play. The launcher and the mod update themselves.", "c.get": "Download Aerion",
     "foot.disclaimer": "Unofficial product. Aerion is not approved by or associated with Mojang or Microsoft. “Minecraft” is a trademark of Mojang Synergies AB.",
     "foot.p": "Product", "foot.releases": "Releases", "foot.c": "Community", "foot.bug": "Report a bug", "foot.l": "Information", "foot.signing": "Code signing policy", "foot.license": "GPL-3.0 license", "foot.contact": "Contact",
   };
@@ -233,6 +242,9 @@
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(([e]) => $("top-dl").classList.toggle("quiet", e.isIntersecting)).observe($("hero-dl"));
   }
+
+  // The news badge leads to the answer about game versions; open it on the way.
+  document.querySelector(".news").addEventListener("click", () => { $("faq-versions").open = true; });
 
   $("hero-dl").addEventListener("click", () => {
     if (!$("hero-dl").getAttribute("href").startsWith("#")) setTimeout(() => $("download").scrollIntoView(), 400);
