@@ -58,6 +58,8 @@ public final class SkinLayers {
 	private static final Map<String, Entry> MESHES = new ConcurrentHashMap<>();
 	/** How much finer than the skin a block's own texture patch is measured (see {@link #part}). */
 	private static final int FINE = 1000;
+	/** Which face closes a corner between two: y (top, bottom) before x before z. */
+	private static final int[] PRIORITY = {1, 2, 0};
 	private static final int MAX_SKINS = 256;
 	private static final long RETRY_MS = 3000;
 	private static final ExecutorService BUILDER = Executors.newSingleThreadExecutor(r -> {
@@ -283,20 +285,28 @@ public final class SkinLayers {
 			// so every face shows it. Done through the box's own numbers (not by changing its faces
 			// afterwards) because renderers like Sodium copy a box when it is made.
 			// Half thickness: half a pixel deep, from the body's face outwards.
-			float sx = 1, sy = 1, sz = 1, mx = vx.x() - 0.5f, my = vx.y() - 0.5f, mz = vx.z() - 0.5f;
-			if (half) {
-				Vector3f o = vx.out();
-				if (o.x != 0) {
-					sx = 0.5f;
-					if (o.x < 0) mx += 0.5f;
-				} else if (o.y != 0) {
-					sy = 0.5f;
-					if (o.y < 0) my += 0.5f;
-				} else {
-					sz = 0.5f;
-					if (o.z < 0) mz += 0.5f;
+			float t = half ? 0.5f : 1f;
+			float[] min = {vx.x() - 0.5f, vx.y() - 0.5f, vx.z() - 0.5f}, size = {1, 1, 1};
+			int[] o = {Math.round(vx.out().x), Math.round(vx.out().y), Math.round(vx.out().z)}, k = {kx, ky, kz};
+			int n = o[0] != 0 ? 0 : o[1] != 0 ? 1 : 2;
+			size[n] = t;
+			if (o[n] < 0) min[n] += 1 - t;
+			// Where two faces of the body meet, the blocks of one stand out ahead and the other's to
+			// the side, which leaves the corner between them open. The face that comes first (top
+			// and bottom, then the sides along x) reaches over the corner when the other face has a
+			// block there.
+			for (int e = 0; e < 3; e++) {
+				if (e == n || PRIORITY[e] > PRIORITY[n]) continue;
+				for (int dir = -1; dir <= 1; dir += 2) {
+					int[] at = k.clone();
+					at[e] += 2 * dir;
+					at[n] -= 2 * o[n];
+					if (!taken.contains(Voxel.key(at[0], at[1], at[2]))) continue;
+					size[e] += t;
+					if (dir < 0) min[e] -= t;
 				}
 			}
+			float sx = size[0], sy = size[1], sz = size[2], mx = min[0], my = min[1], mz = min[2];
 			// The patch is 2(w+d) wide and h+d high: centred on the pixel.
 			int tu = Math.round((vx.u() + 0.5f) * FINE - (sx + sz)), tv = Math.round((vx.v() + 0.5f) * FINE - (sy + sz) / 2f);
 			cubes.add(new ModelPart.Cube(tu, tv, mx, my, mz, sx, sy, sz, 0, 0, 0, false, 64 * FINE, 64 * FINE, shown));
