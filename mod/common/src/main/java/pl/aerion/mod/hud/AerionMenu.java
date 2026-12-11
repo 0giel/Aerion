@@ -46,7 +46,7 @@ public final class AerionMenu implements Page {
 	private static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	private static final int ROW_PAD = 3, ROW_IN = 8;
-	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "particles", "fog", "skinLayers"};
+	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "packSets", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "particles", "fog", "skinLayers"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -56,7 +56,7 @@ public final class AerionMenu implements Page {
 	/** Narrowest content where the list and the inspector go side by side. */
 	private static final int SPLIT_MIN = 430;
 	/** Settings too wide for the inspector: they open as a page. */
-	private static final List<String> FULL_PAGE = List.of("hotkeys", "crosshair", "particles");
+	private static final List<String> FULL_PAGE = List.of("hotkeys", "crosshair", "particles", "packSets");
 
 	/** A module setting; `formats` lists {value, label} choices for a text format. */
 	private record Option(String key, String def, String[] choices, String[] labels, int min, int max, boolean color) {
@@ -447,11 +447,14 @@ public final class AerionMenu implements Page {
 	public static boolean enabled(HudConfig cfg, String id) {
 		// Hotkeys keep their switch with their list (commands.json), not in hud.json.
 		if (id.equals("hotkeys")) return pl.aerion.mod.features.CommandKeys.enabled();
+		// Pack sets keep theirs in the game folder, as the sets are per instance.
+		if (id.equals("packSets")) return pl.aerion.mod.features.PackSets.enabled();
 		return HudConfig.bool(item(cfg, id), "enabled", ON_BY_DEFAULT.contains(id));
 	}
 
 	public static void setEnabled(HudConfig cfg, String id, boolean on) {
 		if (id.equals("hotkeys")) pl.aerion.mod.features.CommandKeys.setEnabled(on);
+		else if (id.equals("packSets")) pl.aerion.mod.features.PackSets.setEnabled(on);
 		else item(cfg, id).addProperty("enabled", on);
 	}
 
@@ -1312,7 +1315,7 @@ public final class AerionMenu implements Page {
 		{"light", "fullbright", "lightLevels", "worldLook", "fog", "chunkBorders", "blockOutline", "effects", "particles", "clearGlass", "itemPhysics"},
 		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName", "nameTags", "skinLayers"},
 		{"chat", "chat", "food", "shulkerPreview", "quickMove", "invSearch", "tooltips", "badges", "tabList", "toasts"},
-		{"tools", "wheel", "hotkeys", "streamer", "screens", "screenshots", "backgroundFps", "reconnect", "mapMemory"}
+		{"tools", "wheel", "hotkeys", "packSets", "streamer", "screens", "screenshots", "backgroundFps", "reconnect", "mapMemory"}
 	};
 	private static String[][] hudGroups, gameGroups;
 	/** The row under the pointer (marked on the HUD next frame); the open row's height last frame. */
@@ -2948,6 +2951,10 @@ public final class AerionMenu implements Page {
 			particlesBody(cfg.feature("particles"));
 			return;
 		}
+		if (detail.equals("packSets")) {
+			packSetsBody();
+			return;
+		}
 		JsonObject f = cfg.feature(detail);
 		if (detail.equals("crosshair")) crosshairPreview(f);
 		beginCard(null);
@@ -3981,6 +3988,7 @@ public final class AerionMenu implements Page {
 		keyRow(Lang.tr("aerion.feature.worldLook"), Features.key("worldLook"));
 		keyRow(Lang.tr("aerion.feature.hitColor"), Features.key("hitColor"));
 		keyRow(Lang.tr("aerion.feature.screens"), Features.key("screens"));
+		keyRow(Lang.tr("aerion.feature.packSets"), Features.key("packSets"));
 		keyRow(Lang.tr("aerion.feature.chunkBorders"), Features.key("chunkBorders"));
 		keyRow(Lang.tr("aerion.feature.ownName"), Features.key("ownName"));
 		keyRow(Lang.tr("aerion.feature.tntTimer"), Features.key("tntTimer"));
@@ -4085,6 +4093,91 @@ public final class AerionMenu implements Page {
 			y += 11;
 		}
 		note(Lang.tr("aerion.cmd.hint"));
+		endCard();
+	}
+
+	/** Saved sets of resource packs: the packs in use now, then each set with Use, Save here, Delete. */
+	private void packSetsBody() {
+		beginCard(null);
+		List<String> now = new ArrayList<>();
+		for (String id : pl.aerion.mod.features.PackSets.current()) {
+			if (!pl.aerion.mod.features.PackSets.builtIn(id)) now.add(pl.aerion.mod.features.PackSets.title(id));
+		}
+		java.util.Collections.reverse(now);
+		String nowText = now.isEmpty() ? Lang.tr("aerion.packSets.onlyGame") : String.join(", ", now);
+		Txt.draw(g, ellipsize(Lang.tr("aerion.packSets.now").replace("{}", nowText), colW - 4, SMALL), x + 2, y + 6, SMALL, muted);
+		y += 16;
+		List<pl.aerion.mod.features.PackSets.Set> list = pl.aerion.mod.features.PackSets.sets();
+		for (int i = 0; i < list.size(); i++) {
+			pl.aerion.mod.features.PackSets.Set set = list.get(i);
+			String field = "packSet:" + i;
+			beginRow(field);
+			int bh = ROW - 3, right = x + colW, closeX = right - bh, saveX = closeX - 2 - bh;
+			boolean active = pl.aerion.mod.features.PackSets.isCurrent(set);
+			String use = Lang.tr(active ? "aerion.packSets.active" : "aerion.packSets.apply");
+			int useW = Math.round(Math.max(Txt.width(Lang.tr("aerion.packSets.apply"), SMALL), Txt.width(Lang.tr("aerion.packSets.active"), SMALL))) + 14;
+			int useX = saveX - 4 - useW, fw = useX - 4 - x;
+			boolean typing = field.equals(fieldKey), over = inside(x, y + 1, fw, bh);
+			Draw.control(g, x, y + 1, fw, bh, 3, typing ? accent : over ? track : line, typing ? tile : control);
+			String shown = typing ? fieldText + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : set.name;
+			Txt.draw(g, ellipsize(shown, fw - 10), x + 5, y + 1 + bh / 2f, SMALL, text);
+			hit(x, y + 1, fw, bh, f -> {
+				fieldKey = field;
+				fieldText = set.name;
+				fieldDone = v -> {
+					String name = v.strip();
+					if (!name.isEmpty()) set.name = name.length() > 32 ? name.substring(0, 32) : name;
+					pl.aerion.mod.features.PackSets.save();
+				};
+			}, false);
+			button(useX, y + 1, useW, bh, use, active, () -> {
+				commitField();
+				if (!pl.aerion.mod.features.PackSets.isCurrent(set)) pl.aerion.mod.features.PackSets.apply(set);
+			});
+			iconButton(saveX, y + 1, bh, "check", () -> {
+				commitField();
+				pl.aerion.mod.features.PackSets.update(set);
+			});
+			iconButton(closeX, y + 1, bh, "close", () -> {
+				if (field.equals(fieldKey)) fieldKey = null;
+				pl.aerion.mod.features.PackSets.remove(set);
+			});
+			y += ROW;
+			// Which packs the set holds, newest on top as in the game's list.
+			List<String> names = new ArrayList<>();
+			for (String id : set.packs) if (!pl.aerion.mod.features.PackSets.builtIn(id)) names.add(pl.aerion.mod.features.PackSets.title(id));
+			java.util.Collections.reverse(names);
+			int missing = pl.aerion.mod.features.PackSets.missing(set);
+			String holds = (names.isEmpty() ? Lang.tr("aerion.packSets.onlyGame") : String.join(", ", names))
+					+ (missing > 0 ? "  \u00b7  " + Lang.tr("aerion.packSets.missing").replace("{}", String.valueOf(missing)) : "");
+			Txt.draw(g, ellipsize(holds, colW - 8, SMALL), x + 4, y + 3, SMALL, missing > 0 ? 0xFFFFAA33 : muted);
+			y += 12;
+			endRow();
+		}
+		if (list.isEmpty()) {
+			note(Lang.tr("aerion.packSets.empty"));
+		}
+		if (list.size() < pl.aerion.mod.features.PackSets.MAX) {
+			String add = "+ " + Lang.tr("aerion.packSets.save");
+			button(x, y, Math.round(Txt.width(add, TEXT)) + 20, 15, add, false, () -> {
+				commitField();
+				pl.aerion.mod.features.PackSets.saveCurrent();
+			});
+			y += 21;
+		}
+		String packsButton = Lang.tr("aerion.packSets.open");
+		button(x, y, Math.round(Txt.width(packsButton, TEXT)) + 20, 15, packsButton, false, () -> {
+			commitField();
+			Minecraft mc = Minecraft.getInstance();
+			// The game's own packs screen; closing it comes back here.
+			pl.aerion.mod.platform.Game.setScreen(new net.minecraft.client.gui.screens.packs.PackSelectionScreen(mc.getResourcePackRepository(), repo -> {
+				mc.options.updateResourcePacks(repo);
+				pl.aerion.mod.platform.Game.setScreen(new pl.aerion.mod.platform.EditorScreen(this, null));
+			}, mc.getResourcePackDirectory(), Component.translatable("resourcePack.title")));
+		});
+		y += 21;
+		keyRow(Lang.tr("aerion.packSets.key"), Features.key("packSets"));
+		note(Lang.tr("aerion.packSets.hint"));
 		endCard();
 	}
 

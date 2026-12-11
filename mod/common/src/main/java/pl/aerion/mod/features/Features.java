@@ -39,7 +39,7 @@ public final class Features {
 	};
 
 	private static KeyMapping[] keys;
-	private static KeyMapping editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels, blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch;
+	private static KeyMapping editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels, blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, packSet;
 	private static final Map<String, KeyMapping> MODULE_KEYS = new LinkedHashMap<>();
 
 	/** Created on first use, while the game's options are being built (see OptionsMixin). */
@@ -76,8 +76,9 @@ public final class Features {
 			wheel = new KeyMapping("key.aerion.wheel", InputConstants.KEY_GRAVE, cat);
 			shulkerPeek = new KeyMapping("key.aerion.shulkerPreview", InputConstants.KEY_LSHIFT, cat);
 			stopwatch = new KeyMapping("key.aerion.stopwatch", InputConstants.UNKNOWN.getValue(), cat);
+			packSet = new KeyMapping("key.aerion.packSet", InputConstants.UNKNOWN.getValue(), cat);
 			List<KeyMapping> all = new ArrayList<>(List.of(editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels,
-					blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch));
+					blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, packSet));
 			for (String id : MODULE_IDS) {
 				KeyMapping k = new KeyMapping("key.aerion.module." + id, InputConstants.UNKNOWN.getValue(), cat);
 				MODULE_KEYS.put(id, k);
@@ -154,6 +155,7 @@ public final class Features {
 			case "wheel" -> wheel;
 			case "shulkerPreview" -> shulkerPeek;
 			case "stopwatchStart" -> stopwatch;
+			case "packSets" -> packSet;
 			case "mirrors" -> pl.aerion.screens.client.ScreensClient.key("mirrors");
 			case "mirrorGrab" -> pl.aerion.screens.client.ScreensClient.key("mirrorGrab");
 			case "mirrorType" -> pl.aerion.screens.client.ScreensClient.key("mirrorType");
@@ -529,6 +531,7 @@ public final class Features {
 		toggleOnKey(ownName, "ownName", false);
 		toggleOnKey(tntTimer, "tntTimer", false);
 		while (streamer.consumeClick()) Streamer.toggle();
+		while (packSet.consumeClick()) PackSets.next();
 		while (wheel.consumeClick()) {
 			if (Game.screen() == null && mc.player != null && on("wheel")) Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.WheelPage(wheelSlots()), null));
 		}
@@ -609,7 +612,7 @@ public final class Features {
 	// --- The quick wheel ----------------------------------------------------------------------
 	/** What a wheel slot can do, in the order offered in the menu ("none" leaves a slot out). */
 	public static final List<String> WHEEL_ACTIONS = List.of("none", "fullbright", "hitboxes", "chunkBorders", "lightLevels", "perspective", "waypoint", "map",
-			"profile", "mirrors", "streamer", "stopwatch");
+			"profile", "mirrors", "streamer", "stopwatch", "packSet");
 	private static final String[] WHEEL_DEFAULTS = {"fullbright", "hitboxes", "waypoint", "map", "perspective", "streamer"};
 
 	public static boolean isWheelKey(InputConstants.Key key) {
@@ -655,6 +658,7 @@ public final class Features {
 			case "waypoint" -> "waypoints";
 			case "map" -> "minimap";
 			case "profile" -> "layout";
+			case "packSet" -> "packs";
 			default -> id;
 		};
 	}
@@ -690,6 +694,7 @@ public final class Features {
 			case "mirrors" -> pl.aerion.screens.client.ScreensClient.openPicker();
 			case "streamer" -> Streamer.toggle();
 			case "stopwatch" -> Stopwatch.press();
+			case "packSet" -> PackSets.next();
 			default -> {
 				if (id.startsWith("cmd:")) {
 					CommandKeys.send(id.substring(4));
