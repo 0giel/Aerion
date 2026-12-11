@@ -56,6 +56,7 @@ final class MapColors {
 	static int[] sample(ClientLevel level, int x0, int z0, int nx, int nz, int step, int[] out, int[] height) {
 		java.util.Arrays.fill(out, 0, nx * nz, 0);
 		Chunks chunks = new Chunks(level);
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		// Heights with one extra column on the west and one extra row on the north, for the light.
 		int w = nx + 1;
 		for (int dz = -1; dz < nz; dz++) {
@@ -63,10 +64,9 @@ final class MapColors {
 				int x = x0 + dx * step, z = z0 + dz * step;
 				LevelChunk c = chunks.at(x, z);
 				// The chunk's own height is one less than the world's (the top block, not the air above).
-				height[(dz + 1) * w + dx + 1] = c != null ? c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15) : Integer.MIN_VALUE;
+				height[(dz + 1) * w + dx + 1] = c != null ? seen(level, c, pos, x, c.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15), z) : Integer.MIN_VALUE;
 			}
 		}
-		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int dz = 0; dz < nz; dz++) {
 			for (int dx = 0; dx < nx; dx++) {
 				int h = height[(dz + 1) * w + dx + 1];
@@ -95,6 +95,23 @@ final class MapColors {
 			}
 		}
 		return out;
+	}
+
+	/** How far down a column is looked through blocks without a map colour. */
+	private static final int SEE_THROUGH = 32;
+
+	/**
+	 * The height of the first block from `top` down that has a map colour. Torches, glass, rails,
+	 * buttons and the like have none, and the game's own maps show what is under them; without
+	 * this they were holes (black dots) in the map.
+	 */
+	private static int seen(ClientLevel level, LevelChunk chunk, BlockPos.MutableBlockPos pos, int x, int top, int z) {
+		int bottom = Math.max(chunk.getMinY(), top - SEE_THROUGH);
+		for (int y = top; y >= bottom; y--) {
+			pos.set(x, y, z);
+			if (chunk.getBlockState(pos).getMapColor(level, pos).col != 0) return y;
+		}
+		return top;
 	}
 
 	private static Biome biome(ClientLevel level, BlockPos pos) {
