@@ -26,12 +26,15 @@ public final class HitColor {
 		JsonObject f = cfg.feature("hitColor");
 		int wanted = GAME_COLOR;
 		if (HudConfig.bool(f, "enabled", false)) {
-			int alpha;
+			// The game's shader keeps this much of the entity's own colour (mix(tint, own, alpha)), so
+			// the strength is the opposite of the alpha: the game's red is strength 30, alpha 178.
+			int strength;
 			try {
-				alpha = Math.max(0, Math.min(100, Integer.parseInt(HudConfig.opt(f, "opacity", "70")))) * 255 / 100;
+				strength = Math.max(0, Math.min(100, Integer.parseInt(HudConfig.opt(f, "opacity", "30"))));
 			} catch (NumberFormatException e) {
-				alpha = 178;
+				strength = 30;
 			}
+			int alpha = 255 - strength * 255 / 100;
 			wanted = Colors.alpha(Chroma.parse(HudConfig.opt(f, "color", "#55aaff"), 0xFF55AAFF), alpha);
 		}
 		if (wanted == shown) return;
