@@ -1618,6 +1618,7 @@ const pl: Dict = {
         owned: "Tylko z totemem w ekwipunku",
         sound: "Dźwięk",
         blink: "Miganie",
+        text: "Własny tekst (puste = domyślny)",
       },
       packs: {
         all: "Pokaż wszystkie paczki",

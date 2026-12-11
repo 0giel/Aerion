@@ -676,7 +676,7 @@ public final class Hud {
 			private int since;
 
 			List<String> lines(Ctx c) {
-				if (c.preview()) return List.of("! " + Lang.tr("aerion.hud.noTotem"));
+				if (c.preview()) return List.of(message(c));
 				LocalPlayer p = c.player();
 				boolean warn = false;
 				if (p != null && p.isAlive() && !p.isCreative() && !p.isSpectator()) {
@@ -690,7 +690,13 @@ public final class Hud {
 				}
 				if (warn && !warned && c.flag("sound", true)) pl.aerion.mod.platform.Game.uiSound(SoundEvents.NOTE_BLOCK_PLING, 0.8f);
 				warned = warn;
-				return warn ? List.of("! " + Lang.tr("aerion.hud.noTotem")) : List.of();
+				return warn ? List.of(message(c)) : List.of();
+			}
+
+			/** The player's own text (placeholders filled in, as in the custom text module) or the default one. */
+			private static String message(Ctx c) {
+				String own = c.opt("text", "").trim();
+				return own.isEmpty() ? "! " + Lang.tr("aerion.hud.noTotem") : fill(c, own);
 			}
 
 			private static boolean hasTotem(LocalPlayer p) {

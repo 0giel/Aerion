@@ -139,6 +139,8 @@ public final class Lang {
 			Map.entry("aerion.sec.presets", new String[] {"Ready-made looks", "Gotowe style"}),
 			Map.entry("aerion.opt.showWhen", new String[] {"Show only", "Pokazuj tylko"}),
 			Map.entry("aerion.opt.hideWhen", new String[] {"Hide when", "Ukryj gdy"}),
+			Map.entry("aerion.opt.totemWarn.text", new String[] {"Own text", "Własny tekst"}),
+			Map.entry("aerion.hint.totemText", new String[] {"Empty = the default text. Values like {totems} or {health} can be put in, as in Custom text.", "Puste = domyślny tekst. Możesz wstawić wartości, np. {totems} albo {health}, jak we Własnym tekście."}),
 			Map.entry("aerion.editor.copyLook", new String[] {"Copy look (Ctrl+C)", "Kopiuj styl (Ctrl+C)"}),
 			Map.entry("aerion.editor.pasteLook", new String[] {"Paste look (Ctrl+V)", "Wklej styl (Ctrl+V)"}),
 			Map.entry("aerion.editor.lock", new String[] {"Lock in place", "Zablokuj pozycję"}),

@@ -2764,6 +2764,11 @@ public final class AerionMenu implements Page {
 		if (!options.isEmpty() || detail.equals("text")) {
 			beginCard(Lang.tr("aerion.sec.options"));
 			for (Option o : options) option(m, o);
+			if (detail.equals("totemWarn")) {
+				// Empty: the default text (shown greyed in the field).
+				textRow("totemWarn.text", Lang.tr("aerion.opt.totemWarn.text"), HudConfig.opt(m, "text", ""), "! " + Lang.tr("aerion.hud.noTotem"), v -> setOption(m, "text", v.trim()));
+				note(Lang.tr("aerion.hint.totemText"));
+			}
 			if (detail.equals("text")) {
 				textRow("text.text", Lang.tr("aerion.opt.text.text"), HudConfig.opt(m, "text", Hud.DEFAULT_TEXT), Hud.DEFAULT_TEXT, v -> setOption(m, "text", v));
 				note(Lang.tr("aerion.hint.text") + " " + Hud.PLACEHOLDERS);

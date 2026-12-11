@@ -1096,5 +1096,7 @@
  "aerion.opt.minimap.refresh": "Karte erneuern alle (s)",
  "aerion.place.cost": "Kosten",
  "aerion.place.costValue": "{ms} ms pro Bild",
- "aerion.place.costIdle": "Noch nicht gemessen"
+ "aerion.place.costIdle": "Noch nicht gemessen",
+ "aerion.opt.totemWarn.text": "Eigener Text",
+ "aerion.hint.totemText": "Leer = Standardtext. Werte wie {totems} oder {health} gehen wie bei Eigener Text."
 }

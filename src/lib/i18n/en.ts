@@ -1566,6 +1566,7 @@ const en = {
         owned: "Only with a totem in inventory",
         sound: "Sound",
         blink: "Blink",
+        text: "Own text (empty = default)",
       },
       packs: {
         all: "Show all packs",

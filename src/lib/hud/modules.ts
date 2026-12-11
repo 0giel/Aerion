@@ -204,6 +204,7 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "owned", type: "toggle", def: "1" },
     { key: "sound", type: "toggle", def: "1" },
     { key: "blink", type: "toggle", def: "1" },
+    { key: "text", type: "text", def: "" },
   ],
   packs: [
     { key: "all", type: "toggle", def: "0" },
@@ -303,8 +304,10 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
       return [opt("time", "1") === "1" ? "12  14:30" : "12"];
     case "armorWarn":
       return ["! 12%"];
-    case "totemWarn":
-      return ["! Totem"];
+    case "totemWarn": {
+      const own = opt("text", "").trim();
+      return [own ? fill(own, TEXT_SAMPLE) : "! Totem"];
+    }
     case "packs":
       return ["Faithful 32x"];
     case "bossbar":
