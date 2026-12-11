@@ -2,8 +2,8 @@ import en, { type Dict, type Plural } from "./en";
 import pl from "./pl";
 import de from "./de";
 
-/** Polish and English are complete; German is a beta and falls back to English where it is short. */
-const dicts: Record<Locale, unknown> = { en, pl, de } satisfies Record<Locale, Dict | typeof de>;
+/** Every language is complete (German is machine-made, hence "beta"); English is the fallback. */
+const dicts: Record<Locale, unknown> = { en, pl, de } satisfies Record<Locale, Dict>;
 export type Locale = "en" | "pl" | "de";
 export const LOCALES: { id: Locale; name: string }[] = [
   { id: "pl", name: "Polski" },

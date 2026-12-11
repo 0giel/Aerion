@@ -63,8 +63,8 @@ describe("translations", () => {
     expect(keys.filter((k) => !enLeaves.has(k))).toEqual([]);
   });
 
-  it("German (partial) has only keys English has, with the same placeholders", () => {
-    expect([...deLeaves.keys()].filter((k) => !enLeaves.has(k))).toEqual([]);
+  it("German has the same keys as English, with the same placeholders", () => {
+    expect([...deLeaves.keys()].sort()).toEqual([...enLeaves.keys()].sort());
     const mismatched = [...deLeaves].filter(([k, v]) => {
       const a = placeholders(enLeaves.get(k)!);
       const b = placeholders(v);

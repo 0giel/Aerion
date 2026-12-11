@@ -18,7 +18,7 @@
     type Provider,
     type SortOrder,
   } from "../api";
-  import { formatNumber, formatRelative, t } from "../i18n/index.svelte";
+  import { formatNumber, formatRelative, i18n, t } from "../i18n/index.svelte";
 
   const kinds: { kind: ContentKind; key: string; icon: string }[] = [
     { kind: "mod", key: "mods.kinds.mod", icon: "package" },
@@ -252,7 +252,10 @@
         bind:this={searchInput}
         class="input"
         bind:value={query}
-        placeholder={t("mods.search", { kind: t(`mods.kinds.${kind}`).toLowerCase() })}
+        placeholder={t("mods.search", {
+          // German nouns keep their capital letter.
+          kind: i18n.locale === "de" ? t(`mods.kinds.${kind}`) : t(`mods.kinds.${kind}`).toLowerCase(),
+        })}
         aria-label={t("common.search")}
       />
     </label>
