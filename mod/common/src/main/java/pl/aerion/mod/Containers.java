@@ -153,23 +153,32 @@ public final class Containers {
 		return Math.max(lo, Math.min(hi, v));
 	}
 
-	/** True for the pictures of container panels (inventory, chest, furnace, creative tabs...). */
+	/** True for the pictures of container panels (inventory, chest, furnace, creative tabs, the recipe book...). */
 	private static boolean isPanel(Identifier id) {
 		if (id == null) return false;
 		String p = id.getPath();
-		return p.startsWith("textures/gui/container/") || p.startsWith("textures/gui/sprites/container/");
+		return p.startsWith("textures/gui/container/") || p.startsWith("textures/gui/sprites/container/") || p.equals("textures/gui/recipe_book.png")
+				|| p.startsWith("textures/gui/sprites/recipe_book/");
 	}
 
 	/** Sprites drawn over a panel from the panel's own greys: the furnaces' arrow and flame, the
-	 *  brewing stand's arrow and bubbles, the villager's trade arrow. */
+	 *  brewing stand's arrow and bubbles, the villager's trade arrow, the crossed-out arrow of the
+	 *  anvil, grindstone, smithing and cartography tables, and the recipe book's tabs, recipe tiles
+	 *  and page arrows (their highlighted and red ones keep their colours: only greys change). */
 	private static boolean isPanelSprite(String path) {
+		if (path.startsWith("recipe_book/")) return RECIPE_BOOK.contains(path.substring("recipe_book/".length()));
 		return path.startsWith("container/")
 				&& (path.endsWith("/burn_progress")
 						|| path.endsWith("/lit_progress")
 						|| path.endsWith("/brew_progress")
 						|| path.endsWith("/bubbles")
-						|| path.endsWith("/trade_arrow"));
+						|| path.endsWith("/trade_arrow")
+						|| path.endsWith("/error"));
 	}
+
+	/** The recipe book's sprites drawn at their own size (the nine-sliced recipe overlay is not). */
+	private static final Set<String> RECIPE_BOOK = Set.of("tab", "tab_selected", "slot_craftable", "slot_many_craftable", "slot_uncraftable", "slot_many_uncraftable", "page_backward", "page_forward",
+			"crafting_overlay", "furnace_overlay", "filter_disabled", "furnace_filter_disabled", "button");
 
 	/**
 	 * The recoloured picture of a panel sprite, to be drawn as an ordinary texture instead of the
