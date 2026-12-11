@@ -10,6 +10,29 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.2",
+    notes: {
+      pl: [
+        "Kolumny modułów HUD: upuść moduł pod innym, a się przypnie. Kolumna przesuwa się razem i sama się dosuwa, gdy któryś moduł znika.",
+        "Własne progi i kolory dla FPS, pingu i pamięci. Można je też pokazywać tylko wtedy, gdy jest gorzej.",
+        "Ostrzeżenie o totemie: moduł HUD, który przypomina, gdy w drugiej ręce długo nie ma totemu.",
+        "Mapa i minimapa bez czarnych kropek pod pochodniami, szkłem i szynami.",
+      ],
+      en: [
+        "HUD module columns: drop a module under another and it attaches. The column moves as one and closes up when a module hides.",
+        "Your own thresholds and colours for FPS, ping and memory. They can also show only when things get worse.",
+        "Totem warning: a HUD module that reminds you when your off hand has had no totem for a while.",
+        "The map and minimap no longer show black dots under torches, glass and rails.",
+      ],
+      de: [
+        "Spalten für HUD-Module: Lege ein Modul unter ein anderes, und es wird angeheftet. Die Spalte bewegt sich gemeinsam und rückt nach, wenn ein Modul verschwindet.",
+        "Eigene Schwellen und Farben für FPS, Ping und Speicher. Sie lassen sich auch nur anzeigen, wenn es schlechter wird.",
+        "Totemwarnung: ein HUD-Modul, das erinnert, wenn die Zweithand länger kein Totem hält.",
+        "Karte und Minikarte zeigen keine schwarzen Punkte mehr unter Fackeln, Glas und Schienen.",
+      ],
+    },
+  },
+  {
     version: "1.6.1",
     notes: {
       pl: [
