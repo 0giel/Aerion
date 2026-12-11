@@ -34,6 +34,8 @@ public final class HudEditor implements Page {
 	private float startScale;
 	private boolean changed, gestureSaved, help;
 	private int guideX = -1, guideY = -1;
+	/** The module the dragged one would join a column with, if let go now (null: none). */
+	private String attachTo;
 	private int screenW, screenH;
 	private final Deque<JsonObject> undo = new ArrayDeque<>();
 	private final List<Button> buttons = new ArrayList<>();
@@ -126,6 +128,7 @@ public final class HudEditor implements Page {
 		}
 		if (guideX >= 0) Draw.vline(g, guideX, 0, screenH, accent);
 		if (guideY >= 0) Draw.hline(g, 0, guideY, screenW, accent);
+		if (attachTo != null && Hud.BOUNDS.get(attachTo) != null) attachHint(g, accent, Hud.BOUNDS.get(attachTo));
 		if (busy) {
 			drawPanel(g, mouseX, mouseY);
 			return;
@@ -380,7 +383,53 @@ public final class HudEditor implements Page {
 		int[] guides = moveTo(dragging, b, x - grabX, y - grabY, screenW, screenH);
 		guideX = guides[0];
 		guideY = guides[1];
+		JsonObject m = AerionClient.hud().module(dragging);
+		int[] at = Hud.position(m, screenW, screenH, b[2], b[3]);
+		attachTo = attachCandidate(dragging, at[0], at[1], b[2], b[3]);
 		changed = true;
+	}
+
+	/** How close (GUI pixels) a dragged module must come to another's edge to join its column. */
+	private static final int JOIN = 4;
+
+	/**
+	 * The module whose column the dragged one would join at this place: its top edge on another's
+	 * bottom (its bottom on another's top, for columns growing upwards), lined up by the left or
+	 * right edge or the middle.
+	 */
+	private static String attachCandidate(String id, int left, int top, int w, int h) {
+		HudConfig cfg = AerionClient.hud();
+		if (Hud.MODULES.get(id) instanceof Hud.GameElement) return null;
+		String best = null;
+		int bestD = JOIN + 1;
+		for (var e : Hud.BOUNDS.entrySet()) {
+			String other = e.getKey();
+			// Not with itself or a module already below it (that would close a loop).
+			if (other.equals(id) || Hud.MODULES.get(other) instanceof Hud.GameElement || Hud.inColumnOf(cfg, other, id)) continue;
+			int[] o = e.getValue();
+			boolean lined = Math.abs(left - o[0]) <= JOIN || Math.abs(left + w - o[0] - o[2]) <= JOIN || Math.abs(left + w / 2 - o[0] - o[2] / 2) <= JOIN;
+			if (!lined) continue;
+			int d = Boolean.TRUE.equals(Hud.COLUMN_UP.get(other)) ? Math.abs(top + h - o[1]) : Math.abs(top - o[1] - o[3]);
+			if (d < bestD) {
+				bestD = d;
+				best = other;
+			}
+		}
+		return best;
+	}
+
+	/** A bar along the edge the dragged module would join, and what letting go does. */
+	private void attachHint(Gfx g, int accent, int[] o) {
+		boolean up = Boolean.TRUE.equals(Hud.COLUMN_UP.get(attachTo));
+		int y = up ? o[1] - 2 : o[1] + o[3];
+		g.fill(o[0], y, o[0] + o[2], y + 2, accent);
+		String text = Lang.tr("aerion.editor.attach").replace("{name}", Lang.tr("aerion.module." + attachTo));
+		float tw = Txt.width(text, 7f);
+		float tx = Math.max(2, Math.min(screenW - tw - 6, o[0]));
+		float ty = up ? o[1] - 14 : o[1] + o[3] + 4;
+		if (!up && dragging != null && Hud.BOUNDS.get(dragging) != null) ty = Hud.BOUNDS.get(dragging)[1] + Hud.BOUNDS.get(dragging)[3] + 3;
+		Draw.rounded(g, Math.round(tx) - 3, Math.round(ty) - 1, Math.round(tw) + 6, 11, 3, 0xD0101010);
+		Txt.draw(g, text, tx, ty + 4.5f, 7f, 0xFFFFFFFF);
 	}
 
 	/**
@@ -389,6 +438,12 @@ public final class HudEditor implements Page {
 	 * the menu's live panel, where modules are dragged with the menu open.
 	 */
 	static int[] moveTo(String dragging, int[] b, double wantLeft, double wantTop, int screenW, int screenH) {
+		// Pulled away from its column: it stands on its own again, at the place it is dropped.
+		JsonObject dm = AerionClient.hud().module(dragging);
+		if (dm.get("options") instanceof JsonObject o && o.has("attach")) {
+			o.remove("attach");
+			if (o.has("anchor")) o.addProperty("anchor", "free");
+		}
 		double left = Math.max(0, Math.min(screenW - b[2], wantLeft));
 		double top = Math.max(0, Math.min(screenH - b[3], wantTop));
 		// Candidate lines: the screen's edges (first, so a module pushed against an edge stays
@@ -425,6 +480,13 @@ public final class HudEditor implements Page {
 
 	@Override
 	public void released() {
+		if (dragging != null && corner < 0 && attachTo != null) {
+			JsonObject m = AerionClient.hud().module(dragging);
+			if (!(m.get("options") instanceof JsonObject)) m.add("options", new JsonObject());
+			m.getAsJsonObject("options").addProperty("attach", attachTo);
+			changed = true;
+		}
+		attachTo = null;
 		if (panel != null) panel.released();
 		panelGesture = false;
 		dragging = null;

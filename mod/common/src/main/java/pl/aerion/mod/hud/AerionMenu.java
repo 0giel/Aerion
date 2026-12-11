@@ -93,7 +93,8 @@ public final class AerionMenu implements Page {
 	private static final Map<String, List<Option>> OPTIONS = Map.ofEntries(
 			Map.entry("fps", List.of(
 					Option.format("{fps} FPS", "144 FPS", "FPS: {fps}", "FPS: 144", "[{fps} FPS]", "[144 FPS]", "{fps}", "144"),
-					Option.toggle("colored", false))),
+					Option.toggle("colored", false), Option.number("good", 60, 1, 360), Option.number("bad", 30, 1, 360), Option.select("show", "always", "always", "warn", "bad"),
+					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("cps", List.of(Option.format("{left} | {right} CPS", "9 | 4 CPS", "{left} CPS", "9 CPS", "CPS: {left}", "CPS: 9"))),
 			Map.entry("coords", List.of(
 					Option.toggle("direction", true), Option.toggle("decimals", false), Option.toggle("lines", false),
@@ -101,11 +102,13 @@ public final class AerionMenu implements Page {
 			Map.entry("direction", List.of(Option.toggle("degrees", true))),
 			Map.entry("ping", List.of(
 					Option.format("{ping} ms", "42 ms", "Ping: {ping}", "Ping: 42", "[{ping} ms]", "[42 ms]"),
-					Option.toggle("colored", false))),
+					Option.toggle("colored", false), Option.number("good", 80, 1, 1000), Option.number("bad", 150, 1, 1000), Option.select("show", "always", "always", "warn", "bad"),
+					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("clock", List.of(Option.toggle("h24", true), Option.toggle("seconds", false), Option.toggle("date", false))),
 			Map.entry("memory", List.of(
 					Option.format("{used}/{max} MB", "1840/6144 MB", "{percent}%", "30%", "RAM: {percent}%", "RAM: 30%"),
-					Option.toggle("colored", false))),
+					Option.toggle("colored", false), Option.number("good", 70, 1, 100), Option.number("bad", 90, 1, 100), Option.select("show", "always", "always", "warn", "bad"),
+					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("potions", List.of(
 					Option.toggle("icon", true), Option.number("iconSize", 12, 9, 18), Option.toggle("name", true), Option.toggle("level", true),
 					Option.toggle("duration", true), Option.toggle("colors", true), Option.toggle("tintText", false), Option.toggle("blink", false),
@@ -136,7 +139,8 @@ public final class AerionMenu implements Page {
 			Map.entry("server", List.of(Option.toggle("hideSingle", false))),
 			Map.entry("session", List.of(Option.toggle("label", true))),
 			Map.entry("day", List.of(Option.toggle("time", true), Option.select("count", "age", "age", "clock"))),
-			Map.entry("light", List.of(Option.toggle("colored", true), Option.toggle("sky", false))),
+			Map.entry("light", List.of(Option.toggle("colored", true), Option.toggle("sky", false),
+					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("packs", List.of(Option.toggle("all", false), Option.toggle("hideEmpty", true))),
 			Map.entry("armorWarn", List.of(Option.number("threshold", 15, 1, 60), Option.toggle("held", true), Option.toggle("sound", true), Option.toggle("blink", true))),
 			Map.entry("totemWarn", List.of(Option.number("seconds", 30, 0, 300), Option.toggle("owned", true), Option.toggle("sound", true), Option.toggle("blink", true))),
@@ -211,7 +215,9 @@ public final class AerionMenu implements Page {
 					Option.toggle("nausea", false), Option.toggle("spyglass", false), Option.toggle("totem", false),
 					Option.colour("tint", "#ff0000"), Option.number("tintOpacity", 0, 0, 80), Option.toggle("lowHealth", false), Option.number("lowHealthAt", 6, 1, 19))),
 			Map.entry("blockInfo", List.of(Option.toggle("state", false))),
-			Map.entry("fpsGraph", List.of(Option.number("width", 100, 50, 200), Option.number("height", 40, 20, 80), Option.toggle("value", true), Option.toggle("colored", true))),
+			Map.entry("fpsGraph", List.of(Option.number("width", 100, 50, 200), Option.number("height", 40, 20, 80), Option.toggle("value", true), Option.toggle("colored", true),
+					Option.number("good", 60, 1, 360), Option.number("bad", 30, 1, 360),
+					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("playerList", List.of(Option.number("max", 10, 1, 50), Option.toggle("ping", true), Option.toggle("dimension", false))),
 			Map.entry("toggles", List.of(
 					Option.toggle("sprint", true), Option.toggle("sneak", true), Option.toggle("fullbright", true), Option.toggle("freelook", true))));
@@ -2778,6 +2784,16 @@ public final class AerionMenu implements Page {
 	private void modulePlace(JsonObject m) {
 		beginCard(Lang.tr("aerion.sec.place"));
 		slider(Lang.tr("aerion.panel.scale"), HudConfig.num(m, "scale", 100), defaultOf(m, "scale", 100), 25, 400, 5, "%", v -> m.addProperty("scale", v));
+		if (!gameElement(detail)) {
+			attachRow(m);
+			if (Hud.leader(AerionClient.hud(), detail) != null) {
+				// In a column the place comes from the module above; corner, anchor and x/y don't apply.
+				slider(Lang.tr("aerion.place.gap"), HudConfig.num(optionsOf(m), "gap", 2), 2, 0, 20, 1, "", v -> setOption(m, "gap", String.valueOf(v)));
+				note(Lang.tr("aerion.hint.attached"));
+				endCard();
+				return;
+			}
+		}
 		grid(m);
 		String[] anchors = {"free", "tl", "t", "tr", "l", "c", "r", "bl", "b", "br"};
 		cycle(Lang.tr("aerion.place.anchor"), anchors, choiceLabels(anchors), HudConfig.opt(m, "anchor", "free"), v -> setOption(m, "anchor", v));
@@ -2788,6 +2804,28 @@ public final class AerionMenu implements Page {
 			slider(Lang.tr("aerion.place.y"), HudConfig.num(m, "y", 0) / 10, defaultOf(m, "y", 0) / 10, 0, 100, 1, "%", v -> m.addProperty("y", v * 10));
 		}
 		endCard();
+	}
+
+	/** "Attach to": the switched-on modules this one can sit under (none that are below it already). */
+	private void attachRow(JsonObject m) {
+		HudConfig cfg = AerionClient.hud();
+		List<String> values = new ArrayList<>(List.of("none"));
+		List<String> labels = new ArrayList<>(List.of(Lang.tr("aerion.choice.none")));
+		for (String id : Hud.MODULES.keySet()) {
+			if (id.equals(detail) || gameElement(id) || !HudConfig.bool(cfg.module(id), "enabled", false) || Hud.inColumnOf(cfg, id, detail)) continue;
+			values.add(id);
+			labels.add(Lang.tr("aerion.module." + id));
+		}
+		String current = Hud.leader(cfg, detail);
+		if (current != null && !values.contains(current)) {
+			values.add(current);
+			labels.add(Lang.tr("aerion.module." + current));
+		}
+		cycle(Lang.tr("aerion.place.attach"), values.toArray(String[]::new), labels.toArray(String[]::new), current == null ? "none" : current, v -> {
+			if (!(m.get("options") instanceof JsonObject)) m.add("options", new JsonObject());
+			if ("none".equals(v)) m.getAsJsonObject("options").remove("attach");
+			else m.getAsJsonObject("options").addProperty("attach", v);
+		});
 	}
 
 	private static final HudConfig SHIPPED = HudConfig.defaults();

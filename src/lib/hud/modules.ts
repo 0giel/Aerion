@@ -51,6 +51,12 @@ export const FIELDS: Record<string, Field[]> = {
   fps: [
     { key: "format", type: "text", def: "{fps} FPS" },
     { key: "colored", type: "toggle", def: "0" },
+    { key: "good", type: "number", def: "60", min: 1, max: 360 },
+    { key: "bad", type: "number", def: "30", min: 1, max: 360 },
+    { key: "show", type: "select", def: "always", choices: ["always", "warn", "bad"] },
+    { key: "goodColor", type: "color", def: "#55dd77" },
+    { key: "fairColor", type: "color", def: "#ffe25a" },
+    { key: "badColor", type: "color", def: "#ff5555" },
   ],
   cps: [{ key: "format", type: "text", def: "{left} | {right} CPS" }],
   coords: [
@@ -64,6 +70,12 @@ export const FIELDS: Record<string, Field[]> = {
   ping: [
     { key: "format", type: "text", def: "{ping} ms" },
     { key: "colored", type: "toggle", def: "0" },
+    { key: "good", type: "number", def: "80", min: 1, max: 1000 },
+    { key: "bad", type: "number", def: "150", min: 1, max: 1000 },
+    { key: "show", type: "select", def: "always", choices: ["always", "warn", "bad"] },
+    { key: "goodColor", type: "color", def: "#55dd77" },
+    { key: "fairColor", type: "color", def: "#ffe25a" },
+    { key: "badColor", type: "color", def: "#ff5555" },
   ],
   clock: [
     { key: "h24", type: "toggle", def: "1" },
@@ -73,6 +85,12 @@ export const FIELDS: Record<string, Field[]> = {
   memory: [
     { key: "format", type: "text", def: "{used}/{max} MB" },
     { key: "colored", type: "toggle", def: "0" },
+    { key: "good", type: "number", def: "70", min: 1, max: 100 },
+    { key: "bad", type: "number", def: "90", min: 1, max: 100 },
+    { key: "show", type: "select", def: "always", choices: ["always", "warn", "bad"] },
+    { key: "goodColor", type: "color", def: "#55dd77" },
+    { key: "fairColor", type: "color", def: "#ffe25a" },
+    { key: "badColor", type: "color", def: "#ff5555" },
   ],
   potions: [
     { key: "icon", type: "toggle", def: "1" },
@@ -136,6 +154,9 @@ export const FIELDS: Record<string, Field[]> = {
   light: [
     { key: "colored", type: "toggle", def: "1" },
     { key: "sky", type: "toggle", def: "0" },
+    { key: "goodColor", type: "color", def: "#55dd77" },
+    { key: "fairColor", type: "color", def: "#ffe25a" },
+    { key: "badColor", type: "color", def: "#ff5555" },
   ],
   armorWarn: [
     { key: "threshold", type: "number", def: "15", min: 1, max: 60 },
@@ -164,6 +185,11 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "height", type: "number", def: "40", min: 20, max: 80 },
     { key: "value", type: "toggle", def: "1" },
     { key: "colored", type: "toggle", def: "1" },
+    { key: "good", type: "number", def: "60", min: 1, max: 360 },
+    { key: "bad", type: "number", def: "30", min: 1, max: 360 },
+    { key: "goodColor", type: "color", def: "#55dd77" },
+    { key: "fairColor", type: "color", def: "#ffe25a" },
+    { key: "badColor", type: "color", def: "#ff5555" },
   ],
   reach: [
     { key: "format", type: "text", def: "{reach} m" },

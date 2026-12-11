@@ -1,5 +1,6 @@
 <script lang="ts">
   import Skeleton from "../components/Skeleton.svelte";
+  import { tick } from "svelte";
   // HUD modules and game features of the Aerion mod. The preview stands for the game screen:
   // modules are dragged into place there; everything else is set on the right. Changes are saved
   // as they are made and a running game picks them up within a second.
@@ -147,6 +148,97 @@
   /** Canvas pixels per GUI pixel (a 1280×720 window at GUI scale 3 is 427 GUI pixels wide). */
   const k = $derived(canvasW / 427);
 
+  /** The game's own elements: they can't be in a column. */
+  const ELEMENTS = ["bossbar", "scoreboard", "chatbox", "title", "actionbar"];
+
+  /** The module `id` sits under in a column (`options.attach`), as the mod reads it. */
+  function leaderOf(id: string): string | null {
+    const lead = cfg?.modules[id]?.options.attach;
+    if (!lead || lead === id || ELEMENTS.includes(id) || ELEMENTS.includes(lead) || !cfg?.modules[lead])
+      return null;
+    return lead;
+  }
+
+  /** True when `id` is `other` or sits (maybe further down) in `other`'s column. */
+  function inColumnOf(id: string, other: string): boolean {
+    let cur: string | null = id;
+    for (let i = 0; cur && i <= 12; i++) {
+      if (cur === other) return true;
+      cur = leaderOf(cur);
+    }
+    return false;
+  }
+
+  /** Canvas places of modules in a column, laid out as the mod does (`Hud.place`). */
+  let stacked = $state<Record<string, { left: number; top: number }>>({});
+
+  async function layoutColumns() {
+    await tick();
+    if (!cfg || !canvas) return;
+    const c = canvas.getBoundingClientRect();
+    const rects: Record<string, DOMRect> = {};
+    for (const el of canvas.querySelectorAll<HTMLElement>(".box[data-id]"))
+      rects[el.dataset.id ?? ""] = el.getBoundingClientRect();
+    type Box = { x: number; y: number; w: number; h: number; shown: boolean; align: number; up: boolean };
+    const placed: Record<string, Box> = {};
+    const out: Record<string, { left: number; top: number }> = {};
+    const place = (id: string, depth: number): Box => {
+      const done = placed[id];
+      if (done) return done;
+      const r = rects[id];
+      const w = r?.width ?? 0;
+      const h = r?.height ?? 0;
+      const lead = depth < 12 ? leaderOf(id) : null;
+      let b: Box;
+      if (!lead) {
+        const m = cfg?.modules[id];
+        const x = r ? r.left - c.left : ((m?.x ?? 0) / 1000) * c.width;
+        const y = r ? r.top - c.top : ((m?.y ?? 0) / 1000) * c.height;
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        b = {
+          x,
+          y,
+          w,
+          h,
+          shown: !!r,
+          align: cx > c.width * 0.6 ? 2 : cx > c.width * 0.4 ? 1 : 0,
+          up: cy > (c.height * 2) / 3,
+        };
+      } else {
+        const lb = place(lead, depth + 1);
+        // A switched-off module above gives up its room, so the ones below move up.
+        const room = lb.shown ? lb.h + Number(cfg?.modules[id]?.options.gap ?? 2) * k : 0;
+        let x = lb.align === 0 ? lb.x : lb.align === 2 ? lb.x + lb.w - w : lb.x + (lb.w - w) / 2;
+        let y = lb.up ? lb.y + lb.h - room - h : lb.y + room;
+        x = Math.max(0, Math.min(c.width - w, x));
+        y = Math.max(0, Math.min(c.height - h, y));
+        b = { x, y, w, h, shown: !!r, align: lb.align, up: lb.up };
+        if (r) out[id] = { left: x, top: y };
+      }
+      placed[id] = b;
+      return b;
+    };
+    for (const id of Object.keys(rects)) place(id, 0);
+    stacked = out;
+  }
+
+  $effect(() => {
+    if (!cfg) return;
+    // Laid out again whenever a module or the preview's size changes.
+    void JSON.stringify(cfg.modules);
+    void canvasW;
+    void layoutColumns();
+  });
+
+  /** Takes a module out of its column (it is dragged or nudged away). */
+  function detach(m: HudModule) {
+    if (m.options.attach === undefined) return;
+    const rest = { ...m.options };
+    delete rest.attach;
+    m.options = rest;
+  }
+
   /** Guide lines shown while a module snaps to the screen's or another module's edge or middle. */
   let guides = $state<{ x: number | null; y: number | null }>({ x: null, y: null });
   const SNAP = 6;
@@ -196,6 +288,7 @@
       ...others.flatMap((o) => [o.top - c.top, o.bottom - c.top, (o.top + o.bottom) / 2 - c.top]),
     ];
     const move = (ev: PointerEvent) => {
+      detach(m);
       if (m.options.anchor && m.options.anchor !== "free") m.options = { ...m.options, anchor: "free" };
       const freeW = Math.max(1, c.width - b.width);
       const freeH = Math.max(1, c.height - b.height);
@@ -227,6 +320,7 @@
     const d = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
     if (!m || !d) return;
     e.preventDefault();
+    detach(m);
     if (m.options.anchor && m.options.anchor !== "free") m.options = { ...m.options, anchor: "free" };
     m.x = Math.min(1000, Math.max(0, m.x + d[0] * (e.shiftKey ? 5 : 1)));
     m.y = Math.min(1000, Math.max(0, m.y + d[1] * (e.shiftKey ? 5 : 1)));
@@ -234,7 +328,7 @@
   }
 
   /** CSS for a module box in the preview, from its effective style. */
-  function boxStyle(m: HudModule): string {
+  function boxStyle(m: HudModule, id: string): string {
     const s = effective(m);
     const kk = k * (m.scale / 100);
     const alpha = (s.opacity ?? 55) / 100;
@@ -295,10 +389,15 @@
         bottom: `inset 0 ${-px}px 0 ${barColor}`,
       }[s.bar ?? "none"] ?? "none";
     const edge = `${kk}px 0 0 #000, ${-kk}px 0 0 #000, 0 ${kk}px 0 #000, 0 ${-kk}px 0 #000`;
+    const column = leaderOf(id) ? stacked[id] : undefined;
     return [
-      `left:calc(${spot.x}% + ${spot.dx}px)`,
-      `top:calc(${spot.y}% + ${spot.dy}px)`,
-      `transform:translate(${-spot.x}%, ${-spot.y}%)`,
+      ...(column
+        ? [`left:${column.left}px`, `top:${column.top}px`, "transform:none"]
+        : [
+            `left:calc(${spot.x}% + ${spot.dx}px)`,
+            `top:calc(${spot.y}% + ${spot.dy}px)`,
+            `transform:translate(${-spot.x}%, ${-spot.y}%)`,
+          ]),
       `--kk:${kk}px`,
       shade
         ? `background:linear-gradient(${bg}, color-mix(in srgb, ${shade} ${alpha * 100}%, transparent))`
@@ -468,7 +567,8 @@
               <button
                 class="box"
                 class:sel={selected === id}
-                style={boxStyle(m)}
+                style={boxStyle(m, id)}
+                data-id={id}
                 aria-label={t(`hudEditor.modules.${id}`)}
                 onpointerdown={(e) => startDrag(e, id)}
                 onkeydown={(e) => nudge(e, id)}
@@ -687,32 +787,72 @@
                 onchange={(v) => setOption(selected, "pulse", v ? "1" : "0")}
               />
             {/if}
-            <div class="grid2">
-              <label class="field"
-                ><span class="label">{t("hudEditor.behavior.anchor")}</span>
-                <select
-                  class="select"
-                  value={opt(m, "anchor", "free")}
-                  onchange={(e) => setOption(selected, "anchor", (e.target as HTMLSelectElement).value)}
+            {#if !ELEMENTS.includes(selected)}
+              <div class="grid2">
+                <label class="field"
+                  ><span class="label">{t("hudEditor.behavior.attach")}</span>
+                  <select
+                    class="select"
+                    value={leaderOf(selected) ?? ""}
+                    onchange={(e) => {
+                      const v = (e.target as HTMLSelectElement).value;
+                      if (v) setOption(selected, "attach", v);
+                      else if (m) {
+                        detach(m);
+                        changed();
+                      }
+                    }}
+                  >
+                    <option value="">{t("hudEditor.choices.none")}</option>
+                    {#each MODULE_IDS.filter((id) => id !== selected && !ELEMENTS.includes(id) && cfg?.modules[id]?.enabled && !inColumnOf(id, selected)) as id (id)}<option
+                        value={id}>{t(`hudEditor.modules.${id}`)}</option
+                      >{/each}
+                  </select></label
                 >
-                  {#each ["free", "tl", "t", "tr", "l", "c", "r", "bl", "b", "br"] as v (v)}<option value={v}
-                      >{t(`hudEditor.behavior.anchors.${v}`)}</option
-                    >{/each}
-                </select></label
-              >
-              {#if opt(m, "anchor", "free") !== "free"}
-                <label class="range"
-                  ><span class="small muted">{t("hudEditor.behavior.margin")}: {opt(m, "margin", "4")}</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="40"
-                    value={Number(opt(m, "margin", "4"))}
-                    oninput={(e) => setOption(selected, "margin", (e.target as HTMLInputElement).value)}
-                  /></label
+                {#if leaderOf(selected)}
+                  <label class="range"
+                    ><span class="small muted">{t("hudEditor.behavior.gap")}: {opt(m, "gap", "2")}</span>
+                    <input
+                      type="range"
+                      min="0"
+                      max="20"
+                      value={Number(opt(m, "gap", "2"))}
+                      oninput={(e) => setOption(selected, "gap", (e.target as HTMLInputElement).value)}
+                    /></label
+                  >
+                {/if}
+              </div>
+              {#if leaderOf(selected)}<p class="tiny muted">{t("hudEditor.behavior.attachHint")}</p>{/if}
+            {/if}
+            {#if !leaderOf(selected)}
+              <div class="grid2">
+                <label class="field"
+                  ><span class="label">{t("hudEditor.behavior.anchor")}</span>
+                  <select
+                    class="select"
+                    value={opt(m, "anchor", "free")}
+                    onchange={(e) => setOption(selected, "anchor", (e.target as HTMLSelectElement).value)}
+                  >
+                    {#each ["free", "tl", "t", "tr", "l", "c", "r", "bl", "b", "br"] as v (v)}<option
+                        value={v}>{t(`hudEditor.behavior.anchors.${v}`)}</option
+                      >{/each}
+                  </select></label
                 >
-              {/if}
-            </div>
+                {#if opt(m, "anchor", "free") !== "free"}
+                  <label class="range"
+                    ><span class="small muted">{t("hudEditor.behavior.margin")}: {opt(m, "margin", "4")}</span
+                    >
+                    <input
+                      type="range"
+                      min="0"
+                      max="40"
+                      value={Number(opt(m, "margin", "4"))}
+                      oninput={(e) => setOption(selected, "margin", (e.target as HTMLInputElement).value)}
+                    /></label
+                  >
+                {/if}
+              </div>
+            {/if}
             <Switch
               label={t("hudEditor.ownStyle")}
               hint={t("hudEditor.ownStyleHint")}

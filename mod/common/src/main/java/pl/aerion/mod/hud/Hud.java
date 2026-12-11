@@ -153,6 +153,33 @@ public final class Hud {
 		return good ? 0xFF55DD77 : fair ? 0xFFFFE25A : 0xFFFF5555;
 	}
 
+	/**
+	 * 0 good, 1 fair, 2 bad: `v` against the module's own thresholds (`options.good`,
+	 * `options.bad`, defaulting to the given ones); `up` when more is better (FPS), else less is
+	 * (ping, memory).
+	 */
+	static int grading(Ctx c, double v, int good, int bad, boolean up) {
+		int gd = c.num("good", good), bd = c.num("bad", bad);
+		return up ? (v >= gd ? 0 : v >= bd ? 1 : 2) : (v < gd ? 0 : v < bd ? 1 : 2);
+	}
+
+	/** A grade's colour: the module's own (`goodColor`, `fairColor`, `badColor`) or green, yellow, red. */
+	static int gradeColor(Ctx c, int grade) {
+		return switch (grade) {
+			case 0 -> Chroma.parse(c.opt("goodColor", "#55dd77"), 0xFF55DD77);
+			case 1 -> Chroma.parse(c.opt("fairColor", "#ffe25a"), 0xFFFFE25A);
+			default -> Chroma.parse(c.opt("badColor", "#ff5555"), 0xFFFF5555);
+		};
+	}
+
+	/** False while a graded module waits for its value to turn worse (`options.show`: "warn", "bad"). */
+	private static boolean byValue(Module mod, Ctx c) {
+		String show = c.opt("show", "always");
+		if ("always".equals(show)) return true;
+		int grade = mod.grade(c);
+		return "bad".equals(show) ? grade >= 2 : grade >= 1;
+	}
+
 	/** Modules made of text lines. */
 	abstract static class Lines implements Module {
 		abstract List<String> lines(Ctx c);
@@ -264,9 +291,13 @@ public final class Hud {
 			}
 
 			@Override
+			public int grade(Ctx c) {
+				return grading(c, c.mc().getFps(), 60, 30, true);
+			}
+
+			@Override
 			int color(Ctx c, int line) {
-				int fps = c.mc().getFps();
-				return c.flag("colored", false) ? graded(fps >= 60, fps >= 30) : c.style().text();
+				return c.flag("colored", false) ? gradeColor(c, grade(c)) : c.style().text();
 			}
 		});
 		MODULES.put("cps", new Lines() {
@@ -334,9 +365,13 @@ public final class Hud {
 			}
 
 			@Override
+			public int grade(Ctx c) {
+				return grading(c, latency(c), 80, 150, false);
+			}
+
+			@Override
 			int color(Ctx c, int line) {
-				int ms = latency(c);
-				return c.flag("colored", false) ? graded(ms < 80, ms < 150) : c.style().text();
+				return c.flag("colored", false) ? gradeColor(c, grade(c)) : c.style().text();
 			}
 		});
 		MODULES.put("clock", new Lines() {
@@ -365,10 +400,14 @@ public final class Hud {
 			}
 
 			@Override
-			int color(Ctx c, int line) {
+			public int grade(Ctx c) {
 				Runtime r = Runtime.getRuntime();
-				long percent = (r.totalMemory() - r.freeMemory()) * 100 / Math.max(1, r.maxMemory());
-				return c.flag("colored", false) ? graded(percent < 70, percent < 90) : c.style().text();
+				return grading(c, (r.totalMemory() - r.freeMemory()) * 100 / Math.max(1, r.maxMemory()), 70, 90, false);
+			}
+
+			@Override
+			int color(Ctx c, int line) {
+				return c.flag("colored", false) ? gradeColor(c, grade(c)) : c.style().text();
 			}
 		});
 		MODULES.put("toggles", new Lines() {
@@ -452,9 +491,14 @@ public final class Hud {
 			}
 
 			@Override
-			int color(Ctx c, int line) {
+			public int grade(Ctx c) {
 				int l = block(c);
-				return c.flag("colored", true) ? graded(l > 7, l > 0) : c.style().text();
+				return l > 7 ? 0 : l > 0 ? 1 : 2;
+			}
+
+			@Override
+			int color(Ctx c, int line) {
+				return c.flag("colored", true) ? gradeColor(c, grade(c)) : c.style().text();
 			}
 		});
 		MODULES.put("packs", new Lines() {
@@ -1111,7 +1155,7 @@ public final class Hud {
 			boolean colored = c.flag("colored", true);
 			if (c.flag("value", true)) {
 				int fps = mc.getFps();
-				Hud.text(c, g, fps + " FPS", p, y, colored ? graded(fps >= 60, fps >= 30) : c.style().text(), c.style().shadow());
+				Hud.text(c, g, fps + " FPS", p, y, colored ? gradeColor(c, grading(c, fps, 60, 30, true)) : c.style().text(), c.style().shadow());
 				y += LINE + 2;
 			}
 			int top = y, bottom = y + h;
@@ -1126,7 +1170,7 @@ public final class Hud {
 				int v = HISTORY[Math.floorMod(next - 1 - i, SAMPLES)];
 				int bh = Math.max(1, Math.round(h * Math.min(1f, (float) v / peak)));
 				int bx = p + w - (i + 1) * 2;
-				int color = colored ? graded(v >= 60, v >= 30) : c.style().text();
+				int color = colored ? gradeColor(c, grading(c, v, 60, 30, true)) : c.style().text();
 				g.fill(bx, bottom - bh, bx + 1, bottom, Colors.alpha(color, 0xCC));
 			}
 		}
@@ -1232,6 +1276,8 @@ public final class Hud {
 		boolean cond;
 		/** The timing settings last used: changing them starts the count again. */
 		String timing;
+		/** Its size on screen when last shown, so a hidden module still marks its column's place. */
+		int lastW, lastH;
 	}
 
 	private static double seconds() {
@@ -1325,63 +1371,165 @@ public final class Hud {
 		if (!preview && (!cfg.enabled() || Game.hudHidden() || mc.player == null || Game.screen() instanceof EditorScreen)) return;
 		Theme t = AerionClient.theme();
 		BOUNDS.clear();
+		COLUMN_UP.clear();
+		// First every module is measured (shown or not, how big), then placed (a module in a column
+		// needs its leader's place first, whatever the order), then drawn.
+		List<Shown> items = new ArrayList<>();
+		Map<String, Shown> shown = new HashMap<>();
 		for (var e : MODULES.entrySet()) {
-			JsonObject m = cfg.module(e.getKey());
+			String id = e.getKey();
+			Module mod = e.getValue();
+			JsonObject m = cfg.module(id);
 			if (!HudConfig.bool(m, "enabled", false)) continue;
-			if ((!preview || !elements) && e.getValue() instanceof GameElement) continue;
+			if ((!preview || !elements) && mod instanceof GameElement) continue;
 			// Streamer mode hides them also under the live menu (it is played over, not an editor).
-			if ((!preview || !elements) && pl.aerion.mod.features.Streamer.hides(e.getKey())) continue;
+			if ((!preview || !elements) && pl.aerion.mod.features.Streamer.hides(id)) continue;
 			Ctx c = new Ctx(mc, mc.player, m, style(cfg, m, t), t, preview);
 			long started = System.nanoTime();
 			try {
 				// Fades in and out when a situation shows or hides it (the editor always shows it).
-				Anim a = ANIMS.computeIfAbsent(e.getKey(), k -> new Anim());
-				boolean want = preview || wanted(a, m, mc);
+				Anim a = ANIMS.computeIfAbsent(id, k -> new Anim());
+				boolean want = preview || (wanted(a, m, mc) && byValue(mod, c));
 				boolean animate = c.flag("animate", true) && AerionMenu.animationsOn();
 				// How long a fade takes (ms): 50 to 1500.
 				float rate = 1000f / numOpt(m, "fade", 170, 50, 1500);
 				if (a.grade < 0 && a.vis == 0 && want) a.vis = 1;
 				a.vis = !animate || preview ? (want ? 1 : 0) : Math.max(0, Math.min(1, a.vis + (want ? 1 : -1) * dt * rate));
 				if (a.vis <= 0.001f) continue;
-				int[] s = e.getValue().size(c);
+				int[] s = mod.size(c);
 				if (s[0] <= 0 || s[1] <= 0) continue;
-				// A module that turns worse (green to yellow to red) pulses once.
-				if (!preview && c.flag("pulse", true)) {
-					int grade = e.getValue().grade(c);
-					if (a.grade >= 0 && grade > a.grade) a.pulse = 1;
-					a.grade = grade;
-				} else {
-					a.grade = Math.max(a.grade, 0);
-				}
-				a.pulse = Math.max(0, a.pulse - dt * 2.2f);
 				float k = scaleOf(m);
 				int w = Math.round(s[0] * k), h = Math.round(s[1] * k);
-				int[] pos = position(m, g.width(), g.height(), w, h);
-				int x = pos[0], y = pos[1];
-				BOUNDS.put(e.getKey(), new int[] {x, y, w, h});
-				float pop = animate ? 0.88f + 0.12f * spring(a.vis) : 1f;
-				float bump = 1f + 0.12f * a.pulse * a.pulse;
-				g.push();
-				g.translate(x + w / 2f, y + h / 2f);
-				g.scale(pop * bump);
-				g.translate(-w / 2f, -h / 2f);
-				g.scale(k);
-				Style st = c.style().faded(a.vis);
-				if (st != c.style()) c = new Ctx(mc, mc.player, m, st, t, preview);
-				if (e.getValue().boxed(c)) paintBox(g, st, s[0], s[1]);
-				if (a.pulse > 0) {
-					int flash = e.getValue().grade(c) >= 2 ? 0xFF5555 : 0xFFE25A;
-					Draw.rounded(g, 0, 0, s[0], s[1], st.radius(), Colors.alpha(flash, Math.round(0x66 * a.pulse)));
-				}
-				e.getValue().draw(c, g);
-				g.pop();
+				a.lastW = w;
+				a.lastH = h;
+				Shown it = new Shown(id, mod, m, c, a, s, k, w, h, animate);
+				items.add(it);
+				shown.put(id, it);
 			} catch (RuntimeException ex) {
-				// One broken module must not take the whole HUD (or the frame) down.
-				AerionClient.warnOnce("hud." + e.getKey(), ex);
+				AerionClient.warnOnce("hud." + id, ex);
 			} finally {
-				if (!preview) pl.aerion.mod.Cost.part(e.getKey()).add(started);
+				if (!preview) pl.aerion.mod.Cost.part(id).add(started);
 			}
 		}
+		Map<String, Box> placed = new HashMap<>();
+		for (Shown it : items) {
+			long started = System.nanoTime();
+			try {
+				Box b = place(it.id(), shown, placed, cfg, g.width(), g.height(), 0);
+				draw(g, it, b, mc, t, preview);
+			} catch (RuntimeException ex) {
+				// One broken module must not take the whole HUD (or the frame) down.
+				AerionClient.warnOnce("hud." + it.id(), ex);
+			} finally {
+				if (!preview) pl.aerion.mod.Cost.part(it.id()).add(started);
+			}
+		}
+	}
+
+	/** A module measured for this frame, not placed yet. */
+	private record Shown(String id, Module mod, JsonObject m, Ctx c, Anim a, int[] s, float k, int w, int h, boolean animate) {}
+
+	/**
+	 * A placed module: its box, how much of it shows (fading), and its column's way: `align` 0 left,
+	 * 1 centre, 2 right edges, `up` when the column grows upwards (it starts low on the screen).
+	 */
+	private record Box(int x, int y, int w, int h, float vis, int align, boolean up) {}
+
+	/** Columns growing upwards this frame, by module (for the editor's "attach" hint). */
+	static final Map<String, Boolean> COLUMN_UP = new HashMap<>();
+
+	/** Longest chain of modules followed; a loop in hud.json ends there instead of overflowing. */
+	private static final int MAX_CHAIN = 12;
+
+	/**
+	 * The module this one sits under in a column (`options.attach`), or null when it stands on its
+	 * own: unknown ids, itself, and the game's own elements don't count.
+	 */
+	static String leader(HudConfig cfg, String id) {
+		String lead = HudConfig.opt(cfg.module(id), "attach", "");
+		if (lead.isEmpty() || lead.equals(id) || MODULES.get(id) instanceof GameElement) return null;
+		Module mod = MODULES.get(lead);
+		return mod == null || mod instanceof GameElement ? null : lead;
+	}
+
+	/** True when `id` is `other` or sits (maybe further down) in `other`'s column. */
+	static boolean inColumnOf(HudConfig cfg, String id, String other) {
+		String cur = id;
+		for (int i = 0; cur != null && i <= MAX_CHAIN; i++) {
+			if (cur.equals(other)) return true;
+			cur = leader(cfg, cur);
+		}
+		return false;
+	}
+
+	/**
+	 * Where a module goes. On its own: its anchor or free place. In a column: right under its leader
+	 * (above it in a column low on the screen), lined up by the edge nearest the screen's side. A
+	 * hidden or fading leader gives up its room bit by bit, so the ones below slide up into it.
+	 */
+	private static Box place(String id, Map<String, Shown> shown, Map<String, Box> placed, HudConfig cfg, int sw, int sh, int depth) {
+		Box done = placed.get(id);
+		if (done != null) return done;
+		Shown it = shown.get(id);
+		JsonObject m = cfg.module(id);
+		Anim a = ANIMS.get(id);
+		// A hidden or switched-off module takes no room but still holds its column's place.
+		int w = it != null ? it.w() : a != null ? a.lastW : 0, h = it != null ? it.h() : a != null ? a.lastH : 0;
+		float vis = it != null ? it.a().vis : 0;
+		String lead = depth < MAX_CHAIN ? leader(cfg, id) : null;
+		Box b;
+		if (lead == null) {
+			int[] p = position(m, sw, sh, w, h);
+			int cx = p[0] + w / 2, cy = p[1] + h / 2;
+			b = new Box(p[0], p[1], w, h, vis, cx > sw * 0.6f ? 2 : cx > sw * 0.4f ? 1 : 0, cy > sh * 2 / 3f);
+		} else {
+			Box lb = place(lead, shown, placed, cfg, sw, sh, depth + 1);
+			int gap = numOpt(m, "gap", 2, 0, 20);
+			float room = (lb.h() + gap) * lb.vis();
+			int x = lb.align() == 0 ? lb.x() : lb.align() == 2 ? lb.x() + lb.w() - w : lb.x() + (lb.w() - w) / 2;
+			int y = lb.up() ? Math.round(lb.y() + lb.h() - room) - h : Math.round(lb.y() + room);
+			x = Math.max(0, Math.min(Math.max(0, sw - w), x));
+			y = Math.max(0, Math.min(Math.max(0, sh - h), y));
+			b = new Box(x, y, w, h, vis, lb.align(), lb.up());
+		}
+		placed.put(id, b);
+		COLUMN_UP.put(id, b.up());
+		return b;
+	}
+
+	/** One measured module drawn at its place, with its pop, pulse and box. */
+	private static void draw(Gfx g, Shown it, Box b, Minecraft mc, Theme t, boolean preview) {
+		Ctx c = it.c();
+		Anim a = it.a();
+		Module mod = it.mod();
+		// A module that turns worse (green to yellow to red) pulses once.
+		if (!preview && c.flag("pulse", true)) {
+			int grade = mod.grade(c);
+			if (a.grade >= 0 && grade > a.grade) a.pulse = 1;
+			a.grade = grade;
+		} else {
+			a.grade = Math.max(a.grade, 0);
+		}
+		a.pulse = Math.max(0, a.pulse - dt * 2.2f);
+		int x = b.x(), y = b.y(), w = it.w(), h = it.h();
+		int[] s = it.s();
+		BOUNDS.put(it.id(), new int[] {x, y, w, h});
+		float pop = it.animate() ? 0.88f + 0.12f * spring(a.vis) : 1f;
+		float bump = 1f + 0.12f * a.pulse * a.pulse;
+		g.push();
+		g.translate(x + w / 2f, y + h / 2f);
+		g.scale(pop * bump);
+		g.translate(-w / 2f, -h / 2f);
+		g.scale(it.k());
+		Style st = c.style().faded(a.vis);
+		if (st != c.style()) c = new Ctx(mc, mc.player, it.m(), st, t, preview);
+		if (mod.boxed(c)) paintBox(g, st, s[0], s[1]);
+		if (a.pulse > 0) {
+			int flash = mod.grade(c) >= 2 ? 0xFF5555 : 0xFFE25A;
+			Draw.rounded(g, 0, 0, s[0], s[1], st.radius(), Colors.alpha(flash, Math.round(0x66 * a.pulse)));
+		}
+		mod.draw(c, g);
+		g.pop();
 	}
 
 	/**
@@ -1459,7 +1607,7 @@ public final class Hud {
 			if (s[0] <= 0 || s[1] <= 0) return null;
 			float k = scaleOf(m);
 			int w = Math.round(s[0] * k), h = Math.round(s[1] * k);
-			int[] pos = position(m, g.width(), g.height(), w, h);
+			int[] pos = ghostPlace(cfg, id, m, g.width(), g.height(), w, h);
 			if (!(mod instanceof GameElement) && !NO_PREVIEW.contains(id)) {
 				g.push();
 				g.translate(pos[0], pos[1]);
@@ -1473,6 +1621,17 @@ public final class Hud {
 			AerionClient.warnOnce("ghost." + id, e);
 			return null;
 		}
+	}
+
+	/** Where a switched-off module would go: under (or over) its leader when it is in a column. */
+	private static int[] ghostPlace(HudConfig cfg, String id, JsonObject m, int sw, int sh, int w, int h) {
+		String lead = leader(cfg, id);
+		int[] lb = lead == null ? null : BOUNDS.get(lead);
+		if (lb == null) return position(m, sw, sh, w, h);
+		int gap = numOpt(m, "gap", 2, 0, 20), cx = lb[0] + lb[2] / 2;
+		int x = cx > sw * 0.6f ? lb[0] + lb[2] - w : cx > sw * 0.4f ? cx - w / 2 : lb[0];
+		int y = Boolean.TRUE.equals(COLUMN_UP.get(lead)) ? lb[1] - gap - h : lb[1] + lb[3] + gap;
+		return new int[] {Math.max(0, Math.min(Math.max(0, sw - w), x)), Math.max(0, Math.min(Math.max(0, sh - h), y))};
 	}
 
 	/** Modules with state of their own (terrain sampled for the live HUD, a frame history). */

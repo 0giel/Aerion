@@ -1417,6 +1417,10 @@ const pl: Dict = {
       fade: "Czas zanikania",
       anchor: "Kotwica",
       margin: "Odstęp od krawędzi",
+      attach: "Przypnij do",
+      gap: "Odstęp",
+      attachHint:
+        "Jedzie razem z modułem, do którego jest przypięty, i dosuwa się, gdy tamten znika. Odciągnij go, żeby odpiąć.",
       situations: {
         hungry: "Głód",
         lowArmor: "Zbroja na wyczerpaniu",
@@ -1575,6 +1579,11 @@ const pl: Dict = {
         height: "Wysokość",
         value: "Pokaż bieżący FPS",
         colored: "Kolor zależny od FPS",
+        good: "Dobrze od (FPS)",
+        bad: "Źle poniżej (FPS)",
+        goodColor: "Kolor: dobrze",
+        fairColor: "Kolor: średnio",
+        badColor: "Kolor: źle",
       },
       playerList: {
         max: "Maks. graczy",
@@ -1646,10 +1655,19 @@ const pl: Dict = {
       light: {
         sky: "Pokaż też światło nieba",
         colored: "Kolor zależny od poziomu",
+        goodColor: "Kolor: dobrze",
+        fairColor: "Kolor: średnio",
+        badColor: "Kolor: źle",
       },
       fps: {
         format: "Format ({fps})",
         colored: "Kolor zależny od wartości",
+        good: "Dobrze od (FPS)",
+        bad: "Źle poniżej (FPS)",
+        show: "Pokazuj",
+        goodColor: "Kolor: dobrze",
+        fairColor: "Kolor: średnio",
+        badColor: "Kolor: źle",
       },
       cps: {
         format: "Format ({left}, {right})",
@@ -1667,6 +1685,12 @@ const pl: Dict = {
       ping: {
         format: "Format ({ping})",
         colored: "Kolor zależny od wartości",
+        good: "Dobrze poniżej (ms)",
+        bad: "Źle od (ms)",
+        show: "Pokazuj",
+        goodColor: "Kolor: dobrze",
+        fairColor: "Kolor: średnio",
+        badColor: "Kolor: źle",
       },
       clock: {
         h24: "Zegar 24-godzinny",
@@ -1676,6 +1700,12 @@ const pl: Dict = {
       memory: {
         format: "Format ({used}, {max}, {percent})",
         colored: "Kolor zależny od wartości",
+        good: "Dobrze poniżej (%)",
+        bad: "Źle od (%)",
+        show: "Pokazuj",
+        goodColor: "Kolor: dobrze",
+        fairColor: "Kolor: średnio",
+        badColor: "Kolor: źle",
       },
       potions: {
         icon: "Pokaż ikonę",
@@ -1726,6 +1756,9 @@ const pl: Dict = {
       none: "Brak",
       square: "Kwadrat",
       round: "Koło",
+      always: "Zawsze",
+      warn: "Gdy gorzej",
+      bad: "Gdy źle",
     },
     style: {
       presets: "Gotowe style",

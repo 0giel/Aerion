@@ -1365,6 +1365,10 @@ const en = {
       fade: "Fade time",
       anchor: "Anchor",
       margin: "Margin from the edge",
+      attach: "Attach to",
+      gap: "Gap",
+      attachHint:
+        "Moves with the module it is attached to and moves up when that one hides. Drag it away to free it.",
       situations: {
         hungry: "Hungry",
         lowArmor: "Armor nearly broken",
@@ -1523,6 +1527,11 @@ const en = {
         height: "Height",
         value: "Show current FPS",
         colored: "Color by FPS",
+        good: "Good from (FPS)",
+        bad: "Bad below (FPS)",
+        goodColor: "Colour: good",
+        fairColor: "Colour: fair",
+        badColor: "Colour: bad",
       },
       playerList: {
         max: "Max players",
@@ -1594,10 +1603,19 @@ const en = {
       light: {
         sky: "Also show sky light",
         colored: "Colour by level",
+        goodColor: "Colour: good",
+        fairColor: "Colour: fair",
+        badColor: "Colour: bad",
       },
       fps: {
         format: "Format ({fps})",
         colored: "Colour by value",
+        good: "Good from (FPS)",
+        bad: "Bad below (FPS)",
+        show: "Show",
+        goodColor: "Colour: good",
+        fairColor: "Colour: fair",
+        badColor: "Colour: bad",
       },
       cps: {
         format: "Format ({left}, {right})",
@@ -1615,6 +1633,12 @@ const en = {
       ping: {
         format: "Format ({ping})",
         colored: "Colour by value",
+        good: "Good below (ms)",
+        bad: "Bad from (ms)",
+        show: "Show",
+        goodColor: "Colour: good",
+        fairColor: "Colour: fair",
+        badColor: "Colour: bad",
       },
       clock: {
         h24: "24-hour clock",
@@ -1624,6 +1648,12 @@ const en = {
       memory: {
         format: "Format ({used}, {max}, {percent})",
         colored: "Colour by value",
+        good: "Good below (%)",
+        bad: "Bad from (%)",
+        show: "Show",
+        goodColor: "Colour: good",
+        fairColor: "Colour: fair",
+        badColor: "Colour: bad",
       },
       potions: {
         icon: "Show icon",
@@ -1674,6 +1704,9 @@ const en = {
       none: "None",
       square: "Square",
       round: "Round",
+      always: "Always",
+      warn: "When worse",
+      bad: "When bad",
     },
     style: {
       presets: "Ready-made looks",
