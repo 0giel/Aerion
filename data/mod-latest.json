@@ -1,22 +1,22 @@
 {
-  "version": "1.7.3",
+  "version": "1.8.0",
   "minLauncher": "1.6.0",
-  "notes": "Aerion mod 1.7.3",
+  "notes": "Aerion mod 1.8.0",
   "jars": {
     "1.21.11": {
-      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.7.3/aerion-ui-1.21.11.jar",
-      "sha256": "ef7a980a58803f432e27b5385c91d747287fadd07558a88191cc969a0e1ec199",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseEVWV05WYW5zTEFUcHMyQ2lnTlgvY0haaUw0ZXB2MGVMbnRPb1NTZ3dhSG9UL1pHUW5wY202MXp1aHRreDlpUTJIVjErRDM4MjJzYXV1S21PN0xmK3dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTc2MDMxCWZpbGU6YWVyaW9uLXVpLTEuMjEuMTEuamFyClJKY0hJaVYxeFFtK2pselZmaUE5WlhtZkN5bUlPMWxRdmVRTHBTZmVuMTFlOHA5R1JPYWR5Tm1ERCtTd3dkZ09BeEd0T1JLdkptOTIyaGhoUUs5cEFnPT0K"
+      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.8.0/aerion-ui-1.21.11.jar",
+      "sha256": "e54a51eff43a74d6afa357e5ae0c2854a47b5197e07c0135589d1a732a908735",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseEMvRVdudnhqa0NnVUhhUmcwejU4RnIxM0FoUWl4QitTemlmYzRDUTQxdVJLSG9ybENaVCs4Q3VLS2N4WVhTQ1VDS0w1NzU4cnpKUlVUZ2ZUSFZHT1FFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTk2NTg1CWZpbGU6YWVyaW9uLXVpLTEuMjEuMTEuamFyCm01SXI3Wlh3NGxWajlTbkRvWFdZTHFER0pQQ3pONEMxNTg2SDFOVXl6V0wrMXRtTHQzRVNuNGhmV2tCTU9IN2p0MTdHd0NTOFpMSEtBcnIraWxsZEN3PT0K"
     },
     "26.3": {
-      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.7.3/aerion-ui-26.3.jar",
-      "sha256": "3b9f966ceeafd1a4609b340040415ef1b58486fcc16181494cd5b388ae0d9fb7",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseEYwZVZsaVFIYnVSdnUvTGF1WlBmREd2SjNZQ3VlSG40UW4yRnEzbFZ5SHFpd3Nxb0JMR2llOGo4cUVPZm04ZGJmYXhJWnNMNnhqZ0U5WGl2YWR2R2dZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTc2MDMyCWZpbGU6YWVyaW9uLXVpLTI2LjMuamFyClhiKzJhMldXZC9WM3gyYUVENUtvUVNZZnNHaWNBQTlkMFluRG1yWjlEVUh1aytjV2pkWG44QjY0TEt2MUMzTlR6T01mMkpwYkFPZFo2dnV3T1pFcURBPT0K"
+      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.8.0/aerion-ui-26.3.jar",
+      "sha256": "0092cbab7a3b89106d2a4c48adba0f640b22b42e4802327a8d6050a021ddaf44",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseEJzTjAreDN1V3R4cEpqQy84Vi92SGJwY3ErTmFWRG9TUFBYN0wwWlQ0cDVna0xpcEhnT0lxVU9Zd0tJVVNNNldFVDVYc2o2Mk9GVENXdlNmaGJTeGc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTk2NTg1CWZpbGU6YWVyaW9uLXVpLTI2LjMuamFyCm85aWFDLzhvWXhvYUUyU1NDYjg1RU5XbzBnMnJ1VzEyNkNESXBxNGQvVk9iRDlVUmpZSE9JZDcyeTBaR2hpbC9SMnQxT08ydXdVSWJ3Vzhja2JWQ0JBPT0K"
     },
     "26.4": {
-      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.7.3/aerion-ui-26.4.jar",
-      "sha256": "bf3277f811225b2101269b8bddea7ac70ea000ad888f4177a78c990233f2b49c",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseE1LN0J3L2NDK095cTVKMDRLOUNZWHFuNzh4V2dEUDVvYUYxV0VTd3Vnanpsd2VXQ2JDeml5VGFPY2Z3MmhyakNzc3JyYXprUUU0TzFXTngyM1pCYkFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTc2MDMyCWZpbGU6YWVyaW9uLXVpLTI2LjQuamFyCnlnM2VDcHNaeFJBYU5wdDhIeGxsR2MzaWlWVFBadjdsY2x6M0VGOGRhNDBSWDBXYXlRMU5pSW1mUHhiUmU1ZWZabFlReFRIaFQrNWJoOGJzTEVJS0R3PT0K"
+      "url": "https://github.com/0giel/Aerion/releases/download/mod-v1.8.0/aerion-ui-26.4.jar",
+      "sha256": "7bc8d95c842ebe8987e9e00dbdb16ac15370e245f088e4876c67e9a856d54334",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRQnZjMmZsVkNseExRb0RSMlJnektaMmg4ZURKNDZBb2s5ME1uMEZZVkFieFdRRWp0SWd1cGp6aFhxSE9MZmdHTjhhbE5WOVFwQ0d2NG0ycDlSYk1mVExjVEx5NW5DK2d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTk2NTg2CWZpbGU6YWVyaW9uLXVpLTI2LjQuamFyCkxQbUZsNWhTZW94Skh5TjFxcWg4Y21FbGJxU0dEZ3ZxY2Z3OGg0bkNHZEhUQ3N0MFExL3NQeG5vRWVVSjNEYjZSQWNtVVpmeldNTXRBM2h4Y21KbEFBPT0K"
     }
   }
 }
