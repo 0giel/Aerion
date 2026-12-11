@@ -93,7 +93,7 @@ public final class AerionMenu implements Page {
 	private static final Map<String, List<Option>> OPTIONS = Map.ofEntries(
 			Map.entry("fps", List.of(
 					Option.format("{fps} FPS", "144 FPS", "FPS: {fps}", "FPS: 144", "[{fps} FPS]", "[144 FPS]", "{fps}", "144"),
-					Option.toggle("colored", false), Option.number("good", 60, 1, 360), Option.number("bad", 30, 1, 360), Option.select("show", "always", "always", "warn", "bad"),
+					Option.toggle("low", false), Option.toggle("colored", false), Option.number("good", 60, 1, 360), Option.number("bad", 30, 1, 360), Option.select("show", "always", "always", "warn", "bad"),
 					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("cps", List.of(Option.format("{left} | {right} CPS", "9 | 4 CPS", "{left} CPS", "9 CPS", "CPS: {left}", "CPS: 9"))),
 			Map.entry("coords", List.of(
@@ -203,7 +203,7 @@ public final class AerionMenu implements Page {
 			Map.entry("reconnect", List.of(Option.number("auto", 0, 0, 60))),
 			Map.entry("backgroundFps", List.of(Option.number("unfocused", 30, 5, 120), Option.number("minimized", 5, 1, 10))),
 			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white", "custom"),
-					Option.colour("glintColor", "#a050ff"), Option.number("glintStrength", 100, 0, 200), Option.number("particles", 100, 0, 100),
+					Option.colour("glintColor", "#a050ff"), Option.number("glintStrength", 100, 0, 200), Option.toggle("shinyPots", false), Option.number("particles", 100, 0, 100),
 					Option.toggle("crits", false), Option.toggle("sharpness", false))),
 			Map.entry("food", List.of(Option.toggle("saturation", true), Option.toggle("preview", true), Option.toggle("tooltip", true))),
 			Map.entry("hitboxes", List.of(
@@ -216,7 +216,7 @@ public final class AerionMenu implements Page {
 					Option.toggle("nausea", false), Option.toggle("spyglass", false), Option.toggle("totem", false),
 					Option.colour("tint", "#ff0000"), Option.number("tintOpacity", 0, 0, 80), Option.toggle("lowHealth", false), Option.number("lowHealthAt", 6, 1, 19))),
 			Map.entry("blockInfo", List.of(Option.toggle("state", false))),
-			Map.entry("fpsGraph", List.of(Option.number("width", 100, 50, 200), Option.number("height", 40, 20, 80), Option.toggle("value", true), Option.toggle("colored", true),
+			Map.entry("fpsGraph", List.of(Option.number("width", 100, 50, 200), Option.number("height", 40, 20, 80), Option.toggle("value", true), Option.toggle("low", false), Option.toggle("colored", true),
 					Option.number("good", 60, 1, 360), Option.number("bad", 30, 1, 360),
 					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("playerList", List.of(Option.number("max", 10, 1, 50), Option.toggle("ping", true), Option.toggle("dimension", false))),

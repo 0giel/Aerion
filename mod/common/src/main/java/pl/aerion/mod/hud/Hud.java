@@ -276,6 +276,12 @@ public final class Hud {
 		}
 	}
 
+	/** The "1% low" FPS as shown: a dash until there are enough frames. */
+	static String lowText() {
+		int low = FrameTimes.low1();
+		return low > 0 ? String.valueOf(low) : "\u2013";
+	}
+
 	static String format(String pattern, Object... pairs) {
 		String out = pattern;
 		for (int i = 0; i + 1 < pairs.length; i += 2) out = out.replace("{" + pairs[i] + "}", String.valueOf(pairs[i + 1]));
@@ -286,7 +292,7 @@ public final class Hud {
 	static final String DEFAULT_TEXT = "{fps} FPS  {ping} ms";
 
 	/** Placeholders the custom text module fills in, as typed (shown in its settings). */
-	static final String PLACEHOLDERS = "{fps} {ping} {cps} {rcps} {x} {y} {z} {dir} {biome} {speed} {time} {date} {day} {health} {food} {armor} {mem} {light} {server} {players} {totems} {combo} {reach}";
+	static final String PLACEHOLDERS = "{fps} {low} {ping} {cps} {rcps} {x} {y} {z} {dir} {biome} {speed} {time} {date} {day} {health} {food} {armor} {mem} {light} {server} {players} {totems} {combo} {reach}";
 
 	private static final DateTimeFormatter HOURS = DateTimeFormatter.ofPattern("HH:mm"), DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
@@ -315,6 +321,7 @@ public final class Hud {
 	private static String placeholder(String key, Ctx c, Minecraft mc, LocalPlayer p) {
 		return switch (key) {
 			case "fps" -> String.valueOf(mc.getFps());
+			case "low" -> lowText();
 			case "ping" -> String.valueOf(latencyOf(mc, p));
 			case "cps" -> String.valueOf(Cps.left());
 			case "rcps" -> String.valueOf(Cps.right());
@@ -366,7 +373,9 @@ public final class Hud {
 	static {
 		MODULES.put("fps", new Lines() {
 			List<String> lines(Ctx c) {
-				return List.of(format(c.opt("format", "{fps} FPS"), "fps", c.mc().getFps()));
+				String line = format(c.opt("format", "{fps} FPS"), "fps", c.mc().getFps(), "low", c.opt("format", "").contains("{low}") ? lowText() : "");
+				// The slowest 1 % of the frames: the stutter the average hides.
+				return List.of(c.flag("low", false) ? line + "  1% " + lowText() : line);
 			}
 
 			@Override
@@ -1248,9 +1257,11 @@ public final class Hud {
 			sample(mc);
 			int p = c.style().padding(), w = graphW(c), h = graphH(c), y = p;
 			boolean colored = c.flag("colored", true);
+			boolean showLow = c.flag("low", false);
 			if (c.flag("value", true)) {
 				int fps = mc.getFps();
-				Hud.text(c, g, fps + " FPS", p, y, colored ? gradeColor(c, grading(c, fps, 60, 30, true)) : c.style().text(), c.style().shadow());
+				String value = fps + " FPS" + (showLow ? "  1% " + lowText() : "");
+				Hud.text(c, g, value, p, y, colored ? gradeColor(c, grading(c, fps, 60, 30, true)) : c.style().text(), c.style().shadow());
 				y += LINE + 2;
 			}
 			int top = y, bottom = y + h;
@@ -1267,6 +1278,13 @@ public final class Hud {
 				int bx = p + w - (i + 1) * 2;
 				int color = colored ? gradeColor(c, grading(c, v, 60, 30, true)) : c.style().text();
 				g.fill(bx, bottom - bh, bx + 1, bottom, Colors.alpha(color, 0xCC));
+			}
+			// A line at the "1% low": how far the slowest frames drop.
+			int low = showLow ? FrameTimes.low1() : 0;
+			if (low > 0) {
+				int ly = bottom - Math.max(1, Math.round(h * Math.min(1f, (float) low / peak)));
+				int lc = colored ? gradeColor(c, grading(c, low, 60, 30, true)) : c.style().text();
+				for (int lx = p; lx < p + w; lx += 4) g.fill(lx, ly, Math.min(p + w, lx + 2), ly + 1, Colors.alpha(lc, 0xEE));
 			}
 		}
 	}
@@ -1460,7 +1478,12 @@ public final class Hud {
 		if (lastFrame != 0) dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
 		lastFrame = now;
 		if (!preview && mc.player == null) ANIMS.clear();
-		if (!preview && mc.level != null) pl.aerion.mod.Cost.frame();
+		if (!preview && mc.level != null) {
+			pl.aerion.mod.Cost.frame();
+			FrameTimes.frame(now);
+		} else if (!preview) {
+			FrameTimes.reset();
+		}
 		if (!preview && !Game.hudHidden() && mc.player != null) Overlays.draw(g);
 		// The editor draws the modules itself, also while the whole HUD is switched off.
 		if (!preview && (!cfg.enabled() || Game.hudHidden() || mc.player == null || Game.screen() instanceof EditorScreen)) return;

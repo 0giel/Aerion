@@ -1650,6 +1650,7 @@ const de: Dict = {
         width: "Breite",
         height: "Höhe",
         value: "Aktuelle FPS zeigen",
+        low: "1% Low zeigen (Ruckler)",
         colored: "Nach FPS färben",
         good: "Gut ab (FPS)",
         bad: "Schlecht unter (FPS)",
@@ -1734,6 +1735,7 @@ const de: Dict = {
       },
       fps: {
         format: "Format ({fps})",
+        low: "1% Low zeigen (Ruckler)",
         colored: "Nach Wert färben",
         good: "Gut ab (FPS)",
         bad: "Schlecht unter (FPS)",
@@ -1984,7 +1986,7 @@ const de: Dict = {
       reconnectHint: "Mit einem Klick zurück auf den Server nach einem Neustart oder Verbindungsverlust.",
       effects: "Glanz & Trefferfunken",
       effectsHint:
-        "Farbe und Stärke des Verzauberungsglanzes, weniger Partikel und Funken bei jedem Treffer; einstellbar im Menü im Spiel.",
+        "Farbe und Stärke des Verzauberungsglanzes, Glanz auf Tränken, weniger Partikel und Funken bei jedem Treffer; einstellbar im Menü im Spiel.",
       wheel: "Schnellrad",
       wheelHint: "Halte im Spiel ` und zeige auf eine Aktion; was darin ist, wählst du im Menü im Spiel.",
       mapMemory: "Kartengedächtnis",

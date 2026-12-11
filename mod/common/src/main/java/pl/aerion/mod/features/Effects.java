@@ -24,10 +24,11 @@ import pl.aerion.mod.hud.HudConfig;
 import pl.aerion.mod.platform.Game;
 
 /**
- * Effects (Game look): the colour of the enchantment glint and fewer particles. The glint is the
- * game's own texture recoloured into a small resource pack in the game folder (always present,
- * empty while the glint keeps its colour), so packs, mipmaps and the texture's own settings keep
- * working; a new colour reloads the resources once the menus are closed.
+ * Effects (Game look): the colour and strength of the enchantment glint, glint on potions and
+ * fewer particles. The glint is the game's own texture recoloured into a small resource pack in
+ * the game folder (always present, empty while the glint keeps its colour), so packs, mipmaps and
+ * the texture's own settings keep working; a new colour reloads the resources once the menus are
+ * closed.
  */
 public final class Effects {
 	private Effects() {}
@@ -64,6 +65,16 @@ public final class Effects {
 		} catch (NumberFormatException e) {
 			return 100;
 		}
+	}
+
+	/** Glint on potions, read once a tick: the check runs for every item drawn. */
+	private static boolean shinyPotions;
+
+	/** Whether this stack is a potion with an effect that should shine. */
+	public static boolean shinyPotion(net.minecraft.world.item.ItemStack stack) {
+		if (!shinyPotions) return false;
+		var contents = stack.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+		return contents != null && contents.hasEffects();
 	}
 
 	/** Share of new particles that are kept (1 = all). */
@@ -186,6 +197,7 @@ public final class Effects {
 	 * resources reloaded, once no menu is open.
 	 */
 	public static void sync() {
+		shinyPotions = on() && HudConfig.flag(AerionClient.feature("effects"), "shinyPots", false);
 		if (written == null || Game.screen() != null) return;
 		String want = wanted();
 		if (want.equals(written)) return;

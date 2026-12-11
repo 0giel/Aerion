@@ -1595,6 +1595,7 @@ const pl: Dict = {
         width: "Szerokość",
         height: "Wysokość",
         value: "Pokaż bieżący FPS",
+        low: "Pokaż 1% low (przycięcia)",
         colored: "Kolor zależny od FPS",
         good: "Dobrze od (FPS)",
         bad: "Źle poniżej (FPS)",
@@ -1679,6 +1680,7 @@ const pl: Dict = {
       },
       fps: {
         format: "Format ({fps})",
+        low: "Pokaż 1% low (przycięcia)",
         colored: "Kolor zależny od wartości",
         good: "Dobrze od (FPS)",
         bad: "Źle poniżej (FPS)",
@@ -1911,7 +1913,7 @@ const pl: Dict = {
       reconnectHint: "Powrót na serwer jednym kliknięciem po restarcie albo zerwanym połączeniu.",
       effects: "Połysk i iskry",
       effectsHint:
-        "Kolor i siła połysku zaklęć, mniej cząsteczek i iskry przy każdym uderzeniu; ustawisz je w menu w grze.",
+        "Kolor i siła połysku zaklęć, połysk na miksturach, mniej cząsteczek i iskry przy każdym uderzeniu; ustawisz je w menu w grze.",
       wheel: "Koło skrótów",
       wheelHint: "Przytrzymaj ` w grze i wskaż myszą akcję; co jest w kole, ustawisz w menu w grze.",
       mapMemory: "Zapamiętywanie mapy",

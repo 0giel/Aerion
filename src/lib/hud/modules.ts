@@ -14,10 +14,11 @@ export const TEXT_DEFAULT = "{fps} FPS  {ping} ms";
 
 /** Placeholders the custom text module fills in. */
 export const TEXT_PLACEHOLDERS =
-  "{fps} {ping} {cps} {rcps} {x} {y} {z} {dir} {biome} {speed} {time} {date} {day} {health} {food} {armor} {mem} {light} {server} {players} {totems} {combo} {reach}";
+  "{fps} {low} {ping} {cps} {rcps} {x} {y} {z} {dir} {biome} {speed} {time} {date} {day} {health} {food} {armor} {mem} {light} {server} {players} {totems} {combo} {reach}";
 
 const TEXT_SAMPLE: Record<string, string | number> = {
   fps: 144,
+  low: 97,
   ping: 42,
   cps: 9,
   rcps: 4,
@@ -84,6 +85,7 @@ export const MODULE_IDS = [
 export const FIELDS: Record<string, Field[]> = {
   fps: [
     { key: "format", type: "text", def: "{fps} FPS" },
+    { key: "low", type: "toggle", def: "0" },
     { key: "colored", type: "toggle", def: "0" },
     { key: "good", type: "number", def: "60", min: 1, max: 360 },
     { key: "bad", type: "number", def: "30", min: 1, max: 360 },
@@ -220,6 +222,7 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "width", type: "number", def: "100", min: 50, max: 200 },
     { key: "height", type: "number", def: "40", min: 20, max: 80 },
     { key: "value", type: "toggle", def: "1" },
+    { key: "low", type: "toggle", def: "0" },
     { key: "colored", type: "toggle", def: "1" },
     { key: "good", type: "number", def: "60", min: 1, max: 360 },
     { key: "bad", type: "number", def: "30", min: 1, max: 360 },
@@ -257,7 +260,9 @@ const fill = (pattern: string, values: Record<string, string | number>) =>
 export function sample(id: string, opt: (key: string, def: string) => string): string[] {
   switch (id) {
     case "fps":
-      return [fill(opt("format", "{fps} FPS"), { fps: 144 })];
+      return [
+        fill(opt("format", "{fps} FPS"), { fps: 144, low: 97 }) + (opt("low", "0") === "1" ? "  1% 97" : ""),
+      ];
     case "cps":
       return [fill(opt("format", "{left} | {right} CPS"), { left: 9, right: 4 })];
     case "coords": {
@@ -325,7 +330,9 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
     case "blockInfo":
       return opt("state", "0") === "1" ? ["Diamond Ore", "Hardness 3.0"] : ["Diamond Ore"];
     case "fpsGraph":
-      return opt("value", "1") === "1" ? ["144 FPS", "▁▃▅▇▆▅▇█"] : ["▁▃▅▇▆▅▇█"];
+      return opt("value", "1") === "1"
+        ? [opt("low", "0") === "1" ? "144 FPS  1% 97" : "144 FPS", "▁▃▅▇▆▅▇█"]
+        : ["▁▃▅▇▆▅▇█"];
     case "playerList": {
       const ping = opt("ping", "1") === "1";
       const mode = opt("dimension", "0") === "1" ? "  S" : "";

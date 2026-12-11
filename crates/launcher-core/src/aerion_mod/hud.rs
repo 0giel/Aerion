@@ -228,7 +228,8 @@ pub struct HudFeatures {
     /// never); on unless switched off.
     pub reconnect: OnFeature,
     /// The enchantment glint's colour (`options.glint`, `options.glintColor`) and strength
-    /// (`options.glintStrength`, %) and the share of particles kept (`options.particles`, %).
+    /// (`options.glintStrength`, %), glint on potions (`options.shinyPots`) and the share of
+    /// particles kept (`options.particles`, %).
     pub effects: FeatureOptions,
     /// The quick wheel (`options.slot1`…`slot8`: an action each).
     pub wheel: FeatureOptions,

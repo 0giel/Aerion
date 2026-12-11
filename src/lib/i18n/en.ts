@@ -1543,6 +1543,7 @@ const en = {
         width: "Width",
         height: "Height",
         value: "Show current FPS",
+        low: "Show the 1% low (stutter)",
         colored: "Color by FPS",
         good: "Good from (FPS)",
         bad: "Bad below (FPS)",
@@ -1627,6 +1628,7 @@ const en = {
       },
       fps: {
         format: "Format ({fps})",
+        low: "Show the 1% low (stutter)",
         colored: "Colour by value",
         good: "Good from (FPS)",
         bad: "Bad below (FPS)",
@@ -1859,7 +1861,7 @@ const en = {
       reconnectHint: "Back onto the server with one click after a restart or a lost connection.",
       effects: "Glint & hit sparks",
       effectsHint:
-        "The colour and strength of the enchantment glint, fewer particles and sparks on every hit; set them in the in-game menu.",
+        "The colour and strength of the enchantment glint, glint on potions, fewer particles and sparks on every hit; set them in the in-game menu.",
       wheel: "Quick wheel",
       wheelHint: "Hold ` in game and point at an action; choose what is in it in the in-game menu.",
       mapMemory: "Map memory",

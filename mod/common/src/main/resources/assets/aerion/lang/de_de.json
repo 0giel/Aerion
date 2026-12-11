@@ -685,7 +685,7 @@
  "aerion.choice.white": "Weiß",
  "aerion.choice.default": "Vom Spiel",
  "aerion.feature.effects": "Glanz & Trefferfunken",
- "aerion.desc.effects": "Farbe und Stärke des Verzauberungsglanzes, weniger Partikel, Funken bei jedem Treffer.",
+ "aerion.desc.effects": "Farbe und Stärke des Verzauberungsglanzes, Glanz auf Tränken, weniger Partikel, Funken bei jedem Treffer.",
  "aerion.opt.effects.glint": "Glanzfarbe",
  "aerion.opt.effects.particles": "Partikel (%)",
  "aerion.feature.shulkerPreview": "Shulker-Vorschau",
@@ -1101,5 +1101,8 @@
  "aerion.hint.totemText": "Leer = Standardtext. Werte wie {totems} oder {health} gehen wie bei Eigener Text.",
  "aerion.choice.custom": "Eigene",
  "aerion.opt.effects.glintColor": "Eigene Glanzfarbe",
- "aerion.opt.effects.glintStrength": "Glanzstärke (%)"
+ "aerion.opt.effects.glintStrength": "Glanzstärke (%)",
+ "aerion.opt.fps.low": "1% Low zeigen (Ruckler)",
+ "aerion.opt.fpsGraph.low": "1% Low zeigen (Ruckler)",
+ "aerion.opt.effects.shinyPots": "Glanz auf Tränken"
 }
