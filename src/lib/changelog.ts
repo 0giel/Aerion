@@ -10,6 +10,32 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.1",
+    notes: {
+      pl: [
+        "Mod Aeriona działa na Minecraft 26.4 (oraz dalej na 26.3 i 1.21.11).",
+        "Kropka poziomu przy celowniku: pokazuje, gdzie jest poziom, żeby w PvP trzymać celownik prosto i mieć największy zasięg. Kształt, rozmiar i kolor są do wyboru.",
+        "Skórki 3D także na Twojej postaci z każdej odległości i na rękach w pierwszej osobie. Grubość warstwy ustawiasz suwakiem, a krawędzie się domykają.",
+        "Kolor trafienia: suwak siły działa we właściwą stronę, więc kolory nie wychodzą już blade. Domyślnie 30 %, jak czerwień z gry.",
+        "Rozjaśnienie nie zmienia już jasności zapisanej w ustawieniach gry.",
+      ],
+      en: [
+        "The Aerion mod runs on Minecraft 26.4 (and still on 26.3 and 1.21.11).",
+        "A level dot on the crosshair: it shows where level is, so in PvP you keep the crosshair straight and get the longest reach. Shape, size and colour are yours to pick.",
+        "3D skins on your own character at any distance and on your arms in first person. A slider sets the layer's thickness, and the edges close up.",
+        "Hit colour: the strength slider works the right way round, so colours no longer come out pale. 30 % by default, like the game's red.",
+        "Fullbright no longer changes the brightness saved in the game's settings.",
+      ],
+      de: [
+        "Die Aerion-Mod läuft auf Minecraft 26.4 (und weiterhin auf 26.3 und 1.21.11).",
+        "Ein Horizontpunkt am Fadenkreuz: Er zeigt, wo die Waagerechte ist, damit du im PvP gerade zielst und die größte Reichweite hast. Form, Größe und Farbe sind wählbar.",
+        "3D-Skins auch an deiner eigenen Figur in jeder Entfernung und an den Armen in der Ego-Ansicht. Ein Schieberegler stellt die Dicke der Schicht ein, und die Kanten schließen sich.",
+        "Trefferfarbe: Der Stärke-Regler wirkt jetzt richtig herum, Farben wirken nicht mehr blass. Standard 30 %, wie das Rot des Spiels.",
+        "Die Volle Helligkeit ändert nicht mehr die in den Spieleinstellungen gespeicherte Helligkeit.",
+      ],
+    },
+  },
+  {
     version: "1.6.0",
     notes: {
       pl: [
