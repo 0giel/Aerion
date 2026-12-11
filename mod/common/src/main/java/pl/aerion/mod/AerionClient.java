@@ -184,6 +184,7 @@ public final class AerionClient implements ClientModInitializer {
 		if (file != null) reload();
 		if (hudFile != null) reloadHud();
 		Badges.reload();
+		Cost.second();
 		restartNotice();
 		try {
 			pl.aerion.mod.hud.Profiles.tick(hud);

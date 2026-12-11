@@ -28,6 +28,7 @@ final class Minimap implements Hud.Module {
 	/** The next row to sample again, and when the last band was done. */
 	private int refreshRow;
 	private long lastBand;
+	private double owed;
 	private boolean resampled;
 
 	/** What the texture holds now, so it is rebuilt only when something changed. */
@@ -120,21 +121,25 @@ final class Minimap implements Hud.Module {
 		return changed;
 	}
 
-	/** How long renewing the whole square takes: terrain seldom changes, walking is handled apart. */
-	private static final double REFRESH_MS = 3000;
-
-	/** A band of rows sampled again, sized so the whole square is renewed every few seconds. */
-	private void refresh(ClientLevel level, long now) {
+	/**
+	 * A band of rows sampled again, sized so the whole square is renewed every `refreshMs` (3 s by
+	 * default: terrain seldom changes, walking is handled apart; longer costs less).
+	 */
+	private void refresh(ClientLevel level, long now, double refreshMs) {
 		long dt = lastBand == 0 ? 16 : Math.max(1, Math.min(250, now - lastBand));
 		lastBand = now;
-		int rows = (int) Math.max(1, Math.min(grid / 4, Math.ceil(grid * dt / REFRESH_MS)));
+		// Rows owed so far: with a slow renewal a frame may owe less than one, then none is sampled.
+		owed = Math.min(grid / 4.0, owed + grid * dt / refreshMs);
+		int rows = (int) owed;
+		if (rows < 1) return;
+		owed -= rows;
 		if (refreshRow >= grid) refreshRow = 0;
 		rows = Math.min(rows, grid - refreshRow);
 		if (copyIn(level, 0, refreshRow, grid, rows)) resampled = true;
 		refreshRow += rows;
 	}
 
-	private void sample(Minecraft mc, LocalPlayer player, int n, long now) {
+	private void sample(Minecraft mc, LocalPlayer player, int n, long now, double refreshMs) {
 		ClientLevel level = mc.level;
 		if (level == null) return;
 		int r = reach(n);
@@ -150,7 +155,7 @@ final class Minimap implements Hud.Module {
 			else shift(level, player.getBlockX() - r, player.getBlockZ() - r);
 			return;
 		}
-		refresh(level, now);
+		refresh(level, now, refreshMs);
 	}
 
 	private ClientLevel lastLevel;
@@ -163,7 +168,7 @@ final class Minimap implements Hud.Module {
 		boolean round = "round".equals(c.opt("shape", "square")), rotate = c.flag("rotate", false);
 		LocalPlayer player = c.player();
 		long now = System.currentTimeMillis();
-		if (player != null) sample(c.mc(), player, n, now);
+		if (player != null) sample(c.mc(), player, n, now, Math.max(1, Math.min(30, parse(c.opt("refresh", "3"), 3))) * 1000.0);
 		float yaw = player != null ? player.getYRot() : 0;
 		double a = Math.toRadians(yaw);
 		// The player's forward and right on the ground (x east, z south).

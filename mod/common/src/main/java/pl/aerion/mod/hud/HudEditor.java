@@ -5,7 +5,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Colors;
@@ -16,12 +20,15 @@ import pl.aerion.mod.Logo;
 import pl.aerion.mod.Particles;
 import pl.aerion.mod.Theme;
 import pl.aerion.mod.Txt;
+import pl.aerion.mod.platform.Game;
 import pl.aerion.mod.platform.Gfx;
 
 /**
  * The HUD layout screen, the first thing Right Shift opens: modules are dragged into place with
  * snapping, resized by a square on any corner, and the Mods button in the middle opens the menu.
- * The layout is saved to hud.json, which the launcher reads too.
+ * Shift + click or a frame drawn on empty space picks several modules, which then move, line up
+ * and spread out together. A locked module stays where it is. The layout is saved to hud.json,
+ * which the launcher reads too.
  */
 public final class HudEditor implements Page {
 	private static final int HANDLE = 5, SNAP = 3, EDGE = 2;
@@ -37,7 +44,21 @@ public final class HudEditor implements Page {
 	/** The module the dragged one would join a column with, if let go now (null: none). */
 	private String attachTo;
 	private int screenW, screenH;
-	private final Deque<JsonObject> undo = new ArrayDeque<>();
+	private final Deque<JsonObject> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
+	/** Modules picked together (Shift + click, a frame): two or more act as a group. */
+	private final Set<String> picked = new LinkedHashSet<>();
+	/** A frame being drawn on empty space, from where the pointer went down. */
+	private boolean banding;
+	private int bandX, bandY, bandX2, bandY2;
+	/** The group being dragged: where each box was when the pointer went down. */
+	private Map<String, int[]> groupStart;
+	private double pressX, pressY;
+	/** A look copied from a module (`copiedLook` null: the shared look), to paste onto others. */
+	private JsonObject copiedLook;
+	private boolean lookCopied;
+	/** What the icon under the pointer does, shown beside it. */
+	private String tip;
+	private int tipX, tipY;
 	private final List<Button> buttons = new ArrayList<>();
 	/** The selected module's settings beside the layout, so every change shows on the HUD at once. */
 	private AerionMenu panel;
@@ -71,6 +92,29 @@ public final class HudEditor implements Page {
 
 	private static boolean inside(int[] b, double x, double y) {
 		return x >= b[0] && y >= b[1] && x < b[0] + b[2] && y < b[1] + b[3];
+	}
+
+	/** True when the module is locked in place (no moving or resizing in the editors). */
+	static boolean locked(String id) {
+		return "1".equals(HudConfig.opt(AerionClient.hud().module(id), "lock", "0"));
+	}
+
+	/** Whether the module can be moved by itself: not locked, not in a column, not pinned to a corner. */
+	private static boolean movable(String id) {
+		HudConfig cfg = AerionClient.hud();
+		return !locked(id) && Hud.leader(cfg, id) == null && "free".equals(HudConfig.opt(cfg.module(id), "anchor", "free"));
+	}
+
+	private static boolean shift() {
+		return Game.keyDown(InputConstants.KEY_LSHIFT) || Game.keyDown(InputConstants.KEY_RSHIFT);
+	}
+
+	private static boolean ctrl() {
+		return Game.keyDown(InputConstants.KEY_LCONTROL) || Game.keyDown(InputConstants.KEY_RCONTROL);
+	}
+
+	private boolean group() {
+		return picked.size() > 1;
 	}
 
 	static String at(double x, double y) {
@@ -110,14 +154,25 @@ public final class HudEditor implements Page {
 			Particles.draw(g, t);
 		}
 		Hud.render(g, true);
+		tip = null;
 		if (selected != null && !Hud.BOUNDS.containsKey(selected)) selected = null;
-		boolean busy = dragging != null || corner >= 0;
+		picked.removeIf(id -> !Hud.BOUNDS.containsKey(id));
+		boolean busy = dragging != null || corner >= 0 || banding || groupStart != null;
 		String hover = busy ? dragging : at(mouseX, mouseY);
 		for (var e : Hud.BOUNDS.entrySet()) {
 			int[] b = e.getValue();
-			boolean lit = e.getKey().equals(selected) || e.getKey().equals(hover);
+			String id = e.getKey();
+			boolean inGroup = group() && picked.contains(id);
+			boolean lit = id.equals(selected) || id.equals(hover) || inGroup;
+			if (inGroup) g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], Colors.alpha(accent, 0x30));
 			Draw.outline(g, b[0], b[1], b[2], b[3], lit ? accent : 0x50FFFFFF);
-			if (lit) {
+			if (lit && locked(id)) {
+				// A lock on the corner: it stays where it is.
+				int ls = 9, lx = b[0] + b[2] - ls - 1, ly = b[1] + 1;
+				Draw.rounded(g, lx - 1, ly - 1, ls + 2, ls + 2, 2, 0xD0101010);
+				Icons.draw(g, "fovLock", lx, ly, ls, 0xFFFFFFFF);
+			}
+			if (lit && !inGroup && !locked(id)) {
 				for (int c = 0; c < 4; c++) {
 					int[] p = cornerPoint(b, c);
 					boolean over = !busy && Math.abs(mouseX - p[0]) <= HANDLE && Math.abs(mouseY - p[1]) <= HANDLE;
@@ -129,6 +184,11 @@ public final class HudEditor implements Page {
 		if (guideX >= 0) Draw.vline(g, guideX, 0, screenH, accent);
 		if (guideY >= 0) Draw.hline(g, 0, guideY, screenW, accent);
 		if (attachTo != null && Hud.BOUNDS.get(attachTo) != null) attachHint(g, accent, Hud.BOUNDS.get(attachTo));
+		if (banding) {
+			int x0 = Math.min(bandX, bandX2), y0 = Math.min(bandY, bandY2), x1 = Math.max(bandX, bandX2), y1 = Math.max(bandY, bandY2);
+			g.fill(x0, y0, x1, y1, Colors.alpha(accent, 0x28));
+			Draw.outline(g, x0, y0, x1 - x0, y1 - y0, accent);
+		}
 		if (busy) {
 			drawPanel(g, mouseX, mouseY);
 			return;
@@ -138,8 +198,20 @@ public final class HudEditor implements Page {
 			center(g, t, accent, mouseX, mouseY);
 			tools(g, t, accent, mouseX, mouseY);
 		}
-		if (selected != null) moduleBar(g, t, accent, Hud.BOUNDS.get(selected), mouseX, mouseY);
+		if (group()) groupBar(g, t, accent, mouseX, mouseY);
+		else if (selected != null) moduleBar(g, t, accent, Hud.BOUNDS.get(selected), mouseX, mouseY);
 		drawPanel(g, mouseX, mouseY);
+		drawTip(g);
+	}
+
+	/** The name of the icon under the pointer, in a small box under it. */
+	private void drawTip(Gfx g) {
+		if (tip == null) return;
+		float tw = Txt.width(tip, 7f);
+		int x = Math.max(2, Math.min(screenW - Math.round(tw) - 8, tipX - Math.round(tw / 2) - 3)), y = tipY;
+		if (y + 11 > screenH) y = screenH - 12;
+		Draw.rounded(g, x, y, Math.round(tw) + 6, 11, 3, 0xE0101010);
+		Txt.draw(g, tip, x + 3, y + 5.5f, 7f, 0xFFFFFFFF);
 	}
 
 	private void drawPanel(Gfx g, int mouseX, int mouseY) {
@@ -185,11 +257,12 @@ public final class HudEditor implements Page {
 
 	/** Help, undo and reset under the Mods button, where they can't cover a module in a corner. */
 	private void tools(Gfx g, Theme t, int accent, int mouseX, int mouseY) {
-		int size = 14, count = undo.isEmpty() ? 2 : 3;
+		int size = 14, count = 2 + (undo.isEmpty() ? 0 : 1) + (redo.isEmpty() ? 0 : 1);
 		int chipW = profileChipWidth();
 		int y = screenH / 2 + 20, x = (screenW - count * size - (count - 1) * 3 - 3 - chipW) / 2;
 		x = tool(g, t, accent, x, y, size, "help", help, mouseX, mouseY, () -> help = !help);
 		if (!undo.isEmpty()) x = tool(g, t, accent, x, y, size, "undo", false, mouseX, mouseY, this::undo);
+		if (!redo.isEmpty()) x = tool(g, t, accent, x, y, size, "redo", false, mouseX, mouseY, this::redo);
 		x = tool(g, t, accent, x, y, size, "reset", false, mouseX, mouseY, this::resetLayout);
 		profiles(g, t, accent, x, y, size, chipW, mouseX, mouseY);
 		if (!help) return;
@@ -209,20 +282,33 @@ public final class HudEditor implements Page {
 		return x + size + 3;
 	}
 
-	/** Size, settings and hide next to the selected module. */
+	/** Size, settings, look, lock and hide next to the selected module. */
 	private void moduleBar(Gfx g, Theme t, int accent, int[] b, int mx, int my) {
 		String id = selected;
 		JsonObject m = AerionClient.hud().module(id);
 		String size = Math.round(Hud.scaleOf(m) * 100) + "%";
-		int textW = Math.round(Txt.width(size, 7.5f)) + 8, barW = textW + 2 * 15, barH = 13;
+		boolean paste = lookCopied;
+		int icons = 4 + (paste ? 1 : 0);
+		int textW = Math.round(Txt.width(size, 7.5f)) + 8, barW = textW + icons * 15, barH = 13;
 		int x = Math.max(2, Math.min(screenW - barW - 2, b[0]));
 		int y = b[1] - barH - 3 >= 0 ? b[1] - barH - 3 : b[1] + b[3] + 3;
 		int surface = t != null ? t.surface : 0xFF1A1A1A;
 		Draw.rounded(g, x, y, barW, barH, 3, Colors.alpha(surface, 0xF0));
 		Txt.center(g, size, x + textW / 2f, y + barH / 2f, 7.5f, t != null ? t.text : 0xFFFFFFFF);
 		int ink = t != null ? t.text : 0xFFFFFF;
-		barIcon(g, x + textW, y, barH, "settings", ink, accent, mx, my, () -> openPanel(id));
-		barIcon(g, x + textW + 15, y, barH, "hide", ink, accent, mx, my, () -> {
+		int ix = x + textW;
+		barIcon(g, ix, y, barH, "settings", Lang.tr("aerion.editor.settings"), ink, accent, mx, my, () -> openPanel(id));
+		ix += 15;
+		barIcon(g, ix, y, barH, "copy", Lang.tr("aerion.editor.copyLook"), ink, accent, mx, my, () -> copyLook(id));
+		ix += 15;
+		if (paste) {
+			barIcon(g, ix, y, barH, "look", Lang.tr("aerion.editor.pasteLook"), ink, accent, mx, my, () -> pasteLook(List.of(id)));
+			ix += 15;
+		}
+		boolean lock = locked(id);
+		barIcon(g, ix, y, barH, "fovLock", Lang.tr(lock ? "aerion.editor.unlock" : "aerion.editor.lock"), lock ? accent : ink, accent, mx, my, () -> setLock(List.of(id), !lock));
+		ix += 15;
+		barIcon(g, ix, y, barH, "hide", Lang.tr("aerion.editor.hide"), ink, accent, mx, my, () -> {
 			remember();
 			m.addProperty("enabled", false);
 			selected = null;
@@ -231,10 +317,212 @@ public final class HudEditor implements Page {
 		});
 	}
 
-	private void barIcon(Gfx g, int x, int y, int h, String icon, int ink, int accent, int mx, int my, Runnable action) {
+	/** Line up, spread out, lock, paste a look or hide: for the picked modules, above them. */
+	private void groupBar(Gfx g, Theme t, int accent, int mx, int my) {
+		int[] box = groupBox(picked);
+		if (box == null) return;
+		String[][] items = {
+			{"left", "aerion.editor.alignLeft"}, {"centerX", "aerion.editor.alignCenter"}, {"right", "aerion.editor.alignRight"},
+			{"top", "aerion.editor.alignTop"}, {"middle", "aerion.editor.alignMiddle"}, {"bottom", "aerion.editor.alignBottom"},
+			{"spreadX", "aerion.editor.spreadX"}, {"spreadY", "aerion.editor.spreadY"}};
+		boolean paste = lookCopied;
+		boolean allLocked = picked.stream().allMatch(HudEditor::locked);
+		int count = items.length + 2 + (paste ? 1 : 0);
+		String label = Lang.tr("aerion.editor.picked").replace("{n}", String.valueOf(picked.size()));
+		int textW = Math.round(Txt.width(label, 7.5f)) + 8, barH = 13, barW = textW + count * 15;
+		int x = Math.max(2, Math.min(screenW - barW - 2, box[0]));
+		int y = box[1] - barH - 3 >= 0 ? box[1] - barH - 3 : Math.min(screenH - barH - 2, box[1] + box[3] + 3);
+		int surface = t != null ? t.surface : 0xFF1A1A1A;
+		int ink = t != null ? t.text : 0xFFFFFFFF;
+		Draw.rounded(g, x, y, barW, barH, 3, Colors.alpha(surface, 0xF0));
+		Txt.center(g, label, x + textW / 2f, y + barH / 2f, 7.5f, ink);
+		int ix = x + textW;
+		for (String[] it : items) {
+			String kind = it[0];
+			boolean over = mx >= ix && my >= y && mx < ix + 15 && my < y + barH;
+			glyph(g, kind, ix + 3, y + 2, over ? accent : ink);
+			if (over) tipAt(Lang.tr(it[1]), ix + 7, y + barH + 2);
+			buttons.add(new Button(ix, y, 15, barH, () -> arrange(kind)));
+			ix += 15;
+		}
+		if (paste) {
+			barIcon(g, ix, y, barH, "look", Lang.tr("aerion.editor.pasteLook"), ink, accent, mx, my, () -> pasteLook(List.copyOf(picked)));
+			ix += 15;
+		}
+		barIcon(g, ix, y, barH, "fovLock", Lang.tr(allLocked ? "aerion.editor.unlock" : "aerion.editor.lock"), allLocked ? accent : ink, accent, mx, my,
+				() -> setLock(List.copyOf(picked), !allLocked));
+		ix += 15;
+		barIcon(g, ix, y, barH, "hide", Lang.tr("aerion.editor.hide"), ink, accent, mx, my, () -> {
+			remember();
+			for (String id : picked) AerionClient.hud().module(id).addProperty("enabled", false);
+			picked.clear();
+			selected = null;
+			closePanel();
+			changed = true;
+		});
+	}
+
+	/** A 9 px drawing of a line-up or spread: the line they meet on and two bars. */
+	private static void glyph(Gfx g, String kind, int x, int y, int c) {
+		switch (kind) {
+			case "left" -> {
+				g.fill(x, y, x + 1, y + 9, c);
+				g.fill(x + 2, y + 1, x + 9, y + 4, c);
+				g.fill(x + 2, y + 5, x + 6, y + 8, c);
+			}
+			case "centerX" -> {
+				g.fill(x + 4, y, x + 5, y + 9, c);
+				g.fill(x, y + 1, x + 9, y + 4, c);
+				g.fill(x + 2, y + 5, x + 7, y + 8, c);
+			}
+			case "right" -> {
+				g.fill(x + 8, y, x + 9, y + 9, c);
+				g.fill(x, y + 1, x + 7, y + 4, c);
+				g.fill(x + 3, y + 5, x + 7, y + 8, c);
+			}
+			case "top" -> {
+				g.fill(x, y, x + 9, y + 1, c);
+				g.fill(x + 1, y + 2, x + 4, y + 9, c);
+				g.fill(x + 5, y + 2, x + 8, y + 6, c);
+			}
+			case "middle" -> {
+				g.fill(x, y + 4, x + 9, y + 5, c);
+				g.fill(x + 1, y, x + 4, y + 9, c);
+				g.fill(x + 5, y + 2, x + 8, y + 7, c);
+			}
+			case "bottom" -> {
+				g.fill(x, y + 8, x + 9, y + 9, c);
+				g.fill(x + 1, y, x + 4, y + 7, c);
+				g.fill(x + 5, y + 3, x + 8, y + 7, c);
+			}
+			case "spreadX" -> {
+				g.fill(x, y, x + 1, y + 9, c);
+				g.fill(x + 8, y, x + 9, y + 9, c);
+				g.fill(x + 3, y + 2, x + 6, y + 7, c);
+			}
+			default -> {
+				g.fill(x, y, x + 9, y + 1, c);
+				g.fill(x, y + 8, x + 9, y + 9, c);
+				g.fill(x + 2, y + 3, x + 7, y + 6, c);
+			}
+		}
+	}
+
+	private void barIcon(Gfx g, int x, int y, int h, String icon, String label, int ink, int accent, int mx, int my, Runnable action) {
 		boolean over = mx >= x && my >= y && mx < x + 15 && my < y + h;
 		Icons.draw(g, icon, x + 2.5f, y + 1.5f, 10, over ? accent : ink);
+		if (over) tipAt(label, x + 7, y + h + 2);
 		buttons.add(new Button(x, y, 15, h, action));
+	}
+
+	private void tipAt(String label, int x, int y) {
+		tip = label;
+		tipX = x;
+		tipY = y;
+	}
+
+	/** The box around these modules' boxes (null when none is on screen). */
+	private static int[] groupBox(Iterable<String> ids) {
+		int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
+		for (String id : ids) {
+			int[] b = Hud.BOUNDS.get(id);
+			if (b == null) continue;
+			x0 = Math.min(x0, b[0]);
+			y0 = Math.min(y0, b[1]);
+			x1 = Math.max(x1, b[0] + b[2]);
+			y1 = Math.max(y1, b[1] + b[3]);
+		}
+		return x0 == Integer.MAX_VALUE ? null : new int[] {x0, y0, x1 - x0, y1 - y0};
+	}
+
+	/**
+	 * Lines the picked modules up on the group's edge or middle, or spreads them out with equal gaps.
+	 * Locked ones and ones in a column (they follow the module above) stay; one pinned to a corner
+	 * is set free to move.
+	 */
+	private void arrange(String kind) {
+		int[] box = groupBox(picked);
+		if (box == null) return;
+		HudConfig cfg = AerionClient.hud();
+		List<String> ids = new ArrayList<>();
+		for (String id : picked) if (!locked(id) && Hud.leader(cfg, id) == null && Hud.BOUNDS.get(id) != null) ids.add(id);
+		if (ids.isEmpty()) return;
+		gestureSaved = false;
+		remember();
+		gestureSaved = false;
+		if (kind.startsWith("spread")) {
+			boolean across = kind.equals("spreadX");
+			ids.sort((a, b) -> Integer.compare(Hud.BOUNDS.get(a)[across ? 0 : 1], Hud.BOUNDS.get(b)[across ? 0 : 1]));
+			if (ids.size() < 3) return;
+			int total = 0;
+			for (String id : ids) total += Hud.BOUNDS.get(id)[across ? 2 : 3];
+			int[] first = Hud.BOUNDS.get(ids.get(0)), last = Hud.BOUNDS.get(ids.get(ids.size() - 1));
+			int from = across ? first[0] : first[1], to = across ? last[0] + last[2] : last[1] + last[3];
+			double gap = (to - from - total) / (double) (ids.size() - 1), at = from;
+			for (String id : ids) {
+				int[] b = Hud.BOUNDS.get(id);
+				free(id);
+				if (across) place(id, at, b[1], b[2], b[3]);
+				else place(id, b[0], at, b[2], b[3]);
+				at += (across ? b[2] : b[3]) + gap;
+			}
+			return;
+		}
+		for (String id : ids) {
+			int[] b = Hud.BOUNDS.get(id);
+			double left = switch (kind) {
+				case "left" -> box[0];
+				case "centerX" -> box[0] + (box[2] - b[2]) / 2.0;
+				case "right" -> box[0] + box[2] - b[2];
+				default -> b[0];
+			};
+			double top = switch (kind) {
+				case "top" -> box[1];
+				case "middle" -> box[1] + (box[3] - b[3]) / 2.0;
+				case "bottom" -> box[1] + box[3] - b[3];
+				default -> b[1];
+			};
+			free(id);
+			place(id, left, top, b[2], b[3]);
+		}
+	}
+
+	/** A module pinned to a corner is set free (its place is then its x/y). */
+	private static void free(String id) {
+		JsonObject m = AerionClient.hud().module(id);
+		if (m.get("options") instanceof JsonObject o && o.has("anchor")) o.addProperty("anchor", "free");
+	}
+
+	private void setLock(List<String> ids, boolean on) {
+		gestureSaved = false;
+		remember();
+		gestureSaved = false;
+		for (String id : ids) {
+			JsonObject m = AerionClient.hud().module(id);
+			if (!(m.get("options") instanceof JsonObject)) m.add("options", new JsonObject());
+			if (on) m.getAsJsonObject("options").addProperty("lock", "1");
+			else m.getAsJsonObject("options").remove("lock");
+		}
+		changed = true;
+	}
+
+	private void copyLook(String id) {
+		JsonObject m = AerionClient.hud().module(id);
+		copiedLook = m.get("style") instanceof JsonObject o ? o.deepCopy() : null;
+		lookCopied = true;
+	}
+
+	private void pasteLook(List<String> ids) {
+		if (!lookCopied) return;
+		gestureSaved = false;
+		remember();
+		gestureSaved = false;
+		for (String id : ids) {
+			JsonObject m = AerionClient.hud().module(id);
+			if (copiedLook == null) m.remove("style");
+			else m.add("style", copiedLook.deepCopy());
+		}
+		changed = true;
 	}
 
 	private static String[] wrap(String s, int width, float size) {
@@ -260,11 +548,21 @@ public final class HudEditor implements Page {
 		gestureSaved = true;
 		undo.addFirst(AerionClient.hud().modules().deepCopy());
 		while (undo.size() > 30) undo.removeLast();
+		redo.clear();
 	}
 
 	private void undo() {
 		if (undo.isEmpty()) return;
+		redo.addFirst(AerionClient.hud().modules().deepCopy());
 		AerionClient.hud().root.add("modules", undo.removeFirst());
+		changed = true;
+	}
+
+	/** Puts back what the last undo took away. */
+	private void redo() {
+		if (redo.isEmpty()) return;
+		undo.addFirst(AerionClient.hud().modules().deepCopy());
+		AerionClient.hud().root.add("modules", redo.removeFirst());
 		changed = true;
 	}
 
@@ -305,21 +603,65 @@ public final class HudEditor implements Page {
 				return false;
 			}
 		}
-		// Corners first: they stick out of the module, and win over a neighbour underneath.
-		if (selected != null && Hud.BOUNDS.get(selected) != null && startCorner(selected, x, y)) return false;
 		String hit = at(x, y);
-		if (hit != null && startCorner(hit, x, y)) return false;
+		pressX = x;
+		pressY = y;
+		if (shift()) {
+			// Shift: a module joins or leaves the group; on empty space a frame adds more.
+			if (hit == null) {
+				startBand(x, y);
+				return false;
+			}
+			if (picked.isEmpty() && selected != null) picked.add(selected);
+			if (!picked.remove(hit)) picked.add(hit);
+			selected = picked.isEmpty() ? null : picked.iterator().next();
+			if (group()) closePanel();
+			startGroupDrag();
+			return false;
+		}
+		if (hit != null && group() && picked.contains(hit)) {
+			startGroupDrag();
+			return false;
+		}
+		picked.clear();
+		// Corners first: they stick out of the module, and win over a neighbour underneath.
+		if (selected != null && Hud.BOUNDS.get(selected) != null && !locked(selected) && startCorner(selected, x, y)) return false;
+		if (hit != null && !locked(hit) && startCorner(hit, x, y)) return false;
 		selected = hit;
-		dragging = hit;
-		// Picking a module shows its settings; a click on empty space puts the panel away.
+		// A locked module is picked (its settings open) but doesn't move.
+		dragging = hit != null && locked(hit) ? null : hit;
+		// Picking a module shows its settings; a click on empty space puts the panel away and starts a frame.
 		if (hit != null) openPanel(hit);
-		else closePanel();
+		else {
+			closePanel();
+			startBand(x, y);
+		}
 		if (hit != null) {
 			int[] b = Hud.BOUNDS.get(hit);
 			grabX = x - b[0];
 			grabY = y - b[1];
 		}
 		return false;
+	}
+
+	private void startBand(double x, double y) {
+		banding = true;
+		bandX = bandX2 = (int) x;
+		bandY = bandY2 = (int) y;
+	}
+
+	/** The picked modules move together from here: their boxes now. */
+	private void startGroupDrag() {
+		if (!group()) {
+			groupStart = null;
+			return;
+		}
+		groupStart = new HashMap<>();
+		for (String id : picked) {
+			int[] b = Hud.BOUNDS.get(id);
+			if (b != null && movable(id)) groupStart.put(id, b.clone());
+		}
+		if (groupStart.isEmpty()) groupStart = null;
 	}
 
 	private boolean startCorner(String id, double x, double y) {
@@ -358,12 +700,51 @@ public final class HudEditor implements Page {
 			panel.dragged(x, y, w, h);
 			return;
 		}
+		if (banding) {
+			bandX2 = (int) x;
+			bandY2 = (int) y;
+			return;
+		}
+		if (groupStart != null) {
+			remember();
+			moveGroup(x, y);
+			return;
+		}
 		if (dragging == null) return;
 		int[] b = Hud.BOUNDS.get(dragging);
 		if (b == null) return;
 		remember();
 		if (corner >= 0) resize(x, y);
 		else move(x, y, b);
+	}
+
+	/** The group follows the pointer, its outer box snapped to the screen and the other modules. */
+	private void moveGroup(double x, double y) {
+		int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
+		for (int[] b : groupStart.values()) {
+			x0 = Math.min(x0, b[0]);
+			y0 = Math.min(y0, b[1]);
+			x1 = Math.max(x1, b[0] + b[2]);
+			y1 = Math.max(y1, b[1] + b[3]);
+		}
+		int w = x1 - x0, h = y1 - y0;
+		double left = Math.max(0, Math.min(screenW - w, x0 + x - pressX)), top = Math.max(0, Math.min(screenH - h, y0 + y - pressY));
+		List<Integer> xs = new ArrayList<>(List.of(0, screenW, EDGE, screenW / 2, screenW - EDGE));
+		List<Integer> ys = new ArrayList<>(List.of(0, screenH, EDGE, screenH / 2, screenH - EDGE));
+		for (var e : Hud.BOUNDS.entrySet()) {
+			if (picked.contains(e.getKey())) continue;
+			int[] o = e.getValue();
+			xs.addAll(List.of(o[0], o[0] + o[2] / 2, o[0] + o[2]));
+			ys.addAll(List.of(o[1], o[1] + o[3] / 2, o[1] + o[3]));
+		}
+		double[] sx = snap(left, w, xs), sy = snap(top, h, ys);
+		guideX = (int) sx[1];
+		guideY = (int) sy[1];
+		double dx = sx[0] - x0, dy = sy[0] - y0;
+		for (var e : groupStart.entrySet()) {
+			int[] b = e.getValue();
+			place(e.getKey(), b[0] + dx, b[1] + dy, b[2], b[3]);
+		}
 	}
 
 	private void resize(double x, double y) {
@@ -480,6 +861,25 @@ public final class HudEditor implements Page {
 
 	@Override
 	public void released() {
+		if (banding) {
+			banding = false;
+			int x0 = Math.min(bandX, bandX2), y0 = Math.min(bandY, bandY2), x1 = Math.max(bandX, bandX2), y1 = Math.max(bandY, bandY2);
+			// A frame picks every module it touches (a click without dragging picks nothing).
+			if (x1 - x0 > 2 || y1 - y0 > 2) {
+				if (!shift()) picked.clear();
+				if (picked.isEmpty() && selected != null && shift()) picked.add(selected);
+				for (var e : Hud.BOUNDS.entrySet()) {
+					int[] b = e.getValue();
+					if (b[0] < x1 && x0 < b[0] + b[2] && b[1] < y1 && y0 < b[1] + b[3]) picked.add(e.getKey());
+				}
+				selected = picked.isEmpty() ? null : picked.iterator().next();
+				if (picked.size() == 1) {
+					openPanel(selected);
+					picked.clear();
+				}
+			}
+		}
+		groupStart = null;
 		if (dragging != null && corner < 0 && attachTo != null) {
 			JsonObject m = AerionClient.hud().module(dragging);
 			if (!(m.get("options") instanceof JsonObject)) m.add("options", new JsonObject());
@@ -505,18 +905,51 @@ public final class HudEditor implements Page {
 	public boolean keyPressed(InputConstants.Key key) {
 		// The panel first: typing in it, and Esc puts it away before leaving the layout.
 		if (panel != null && panel.keyPressed(key)) return true;
-		if (selected == null) return false;
-		int[] b = Hud.BOUNDS.get(selected);
-		if (b == null) return false;
 		int k = key.getValue();
+		if (ctrl()) {
+			// Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo, Ctrl+A pick all, Ctrl+C / Ctrl+V copy and paste a look.
+			if (k == InputConstants.KEY_Z && shift() || k == InputConstants.KEY_Y) {
+				redo();
+				return true;
+			}
+			if (k == InputConstants.KEY_Z) {
+				undo();
+				return true;
+			}
+			if (k == InputConstants.KEY_A) {
+				picked.clear();
+				picked.addAll(Hud.BOUNDS.keySet());
+				selected = picked.isEmpty() ? null : picked.iterator().next();
+				if (group()) closePanel();
+				return true;
+			}
+			if (k == InputConstants.KEY_C && selected != null && !group()) {
+				copyLook(selected);
+				return true;
+			}
+			if (k == InputConstants.KEY_V && lookCopied) {
+				if (group()) pasteLook(List.copyOf(picked));
+				else if (selected != null) pasteLook(List.of(selected));
+				return true;
+			}
+		}
 		int dx = k == InputConstants.KEY_LEFT ? -1 : k == InputConstants.KEY_RIGHT ? 1 : 0;
 		int dy = k == InputConstants.KEY_UP ? -1 : k == InputConstants.KEY_DOWN ? 1 : 0;
 		if (dx == 0 && dy == 0) return false;
-		gestureSaved = false;
-		remember();
-		gestureSaved = false;
-		place(selected, b[0] + dx, b[1] + dy, b[2], b[3]);
-		return true;
+		List<String> ids = group() ? List.copyOf(picked) : selected == null ? List.of() : List.of(selected);
+		boolean any = false;
+		for (String id : ids) {
+			int[] b = Hud.BOUNDS.get(id);
+			if (b == null || locked(id) || group() && !movable(id)) continue;
+			if (!any) {
+				gestureSaved = false;
+				remember();
+				gestureSaved = false;
+				any = true;
+			}
+			place(id, b[0] + dx, b[1] + dy, b[2], b[3]);
+		}
+		return any;
 	}
 
 	@Override

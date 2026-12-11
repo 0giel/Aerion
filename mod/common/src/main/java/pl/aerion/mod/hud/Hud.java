@@ -282,6 +282,85 @@ public final class Hud {
 		return out;
 	}
 
+	/** The custom text module's text until one is typed. */
+	static final String DEFAULT_TEXT = "{fps} FPS  {ping} ms";
+
+	/** Placeholders the custom text module fills in, as typed (shown in its settings). */
+	static final String PLACEHOLDERS = "{fps} {ping} {cps} {rcps} {x} {y} {z} {dir} {biome} {speed} {time} {date} {day} {health} {food} {armor} {mem} {light} {server} {players} {totems} {combo} {reach}";
+
+	private static final DateTimeFormatter HOURS = DateTimeFormatter.ofPattern("HH:mm"), DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+	/** The custom text with its placeholders filled in; only those it uses are worked out. */
+	static String fill(Ctx c, String line) {
+		if (line.indexOf('{') < 0) return line;
+		Minecraft mc = c.mc();
+		LocalPlayer p = c.player();
+		StringBuilder out = new StringBuilder(line.length() + 16);
+		int i = 0;
+		while (i < line.length()) {
+			int open = line.indexOf('{', i), close = open < 0 ? -1 : line.indexOf('}', open);
+			if (open < 0 || close < 0) {
+				out.append(line, i, line.length());
+				break;
+			}
+			out.append(line, i, open);
+			String key = line.substring(open + 1, close);
+			String value = placeholder(key, c, mc, p);
+			out.append(value != null ? value : line.substring(open, close + 1));
+			i = close + 1;
+		}
+		return out.toString();
+	}
+
+	private static String placeholder(String key, Ctx c, Minecraft mc, LocalPlayer p) {
+		return switch (key) {
+			case "fps" -> String.valueOf(mc.getFps());
+			case "ping" -> String.valueOf(latencyOf(mc, p));
+			case "cps" -> String.valueOf(Cps.left());
+			case "rcps" -> String.valueOf(Cps.right());
+			case "x" -> p == null ? "128" : String.valueOf(p.getBlockX());
+			case "y" -> p == null ? "64" : String.valueOf(p.getBlockY());
+			case "z" -> p == null ? "-32" : String.valueOf(p.getBlockZ());
+			case "dir" -> Compass.label(p == null ? 0 : p.getYRot(), false);
+			case "biome" -> p == null ? "plains" : p.level().getBiome(p.blockPosition()).unwrapKey().map(k -> k.identifier().getPath().replace('_', ' ')).orElse("");
+			case "speed" -> {
+				double dx = p == null ? 0.2 : p.getX() - p.xo, dz = p == null ? 0.1 : p.getZ() - p.zo;
+				yield String.format(Locale.ROOT, "%.2f", Math.sqrt(dx * dx + dz * dz) * 20);
+			}
+			case "time" -> LocalTime.now().format(HOURS);
+			case "date" -> LocalDate.now().format(DAY);
+			case "day" -> mc.level == null ? "12" : String.valueOf(mc.level.getGameTime() / 24000);
+			case "health" -> p == null ? "20" : String.valueOf((int) Math.ceil(p.getHealth()));
+			case "food" -> p == null ? "20" : String.valueOf(p.getFoodData().getFoodLevel());
+			case "armor" -> p == null ? "20" : String.valueOf(p.getArmorValue());
+			case "mem" -> {
+				Runtime r = Runtime.getRuntime();
+				yield String.valueOf((r.totalMemory() - r.freeMemory()) * 100 / Math.max(1, r.maxMemory()));
+			}
+			case "light" -> p == null || mc.level == null ? "12" : String.valueOf(mc.level.getBrightness(LightLayer.BLOCK, p.blockPosition()));
+			case "server" -> mc.getCurrentServer() != null && !mc.isLocalServer() ? mc.getCurrentServer().ip : Lang.tr("aerion.hud.singleplayer");
+			case "players" -> mc.getConnection() == null ? "1" : String.valueOf(mc.getConnection().getOnlinePlayers().size());
+			case "totems" -> {
+				if (p == null) yield "2";
+				int n = 0;
+				var inv = p.getInventory();
+				for (int k = 0; k < inv.getContainerSize(); k++) if (inv.getItem(k).is(Items.TOTEM_OF_UNDYING)) n += inv.getItem(k).getCount();
+				yield String.valueOf(n);
+			}
+			case "combo" -> String.valueOf(c.preview() ? 3 : Combat.combo());
+			case "reach" -> Combat.reach() < 0 ? "-" : String.format(Locale.ROOT, "%.2f", Combat.reach());
+			default -> null;
+		};
+	}
+
+	/** The player's ping as the server reports it (0 alone). */
+	static int latencyOf(Minecraft mc, LocalPlayer player) {
+		var connection = mc.getConnection();
+		if (player == null || connection == null) return 0;
+		PlayerInfo info = connection.getPlayerInfo(player.getUUID());
+		return info == null ? 0 : info.getLatency();
+	}
+
 	static final Map<String, Module> MODULES = new LinkedHashMap<>();
 
 	static {
@@ -624,6 +703,16 @@ public final class Hud {
 			int color(Ctx c, int line) {
 				if (!c.flag("blink", true)) return 0xFFFF5555;
 				return Colors.alpha(0xFFFF5555, (int) (170 + 85 * Math.sin(System.currentTimeMillis() / 200.0)));
+			}
+		});
+		MODULES.put("text", new Lines() {
+			List<String> lines(Ctx c) {
+				String pattern = c.opt("text", DEFAULT_TEXT);
+				if (pattern.isBlank()) return c.preview() ? List.of(Lang.tr("aerion.module.text")) : List.of();
+				List<String> out = new ArrayList<>();
+				// "\n" typed in the text starts a new line.
+				for (String line : pattern.split("\\\\n", -1)) out.add(fill(c, line));
+				return out;
 			}
 		});
 		MODULES.put("bossbar", new GameElement("bossbar", 182, 20));
@@ -1304,7 +1393,7 @@ public final class Hud {
 		if (cond && !a.cond) a.since = now;
 		// New timing (a slider just moved): counted from now, or "show for 60 s" on a situation that
 		// began long ago (always, for one) would end at once.
-		String timing = HudConfig.opt(m, "showWhen", "always") + "|" + HudConfig.opt(m, "hideWhen", "never") + "|" + HudConfig.opt(m, "delay", "0") + "|"
+		String timing = HudConfig.opt(m, "showWhen", "always") + "|" + HudConfig.opt(m, "showAll", "0") + "|" + HudConfig.opt(m, "hideWhen", "never") + "|" + HudConfig.opt(m, "delay", "0") + "|"
 				+ HudConfig.opt(m, "showFor", "0");
 		if (!timing.equals(a.timing)) {
 			if (a.timing != null && cond) a.since = now;
@@ -1369,6 +1458,7 @@ public final class Hud {
 		if (!preview && !Game.hudHidden() && mc.player != null) Overlays.draw(g);
 		// The editor draws the modules itself, also while the whole HUD is switched off.
 		if (!preview && (!cfg.enabled() || Game.hudHidden() || mc.player == null || Game.screen() instanceof EditorScreen)) return;
+		if (!preview) pl.aerion.mod.Cost.hudFrame();
 		Theme t = AerionClient.theme();
 		BOUNDS.clear();
 		COLUMN_UP.clear();
@@ -1408,7 +1498,7 @@ public final class Hud {
 			} catch (RuntimeException ex) {
 				AerionClient.warnOnce("hud." + id, ex);
 			} finally {
-				if (!preview) pl.aerion.mod.Cost.part(id).add(started);
+				if (!preview) pl.aerion.mod.Cost.module(id).add(started);
 			}
 		}
 		Map<String, Box> placed = new HashMap<>();
@@ -1421,7 +1511,7 @@ public final class Hud {
 				// One broken module must not take the whole HUD (or the frame) down.
 				AerionClient.warnOnce("hud." + it.id(), ex);
 			} finally {
-				if (!preview) pl.aerion.mod.Cost.part(it.id()).add(started);
+				if (!preview) pl.aerion.mod.Cost.module(it.id()).add(started);
 			}
 		}
 	}

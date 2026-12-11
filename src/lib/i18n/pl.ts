@@ -1403,6 +1403,8 @@ const pl: Dict = {
     intro:
       "Moduły HUD i funkcje moda Aeriona (instancje Fabric 26.4, 26.3 i 1.21.11 z włączonym modem). Zmiany zapisują się od razu i działają także w uruchomionej grze. W grze prawy Shift otwiera układ HUD z przyciskiem Mody do wszystkich ustawień.",
     enabled: "HUD Aeriona",
+    textHint: "Wpisz dowolny tekst; \\n zaczyna nową linię. Wstawki:",
+    pickHint: "Shift + klik zaznacza kilka modułów; przeciągnij jeden, aby przesunąć wszystkie.",
     animations: "Animacje",
     behavior: {
       title: "Zachowanie",
@@ -1421,7 +1423,17 @@ const pl: Dict = {
       gap: "Odstęp",
       attachHint:
         "Jedzie razem z modułem, do którego jest przypięty, i dosuwa się, gdy tamten znika. Odciągnij go, żeby odpiąć.",
+      showAll: "Tylko gdy wszystkie naraz",
+      lock: "Zablokowana pozycja",
+      lockHint: "Nie przesuniesz go przypadkiem, tu ani w grze.",
       situations: {
+        falling: "Spadanie",
+        holdingSword: "Miecz lub topór w ręce",
+        holdingBow: "Łuk lub kusza w ręce",
+        holdingFood: "Jedzenie w ręce",
+        inventory: "Otwarty ekwipunek",
+        survival: "Przetrwanie",
+        creative: "Tryb kreatywny",
         hungry: "Głód",
         lowArmor: "Zbroja na wyczerpaniu",
         sneaking: "Skradanie",
@@ -1489,6 +1501,7 @@ const pl: Dict = {
     keysHint:
       "Klawisze (domyślnie: zoom C, swobodne rozglądanie lewy Alt, układ HUD Prawy Shift, pełna jasność bez klawisza) oraz klawisz włączania każdego modułu ustawisz w grze: prawy Shift → Mody → Klawisze.",
     modules: {
+      text: "Własny tekst",
       armorWarn: "Ostrzeżenie o zbroi",
       totemWarn: "Ostrzeżenie o totemie",
       packs: "Aktywne paczki",
@@ -1526,6 +1539,7 @@ const pl: Dict = {
       toggles: "Aktywne przełączniki",
     },
     about: {
+      text: "Twój tekst ze wstawkami, np. {fps} FPS · {ping} ms.",
       armorWarn: "Ostrzeżenie, gdy zbroja lub trzymany przedmiot zaraz się zniszczy.",
       totemWarn: "Ostrzeżenie, gdy w drugiej ręce długo nie ma totemu.",
       packs: "Aktywna paczka zasobów.",
@@ -1570,6 +1584,9 @@ const pl: Dict = {
       },
       server: {
         hideSingle: "Ukryj w grze jednoosobowej",
+      },
+      text: {
+        text: "Tekst",
       },
       blockInfo: {
         state: "Pokaż twardość",
@@ -1740,6 +1757,7 @@ const pl: Dict = {
         north: "Strony świata",
         shape: "Kształt",
         rotate: "Obracaj razem z graczem",
+        refresh: "Odświeżaj mapę co (s)",
       },
       toggles: {
         sprint: "Pokazuj bieg",

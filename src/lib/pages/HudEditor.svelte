@@ -6,8 +6,9 @@
   // as they are made and a running game picks them up within a second.
   import Icon from "../components/Icon.svelte";
   import Switch from "../components/Switch.svelte";
+  import MultiPick from "../components/MultiPick.svelte";
   import StyleFields from "../hud/StyleFields.svelte";
-  import { FIELDS, MODULE_IDS, PRESETS, sample } from "../hud/modules";
+  import { FIELDS, MODULE_IDS, PRESETS, TEXT_PLACEHOLDERS, sample } from "../hud/modules";
   import { toasts } from "../stores/toasts.svelte";
   import { commands, errorMessage, type HudConfig, type HudModule, type HudStyle } from "../api";
   import { t } from "../i18n/index.svelte";
@@ -105,6 +106,13 @@
     "sneaking",
     "flying",
     "riding",
+    "falling",
+    "holdingSword",
+    "holdingBow",
+    "holdingFood",
+    "inventory",
+    "survival",
+    "creative",
     "night",
     "raining",
     "overworld",
@@ -261,11 +269,64 @@
     return [result, guide];
   }
 
+  /** Modules picked together with Shift + click: dragging one of them moves them all. */
+  let picked = $state<string[]>([]);
+  const locked = (id: string) => opt(mod(id), "lock", "0") === "1";
+
+  /** Several picked modules follow the pointer together (locked ones and ones in a column stay). */
+  function startGroupDrag(e: PointerEvent, el: HTMLElement) {
+    if (!canvas) return;
+    el.setPointerCapture(e.pointerId);
+    const c = canvas.getBoundingClientRect();
+    const [x0, y0] = [e.clientX, e.clientY];
+    const start = picked
+      .filter((id) => !locked(id) && !leaderOf(id))
+      .map((id) => {
+        const r = canvas!.querySelector<HTMLElement>(`.box[data-id="${id}"]`)?.getBoundingClientRect();
+        return r ? { id, left: r.left - c.left, top: r.top - c.top, w: r.width, h: r.height } : null;
+      })
+      .filter((v) => v !== null);
+    const move = (ev: PointerEvent) => {
+      for (const s of start) {
+        const m = mod(s.id);
+        if (!m) continue;
+        if (m.options.anchor && m.options.anchor !== "free") m.options = { ...m.options, anchor: "free" };
+        const left = s.left + ev.clientX - x0;
+        const top = s.top + ev.clientY - y0;
+        m.x = Math.round(Math.min(1, Math.max(0, left / Math.max(1, c.width - s.w))) * 1000);
+        m.y = Math.round(Math.min(1, Math.max(0, top / Math.max(1, c.height - s.h))) * 1000);
+      }
+    };
+    const up = () => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      changed();
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+  }
+
   function startDrag(e: PointerEvent, id: string) {
     const m = mod(id);
     if (!m || !canvas || e.button !== 0) return;
-    selected = id;
     const el = e.currentTarget as HTMLElement;
+    if (e.shiftKey) {
+      // Shift + click: the module joins or leaves the group.
+      const base = picked.length === 0 && selected && selected !== id ? [selected] : picked;
+      picked = base.includes(id) ? base.filter((p) => p !== id) : [...base, id];
+      selected = id;
+      if (picked.length > 1) startGroupDrag(e, el);
+      return;
+    }
+    if (picked.length > 1 && picked.includes(id)) {
+      selected = id;
+      startGroupDrag(e, el);
+      return;
+    }
+    picked = [];
+    selected = id;
+    // A locked module is picked (its settings show) but stays where it is.
+    if (locked(id)) return;
     el.setPointerCapture(e.pointerId);
     const c = canvas.getBoundingClientRect();
     const b = el.getBoundingClientRect();
@@ -320,6 +381,7 @@
     const d = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
     if (!m || !d) return;
     e.preventDefault();
+    if (locked(id)) return;
     detach(m);
     if (m.options.anchor && m.options.anchor !== "free") m.options = { ...m.options, anchor: "free" };
     m.x = Math.min(1000, Math.max(0, m.x + d[0] * (e.shiftKey ? 5 : 1)));
@@ -556,6 +618,7 @@
 
     <div class="layout">
       <div class="col gap-2 stage">
+        <span class="tiny muted">{t("hudEditor.pickHint")}</span>
         <div class="screen" bind:this={canvas} bind:clientWidth={canvasW} class:off={!cfg.enabled}>
           {#if guides.x !== null}<div class="guide v" style:left="{guides.x}px"></div>{/if}
           {#if guides.y !== null}<div class="guide h" style:top="{guides.y}px"></div>{/if}
@@ -567,12 +630,16 @@
               <button
                 class="box"
                 class:sel={selected === id}
+                class:picked={picked.length > 1 && picked.includes(id)}
+                class:locked={locked(id)}
                 style={boxStyle(m, id)}
                 data-id={id}
                 aria-label={t(`hudEditor.modules.${id}`)}
                 onpointerdown={(e) => startDrag(e, id)}
                 onkeydown={(e) => nudge(e, id)}
-                onclick={() => (selected = id)}
+                onclick={(e) => {
+                  if (!e.shiftKey) selected = id;
+                }}
               >
                 {#if id === "keystrokes"}
                   <span class="keys" style:--key={Number(opt(m, "keySize", "18"))}>
@@ -665,6 +732,10 @@
                     onchange={(e) => setOption(selected, f.key, (e.target as HTMLInputElement).value)}
                   /></label
                 >
+                {#if selected === "text"}<p class="tiny muted">
+                    {t("hudEditor.textHint")}
+                    {TEXT_PLACEHOLDERS}
+                  </p>{/if}
               {:else if f.type === "select"}
                 <div class="field">
                   <span class="label">{t(`hudEditor.options.${selected}.${f.key}`)}</span>
@@ -722,31 +793,30 @@
             {#if !["bossbar", "scoreboard", "chatbox"].includes(selected)}
               <h4 class="sub">{t("hudEditor.behavior.title")}</h4>
               <div class="grid2">
-                <label class="field"
-                  ><span class="label">{t("hudEditor.behavior.showWhen")}</span>
-                  <select
-                    class="select"
-                    value={opt(m, "showWhen", "always")}
-                    onchange={(e) => setOption(selected, "showWhen", (e.target as HTMLSelectElement).value)}
-                  >
-                    {#each ["always", ...SITUATIONS] as v (v)}<option value={v}
-                        >{t(`hudEditor.behavior.situations.${v}`)}</option
-                      >{/each}
-                  </select></label
-                >
-                <label class="field"
-                  ><span class="label">{t("hudEditor.behavior.hideWhen")}</span>
-                  <select
-                    class="select"
-                    value={opt(m, "hideWhen", "never")}
-                    onchange={(e) => setOption(selected, "hideWhen", (e.target as HTMLSelectElement).value)}
-                  >
-                    {#each ["never", ...SITUATIONS] as v (v)}<option value={v}
-                        >{t(`hudEditor.behavior.situations.${v}`)}</option
-                      >{/each}
-                  </select></label
-                >
+                <MultiPick
+                  label={t("hudEditor.behavior.showWhen")}
+                  none="always"
+                  values={SITUATIONS}
+                  value={opt(m, "showWhen", "always")}
+                  labelOf={(v) => t(`hudEditor.behavior.situations.${v}`)}
+                  onchange={(v) => setOption(selected, "showWhen", v)}
+                />
+                <MultiPick
+                  label={t("hudEditor.behavior.hideWhen")}
+                  none="never"
+                  values={SITUATIONS}
+                  value={opt(m, "hideWhen", "never")}
+                  labelOf={(v) => t(`hudEditor.behavior.situations.${v}`)}
+                  onchange={(v) => setOption(selected, "hideWhen", v)}
+                />
               </div>
+              {#if opt(m, "showWhen", "always").includes(",")}
+                <Switch
+                  label={t("hudEditor.behavior.showAll")}
+                  checked={opt(m, "showAll", "0") === "1"}
+                  onchange={(v) => setOption(selected, "showAll", v ? "1" : "0")}
+                />
+              {/if}
               <p class="tiny muted">{t("hudEditor.behavior.hint")}</p>
               <div class="grid2">
                 {#each TIMING as f (f.key)}
@@ -787,6 +857,12 @@
                 onchange={(v) => setOption(selected, "pulse", v ? "1" : "0")}
               />
             {/if}
+            <Switch
+              label={t("hudEditor.behavior.lock")}
+              hint={t("hudEditor.behavior.lockHint")}
+              checked={opt(m, "lock", "0") === "1"}
+              onchange={(v) => setOption(selected, "lock", v ? "1" : "0")}
+            />
             {#if !ELEMENTS.includes(selected)}
               <div class="grid2">
                 <label class="field"
@@ -1066,9 +1142,16 @@
     touch-action: none;
   }
   .box:focus-visible,
-  .box.sel {
+  .box.sel,
+  .box.picked {
     outline: 2px dashed var(--c-accent);
     outline-offset: 2px;
+  }
+  .box.picked {
+    outline-style: solid;
+  }
+  .box.locked {
+    cursor: default;
   }
   .keys {
     display: grid;

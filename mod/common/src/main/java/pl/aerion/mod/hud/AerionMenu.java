@@ -122,7 +122,7 @@ public final class AerionMenu implements Page {
 					Option.number("keySize", 18, 12, 30), Option.colour("pressed", "accent"))),
 			Map.entry("minimap", List.of(
 					Option.number("size", 80, 48, 160), Option.number("zoom", 1, 1, 4), Option.select("shape", "square", "square", "round"),
-					Option.toggle("rotate", false), Option.toggle("coords", true), Option.toggle("north", true))),
+					Option.toggle("rotate", false), Option.toggle("coords", true), Option.toggle("north", true), Option.number("refresh", 3, 1, 30))),
 			Map.entry("speed", List.of(
 					Option.format("{speed} m/s", "4.32 m/s", "{speed} b/s", "4.32 b/s", "{speed}", "4.32"),
 					Option.toggle("decimals", true), Option.toggle("vertical", false))),
@@ -674,6 +674,8 @@ public final class AerionMenu implements Page {
 			int[] b = Hud.BOUNDS.get(hudDrag);
 			if (b == null) return;
 			if (!hudMoved && Math.abs(px - hudPressX) + Math.abs(py - hudPressY) < 3) return;
+			// A locked module stays put; letting go still opens its settings.
+			if (HudEditor.locked(hudDrag)) return;
 			hudMoved = true;
 			int[] guides = HudEditor.moveTo(hudDrag, b, px - hudGrabX, py - hudGrabY, guiW, guiH);
 			guideX = guides[0];
@@ -1298,7 +1300,7 @@ public final class AerionMenu implements Page {
 	private static boolean liveWide;
 	/** The panel's rows in groups: the group's name first, then what is in it. */
 	private static final String[][] HUD_GROUPS = {
-		{"info", "fps", "fpsGraph", "ping", "memory", "clock", "session", "server", "speed", "stopwatch", "packs"},
+		{"info", "text", "fps", "fpsGraph", "ping", "memory", "clock", "session", "server", "speed", "stopwatch", "packs"},
 		{"combat", "cps", "keystrokes", "reach", "combo", "armor", "armorWarn", "totems", "totemWarn", "items", "potions", "cooldowns"},
 		{"world", "coords", "direction", "minimap", "day", "light", "blockInfo", "death"},
 		{"screen", "bossbar", "scoreboard", "chatbox", "title", "actionbar", "playerList", "toggles"}
@@ -2126,7 +2128,7 @@ public final class AerionMenu implements Page {
 				JsonObject m = cfg.module(detail);
 				moduleOptions(m);
 				if (fold("look", Lang.tr("aerion.tab.look"), null)) moduleLook(cfg, m);
-				if (!gameElement(detail) && fold("behavior", Lang.tr("aerion.sec.behavior"), Lang.tr("aerion.choice." + HudConfig.opt(m, "showWhen", "always")))) moduleBehavior(m);
+				if (!gameElement(detail) && fold("behavior", Lang.tr("aerion.sec.behavior"), situationSummary(m))) moduleBehavior(m);
 				String anchor = HudConfig.opt(m, "anchor", "free");
 				if (fold("place", Lang.tr("aerion.sec.place"), HudConfig.num(m, "scale", 100) + "% \u00b7 " + Lang.tr("aerion.choice." + anchor))) modulePlace(m);
 			}
@@ -2288,7 +2290,7 @@ public final class AerionMenu implements Page {
 			}
 		}
 		// Settings every HUD module has (when it shows, how it comes and goes).
-		for (String k : new String[] {"showWhen", "hideWhen", "showFor", "delay", "linger", "animate", "fade", "pulse"}) {
+		for (String k : new String[] {"showWhen", "showAll", "hideWhen", "showFor", "delay", "linger", "animate", "fade", "pulse"}) {
 			String label = Lang.tr("aerion.opt." + k);
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.everyModule"), () -> go(Section.HUD, null), null));
 		}
@@ -2530,7 +2532,9 @@ public final class AerionMenu implements Page {
 		Draw.control(g, bx, y + 1, w, ROW - 3, 3, typing ? accent : over ? track : line, typing ? tile : control);
 		String shown = typing ? fieldText + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : value;
 		boolean empty = !typing && value.isEmpty();
-		Txt.draw(g, ellipsize(empty ? placeholder : shown, w - 10), bx + 5, y + 1 + (ROW - 3) / 2f, SMALL, empty ? muted : text);
+		// While typing, the end (where the letters go) stays in view.
+		String fit = typing ? tail(shown, w - 10, SMALL) : ellipsize(empty ? placeholder : shown, w - 10);
+		Txt.draw(g, fit, bx + 5, y + 1 + (ROW - 3) / 2f, SMALL, empty ? muted : text);
 		hit(bx, y + 1, w, ROW - 3, f -> {
 			fieldKey = key;
 			fieldText = value;
@@ -2703,6 +2707,14 @@ public final class AerionMenu implements Page {
 		return ellipsize(s, width, TEXT);
 	}
 
+	/** The end of a text that fits the width, "…" in front when cut. */
+	private static String tail(String s, int width, float size) {
+		if (Txt.width(s, size) <= width) return s;
+		int from = 0;
+		while (from < s.length() - 1 && Txt.width("…" + s.substring(from), size) > width) from++;
+		return "…" + s.substring(from);
+	}
+
 	/** Cut texts by text, width and size: measuring letter by letter every frame adds up. */
 	private static final Map<String, String> CUT = new HashMap<>();
 
@@ -2749,25 +2761,36 @@ public final class AerionMenu implements Page {
 	/** The module's own options (none for some). */
 	private void moduleOptions(JsonObject m) {
 		List<Option> options = OPTIONS.getOrDefault(detail, List.of());
-		if (!options.isEmpty()) {
+		if (!options.isEmpty() || detail.equals("text")) {
 			beginCard(Lang.tr("aerion.sec.options"));
 			for (Option o : options) option(m, o);
+			if (detail.equals("text")) {
+				textRow("text.text", Lang.tr("aerion.opt.text.text"), HudConfig.opt(m, "text", Hud.DEFAULT_TEXT), Hud.DEFAULT_TEXT, v -> setOption(m, "text", v));
+				note(Lang.tr("aerion.hint.text") + " " + Hud.PLACEHOLDERS);
+			}
 			if (options.stream().anyMatch(o -> o.key.equals("format"))) note(Lang.tr("aerion.panel.formatHint"));
 			if (List.of("bossbar", "scoreboard", "chatbox", "title", "actionbar").contains(detail)) note(Lang.tr("aerion.hint.element"));
 			endCard();
 		}
 	}
 
+	/** The behaviour section's summary: the first situation it shows in, and how many more. */
+	private static String situationSummary(JsonObject m) {
+		List<String> on = Situations.picked(HudConfig.opt(m, "showWhen", "always"));
+		return on.isEmpty() ? Lang.tr("aerion.choice.always") : Lang.tr("aerion.choice." + on.get(0)) + (on.size() > 1 ? " +" + (on.size() - 1) : "");
+	}
+
 	/** Shown only in some situations, and how it comes and goes. */
 	private void moduleBehavior(JsonObject m) {
 		if (!gameElement(detail)) {
 			beginCard(Lang.tr("aerion.sec.behavior"));
-			String[] show = new String[Situations.IDS.size() + 1], hide = new String[Situations.IDS.size() + 1];
-			show[0] = "always";
-			hide[0] = "never";
-			for (int i = 0; i < Situations.IDS.size(); i++) show[i + 1] = hide[i + 1] = Situations.IDS.get(i);
-			cycle(Lang.tr("aerion.opt.showWhen"), show, choiceLabels(show), HudConfig.opt(m, "showWhen", "always"), v -> setOption(m, "showWhen", v));
-			cycle(Lang.tr("aerion.opt.hideWhen"), hide, choiceLabels(hide), HudConfig.opt(m, "hideWhen", "never"), v -> setOption(m, "hideWhen", v));
+			String[] ids = Situations.IDS.toArray(new String[0]);
+			// Several situations each: shown in any of them (or all at once), hidden in any.
+			situations(Lang.tr("aerion.opt.showWhen"), "always", ids, HudConfig.opt(m, "showWhen", "always"), v -> setOption(m, "showWhen", v));
+			if (Situations.picked(HudConfig.opt(m, "showWhen", "always")).size() > 1) {
+				toggle(Lang.tr("aerion.opt.showAll"), "1".equals(HudConfig.opt(m, "showAll", "0")), v -> setOption(m, "showAll", v ? "1" : "0"));
+			}
+			situations(Lang.tr("aerion.opt.hideWhen"), "never", ids, HudConfig.opt(m, "hideWhen", "never"), v -> setOption(m, "hideWhen", v));
 			slider(Lang.tr("aerion.opt.showFor"), HudConfig.num(optionsOf(m), "showFor", 0), 0, 0, 60, 1, " s", v -> setOption(m, "showFor", String.valueOf(v)));
 			slider(Lang.tr("aerion.opt.delay"), HudConfig.num(optionsOf(m), "delay", 0), 0, 0, 10, 1, " s", v -> setOption(m, "delay", String.valueOf(v)));
 			slider(Lang.tr("aerion.opt.linger"), HudConfig.num(optionsOf(m), "linger", 0), 0, 0, 30, 1, " s", v -> setOption(m, "linger", String.valueOf(v)));
@@ -2780,10 +2803,27 @@ public final class AerionMenu implements Page {
 		}
 	}
 
+	/**
+	 * What the module costs while playing: its time per frame over the last second, green when
+	 * light, yellow from 0.1 ms, red from 0.5 ms.
+	 */
+	private void costRow(String id) {
+		beginRow("cost:" + id);
+		Txt.draw(g, Lang.tr("aerion.place.cost"), x, y + ROW / 2f, TEXT, text);
+		double ms = pl.aerion.mod.Cost.lastMs(id);
+		String value = ms <= 0 ? Lang.tr("aerion.place.costIdle") : Lang.tr("aerion.place.costValue").replace("{ms}", String.format(java.util.Locale.ROOT, ms < 0.01 ? "%.3f" : "%.2f", ms));
+		int color = ms <= 0 ? muted : ms < 0.1 ? 0xFF55DD77 : ms < 0.5 ? 0xFFFFE25A : 0xFFFF5555;
+		Txt.draw(g, ellipsize(value, x + colW - controlX(), SMALL), controlX(), y + ROW / 2f, SMALL, color);
+		y += ROW;
+		endRow();
+	}
+
 	/** Size and where it sits on the screen. */
 	private void modulePlace(JsonObject m) {
 		beginCard(Lang.tr("aerion.sec.place"));
 		slider(Lang.tr("aerion.panel.scale"), HudConfig.num(m, "scale", 100), defaultOf(m, "scale", 100), 25, 400, 5, "%", v -> m.addProperty("scale", v));
+		toggle(Lang.tr("aerion.opt.lock"), "1".equals(HudConfig.opt(m, "lock", "0")), v -> setOption(m, "lock", v ? "1" : "0"));
+		if (!gameElement(detail)) costRow(detail);
 		if (!gameElement(detail)) {
 			attachRow(m);
 			if (Hud.leader(AerionClient.hud(), detail) != null) {
@@ -4427,6 +4467,56 @@ public final class AerionMenu implements Page {
 					set.accept(v);
 					touch();
 					expanded = null;
+				}, false);
+				iy += ih;
+			}
+			y = iy + 6;
+		}
+		endRow();
+	}
+
+	/**
+	 * Several situations picked from one drop-down (stored as "combat,lowHealth"): a click on one
+	 * ticks or unticks it and the list stays open; the first row (`none`: "always" or "never")
+	 * clears them.
+	 */
+	private void situations(String label, String none, String[] values, String current, Consumer<String> set) {
+		String id = "drop:" + label;
+		boolean open = id.equals(expanded);
+		List<String> on = Situations.picked(current);
+		beginRow(id);
+		Txt.draw(g, label, x, y + ROW / 2f, TEXT, text);
+		int bx = controlX(), bw = controlW(), bh = ROW - 4, by = y + 2;
+		String shown = on.isEmpty() ? Lang.tr("aerion.choice." + none) : Lang.tr("aerion.choice." + on.get(0)) + (on.size() > 1 ? " +" + (on.size() - 1) : "");
+		boolean over = inside(bx, by, bw, bh);
+		Draw.rounded(g, bx, by, bw, bh, 3, open ? Colors.mix(control, accent, 0.25f) : over ? Colors.mix(control, text, 0.08f) : control);
+		Txt.draw(g, ellipsize(shown, bw - 22, SMALL), bx + 7, by + bh / 2f, SMALL, text);
+		int ax = bx + bw - 12, ay = by + bh / 2;
+		for (int r = 0; r < 3; r++) {
+			int row = open ? ay + 1 - r : ay - 1 + r;
+			g.fill(ax - (2 - r), row, ax + (3 - r), row + 1, muted);
+		}
+		hit(bx, by, bw, bh, f -> expanded = open ? null : id, false);
+		y += ROW;
+		if (open) {
+			int ih = ROW - 5, count = values.length + 1;
+			Draw.rounded(g, bx, y - 1, bw, count * ih + 4, 3, Colors.alpha(control, 0xF0));
+			int iy = y + 1;
+			for (int i = 0; i < count; i++) {
+				String v = i == 0 ? none : values[i - 1];
+				boolean ticked = i == 0 ? on.isEmpty() : on.contains(v), hover = inside(bx + 2, iy, bw - 4, ih);
+				if (hover) Draw.rounded(g, bx + 2, iy, bw - 4, ih, 2, Colors.mix(control, text, 0.08f));
+				// A tick box: filled with the accent when picked.
+				int cb = ih - 5, cx = bx + 6, cy = iy + (ih - cb) / 2;
+				Draw.rounded(g, cx, cy, cb, cb, 2, ticked ? accent : Colors.mix(control, text, 0.18f));
+				if (ticked) Icons.draw(g, "check", cx + 0.5f, cy + 0.5f, cb - 1, accentText);
+				Txt.draw(g, Lang.tr("aerion.choice." + v), cx + cb + 6, iy + ih / 2f, SMALL, ticked || hover ? text : muted);
+				hit(bx + 2, iy, bw - 4, ih, f -> {
+					List<String> next = new ArrayList<>(on);
+					if (v.equals(none)) next.clear();
+					else if (!next.remove(v)) next.add(v);
+					set.accept(next.isEmpty() ? none : String.join(",", next));
+					touch();
 				}, false);
 				iy += ih;
 			}

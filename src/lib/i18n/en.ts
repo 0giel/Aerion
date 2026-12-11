@@ -1351,6 +1351,8 @@ const en = {
     intro:
       "HUD modules and features of the Aerion mod (Fabric 26.4, 26.3 and 1.21.11 instances with the mod on). Changes save at once and apply to a running game too. In game, Right Shift opens the HUD layout, with a Mods button for all settings.",
     enabled: "Aerion HUD",
+    textHint: "Type any text; \\n starts a new line. Values to put in:",
+    pickHint: "Shift + click picks several modules; drag one of them to move them all.",
     animations: "Animations",
     behavior: {
       title: "Behaviour",
@@ -1369,7 +1371,17 @@ const en = {
       gap: "Gap",
       attachHint:
         "Moves with the module it is attached to and moves up when that one hides. Drag it away to free it.",
+      showAll: "Only when all hold",
+      lock: "Locked in place",
+      lockHint: "It can't be dragged by mistake, here or in game.",
       situations: {
+        falling: "Falling",
+        holdingSword: "Holding a sword or axe",
+        holdingBow: "Holding a bow or crossbow",
+        holdingFood: "Holding food",
+        inventory: "Inventory open",
+        survival: "Survival",
+        creative: "Creative",
         hungry: "Hungry",
         lowArmor: "Armor nearly broken",
         sneaking: "Sneaking",
@@ -1437,6 +1449,7 @@ const en = {
     keysHint:
       "Keys (default: zoom C, freelook left Alt, HUD layout Right Shift, fullbright unbound), and a key to switch each module on or off, are set in game: Right Shift → Mods → Key bindings.",
     modules: {
+      text: "Custom text",
       armorWarn: "Armor warning",
       totemWarn: "Totem warning",
       packs: "Pack display",
@@ -1474,6 +1487,7 @@ const en = {
       toggles: "Toggle status",
     },
     about: {
+      text: "Your own text with values put in, e.g. {fps} FPS · {ping} ms.",
       armorWarn: "A warning when armor or a held item is nearly broken.",
       totemWarn: "A warning when your off hand has had no totem for a while.",
       packs: "The active resource pack.",
@@ -1518,6 +1532,9 @@ const en = {
       },
       server: {
         hideSingle: "Hide in singleplayer",
+      },
+      text: {
+        text: "Text",
       },
       blockInfo: {
         state: "Show hardness",
@@ -1688,6 +1705,7 @@ const en = {
         north: "Compass letters",
         shape: "Shape",
         rotate: "Turn with the player",
+        refresh: "Renew the map every (s)",
       },
       toggles: {
         sprint: "Show sprint",

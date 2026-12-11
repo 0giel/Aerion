@@ -50,6 +50,7 @@ public final class HudConfig {
 			  "light":{"enabled":false,"x":500,"y":90,"scale":100},
 			  "armorWarn":{"enabled":false,"x":500,"y":330,"scale":100},
 			  "totemWarn":{"enabled":false,"x":500,"y":370,"scale":100},
+			  "text":{"enabled":false,"x":500,"y":450,"scale":100},
 			  "packs":{"enabled":false,"x":500,"y":410,"scale":100},
 			  "bossbar":{"enabled":false,"x":500,"y":55,"scale":100},
 			  "scoreboard":{"enabled":false,"x":1000,"y":500,"scale":100},

@@ -70,6 +70,7 @@ particles
 fog
 skinLayers
 totemWarn
+text
 armor
 clock
 memory
@@ -97,3 +98,6 @@ features
 fovLock
 inventory
 invSearch
+check
+redo
+copy

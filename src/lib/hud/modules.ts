@@ -9,6 +9,39 @@ export type Field =
   | { key: string; type: "number"; def: string; min: number; max: number }
   | { key: string; type: "color"; def: string };
 
+/** The custom text module's text until one is typed (the same as the mod's). */
+export const TEXT_DEFAULT = "{fps} FPS  {ping} ms";
+
+/** Placeholders the custom text module fills in. */
+export const TEXT_PLACEHOLDERS =
+  "{fps} {ping} {cps} {rcps} {x} {y} {z} {dir} {biome} {speed} {time} {date} {day} {health} {food} {armor} {mem} {light} {server} {players} {totems} {combo} {reach}";
+
+const TEXT_SAMPLE: Record<string, string | number> = {
+  fps: 144,
+  ping: 42,
+  cps: 9,
+  rcps: 4,
+  x: 128,
+  y: 64,
+  z: -33,
+  dir: "N",
+  biome: "plains",
+  speed: "4.32",
+  time: "21:37",
+  date: "01.11.2026",
+  day: 12,
+  health: 20,
+  food: 18,
+  armor: 15,
+  mem: 30,
+  light: 12,
+  server: "play.example.net",
+  players: 24,
+  totems: 2,
+  combo: 3,
+  reach: "3.12",
+};
+
 export const MODULE_IDS = [
   "fps",
   "coords",
@@ -45,6 +78,7 @@ export const MODULE_IDS = [
   "stopwatch",
   "server",
   "cooldowns",
+  "text",
 ] as const;
 
 export const FIELDS: Record<string, Field[]> = {
@@ -125,6 +159,7 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "rotate", type: "toggle", def: "0" },
     { key: "coords", type: "toggle", def: "1" },
     { key: "north", type: "toggle", def: "1" },
+    { key: "refresh", type: "number", def: "3", min: 1, max: 30 },
   ],
   speed: [
     { key: "format", type: "text", def: "{speed} m/s" },
@@ -200,6 +235,7 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "hideZero", type: "toggle", def: "1" },
   ],
   server: [{ key: "hideSingle", type: "toggle", def: "0" }],
+  text: [{ key: "text", type: "text", def: TEXT_DEFAULT }],
   playerList: [
     { key: "max", type: "number", def: "10", min: 1, max: 50 },
     { key: "ping", type: "toggle", def: "1" },
@@ -302,6 +338,11 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
       return ["play.example.net"];
     case "cooldowns":
       return ["▰▰▰▰▱▱", "▰▰▱▱▱▱"];
+    case "text":
+      // "\n" typed in the text starts a new line, as in the game.
+      return opt("text", TEXT_DEFAULT)
+        .split("\\n")
+        .map((line) => fill(line, TEXT_SAMPLE));
     default:
       return [];
   }
