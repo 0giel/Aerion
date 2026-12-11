@@ -1486,6 +1486,7 @@ const pl: Dict = {
       "Klawisze (domyślnie: zoom C, swobodne rozglądanie lewy Alt, układ HUD Prawy Shift, pełna jasność bez klawisza) oraz klawisz włączania każdego modułu ustawisz w grze: prawy Shift → Mody → Klawisze.",
     modules: {
       armorWarn: "Ostrzeżenie o zbroi",
+      totemWarn: "Ostrzeżenie o totemie",
       packs: "Aktywne paczki",
       bossbar: "Pasek bossa",
       scoreboard: "Tablica wyników",
@@ -1522,6 +1523,7 @@ const pl: Dict = {
     },
     about: {
       armorWarn: "Ostrzeżenie, gdy zbroja lub trzymany przedmiot zaraz się zniszczy.",
+      totemWarn: "Ostrzeżenie, gdy w drugiej ręce długo nie ma totemu.",
       packs: "Aktywna paczka zasobów.",
       bossbar: "Przesuń, przeskaluj lub ukryj pasek bossa.",
       scoreboard: "Przesuń, przeskaluj lub ukryj tablicę wyników.",
@@ -1582,6 +1584,12 @@ const pl: Dict = {
       armorWarn: {
         threshold: "Ostrzegaj od (%)",
         held: "Licz trzymany przedmiot",
+        sound: "Dźwięk",
+        blink: "Miganie",
+      },
+      totemWarn: {
+        seconds: "Ostrzegaj po (s)",
+        owned: "Tylko z totemem w ekwipunku",
         sound: "Dźwięk",
         blink: "Miganie",
       },

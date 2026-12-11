@@ -339,6 +339,7 @@ const MODULES: &[(&str, bool, u16, u16)] = &[
     ("day", false, 500, 250),
     ("light", false, 500, 90),
     ("armorWarn", false, 500, 330),
+    ("totemWarn", false, 500, 370),
     ("packs", false, 500, 410),
     ("bossbar", false, 500, 55),
     ("scoreboard", false, 1000, 500),

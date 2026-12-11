@@ -1434,6 +1434,7 @@ const en = {
       "Keys (default: zoom C, freelook left Alt, HUD layout Right Shift, fullbright unbound), and a key to switch each module on or off, are set in game: Right Shift → Mods → Key bindings.",
     modules: {
       armorWarn: "Armor warning",
+      totemWarn: "Totem warning",
       packs: "Pack display",
       bossbar: "Boss bar",
       scoreboard: "Scoreboard",
@@ -1470,6 +1471,7 @@ const en = {
     },
     about: {
       armorWarn: "A warning when armor or a held item is nearly broken.",
+      totemWarn: "A warning when your off hand has had no totem for a while.",
       packs: "The active resource pack.",
       bossbar: "Move, resize or hide the game's boss bar.",
       scoreboard: "Move, resize or hide the game's scoreboard.",
@@ -1530,6 +1532,12 @@ const en = {
       armorWarn: {
         threshold: "Warn at (%)",
         held: "Include held item",
+        sound: "Sound",
+        blink: "Blink",
+      },
+      totemWarn: {
+        seconds: "Warn after (s)",
+        owned: "Only with a totem in inventory",
         sound: "Sound",
         blink: "Blink",
       },

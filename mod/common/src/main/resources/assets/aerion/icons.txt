@@ -69,6 +69,7 @@ motionBlur
 particles
 fog
 skinLayers
+totemWarn
 armor
 clock
 memory

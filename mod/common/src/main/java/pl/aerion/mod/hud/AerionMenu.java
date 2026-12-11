@@ -139,6 +139,7 @@ public final class AerionMenu implements Page {
 			Map.entry("light", List.of(Option.toggle("colored", true), Option.toggle("sky", false))),
 			Map.entry("packs", List.of(Option.toggle("all", false), Option.toggle("hideEmpty", true))),
 			Map.entry("armorWarn", List.of(Option.number("threshold", 15, 1, 60), Option.toggle("held", true), Option.toggle("sound", true), Option.toggle("blink", true))),
+			Map.entry("totemWarn", List.of(Option.number("seconds", 30, 0, 300), Option.toggle("owned", true), Option.toggle("sound", true), Option.toggle("blink", true))),
 			Map.entry("bossbar", List.of(Option.toggle("hide", false))),
 			Map.entry("scoreboard", List.of(Option.toggle("hide", false))),
 			Map.entry("chatbox", List.of(Option.toggle("hide", false))),
@@ -1292,7 +1293,7 @@ public final class AerionMenu implements Page {
 	/** The panel's rows in groups: the group's name first, then what is in it. */
 	private static final String[][] HUD_GROUPS = {
 		{"info", "fps", "fpsGraph", "ping", "memory", "clock", "session", "server", "speed", "stopwatch", "packs"},
-		{"combat", "cps", "keystrokes", "reach", "combo", "armor", "armorWarn", "totems", "items", "potions", "cooldowns"},
+		{"combat", "cps", "keystrokes", "reach", "combo", "armor", "armorWarn", "totems", "totemWarn", "items", "potions", "cooldowns"},
 		{"world", "coords", "direction", "minimap", "day", "light", "blockInfo", "death"},
 		{"screen", "bossbar", "scoreboard", "chatbox", "title", "actionbar", "playerList", "toggles"}
 	};

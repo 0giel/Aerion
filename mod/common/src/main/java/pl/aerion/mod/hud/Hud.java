@@ -546,6 +546,42 @@ public final class Hud {
 				return Colors.alpha(0xFFFF5555, (int) (170 + 85 * Math.sin(System.currentTimeMillis() / 200.0)));
 			}
 		});
+		MODULES.put("totemWarn", new Lines() {
+			private boolean warned;
+			private LocalPlayer seen;
+			/** The tick when the off hand last held a totem (or when the counting started). */
+			private int since;
+
+			List<String> lines(Ctx c) {
+				if (c.preview()) return List.of("! " + Lang.tr("aerion.hud.noTotem"));
+				LocalPlayer p = c.player();
+				boolean warn = false;
+				if (p != null && p.isAlive() && !p.isCreative() && !p.isSpectator()) {
+					// A new player object (joining, respawning) starts the counting again.
+					if (p != seen || p.tickCount < since) {
+						seen = p;
+						since = p.tickCount;
+					}
+					if (p.getOffhandItem().is(Items.TOTEM_OF_UNDYING) || (c.flag("owned", true) && !hasTotem(p))) since = p.tickCount;
+					else warn = p.tickCount - since >= Math.max(0, Math.min(300, c.num("seconds", 30))) * 20;
+				}
+				if (warn && !warned && c.flag("sound", true)) pl.aerion.mod.platform.Game.uiSound(SoundEvents.NOTE_BLOCK_PLING, 0.8f);
+				warned = warn;
+				return warn ? List.of("! " + Lang.tr("aerion.hud.noTotem")) : List.of();
+			}
+
+			private static boolean hasTotem(LocalPlayer p) {
+				var inv = p.getInventory();
+				for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(Items.TOTEM_OF_UNDYING)) return true;
+				return false;
+			}
+
+			@Override
+			int color(Ctx c, int line) {
+				if (!c.flag("blink", true)) return 0xFFFF5555;
+				return Colors.alpha(0xFFFF5555, (int) (170 + 85 * Math.sin(System.currentTimeMillis() / 200.0)));
+			}
+		});
 		MODULES.put("bossbar", new GameElement("bossbar", 182, 20));
 		MODULES.put("scoreboard", new GameElement("scoreboard", 90, 100));
 		MODULES.put("chatbox", new GameElement("chatbox", 320, 90));
