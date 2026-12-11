@@ -19,6 +19,7 @@ import net.minecraft.server.packs.PathPackResources;
 import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackSource;
 import pl.aerion.mod.AerionClient;
+import pl.aerion.mod.Chroma;
 import pl.aerion.mod.hud.HudConfig;
 import pl.aerion.mod.platform.Game;
 
@@ -40,11 +41,29 @@ public final class Effects {
 		return HudConfig.enabled(AerionClient.feature("effects"), false);
 	}
 
-	/** The chosen glint colour (0xRRGGBB), or -1 for the game's own. */
+	/** The chosen glint colour (0xRRGGBB), or -1 for the game's own ("custom": `glintColor`). */
 	public static int glint() {
 		HudConfig cfg = AerionClient.hud();
 		if (cfg == null || !on()) return -1;
-		return GLINTS.getOrDefault(HudConfig.opt(cfg.feature("effects"), "glint", "default"), -1);
+		JsonObject f = cfg.feature("effects");
+		String pick = HudConfig.opt(f, "glint", "default");
+		if (pick.equals("custom")) {
+			// `accent` or `#rrggbb`; a moving `chroma` would rewrite the pack all the time.
+			String value = HudConfig.opt(f, "glintColor", "#a050ff");
+			return Chroma.VALUE.equals(value) ? 0xA050FF : Chroma.parse(value, 0xFFA050FF) & 0xFFFFFF;
+		}
+		return GLINTS.getOrDefault(pick, -1);
+	}
+
+	/** The glint's strength in percent (0–200, 100 = as bright as the game's). */
+	public static int strength() {
+		HudConfig cfg = AerionClient.hud();
+		if (cfg == null || !on()) return 100;
+		try {
+			return Math.max(0, Math.min(200, Integer.parseInt(HudConfig.opt(cfg.feature("effects"), "glintStrength", "100"))));
+		} catch (NumberFormatException e) {
+			return 100;
+		}
 	}
 
 	/** Share of new particles that are kept (1 = all). */
@@ -105,7 +124,7 @@ public final class Effects {
 	private static String written;
 
 	private static String wanted() {
-		return glint() + "/" + ClearGlass.key();
+		return glint() + "/" + strength() + "/" + ClearGlass.key();
 	}
 
 	/** Writes the pack for the chosen glint and glass (empty while both are the game's own). */
@@ -114,16 +133,17 @@ public final class Effects {
 		Path root = dir();
 		Files.createDirectories(root);
 		Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"description\":\"Aerion effects\",\"min_format\":75,\"max_format\":97}}", StandardCharsets.UTF_8);
-		writeGlint(glint());
+		writeGlint(glint(), strength());
 		ClearGlass.write(root);
 		written = want;
 	}
 
-	private static void writeGlint(int colour) throws Exception {
+	/** The glint is added on top of the item, so its brightness is its strength. */
+	private static void writeGlint(int colour, int strength) throws Exception {
 		Path root = dir(), misc = root.resolve("assets/minecraft/textures/misc");
 		for (String name : TEXTURES) {
 			Path png = misc.resolve(name + ".png"), meta = misc.resolve(name + ".png.mcmeta");
-			if (colour < 0) {
+			if (colour < 0 && strength == 100) {
 				Files.deleteIfExists(png);
 				Files.deleteIfExists(meta);
 				continue;
@@ -136,19 +156,29 @@ public final class Effects {
 			if (in == null) continue;
 			BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
 			int cr = (colour >> 16) & 0xFF, cg = (colour >> 8) & 0xFF, cb = colour & 0xFF;
+			float k = strength / 100f;
 			for (int y = 0; y < in.getHeight(); y++) {
 				for (int x = 0; x < in.getWidth(); x++) {
 					int p = in.getRGB(x, y);
 					int r = (p >> 16) & 0xFF, g = (p >> 8) & 0xFF, b = p & 0xFF;
-					// The glint is purple: its brightness, carried over to the new colour.
-					float l = Math.min(1f, Math.max(r, Math.max(g, b)) / 255f * 1.1f);
-					out.setRGB(x, y, (p & 0xFF000000) | Math.round(cr * l) << 16 | Math.round(cg * l) << 8 | Math.round(cb * l));
+					if (colour >= 0) {
+						// The glint is purple: its brightness, carried over to the new colour.
+						float l = Math.min(1f, Math.max(r, Math.max(g, b)) / 255f * 1.1f);
+						r = Math.round(cr * l);
+						g = Math.round(cg * l);
+						b = Math.round(cb * l);
+					}
+					out.setRGB(x, y, (p & 0xFF000000) | channel(r, k) << 16 | channel(g, k) << 8 | channel(b, k));
 				}
 			}
 			Files.createDirectories(misc);
 			ImageIO.write(out, "png", png.toFile());
 			Files.writeString(meta, "{\"texture\":{\"blur\":true}}", StandardCharsets.UTF_8);
 		}
+	}
+
+	private static int channel(int v, float k) {
+		return Math.min(255, Math.round(v * k));
 	}
 
 	/**

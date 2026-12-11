@@ -227,8 +227,8 @@ pub struct HudFeatures {
     /// "Reconnect" on the disconnect screen (`options.auto`: seconds before trying by itself, 0
     /// never); on unless switched off.
     pub reconnect: OnFeature,
-    /// The enchantment glint's colour (`options.glint`) and the share of particles kept
-    /// (`options.particles`, %).
+    /// The enchantment glint's colour (`options.glint`, `options.glintColor`) and strength
+    /// (`options.glintStrength`, %) and the share of particles kept (`options.particles`, %).
     pub effects: FeatureOptions,
     /// The quick wheel (`options.slot1`…`slot8`: an action each).
     pub wheel: FeatureOptions,

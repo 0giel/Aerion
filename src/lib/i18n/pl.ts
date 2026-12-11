@@ -1911,7 +1911,7 @@ const pl: Dict = {
       reconnectHint: "Powrót na serwer jednym kliknięciem po restarcie albo zerwanym połączeniu.",
       effects: "Połysk i iskry",
       effectsHint:
-        "Kolor połysku zaklęć, mniej cząsteczek i iskry przy każdym uderzeniu; ustawisz je w menu w grze.",
+        "Kolor i siła połysku zaklęć, mniej cząsteczek i iskry przy każdym uderzeniu; ustawisz je w menu w grze.",
       wheel: "Koło skrótów",
       wheelHint: "Przytrzymaj ` w grze i wskaż myszą akcję; co jest w kole, ustawisz w menu w grze.",
       mapMemory: "Zapamiętywanie mapy",

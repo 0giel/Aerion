@@ -1173,8 +1173,8 @@ export type HudFeatures_Deserialize = {
 	 */
 	reconnect?: OnFeature_Deserialize,
 	/**
-	 *  The enchantment glint's colour (`options.glint`) and the share of particles kept
-	 *  (`options.particles`, %).
+	 *  The enchantment glint's colour (`options.glint`, `options.glintColor`) and strength
+	 *  (`options.glintStrength`, %) and the share of particles kept (`options.particles`, %).
 	 */
 	effects?: FeatureOptions_Deserialize,
 	/**  The quick wheel (`options.slot1`…`slot8`: an action each). */
@@ -1317,8 +1317,8 @@ export type HudFeatures_Serialize = {
 	 */
 	reconnect: OnFeature_Serialize,
 	/**
-	 *  The enchantment glint's colour (`options.glint`) and the share of particles kept
-	 *  (`options.particles`, %).
+	 *  The enchantment glint's colour (`options.glint`, `options.glintColor`) and strength
+	 *  (`options.glintStrength`, %) and the share of particles kept (`options.particles`, %).
 	 */
 	effects: FeatureOptions_Serialize,
 	/**  The quick wheel (`options.slot1`…`slot8`: an action each). */

@@ -202,7 +202,8 @@ public final class AerionMenu implements Page {
 			Map.entry("streamer", List.of(Option.toggle("disguise", true))),
 			Map.entry("reconnect", List.of(Option.number("auto", 0, 0, 60))),
 			Map.entry("backgroundFps", List.of(Option.number("unfocused", 30, 5, 120), Option.number("minimized", 5, 1, 10))),
-			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white"), Option.number("particles", 100, 0, 100),
+			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white", "custom"),
+					Option.colour("glintColor", "#a050ff"), Option.number("glintStrength", 100, 0, 200), Option.number("particles", 100, 0, 100),
 					Option.toggle("crits", false), Option.toggle("sharpness", false))),
 			Map.entry("food", List.of(Option.toggle("saturation", true), Option.toggle("preview", true), Option.toggle("tooltip", true))),
 			Map.entry("hitboxes", List.of(
@@ -2957,7 +2958,11 @@ public final class AerionMenu implements Page {
 		} else if (detail.equals("freelook")) {
 			toggle(Lang.tr("aerion.feature.freelookHold"), HudConfig.bool(f, "hold", true), v -> f.addProperty("hold", v));
 		}
-		for (Option o : OPTIONS.getOrDefault(detail, List.of())) option(f, o);
+		for (Option o : OPTIONS.getOrDefault(detail, List.of())) {
+			// The glint's own colour only once "Custom" is picked.
+			if (detail.equals("effects") && o.key().equals("glintColor") && !HudConfig.opt(f, "glint", "default").equals("custom")) continue;
+			option(f, o);
+		}
 		if (detail.equals("badges")) badgePick(f);
 		if (detail.equals("hurtCam")) note(Lang.tr("aerion.hint.hurtCam"));
 		if (detail.equals("chat")) {
@@ -3035,7 +3040,8 @@ public final class AerionMenu implements Page {
 			if (o.def.equals("theme")) {
 				color(owner + "." + o.key, label, new String[] {"theme", "accent"}, new String[] {Lang.tr("aerion.choice.theme"), Lang.tr("aerion.style.accent")}, value, v -> setOption(m, o.key, v));
 			} else {
-				color(owner + "." + o.key, label, new String[] {"accent"}, new String[] {Lang.tr("aerion.style.accent")}, value, v -> setOption(m, o.key, v));
+				// The glint is a texture written into a pack: a colour that keeps moving can't be one.
+				color(owner + "." + o.key, label, new String[] {"accent"}, new String[] {Lang.tr("aerion.style.accent")}, value, !o.key.equals("glintColor"), v -> setOption(m, o.key, v));
 			}
 		} else if (o.choices != null) {
 			String[] labels = o.labels;
@@ -4558,10 +4564,14 @@ public final class AerionMenu implements Page {
 
 	/** Named choices, chroma, and a custom colour whose picker opens on demand. */
 	private void color(String id, String label, String[] words, String[] wordLabels, String current, Consumer<String> set) {
+		color(id, label, words, wordLabels, current, true, set);
+	}
+
+	private void color(String id, String label, String[] words, String[] wordLabels, String current, boolean withChroma, Consumer<String> set) {
 		beginRow("color:" + id);
 		Txt.draw(g, label, x, y + ROW / 2f, TEXT, text);
 		// The chips' width: on the label's row when they fit, else on a row of their own below.
-		float chips = Txt.width(Lang.tr("aerion.style.chroma"), SMALL) + Txt.width(Lang.tr("aerion.style.custom"), SMALL) + 31 + 2 * (words.length + 1);
+		float chips = (withChroma ? Txt.width(Lang.tr("aerion.style.chroma"), SMALL) + 10 : 0) + Txt.width(Lang.tr("aerion.style.custom"), SMALL) + 21 + 2 * (words.length + 1);
 		for (String l : wordLabels) chips += Txt.width(l, SMALL) + 10;
 		int bx = controlX();
 		if (bx + chips > x + colW - reserve) {
@@ -4579,22 +4589,24 @@ public final class AerionMenu implements Page {
 			});
 			bx += w + 2;
 		}
-		boolean chroma = Chroma.VALUE.equals(current);
-		String chromaLabel = Lang.tr("aerion.style.chroma");
-		int cw = Math.round(Txt.width(chromaLabel, SMALL)) + 10;
-		smallButton(bx, by, cw, bh, "", chroma, () -> {
-			set.accept(Chroma.VALUE);
-			touch();
-			if (id.equals(expanded)) expanded = null;
-		});
-		// The word itself shows what chroma does.
-		float pen = bx + 5;
-		for (int cp : chromaLabel.codePoints().toArray()) {
-			String ch = new String(Character.toChars(cp));
-			Txt.draw(g, ch, pen, by + bh / 2f, SMALL, Chroma.color(-pen / 60f + 8f, Chroma.DEFAULT_SPEED));
-			pen += Txt.width(ch, SMALL);
+		if (withChroma) {
+			boolean chroma = Chroma.VALUE.equals(current);
+			String chromaLabel = Lang.tr("aerion.style.chroma");
+			int cw = Math.round(Txt.width(chromaLabel, SMALL)) + 10;
+			smallButton(bx, by, cw, bh, "", chroma, () -> {
+				set.accept(Chroma.VALUE);
+				touch();
+				if (id.equals(expanded)) expanded = null;
+			});
+			// The word itself shows what chroma does.
+			float pen = bx + 5;
+			for (int cp : chromaLabel.codePoints().toArray()) {
+				String ch = new String(Character.toChars(cp));
+				Txt.draw(g, ch, pen, by + bh / 2f, SMALL, Chroma.color(-pen / 60f + 8f, Chroma.DEFAULT_SPEED));
+				pen += Txt.width(ch, SMALL);
+			}
+			bx += cw + 2;
 		}
-		bx += cw + 2;
 		boolean custom = current != null && current.startsWith("#");
 		String word = Lang.tr("aerion.style.custom");
 		int w = Math.round(Txt.width(word, SMALL)) + 10 + 11;
