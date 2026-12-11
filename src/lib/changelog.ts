@@ -10,6 +10,38 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.3",
+    notes: {
+      pl: [
+        "Pokazuj moduł HUD w kilku sytuacjach naraz (np. przy skradaniu albo z mieczem w ręce). Doszły nowe: spadanie, łuk, jedzenie, otwarty ekwipunek, przetrwanie i kreatywny.",
+        "Moduł „Własny tekst”: wpisz dowolny napis z wartościami, np. {fps}, {ping} albo {biome}.",
+        "W grze: zaznacz kilka modułów (Shift + klik albo ramka), wyrównaj je, rozłóż równo i przesuwaj razem. Doszły też: kopiowanie wyglądu, blokada modułu i „Ponów” (Ctrl+Y).",
+        "Przy każdym module widać, ile czasu klatki zajmuje.",
+        "Ostrzeżenie o totemie może mieć Twój własny tekst.",
+        "Połysk zaklęć w dowolnym kolorze (także w kolorze akcentu) i z regulacją siły.",
+        "Księga receptur i przekreślona strzałka (np. w kowadle) są w kolorach motywu.",
+      ],
+      en: [
+        "Show a HUD module in several situations at once (e.g. while sneaking or holding a sword). New ones: falling, bow, food, open inventory, survival and creative.",
+        "A “Custom text” module: type any text with values such as {fps}, {ping} or {biome}.",
+        "In the game: pick several modules (Shift + click or a frame), align them, spread them evenly and move them together. Also new: copying a module's look, locking a module and “Redo” (Ctrl+Y).",
+        "Each module shows how much frame time it takes.",
+        "The totem warning can show your own text.",
+        "The enchantment glint in any colour (the accent too) with an adjustable strength.",
+        "The recipe book and the crossed-out arrow (e.g. in the anvil) follow the theme's colours.",
+      ],
+      de: [
+        "Zeige ein HUD-Modul in mehreren Situationen zugleich (z. B. beim Schleichen oder mit einem Schwert in der Hand). Neu: Fallen, Bogen, Essen, offenes Inventar, Überleben und Kreativ.",
+        "Ein Modul „Eigener Text“: Schreib beliebigen Text mit Werten wie {fps}, {ping} oder {biome}.",
+        "Im Spiel: Wähle mehrere Module aus (Umschalt + Klick oder ein Rahmen), richte sie aus, verteile sie gleichmäßig und verschiebe sie gemeinsam. Außerdem neu: Aussehen kopieren, Module sperren und „Wiederholen“ (Strg+Y).",
+        "Jedes Modul zeigt, wie viel Zeit es pro Bild braucht.",
+        "Die Totemwarnung kann deinen eigenen Text zeigen.",
+        "Der Verzauberungsglanz in jeder Farbe (auch in der Akzentfarbe) und mit einstellbarer Stärke.",
+        "Das Rezeptbuch und der durchgestrichene Pfeil (z. B. im Amboss) folgen den Farben des Themas.",
+      ],
+    },
+  },
+  {
     version: "1.6.2",
     notes: {
       pl: [
