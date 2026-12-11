@@ -1120,5 +1120,17 @@
  "aerion.packSets.key": "Nächstes Set",
  "aerion.packSets.hint": "Jede Instanz hat eigene Sets. Ein Wechsel lädt die Ressourcen kurz neu. Klicke auf einen Namen, um ihn zu ändern; der Haken speichert die aktiven Pakete in diesem Set.",
  "aerion.choice.packSet": "Nächstes Paket-Set",
- "key.aerion.packSet": "Nächstes Paket-Set"
+ "key.aerion.packSet": "Nächstes Paket-Set",
+ "aerion.live.preview": "Vorschau",
+ "aerion.color.white": "Weiß",
+ "aerion.color.black": "Schwarz",
+ "aerion.color.gray": "Grau",
+ "aerion.color.red": "Rot",
+ "aerion.color.orange": "Orange",
+ "aerion.color.yellow": "Gelb",
+ "aerion.color.green": "Grün",
+ "aerion.color.cyan": "Türkis",
+ "aerion.color.blue": "Blau",
+ "aerion.color.purple": "Lila",
+ "aerion.color.pink": "Rosa"
 }
