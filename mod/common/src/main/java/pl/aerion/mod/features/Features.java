@@ -532,6 +532,7 @@ public final class Features {
 		toggleOnKey(tntTimer, "tntTimer", false);
 		while (streamer.consumeClick()) Streamer.toggle();
 		while (packSet.consumeClick()) PackSets.next();
+		Stopwatch.tick();
 		while (wheel.consumeClick()) {
 			if (Game.screen() == null && mc.player != null && on("wheel")) Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.WheelPage(wheelSlots()), null));
 		}

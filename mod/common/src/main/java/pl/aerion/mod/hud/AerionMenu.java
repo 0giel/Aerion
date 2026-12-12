@@ -143,6 +143,7 @@ public final class AerionMenu implements Page {
 					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("packs", List.of(Option.toggle("all", false), Option.toggle("hideEmpty", true))),
 			Map.entry("armorWarn", List.of(Option.number("threshold", 15, 1, 60), Option.toggle("held", true), Option.toggle("sound", true), Option.toggle("blink", true))),
+			Map.entry("stopwatch", List.of(Option.select("mode", "up", "up", "down"), Option.number("minutes", 5, 0, 120), Option.number("seconds", 0, 0, 59), Option.toggle("sound", true))),
 			Map.entry("totemWarn", List.of(Option.number("seconds", 30, 0, 300), Option.toggle("owned", true), Option.toggle("sound", true), Option.toggle("blink", true))),
 			Map.entry("bossbar", List.of(Option.toggle("hide", false))),
 			Map.entry("scoreboard", List.of(Option.toggle("hide", false))),
@@ -2191,7 +2192,8 @@ public final class AerionMenu implements Page {
 				}
 			}
 			KeyMapping k = Features.key(detail);
-			if (k != null && fold("key", Lang.tr("aerion.tab.key"), k.isUnbound() ? Lang.tr("aerion.key.none") : k.getTranslatedKeyMessage().getString())) {
+			KeyMapping shown = detail.equals("stopwatch") ? Features.key("stopwatchStart") : k;
+			if (k != null && fold("key", Lang.tr("aerion.tab.key"), shown.isUnbound() ? Lang.tr("aerion.key.none") : shown.getTranslatedKeyMessage().getString())) {
 				keyTab();
 				endFold();
 			}
@@ -2852,7 +2854,11 @@ public final class AerionMenu implements Page {
 		List<Option> options = OPTIONS.getOrDefault(detail, List.of());
 		if (!options.isEmpty() || detail.equals("text")) {
 			beginCard(Lang.tr("aerion.sec.options"));
-			for (Option o : options) option(m, o);
+			for (Option o : options) {
+				// The countdown's time and bell only when it counts down.
+				if (detail.equals("stopwatch") && !o.key.equals("mode") && !"down".equals(HudConfig.opt(m, "mode", "up"))) continue;
+				option(m, o);
+			}
 			if (detail.equals("totemWarn")) {
 				// Empty: the default text (shown greyed in the field).
 				textRow("totemWarn.text", Lang.tr("aerion.opt.totemWarn.text"), HudConfig.opt(m, "text", ""), "! " + Lang.tr("aerion.hud.noTotem"), v -> setOption(m, "text", v.trim()));
@@ -4031,6 +4037,8 @@ public final class AerionMenu implements Page {
 			default -> Lang.tr("aerion.key.toggle");
 		};
 		beginCard(null);
+		// The stopwatch's start key first: it is the one used while playing.
+		if (detail.equals("stopwatch")) keyRow(Lang.tr("key.aerion.stopwatch"), Features.key("stopwatchStart"));
 		keyRow(label, k);
 		if (detail.equals("fullbright")) {
 			keyRow(Lang.tr("aerion.key.brighter"), Features.key("fullbrightUp"));

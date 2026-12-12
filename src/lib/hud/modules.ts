@@ -201,6 +201,12 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "sound", type: "toggle", def: "1" },
     { key: "blink", type: "toggle", def: "1" },
   ],
+  stopwatch: [
+    { key: "mode", type: "select", def: "up", choices: ["up", "down"] },
+    { key: "minutes", type: "number", def: "5", min: 0, max: 120 },
+    { key: "seconds", type: "number", def: "0", min: 0, max: 59 },
+    { key: "sound", type: "toggle", def: "1" },
+  ],
   totemWarn: [
     { key: "seconds", type: "number", def: "30", min: 0, max: 300 },
     { key: "owned", type: "toggle", def: "1" },
@@ -342,8 +348,12 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
       return [fill(opt("format", "{reach} m"), { reach: "3.12" })];
     case "combo":
       return [fill(opt("format", "{combo} Combo"), { combo: 3 })];
-    case "stopwatch":
-      return ["1:23.4"];
+    case "stopwatch": {
+      if (opt("mode", "up") !== "down") return ["1:23.4"];
+      const m = Math.max(0, Math.min(120, Number(opt("minutes", "5")) || 0));
+      const sec = Math.max(0, Math.min(59, Number(opt("seconds", "0")) || 0));
+      return [`${m}:${String(sec).padStart(2, "0")}.0`];
+    }
     case "server":
       return ["play.example.net"];
     case "cooldowns":

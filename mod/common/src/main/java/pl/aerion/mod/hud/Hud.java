@@ -619,8 +619,25 @@ public final class Hud {
 		});
 		MODULES.put("stopwatch", new Lines() {
 			List<String> lines(Ctx c) {
-				long ms = c.preview() && Stopwatch.millis() == 0 ? 83_400 : Stopwatch.millis();
+				long ms;
+				if ("down".equals(c.opt("mode", "up"))) {
+					// A countdown shows what is left: the whole time before it starts, 0 once it ran out.
+					long total = (Math.max(0, Math.min(120, c.num("minutes", 5))) * 60L + Math.max(0, Math.min(59, c.num("seconds", 0)))) * 1000L;
+					ms = Math.max(0, total - Stopwatch.millis());
+				} else {
+					ms = c.preview() && Stopwatch.millis() == 0 ? 83_400 : Stopwatch.millis();
+				}
 				return List.of(String.format("%d:%02d.%d", ms / 60_000, ms / 1000 % 60, ms / 100 % 10));
+			}
+
+			@Override
+			int color(Ctx c, int line) {
+				// A countdown that just ran out blinks red for five seconds.
+				long since = System.currentTimeMillis() - Stopwatch.finishedAt();
+				if (Stopwatch.finishedAt() > 0 && since < 5000 && "down".equals(c.opt("mode", "up"))) {
+					return Colors.alpha(0xFFFF5555, (int) (150 + 105 * Math.sin(since / 120.0)));
+				}
+				return c.style().text();
 			}
 
 			@Override

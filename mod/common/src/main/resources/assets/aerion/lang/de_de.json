@@ -631,7 +631,7 @@
  "key.aerion.module.cooldowns": "Modul umschalten: Abklingzeiten",
  "aerion.desc.reach": "Wie weit dein letzter Treffer reichte.",
  "aerion.desc.combo": "Treffer in Folge, bevor du selbst getroffen wirst.",
- "aerion.desc.stopwatch": "Eine Stoppuhr auf einer Taste: Start, Stopp und Neustart ab null.",
+ "aerion.desc.stopwatch": "Eine Stoppuhr oder ein Countdown auf einer Taste: Start, Stopp und Neustart.",
  "aerion.desc.server": "Die Adresse des Servers, auf dem du spielst.",
  "aerion.desc.cooldowns": "Gegenstände, auf die du warten musst: Enderperle, Chorusfrucht, ein ausgeschalteter Schild.",
  "aerion.hud.singleplayer": "Einzelspieler",
@@ -1132,5 +1132,11 @@
  "aerion.color.cyan": "Türkis",
  "aerion.color.blue": "Blau",
  "aerion.color.purple": "Lila",
- "aerion.color.pink": "Rosa"
+ "aerion.color.pink": "Rosa",
+ "aerion.opt.stopwatch.mode": "Zählt",
+ "aerion.opt.stopwatch.minutes": "Minuten",
+ "aerion.opt.stopwatch.seconds": "Sekunden",
+ "aerion.opt.stopwatch.sound": "Glocke am Ende",
+ "aerion.choice.up": "Aufwärts (Stoppuhr)",
+ "aerion.choice.down": "Abwärts (Countdown)"
 }

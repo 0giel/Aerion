@@ -1516,7 +1516,7 @@ const en = {
       minimap: "A terrain map around you — no player or mob radar.",
       reach: "How far your last hit reached.",
       combo: "Hits in a row before you get hit back.",
-      stopwatch: "A stopwatch on one key (set it in the game): start, stop, and start again from zero.",
+      stopwatch: "A stopwatch or a countdown on one key (set it in the game): start, stop, and start again.",
       server: "The address of the server you play on.",
       cooldowns: "Items you have to wait for: ender pearl, chorus fruit, a disabled shield.",
       toggles: "Shows toggled sprint, sneak, fullbright and freelook.",
@@ -1561,6 +1561,12 @@ const en = {
         held: "Include held item",
         sound: "Sound",
         blink: "Blink",
+      },
+      stopwatch: {
+        mode: "Counts",
+        minutes: "Minutes",
+        seconds: "Seconds",
+        sound: "Bell at the end",
       },
       totemWarn: {
         seconds: "Warn after (s)",
@@ -1728,6 +1734,8 @@ const en = {
       always: "Always",
       warn: "When worse",
       bad: "When bad",
+      up: "Up (stopwatch)",
+      down: "Down (countdown)",
     },
     style: {
       presets: "Ready-made looks",

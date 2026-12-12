@@ -1568,7 +1568,7 @@ const pl: Dict = {
       minimap: "Mapa terenu wokół ciebie — bez radaru graczy i mobów.",
       reach: "Jak daleko sięgnęło twoje ostatnie uderzenie.",
       combo: "Trafienia z rzędu, zanim ktoś trafi ciebie.",
-      stopwatch: "Stoper pod jednym klawiszem (ustawisz go w grze): start, stop i znów od zera.",
+      stopwatch: "Stoper albo odliczanie pod jednym klawiszem (ustawisz go w grze): start, stop i od nowa.",
       server: "Adres serwera, na którym grasz.",
       cooldowns: "Przedmioty, na które trzeba poczekać: perła, owoc refrenu, zablokowana tarcza.",
       toggles: "Pokazuje włączony bieg, skradanie, pełną jasność i rozglądanie.",
@@ -1613,6 +1613,12 @@ const pl: Dict = {
         held: "Licz trzymany przedmiot",
         sound: "Dźwięk",
         blink: "Miganie",
+      },
+      stopwatch: {
+        mode: "Liczy",
+        minutes: "Minuty",
+        seconds: "Sekundy",
+        sound: "Dzwonek na koniec",
       },
       totemWarn: {
         seconds: "Ostrzegaj po (s)",
@@ -1780,6 +1786,8 @@ const pl: Dict = {
       always: "Zawsze",
       warn: "Gdy gorzej",
       bad: "Gdy źle",
+      up: "W górę (stoper)",
+      down: "W dół (odliczanie)",
     },
     style: {
       presets: "Gotowe style",

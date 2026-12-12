@@ -1622,7 +1622,7 @@ const de: Dict = {
       reach: "Wie weit dein letzter Treffer reichte.",
       combo: "Treffer in Folge, bevor du zurückgetroffen wirst.",
       stopwatch:
-        "Eine Stoppuhr auf einer Taste (im Spiel einstellen): starten, stoppen und wieder von null starten.",
+        "Eine Stoppuhr oder ein Countdown auf einer Taste (im Spiel einstellen): starten, stoppen und neu starten.",
       server: "Die Adresse des Servers, auf dem du spielst.",
       cooldowns:
         "Gegenstände, auf die du warten musst: Enderperle, Chorusfrucht, ein ausgeschalteter Schild.",
@@ -1668,6 +1668,12 @@ const de: Dict = {
         held: "Gehaltenen Gegenstand einbeziehen",
         sound: "Ton",
         blink: "Blinken",
+      },
+      stopwatch: {
+        mode: "Zählt",
+        minutes: "Minuten",
+        seconds: "Sekunden",
+        sound: "Glocke am Ende",
       },
       totemWarn: {
         seconds: "Warnen nach (s)",
@@ -1835,6 +1841,8 @@ const de: Dict = {
       always: "Immer",
       warn: "Wenn schlechter",
       bad: "Wenn schlecht",
+      up: "Aufwärts (Stoppuhr)",
+      down: "Abwärts (Countdown)",
     },
     style: {
       presets: "Fertige Looks",
