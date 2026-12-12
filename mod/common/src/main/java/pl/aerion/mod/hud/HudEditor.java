@@ -123,11 +123,11 @@ public final class HudEditor implements Page {
 		return hit;
 	}
 
-	private static int[] cornerPoint(int[] b, int c) {
+	static int[] cornerPoint(int[] b, int c) {
 		return new int[] {(c & 1) == 0 ? b[0] : b[0] + b[2], (c & 2) == 0 ? b[1] : b[1] + b[3]};
 	}
 
-	private static int cornerAt(int[] b, double x, double y) {
+	static int cornerAt(int[] b, double x, double y) {
 		for (int c = 0; c < 4; c++) {
 			int[] p = cornerPoint(b, c);
 			if (Math.abs(x - p[0]) <= HANDLE && Math.abs(y - p[1]) <= HANDLE) return c;
@@ -748,16 +748,34 @@ public final class HudEditor implements Page {
 	}
 
 	private void resize(double x, double y) {
+		resizeAt(dragging, corner, fixedX, fixedY, startW, startH, startScale, x, y, screenW, screenH);
+		changed = true;
+	}
+
+	/** Resizes by a corner handle pulled to x, y; the opposite corner (fixedX, fixedY) stays put. */
+	static void resizeAt(String id, int corner, int fixedX, int fixedY, int startW, int startH, float startScale, double x, double y, int screenW, int screenH) {
 		float ratio = Math.max((float) Math.abs(x - fixedX) / Math.max(1, startW), (float) Math.abs(y - fixedY) / Math.max(1, startH));
 		int scale = Math.max(25, Math.min(400, Math.round(startScale * ratio * 100)));
 		if (Math.abs(scale - 100) <= 3) scale = 100;
-		JsonObject m = AerionClient.hud().module(dragging);
-		m.addProperty("scale", scale);
-		// The corner opposite the handle stays where it is.
+		AerionClient.hud().module(id).addProperty("scale", scale);
 		int w = Math.round(startW * (scale / 100f) / startScale), h = Math.round(startH * (scale / 100f) / startScale);
 		double left = (corner & 1) == 0 ? fixedX - w : fixedX;
 		double top = (corner & 2) == 0 ? fixedY - h : fixedY;
-		place(dragging, left, top, w, h);
+		placeAt(id, left, top, w, h, screenW, screenH);
+	}
+
+	/** The mouse wheel over a module: 10 % bigger or smaller, around its middle. */
+	static boolean wheelScale(String id, double amount, int screenW, int screenH) {
+		int[] b = id == null || locked(id) ? null : Hud.BOUNDS.get(id);
+		if (b == null || amount == 0) return false;
+		JsonObject m = AerionClient.hud().module(id);
+		float old = Hud.scaleOf(m);
+		int now = Math.round(old * 100), next = Math.max(25, Math.min(400, now + (amount > 0 ? 10 : -10)));
+		if (next == now) return true;
+		m.addProperty("scale", next);
+		int w = Math.round(b[2] * (next / 100f) / old), h = Math.round(b[3] * (next / 100f) / old);
+		if (movable(id)) placeAt(id, b[0] + b[2] / 2.0 - w / 2.0, b[1] + b[3] / 2.0 - h / 2.0, w, h, screenW, screenH);
+		return true;
 	}
 
 	private void move(double x, double y, int[] b) {
@@ -899,6 +917,13 @@ public final class HudEditor implements Page {
 	@Override
 	public void scrolled(double x, double y, double amount) {
 		if (panel != null && panel.contains(x, y)) panel.scrolled(x, y, amount);
+		else if (dragging == null) {
+			String id = at(x, y);
+			if (id == null || locked(id)) return;
+			remember();
+			gestureSaved = false;
+			if (wheelScale(id, amount, screenW, screenH)) changed = true;
+		}
 	}
 
 	@Override

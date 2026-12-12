@@ -507,6 +507,22 @@ public final class AerionMenu implements Page {
 		hexRow = null;
 		naming = null;
 		if (panelMode() && dragHud() && !onPanel(px, py)) {
+			// A corner of the marked module: pulled, it makes the module bigger or smaller.
+			String target = handlesOn;
+			int[] open = resizable(target) ? Hud.BOUNDS.get(target) : null;
+			int c = open == null ? -1 : HudEditor.cornerAt(open, gx, gy);
+			if (c >= 0) {
+				hudDrag = target;
+				hudMoved = true;
+				hudCorner = c;
+				int[] fixed = HudEditor.cornerPoint(open, 3 - c);
+				hudFixedX = fixed[0];
+				hudFixedY = fixed[1];
+				hudStartW = open[2];
+				hudStartH = open[3];
+				hudStartScale = Hud.scaleOf(AerionClient.hud().module(target));
+				return false;
+			}
 			String id = HudEditor.at(gx, gy);
 			int[] b = id == null ? null : Hud.BOUNDS.get(id);
 			if (b != null) {
@@ -704,6 +720,11 @@ public final class AerionMenu implements Page {
 
 	@Override
 	public void dragged(double px, double py, int screenW, int screenH) {
+		if (hudDrag != null && hudCorner >= 0) {
+			HudEditor.resizeAt(hudDrag, hudCorner, hudFixedX, hudFixedY, hudStartW, hudStartH, hudStartScale, px, py, guiW, guiH);
+			changed = true;
+			return;
+		}
 		if (hudDrag != null) {
 			int[] b = Hud.BOUNDS.get(hudDrag);
 			if (b == null) return;
@@ -739,12 +760,21 @@ public final class AerionMenu implements Page {
 			finding = false;
 		}
 		hudDrag = null;
+		hudCorner = -1;
 		guideX = -1;
 		guideY = -1;
 	}
 
 	@Override
 	public void scrolled(double px, double py, double amount) {
+		// The wheel over a module beside the panel makes it bigger or smaller.
+		if (panelMode() && dragHud() && hudDrag == null && !onPanel(px * toUnits, py * toUnits)) {
+			String id = HudEditor.at(px, py);
+			if (id != null && !isFeature(id) && HudEditor.wheelScale(id, amount, guiW, guiH)) {
+				changed = true;
+				return;
+			}
+		}
 		if (splitX >= 0 && px * toUnits < splitX) listScroll -= (int) Math.signum(amount) * ROW * 2;
 		else scroll -= (int) Math.signum(amount) * ROW * 2;
 	}
@@ -807,6 +837,10 @@ public final class AerionMenu implements Page {
 			Hud.render(g, true, false);
 			// A module under the pointer (beside the panel) can be dragged: it is marked as on hover.
 			hudHover = hudDrag == null && dragHud() && !onPanel(mouseX, mouseY) ? HudEditor.at(mx, my) : null;
+			// Its corner squares stick out of it: on one, the module stays marked.
+			if (hudHover == null && hudDrag == null && handlesOn != null && Hud.BOUNDS.get(handlesOn) != null
+					&& HudEditor.cornerAt(Hud.BOUNDS.get(handlesOn), mx, my) >= 0) hudHover = handlesOn;
+			handlesOn = null;
 			if (hudDrag != null) {
 				if (guideX >= 0) Draw.vline(g, guideX, 0, guiH, accent);
 				if (guideY >= 0) Draw.hline(g, 0, guideY, guiW, accent);
@@ -1383,6 +1417,16 @@ public final class AerionMenu implements Page {
 	private String hudDrag, hudHover;
 	private double hudGrabX, hudGrabY, hudPressX, hudPressY;
 	private boolean hudMoved;
+	/** A corner of the open module being pulled (-1: none), and the module as it was then. */
+	private int hudCorner = -1, hudFixedX, hudFixedY, hudStartW, hudStartH;
+	private float hudStartScale;
+	/** The module whose corner squares were drawn last frame. */
+	private String handlesOn;
+
+	/** The open module can be resized on the HUD: shown there, not locked. */
+	private boolean resizable(String id) {
+		return id != null && !isFeature(id) && dragHud() && Hud.BOUNDS.containsKey(id) && !HudEditor.locked(id);
+	}
 	private int guideX = -1, guideY = -1, guiW, guiH;
 
 	/** Whether HUD modules can be dragged beside the open panel (the player's choice, on by default). */
@@ -1539,6 +1583,17 @@ public final class AerionMenu implements Page {
 		int ty = by - th - 2 >= 2 ? by - th - 2 : by + bh + 2;
 		Draw.rounded(g, tx, ty, tw, th, 3, on ? accent : Colors.alpha(surface, 0xE0));
 		Txt.draw(g, tag, tx + 5, ty + th / 2f, SMALL, on ? accentText : text);
+		if (on && resizable(id) && (hudDrag == null || hudCorner >= 0)) {
+			handlesOn = id;
+			// Squares on the corners: pulled, the module grows or shrinks (the wheel does it too).
+			for (int c = 0; c < 4; c++) {
+				int[] p = HudEditor.cornerPoint(b, c);
+				boolean over = hudCorner == c || hudDrag == null && HudEditor.cornerAt(b, mouseX / toUnits, mouseY / toUnits) == c;
+				int hx = Math.round(p[0] * toUnits), hy = Math.round(p[1] * toUnits), r = over ? 4 : 3;
+				g.fill(hx - r - 1, hy - r - 1, hx + r + 1, hy + r + 1, 0xC0000000);
+				g.fill(hx - r, hy - r, hx + r, hy + r, over ? 0xFFFFFFFF : accent);
+			}
+		}
 	}
 
 	/**
