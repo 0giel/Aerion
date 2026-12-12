@@ -4855,10 +4855,7 @@ public final class AerionMenu implements Page {
 		Txt.draw(g, ellipsize(shown, bw - 22, SMALL), bx + 7, by + bh / 2f, SMALL, text);
 		// A small arrow: down when closed, up when open.
 		int ax = bx + bw - 12, ay = by + bh / 2;
-		for (int r = 0; r < 3; r++) {
-			int row = open ? ay + 1 - r : ay - 1 + r;
-			g.fill(ax - (2 - r), row, ax + (3 - r), row + 1, muted);
-		}
+		dropArrow(ax, ay, open);
 		hit(bx, by, bw, bh, f -> expanded = open ? null : id, false);
 		y += ROW;
 		float unfolded = unfold(id, open);
@@ -4903,10 +4900,7 @@ public final class AerionMenu implements Page {
 		Draw.rounded(g, bx, by, bw, bh, 3, open || over ? Colors.mix(control, text, 0.08f) : control);
 		Txt.draw(g, ellipsize(shown, bw - 22, SMALL), bx + 7, by + bh / 2f, SMALL, text);
 		int ax = bx + bw - 12, ay = by + bh / 2;
-		for (int r = 0; r < 3; r++) {
-			int row = open ? ay + 1 - r : ay - 1 + r;
-			g.fill(ax - (2 - r), row, ax + (3 - r), row + 1, muted);
-		}
+		dropArrow(ax, ay, open);
 		hit(bx, by, bw, bh, f -> expanded = open ? null : id, false);
 		y += ROW;
 		float unfolded = unfold(id, open);
@@ -4994,10 +4988,7 @@ public final class AerionMenu implements Page {
 		swatch(bx + 3, by + 2, bh - 4, bh - 4, current, chroma, custom);
 		Txt.draw(g, ellipsize(shown, bw - bh - 16, SMALL), bx + bh + 3, by + bh / 2f, SMALL, text);
 		int ax = bx + bw - 9, ay = by + bh / 2;
-		for (int r = 0; r < 3; r++) {
-			int row = open ? ay + 1 - r : ay - 1 + r;
-			g.fill(ax - (2 - r), row, ax + (3 - r), row + 1, muted);
-		}
+		dropArrow(ax, ay, open);
 		hit(bx, by, bw, bh, f -> expanded = open ? null : id, false);
 		y += ROW;
 		if (open) {
@@ -5070,6 +5061,11 @@ public final class AerionMenu implements Page {
 	}
 
 	/** A small square of a colour value: the colour, chroma's rainbow, the theme's two colours, or empty for none. */
+	/** A drop-down's arrow: down when closed, up when open (the launcher's chevron icons). */
+	private void dropArrow(int ax, int ay, boolean open) {
+		Icons.draw(g, open ? "chevronUp" : "chevronDown", ax - 3.5f, ay - 4f, 8, muted);
+	}
+
 	private void swatch(int sx, int sy, int w, int h, String value, boolean chroma, boolean custom) {
 		if (custom) {
 			Draw.control(g, sx, sy, w, h, 2, 0x60000000, Theme.color(value, 0xFFFFFFFF));
@@ -5078,9 +5074,8 @@ public final class AerionMenu implements Page {
 		} else if ("accent".equals(value)) {
 			Draw.rounded(g, sx, sy, w, h, 2, accent);
 		} else if ("theme".equals(value)) {
-			Draw.rounded(g, sx, sy, w, h, 2, surface);
-			Draw.rounded(g, sx + w / 2, sy, w - w / 2, h, 1, text);
-			Draw.outline(g, sx, sy, w, h, 0x60000000);
+			// Follows the launcher's theme: its palette mark in the theme's accent.
+			Icons.draw(g, "look", sx - 0.5f, sy - 0.5f, Math.max(w, h) + 1, accent);
 		} else {
 			// None: an empty frame with a slash.
 			Draw.outline(g, sx, sy, w, h, muted);

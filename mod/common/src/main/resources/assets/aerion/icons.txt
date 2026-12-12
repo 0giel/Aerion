@@ -103,3 +103,5 @@ check
 redo
 copy
 worldColor
+chevronDown
+chevronUp
