@@ -1850,6 +1850,8 @@ const en = {
       clearGlassHint: "Glass without streaks: only its frame is left.",
       motionBlur: "Motion blur",
       motionBlurHint: "Smears the picture when you turn. The HUD stays sharp.",
+      worldColor: "World colours",
+      worldColorHint: "More or less colourful world. The HUD keeps its colours.",
       skinLayers: "3D skins",
       skinLayersHint: "The outer layer of players' skins stands out in 3D, near you. Looks only.",
       fog: "Fog customizer",

@@ -1902,6 +1902,8 @@ const pl: Dict = {
       clearGlassHint: "Szkło bez smug: zostaje tylko ramka.",
       motionBlur: "Rozmycie ruchu",
       motionBlurHint: "Rozmywa obraz przy obracaniu. HUD zostaje ostry.",
+      worldColor: "Kolory świata",
+      worldColorHint: "Bardziej lub mniej kolorowy świat. HUD zostaje bez zmian.",
       skinLayers: "Skórki 3D",
       skinLayersHint: "Zewnętrzna warstwa skórek graczy wystaje w 3D, gdy są blisko. Tylko wygląd.",
       fog: "Edytor mgły",

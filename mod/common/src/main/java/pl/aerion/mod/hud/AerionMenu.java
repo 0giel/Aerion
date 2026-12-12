@@ -46,7 +46,7 @@ public final class AerionMenu implements Page {
 	private static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	private static final int ROW_PAD = 4, ROW_IN = 8;
-	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "packSets", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "particles", "fog", "skinLayers"};
+	private static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "packSets", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "worldColor", "particles", "fog", "skinLayers"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -59,13 +59,13 @@ public final class AerionMenu implements Page {
 	private static final List<String> FULL_PAGE = List.of("hotkeys", "crosshair", "particles", "packSets");
 
 	/** A module setting; `formats` lists {value, label} choices for a text format. */
-	private record Option(String key, String def, String[] choices, String[] labels, int min, int max, boolean color) {
+	private record Option(String key, String def, String[] choices, String[] labels, int min, int max, boolean color, int step, String unit) {
 		static Option toggle(String key, boolean on) {
-			return new Option(key, on ? "1" : "0", null, null, 0, 0, false);
+			return new Option(key, on ? "1" : "0", null, null, 0, 0, false, 1, "");
 		}
 
 		static Option select(String key, String def, String... choices) {
-			return new Option(key, def, choices, null, 0, 0, false);
+			return new Option(key, def, choices, null, 0, 0, false, 1, "");
 		}
 
 		static Option format(String... pairs) {
@@ -74,15 +74,20 @@ public final class AerionMenu implements Page {
 				values[i] = pairs[2 * i];
 				labels[i] = pairs[2 * i + 1];
 			}
-			return new Option("format", values[0], values, labels, 0, 0, false);
+			return new Option("format", values[0], values, labels, 0, 0, false, 1, "");
 		}
 
 		static Option number(String key, int def, int min, int max) {
-			return new Option(key, String.valueOf(def), null, null, min, max, false);
+			return new Option(key, String.valueOf(def), null, null, min, max, false, 1, "");
+		}
+
+		/** A percentage slider that moves in `step`s. */
+		static Option percent(String key, int def, int min, int max, int step) {
+			return new Option(key, String.valueOf(def), null, null, min, max, false, step, "%");
 		}
 
 		static Option colour(String key, String def) {
-			return new Option(key, def, null, null, 0, 0, true);
+			return new Option(key, def, null, null, 0, 0, true, 1, "");
 		}
 
 		boolean isToggle() {
@@ -159,6 +164,7 @@ public final class AerionMenu implements Page {
 			Map.entry("fog", List.of(Option.toggle("distance", true), Option.toggle("nether", false), Option.number("water", 200, 100, 400), Option.toggle("lava", false), Option.toggle("snow", false))),
 			Map.entry("clearGlass", List.of(Option.toggle("frame", true), Option.toggle("stained", true))),
 			Map.entry("motionBlur", List.of(Option.number("strength", 3, 1, 5))),
+			Map.entry("worldColor", List.of(Option.percent("level", 130, 0, 200, 10))),
 			Map.entry("blockOutline", List.of(
 					Option.colour("color", "#ffffff"), Option.number("opacity", 100, 0, 100), Option.number("width", 2, 1, 8),
 					Option.colour("fillColor", "accent"), Option.number("fill", 0, 0, 100))),
@@ -1314,7 +1320,7 @@ public final class AerionMenu implements Page {
 		{"screen", "bossbar", "scoreboard", "chatbox", "title", "actionbar", "playerList", "toggles"}
 	};
 	private static final String[][] GAME_GROUPS = {
-		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays", "heldItem", "oldAnimations", "motionBlur"},
+		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays", "heldItem", "oldAnimations", "motionBlur", "worldColor"},
 		{"move", "toggleSprint", "toggleSneak"},
 		{"light", "fullbright", "lightLevels", "worldLook", "fog", "chunkBorders", "blockOutline", "effects", "particles", "clearGlass", "itemPhysics"},
 		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName", "nameTags", "skinLayers"},
@@ -3155,7 +3161,7 @@ public final class AerionMenu implements Page {
 			} catch (NumberFormatException e) {
 				n = Integer.parseInt(o.def);
 			}
-			slider(label, n, defaultNumber(o), o.min, o.max, 1, "", v -> setOption(m, o.key, String.valueOf(v)));
+			slider(label, n, defaultNumber(o), o.min, o.max, o.step, o.unit, v -> setOption(m, o.key, String.valueOf(v)));
 		}
 	}
 

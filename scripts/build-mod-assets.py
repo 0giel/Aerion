@@ -130,7 +130,7 @@ ICONS = {
     "text": '<g transform="scale(0.09375)" fill="currentColor"><path d="M212,56V88a12,12,0,0,1-24,0V68H140V188h20a12,12,0,0,1,0,24H96a12,12,0,0,1,0-24h20V68H68V88a12,12,0,0,1-24,0V56A12,12,0,0,1,56,44H200A12,12,0,0,1,212,56Z"/></g>',
 }
 # Shared with the launcher's own icon set.
-FROM_LAUNCHER = {"packSets": "layers", "armor": "shield", "clock": "clock", "memory": "cpu", "zoom": "search", "freelook": "eye", "fullbright": "sun", "back": "arrowLeft", "close": "x", "look": "palette", "undo": "undo", "keys": "key", "reset": "refresh", "settings": "sliders", "hide": "eyeOff", "play": "play", "search": "search", "items": "package", "day": "moon", "perspective": "user", "screens": "monitor", "scoreboard": "list", "packs": "layers", "armorWarn": "alert", "features": "sparkles", "fovLock": "lock", "inventory": "grid", "invSearch": "search", "check": "check", "redo": "redo", "copy": "copy"}
+FROM_LAUNCHER = {"packSets": "layers", "armor": "shield", "clock": "clock", "memory": "cpu", "zoom": "search", "freelook": "eye", "fullbright": "sun", "back": "arrowLeft", "close": "x", "look": "palette", "undo": "undo", "keys": "key", "reset": "refresh", "settings": "sliders", "hide": "eyeOff", "play": "play", "search": "search", "items": "package", "day": "moon", "perspective": "user", "screens": "monitor", "scoreboard": "list", "packs": "layers", "armorWarn": "alert", "features": "sparkles", "fovLock": "lock", "inventory": "grid", "invSearch": "search", "check": "check", "redo": "redo", "copy": "copy", "worldColor": "palette"}
 
 
 def launcher_icons():

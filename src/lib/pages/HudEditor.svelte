@@ -88,6 +88,7 @@
     "toasts",
     "clearGlass",
     "motionBlur",
+    "worldColor",
     "particles",
     "fog",
     "skinLayers",

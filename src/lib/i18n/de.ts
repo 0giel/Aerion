@@ -1974,6 +1974,8 @@ const de: Dict = {
       clearGlassHint: "Glas ohne Schlieren: Nur sein Rahmen bleibt.",
       motionBlur: "Bewegungsunschärfe",
       motionBlurHint: "Verwischt das Bild beim Drehen. Das HUD bleibt scharf.",
+      worldColor: "Weltfarben",
+      worldColorHint: "Mehr oder weniger bunte Welt. Das HUD behält seine Farben.",
       skinLayers: "3D-Skins",
       skinLayersHint: "Die äußere Schicht der Spieler-Skins steht in deiner Nähe in 3D hervor. Nur optisch.",
       fog: "Nebel-Editor",

@@ -1,0 +1,18 @@
+#version 330
+
+// World colour saturation (Aerion): 0 grey, 1 unchanged, 2 twice as colourful.
+uniform sampler2D InSampler;
+
+layout(std140) uniform SaturationConfig {
+    float Saturation;
+};
+
+in vec2 texCoord;
+
+out vec4 fragColor;
+
+void main() {
+    vec3 c = texture(InSampler, texCoord).rgb;
+    float grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    fragColor = vec4(clamp(mix(vec3(grey), c, Saturation), 0.0, 1.0), 1.0);
+}

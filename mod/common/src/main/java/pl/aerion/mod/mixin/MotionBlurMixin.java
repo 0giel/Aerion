@@ -9,8 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.aerion.mod.features.MotionBlur;
+import pl.aerion.mod.features.WorldColor;
 
-/** Motion blur over the world, before the HUD is drawn. */
+/** Picture effects over the world (colour saturation, then motion blur), before the HUD is drawn. */
 @Mixin(GameRenderer.class)
 abstract class MotionBlurMixin {
 	@Shadow
@@ -19,6 +20,7 @@ abstract class MotionBlurMixin {
 
 	@Inject(method = "renderLevel", at = @At("TAIL"))
 	private void aerion$motionBlur(CallbackInfo ci) {
+		WorldColor.apply(resourcePool);
 		MotionBlur.apply(resourcePool);
 	}
 }

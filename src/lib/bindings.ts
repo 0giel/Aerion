@@ -1239,6 +1239,8 @@ export type HudFeatures_Deserialize = {
 	clearGlass?: FeatureOptions_Deserialize,
 	/**  The world's picture mixed with the previous frame (`options.strength`, 1–5). */
 	motionBlur?: FeatureOptions_Deserialize,
+	/**  The world's colours made stronger or weaker (`options.level`, 0–200 %, steps of 10). */
+	worldColor?: FeatureOptions_Deserialize,
 	/**
 	 *  The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
 	 *  `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
@@ -1384,6 +1386,8 @@ export type HudFeatures_Serialize = {
 	clearGlass: FeatureOptions_Serialize,
 	/**  The world's picture mixed with the previous frame (`options.strength`, 1–5). */
 	motionBlur: FeatureOptions_Serialize,
+	/**  The world's colours made stronger or weaker (`options.level`, 0–200 %, steps of 10). */
+	worldColor: FeatureOptions_Serialize,
 	/**
 	 *  The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
 	 *  `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.

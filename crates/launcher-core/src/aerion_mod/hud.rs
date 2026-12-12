@@ -272,6 +272,8 @@ pub struct HudFeatures {
     pub clear_glass: FeatureOptions,
     /// The world's picture mixed with the previous frame (`options.strength`, 1–5).
     pub motion_blur: FeatureOptions,
+    /// The world's colours made stronger or weaker (`options.level`, 0–200 %, steps of 10).
+    pub world_color: FeatureOptions,
     /// The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
     /// `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
     pub particles: FeatureOptions,
@@ -579,6 +581,7 @@ impl HudConfig {
                 &self.features.toasts.options,
                 &self.features.clear_glass.options,
                 &self.features.motion_blur.options,
+                &self.features.world_color.options,
                 &self.features.particles.options,
                 &self.features.fog.options,
                 &self.features.skin_layers.options,

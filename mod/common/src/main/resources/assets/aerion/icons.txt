@@ -102,3 +102,4 @@ invSearch
 check
 redo
 copy
+worldColor
