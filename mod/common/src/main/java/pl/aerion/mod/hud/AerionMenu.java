@@ -291,8 +291,6 @@ public final class AerionMenu implements Page {
 	private int scroll, contentHeight, viewTop, viewBottom;
 	/** The list beside the inspector scrolls on its own; `splitX` is where the inspector starts (-1: no split). */
 	private int listScroll, listHeight, splitX = -1;
-	/** Open sections of a module's settings (the others show one line with what is set). */
-	private static final java.util.Set<String> OPEN = new java.util.HashSet<>(java.util.Set.of("options"));
 	/** While drawing inside a section: cards don't repeat its heading. */
 	private boolean inFold;
 	private int x, y, colW, mouseX, mouseY;
@@ -2245,10 +2243,74 @@ public final class AerionMenu implements Page {
 	 * and the settings scroll under it. Returns where the scrolling part starts.
 	 */
 	private int pinPreview(int px, int top, int pw) {
-		if (detail == null || isFeature(detail)) return top;
-		preview(px, top, pw);
+		if (detail == null) return top;
+		int at = top;
+		if (!isFeature(detail)) {
+			preview(px, at, pw);
+			at += previewHeight() + 6;
+		}
+		List<String> tabs = sectionTabs(detail);
+		if (tabs.size() > 1) {
+			sectionStrip(px, at, pw, tabs);
+			at += TAB_H + 6;
+		}
+		if (at == top) return top;
 		pinned = true;
-		return top + previewHeight() + 6;
+		return at;
+	}
+
+	/** The open section's tab, kept between modules and openings. */
+	private static String tab = "options";
+	private long tabAt;
+	private static final int TAB_H = 16;
+
+	/** The sections one module or feature has, in order. */
+	private List<String> sectionTabs(String id) {
+		List<String> tabs = new ArrayList<>();
+		if (isFeature(id)) {
+			if (Features.key(id) != null) {
+				tabs.add("options");
+				tabs.add("key");
+			}
+			return tabs;
+		}
+		if (!OPTIONS.getOrDefault(id, List.of()).isEmpty() || id.equals("text")) tabs.add("options");
+		tabs.add("look");
+		if (!gameElement(id)) tabs.add("behavior");
+		tabs.add("place");
+		if (Features.key(id) != null) tabs.add("key");
+		return tabs;
+	}
+
+	/** The section shown: the chosen one if this module has it, else its first. */
+	private String openTab(List<String> tabs) {
+		return tabs.isEmpty() || tabs.contains(tab) ? tab : tabs.get(0);
+	}
+
+	/** The sections as tabs along the top; the picked one's lift slides over to a new pick. */
+	private void sectionStrip(int px, int py, int pw, List<String> tabs) {
+		int n = tabs.size(), h = TAB_H;
+		String open = openTab(tabs);
+		Draw.rounded(g, px, py, pw, h, 4, tile);
+		float at = glide("secTab:" + n, tabs.indexOf(open));
+		int l = Math.round(px + 2 + at * (pw - 4) / n), r = Math.round(px + 2 + (at + 1) * (pw - 4) / n);
+		Draw.rounded(g, l, py + 2, r - l, h - 4, 3, picked());
+		Draw.rounded(g, (l + r) / 2 - 5, py + h - 3, 10, 1, 0, accent);
+		for (int i = 0; i < n; i++) {
+			String k = tabs.get(i);
+			int cx = px + 2 + i * (pw - 4) / n, w = px + 2 + (i + 1) * (pw - 4) / n - cx;
+			boolean on = k.equals(open), over = inside(cx, py, w, h);
+			if (over && !on) Draw.rounded(g, cx, py + 2, w, h - 4, 3, Colors.alpha(control, 0xC0));
+			String label = ellipsize(Lang.tr("aerion.tabs." + k), w - 4, SMALL);
+			Txt.center(g, label, cx + w / 2f, py + h / 2f, SMALL, on || over ? text : muted);
+			hit(cx, py, w, h, f -> {
+				if (k.equals(openTab(tabs))) return;
+				tab = k;
+				tabAt = System.nanoTime();
+				expanded = null;
+				scroll = 0;
+			}, false);
+		}
 	}
 
 	/**
@@ -2258,112 +2320,70 @@ public final class AerionMenu implements Page {
 	 */
 	private void inspector() {
 		HudConfig cfg = AerionClient.hud();
-		if (sub == Sub.LOOK) OPEN.add("look");
-		if (sub == Sub.KEY) OPEN.add("key");
+		if (sub == Sub.LOOK) tab = "look";
+		if (sub == Sub.KEY) tab = "key";
 		sub = Sub.GENERAL;
-		if (!isFeature(detail) && !pinned) {
-			preview(x, y, colW);
-			y += previewHeight() + 6;
+		List<String> tabs = sectionTabs(detail);
+		if (!pinned) {
+			if (!isFeature(detail)) {
+				preview(x, y, colW);
+				y += previewHeight() + 6;
+			}
+			if (tabs.size() > 1) {
+				sectionStrip(x, y, colW, tabs);
+				y += TAB_H + 6;
+			}
 		}
 		pinned = false;
+		String open = openTab(tabs);
 		String about = headDesc ? null : Lang.get("aerion.desc." + detail);
 		if (about != null) description(about);
 		if (isFeature(detail) && enabled(cfg, detail) && MixinGate.skipped().contains(detail)) restartHint(false);
+		// A newly picked tab's settings slide in a little.
+		float in = animationsOn() ? Hud.spring(Math.min(1f, (System.nanoTime() - tabAt) / 2.4e8f)) : 1f;
+		g.push();
+		g.translate((1f - in) * 8f, 0);
 		inFold = true;
 		try {
 			if (isFeature(detail)) {
-				featureGeneral(cfg);
+				if (open.equals("key")) {
+					sectionCard("key");
+					keyTab();
+					endSectionCard();
+				} else {
+					featureGeneral(cfg);
+				}
 			} else {
 				JsonObject m = cfg.module(detail);
-				if ((!OPTIONS.getOrDefault(detail, List.of()).isEmpty() || detail.equals("text")) && fold("options", Lang.tr("aerion.sec.options"), null)) {
-					moduleOptions(m);
-					endFold();
+				sectionCard(open);
+				switch (open) {
+					case "options" -> moduleOptions(m);
+					case "behavior" -> moduleBehavior(m);
+					case "place" -> modulePlace(m);
+					case "key" -> keyTab();
+					default -> moduleLook(cfg, m);
 				}
-				if (fold("look", Lang.tr("aerion.tab.look"), null)) {
-					moduleLook(cfg, m);
-					endFold();
-				}
-				if (!gameElement(detail) && fold("behavior", Lang.tr("aerion.sec.behavior"), situationSummary(m))) {
-					moduleBehavior(m);
-					endFold();
-				}
-				String anchor = HudConfig.opt(m, "anchor", "free");
-				if (fold("place", Lang.tr("aerion.sec.place"), HudConfig.num(m, "scale", 100) + "% \u00b7 " + Lang.tr("aerion.choice." + anchor))) {
-					modulePlace(m);
-					endFold();
-				}
-			}
-			KeyMapping k = Features.key(detail);
-			KeyMapping shown = detail.equals("stopwatch") ? Features.key("stopwatchStart") : k;
-			if (k != null && fold("key", Lang.tr("aerion.tab.key"), shown.isUnbound() ? Lang.tr("aerion.key.none") : shown.getTranslatedKeyMessage().getString())) {
-				keyTab();
-				endFold();
+				endSectionCard();
 			}
 		} finally {
 			inFold = false;
+			g.pop();
 		}
 	}
 
-	/**
-	 * A section: a card with its name and an arrow at the top; true when it is open, and then the
-	 * card goes on under the heading and holds the section's settings until {@link #endFold}.
-	 * Closed, the heading shows what is set.
-	 */
-	private boolean fold(String key, String title, String summary) {
+	/** One section's settings on one surface (its groups share it, split by hairlines). */
+	private void sectionCard(String key) {
 		if (inCard) closeCard();
-		boolean open = OPEN.contains(key);
-		int h = 22;
-		boolean over = inside(x, y, colW, h);
-		// Open, the heading runs on under the top corners of the settings' surface, so the two join.
-		Draw.rounded(g, x, y, colW, open ? h + 6 : h, 5, tile);
-		float lit = glide("foldLit" + key, open || over ? 1 : 0);
-		Txt.Display.draw(g, title, x + 8, y + h / 2f, 6.5f, Colors.mix(Colors.mix(muted, text, 0.6f), text, lit));
-		String right = open ? "\u2193" : (summary == null ? "" : ellipsize(summary, colW / 2, SMALL) + "  ") + "\u2192";
-		Txt.draw(g, right, x + colW - 8 - Txt.width(right, SMALL), y + h / 2f, SMALL, Colors.mix(muted, text, glide("foldArrow" + key, over ? 1 : 0)));
-		hit(x, y, colW, h, f -> {
-			if (!OPEN.remove(key)) OPEN.add(key);
-		}, false);
-		y += h;
-		String id = section + ":" + detail + ":" + key;
-		float unfolded = unfold("fold" + id, open);
-		if (!open) {
-			y += 5;
-			return false;
-		}
-		// Just opened: it unfolds downwards, cut at what has opened so far (its height from last frame).
-		foldId = id;
-		foldStart = y;
-		Integer full = foldHeights.get(id);
-		foldClip = unfolded < 1f && full != null;
-		if (foldClip) {
-			foldShown = unfolded;
-			g.scissor(x - 6, y, x + colW + 6, y + Math.round(full * unfolded));
-		}
-		openCard("fold:" + key);
-		Draw.hline(g, x - ROW_IN, cardStart, colW + 2 * ROW_IN, Colors.mix(tile, text, 0.07f));
+		openCard("tab:" + key);
 		foldCard = true;
-		return true;
 	}
 
-	/** Closes an open section's card. */
-	private void endFold() {
+	private void endSectionCard() {
 		foldCard = false;
 		if (inCard) closeCard();
-		foldHeights.put(foldId, y - foldStart);
-		if (foldClip) {
-			g.endScissor();
-			y = foldStart + Math.round((y - foldStart) * foldShown);
-			foldClip = false;
-		}
 		y -= 4;
 	}
 
-	/** Open sections' heights last frame, so one that was just opened can unfold to its size. */
-	private final Map<String, Integer> foldHeights = new HashMap<>();
-	private String foldId = "";
-	private int foldStart;
-	private boolean foldClip;
-	private float foldShown;
 
 	/** Height of the sidebar's entries with their headings, and of the player at its foot. */
 	private static final int NAV_H = 240, FOOT_H = 32;
@@ -2993,11 +3013,6 @@ public final class AerionMenu implements Page {
 		}
 	}
 
-	/** The behaviour section's summary: the first situation it shows in, and how many more. */
-	private static String situationSummary(JsonObject m) {
-		List<String> on = Situations.picked(HudConfig.opt(m, "showWhen", "always"));
-		return on.isEmpty() ? Lang.tr("aerion.choice.always") : Lang.tr("aerion.choice." + on.get(0)) + (on.size() > 1 ? " +" + (on.size() - 1) : "");
-	}
 
 	/** Shown only in some situations, and how it comes and goes. */
 	private void moduleBehavior(JsonObject m) {

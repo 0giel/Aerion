@@ -1141,5 +1141,10 @@
  "aerion.opt.stopwatch.seconds": "Sekunden",
  "aerion.opt.stopwatch.sound": "Glocke am Ende",
  "aerion.choice.up": "Aufwärts (Stoppuhr)",
- "aerion.choice.down": "Abwärts (Countdown)"
+ "aerion.choice.down": "Abwärts (Countdown)",
+ "aerion.tabs.options": "Optionen",
+ "aerion.tabs.look": "Aussehen",
+ "aerion.tabs.behavior": "Wann",
+ "aerion.tabs.place": "Platz",
+ "aerion.tabs.key": "Taste"
 }
