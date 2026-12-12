@@ -2291,7 +2291,9 @@ public final class AerionMenu implements Page {
 
 	/** The section shown: the chosen one if this module has it, else its first. */
 	private String openTab(List<String> tabs) {
-		return tabs.isEmpty() || tabs.contains(tab) ? tab : tabs.get(0);
+		// No tabs (a feature without a key): its settings, whatever tab was picked elsewhere.
+		if (tabs.isEmpty()) return "options";
+		return tabs.contains(tab) ? tab : tabs.get(0);
 	}
 
 	/** The sections as tabs along the top; the picked one's lift slides over to a new pick. */
