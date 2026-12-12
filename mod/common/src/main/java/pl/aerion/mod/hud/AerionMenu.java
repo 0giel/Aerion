@@ -1019,7 +1019,8 @@ public final class AerionMenu implements Page {
 		g.endScissor();
 		bar(mainX + listW + 2, listScroll, maxList, listHeight);
 
-		// The inspector.
+		// The inspector, under the module's preview.
+		viewTop = pinPreview(inspX, viewTop, inspW);
 		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
 		scroll = Math.max(0, Math.min(maxScroll, scroll));
 		g.scissor(inspX - 2, viewTop, left + winW - 1, viewBottom);
@@ -1404,6 +1405,7 @@ public final class AerionMenu implements Page {
 			setEnabled(cfg, id, !on);
 			touch();
 		}, false);
+		viewTop = pinPreview(inspX, viewTop, inspW - 6);
 		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
 		scroll = Math.max(0, Math.min(maxScroll, scroll));
 		g.scissor(inspX - 2, viewTop, left + winW - 1, viewBottom);
@@ -1534,7 +1536,7 @@ public final class AerionMenu implements Page {
 		Txt.center(g, ellipsize(Lang.tr(dragHud() ? "aerion.live.hintDrag" : "aerion.live.hint"), pw, SMALL), px + pw / 2f, footTop + 33, SMALL, muted);
 
 		// The list (it keeps its own scroll, so it is where it was after a page), or the page.
-		viewTop = yy;
+		viewTop = page ? pinPreview(px, yy + 2, pw) : yy;
 		viewBottom = footTop - 2;
 		// Every tab's list keeps its own scroll: a section beside it scrolls on its own.
 		boolean list = !page && !searching;
@@ -1628,7 +1630,7 @@ public final class AerionMenu implements Page {
 				}, false);
 			}
 			Draw.hline(g, ix + 6, top + headH, iw - 12, line);
-			viewTop = top + headH + 4;
+			viewTop = sectionOpen ? top + headH + 4 : pinPreview(px, top + headH + 6, pw - 4);
 			viewBottom = top + h - 4;
 			int max = Math.max(0, contentHeight - (viewBottom - viewTop));
 			scroll = Math.max(0, Math.min(max, scroll));
@@ -2147,6 +2149,37 @@ public final class AerionMenu implements Page {
 		Draw.rounded(g, bx, barY + 1, 2, barH - 2, 1, Colors.mix(surface, text, 0.3f));
 	}
 
+	/** The module's preview is drawn above the scrolling settings, so it stays in sight. */
+	private boolean pinned;
+
+	private int previewHeight() {
+		return panelMode() ? 44 : 56;
+	}
+
+	/** The module as it looks now, on a little piece of the world; it follows every change. */
+	private void preview(int px, int py, int pw) {
+		int ph = previewHeight();
+		scene(px, py, pw, ph, 5);
+		if (!Hud.drawPreview(g, detail, px + 6, py + 4, pw - 12, ph - 10, toUnits * 1.4f, toUnits * 0.8f)) {
+			Icons.draw(g, detail, px + pw / 2f - 8, py + ph / 2f - 8, 16, 0xFFFFFFFF);
+		}
+		String tag = Lang.tr("aerion.live.preview");
+		int tw = Math.round(Txt.width(tag, SMALL)) + 8;
+		Draw.rounded(g, px + 4, py + 4, tw, 10, 2, 0x8CFFFFFF);
+		Txt.draw(g, tag, px + 8, py + 9, SMALL, 0xFF1F2A3D);
+	}
+
+	/**
+	 * Pins an open module's preview at the top of its settings: drawn at `top`, outside the scroll,
+	 * and the settings scroll under it. Returns where the scrolling part starts.
+	 */
+	private int pinPreview(int px, int top, int pw) {
+		if (detail == null || isFeature(detail)) return top;
+		preview(px, top, pw);
+		pinned = true;
+		return top + previewHeight() + 6;
+	}
+
 	/**
 	 * One module's or feature's settings in the new layout: how it looks in game, what it does,
 	 * then its settings in sections; the less used ones closed, each with one line of what is set.
@@ -2157,19 +2190,11 @@ public final class AerionMenu implements Page {
 		if (sub == Sub.LOOK) OPEN.add("look");
 		if (sub == Sub.KEY) OPEN.add("key");
 		sub = Sub.GENERAL;
-		if (!isFeature(detail)) {
-			// The module as it looks now, on a little piece of the world; it follows every change.
-			int ph = panelMode() ? 44 : 56;
-			scene(x, y, colW, ph, 5);
-			if (!Hud.drawPreview(g, detail, x + 6, y + 4, colW - 12, ph - 10, toUnits * 1.4f, toUnits * 0.8f)) {
-				Icons.draw(g, detail, x + colW / 2f - 8, y + ph / 2f - 8, 16, 0xFFFFFFFF);
-			}
-			String tag = Lang.tr("aerion.live.preview");
-			int tw = Math.round(Txt.width(tag, SMALL)) + 8;
-			Draw.rounded(g, x + 4, y + 4, tw, 10, 2, 0x8CFFFFFF);
-			Txt.draw(g, tag, x + 8, y + 9, SMALL, 0xFF1F2A3D);
-			y += ph + 6;
+		if (!isFeature(detail) && !pinned) {
+			preview(x, y, colW);
+			y += previewHeight() + 6;
 		}
+		pinned = false;
 		String about = headDesc ? null : Lang.get("aerion.desc." + detail);
 		if (about != null) description(about);
 		if (isFeature(detail) && enabled(cfg, detail) && MixinGate.skipped().contains(detail)) restartHint(false);
@@ -2221,16 +2246,8 @@ public final class AerionMenu implements Page {
 		// Open, the heading runs on under the top corners of the settings' surface, so the two join.
 		Draw.rounded(g, x, y, colW, open ? h + 6 : h, 5, tile);
 		Txt.Display.draw(g, title, x + 8, y + h / 2f, 6.5f, open || over ? text : Colors.mix(muted, text, 0.6f));
-		int ax = x + colW - 10, ay = y + h / 2;
-		int arrow = over ? text : muted;
-		for (int r = 0; r < 3; r++) {
-			if (open) g.fill(ax - (2 - r), ay - 1 + r, ax + (3 - r), ay + r, arrow);
-			else g.fill(ax - 1 + r, ay - (2 - r), ax + r, ay + (3 - r), arrow);
-		}
-		if (!open && summary != null) {
-			String right = ellipsize(summary, colW / 2, SMALL);
-			Txt.draw(g, right, ax - 8 - Txt.width(right, SMALL), y + h / 2f, SMALL, Colors.mix(muted, text, 0.3f));
-		}
+		String right = open ? "\u2193" : (summary == null ? "" : ellipsize(summary, colW / 2, SMALL) + "  ") + "\u2192";
+		Txt.draw(g, right, x + colW - 8 - Txt.width(right, SMALL), y + h / 2f, SMALL, over ? text : muted);
 		hit(x, y, colW, h, f -> {
 			if (!OPEN.remove(key)) OPEN.add(key);
 		}, false);
@@ -4654,11 +4671,10 @@ public final class AerionMenu implements Page {
 	 * already is the default.
 	 */
 	private void resetButton(int px, int py, boolean changed, Runnable reset) {
-		if (!changed) return;
-		boolean over = inside(px, py, 12, 12);
+		boolean over = changed && inside(px, py, 12, 12);
 		if (over) Draw.rounded(g, px, py, 12, 12, 2, control);
-		Icons.draw(g, "undo", px + 2, py + 2, 8, over ? text : muted);
-		hit(px, py, 12, 12, f -> {
+		Icons.draw(g, "undo", px + 2, py + 2, 8, over ? text : changed ? muted : Colors.alpha(muted, 0x40));
+		if (changed) hit(px, py, 12, 12, f -> {
 			reset.run();
 			touch();
 		}, false);
@@ -4674,12 +4690,9 @@ public final class AerionMenu implements Page {
 		int fill = Math.round(w * f);
 		if (fill > 0) Draw.rounded(g, bx, ty, fill, 3, 1, accent);
 		boolean over = inside(bx, y, w, ROW);
-		int kx = bx + Math.max(0, Math.min(w - 8, fill - 4));
-		Draw.rounded(g, kx, ty - 3, 8, 8, 4, Colors.mix(surface, 0xFF000000, 0.3f));
-		Draw.rounded(g, kx + 1, ty - 2, 6, 6, 3, over ? 0xFFFFFFFF : Colors.mix(accent, 0xFFFFFFFF, 0.55f));
+		Draw.rounded(g, bx + Math.max(0, Math.min(w - 7, fill - 3)), ty - 2, 7, 7, 3, over ? 0xFFFFFFFF : accent);
 		String shown = value + unit;
-		Draw.rounded(g, bx + w + 4, y + 3, 27, ROW - 6, 3, control);
-		Txt.center(g, ellipsize(shown, 25, SMALL), bx + w + 17.5f, y + ROW / 2f, SMALL, text);
+		Txt.draw(g, shown, bx + w + 30 - Txt.width(shown, SMALL), y + ROW / 2f, SMALL, muted);
 		hit(bx, y, w, ROW, fr -> {
 			int v = min + Math.round((float) (fr * (max - min)) / step) * step;
 			set.accept(Math.max(min, Math.min(max, v)));
