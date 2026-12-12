@@ -953,6 +953,10 @@ public final class AerionMenu implements Page {
 			split(left, top, winW, winH, mainX, mainW);
 			return;
 		}
+		if (docked && !searching && detail != null) {
+			dockedPage(top, winH, mainX, mainW, left + winW);
+			return;
+		}
 		int head;
 		if (searching) {
 			Txt.Display.draw(g, Lang.tr("aerion.find.title"), mainX, top + 13, HEADING, text);
@@ -1080,6 +1084,50 @@ public final class AerionMenu implements Page {
 		g.endScissor();
 		clipping = false;
 		bar(left + winW - 5, scroll, maxScroll, contentHeight);
+	}
+
+	/**
+	 * The panel beside the HUD layout: the same settings as the menu's own side panel (the module's
+	 * preview, its sections as tabs), under a heading with its name and switch.
+	 */
+	private void dockedPage(int top, int winH, int mainX, int mainW, int right) {
+		HudConfig cfg = AerionClient.hud();
+		Icons.draw(g, detail, mainX, top + 9, 11, accent);
+		Txt.Display.draw(g, ellipsize(name(detail), mainW - 62), mainX + 15, top + 14, HEADING, text);
+		boolean on = enabled(cfg, detail);
+		int sx = mainX + mainW - 44;
+		switchAt("head" + detail, sx, top + 9, on);
+		hit(sx - 2, top + 6, 24, 14, f -> {
+			setEnabled(cfg, detail, !on);
+			touch();
+		}, false);
+		viewTop = pinPreview(mainX, top + 28, mainW);
+		viewBottom = top + winH - 4;
+		int maxScroll = Math.max(0, contentHeight - (viewBottom - viewTop));
+		scroll = Math.max(0, Math.min(maxScroll, scroll));
+		clipping = true;
+		g.scissor(mainX - 2, viewTop, right - 1, viewBottom);
+		x = mainX;
+		colW = mainW;
+		y = viewTop + 2 - scroll;
+		int start = y;
+		String key = "docked/" + detail;
+		if (!key.equals(pageKey)) {
+			pageKey = key;
+			pageAt = System.nanoTime();
+		}
+		float slideIn = animationsOn() ? Hud.spring(Math.min(1f, (System.nanoTime() - pageAt) / 2.8e8f)) : 1f;
+		g.push();
+		g.translate((1f - slideIn) * 10f, 0);
+		try {
+			inspector();
+		} finally {
+			g.pop();
+		}
+		contentHeight = y - start + 6;
+		g.endScissor();
+		clipping = false;
+		bar(right - 5, scroll, maxScroll, contentHeight);
 	}
 
 	// --- cards layout --------------------------------------------------------------------------
