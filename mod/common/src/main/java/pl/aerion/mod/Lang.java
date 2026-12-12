@@ -660,6 +660,7 @@ public final class Lang {
 			Map.entry("aerion.profile.main", new String[] {"Main", "Główny"}),
 			Map.entry("aerion.profile.new", new String[] {"Profile {}", "Profil {}"}),
 			Map.entry("aerion.profile.add", new String[] {"New", "Nowy"}),
+			Map.entry("aerion.profile.manage", new String[] {"Manage…", "Zarządzaj…"}),
 			Map.entry("aerion.profile.thisServer", new String[] {"Use on {}", "Używaj na {}"}),
 			Map.entry("aerion.profile.rename", new String[] {"Rename", "Zmień nazwę"}),
 			Map.entry("aerion.profile.servers", new String[] {"Servers:", "Serwery:"}),

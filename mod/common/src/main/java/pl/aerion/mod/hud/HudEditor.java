@@ -39,7 +39,8 @@ public final class HudEditor implements Page {
 	private double grabX, grabY;
 	private int startW, startH, fixedX, fixedY;
 	private float startScale;
-	private boolean changed, gestureSaved, help;
+	private boolean changed, gestureSaved, help, profilesOpen, profilesWasOpen;
+	private long profilesAt;
 	private int guideX = -1, guideY = -1;
 	/** The module the dragged one would join a column with, if let go now (null: none). */
 	private String attachTo;
@@ -245,14 +246,64 @@ public final class HudEditor implements Page {
 		return Math.round(Txt.width(Profiles.active(AerionClient.hud()), 7f)) + 20;
 	}
 
-	/** The HUD profile in use, a small chip next to the tools; a click opens the profiles. */
+	/**
+	 * The HUD profile in use, a small chip next to the tools; a click unfolds the other profiles
+	 * under it (a click on one switches to it), then "New" and "Manage…" (the profiles page).
+	 */
 	private void profiles(Gfx g, Theme t, int accent, int x, int y, int h, int w, int mx, int my) {
 		int surface = t != null ? t.surface : 0xFF1A1A1A;
 		boolean over = mx >= x && my >= y && mx < x + w && my < y + h;
-		Draw.rounded(g, x, y, w, h, 3, Colors.alpha(over ? Colors.mix(surface, accent, 0.4f) : surface, 0xE0));
-		Icons.draw(g, "packs", x + 2.5f, y + 2.5f, h - 5, 0xFFFFFFFF);
-		Txt.draw(g, Profiles.active(AerionClient.hud()), x + h + 1, y + h / 2f, 7f, 0xFFFFFFFF);
-		buttons.add(new Button(x, y, w, h, () -> Page.go(AerionMenu.profiles())));
+		Draw.rounded(g, x, y, w, h, 3, profilesOpen ? accent : Colors.alpha(over ? Colors.mix(surface, accent, 0.4f) : surface, 0xE0));
+		int ink = profilesOpen && t != null ? t.accentText : 0xFFFFFFFF;
+		Icons.draw(g, "packs", x + 2.5f, y + 2.5f, h - 5, ink);
+		Txt.draw(g, Profiles.active(AerionClient.hud()), x + h + 1, y + h / 2f, 7f, ink);
+		buttons.add(new Button(x, y, w, h, () -> {
+			profilesOpen = !profilesWasOpen;
+			profilesAt = System.nanoTime();
+		}));
+		if (!profilesOpen) return;
+		HudConfig cfg = AerionClient.hud();
+		String active = Profiles.active(cfg);
+		List<String[]> rows = new ArrayList<>();
+		for (String name : Profiles.names(cfg)) if (!name.equals(active)) rows.add(new String[] {"p", name});
+		rows.add(new String[] {"new", "+ " + Lang.tr("aerion.profile.add")});
+		rows.add(new String[] {"manage", Lang.tr("aerion.profile.manage")});
+		int rowH = 12, listW = w;
+		for (String[] r : rows) listW = Math.max(listW, Math.round(Txt.width(r[1], 7f)) + 12);
+		int lx = Math.min(x, screenW - listW - 2), ly = y + h + 2, listH = rows.size() * rowH + 4;
+		if (ly + listH > screenH) ly = y - listH - 2;
+		float open = Hud.spring(Math.min(1f, (System.nanoTime() - profilesAt) / 1.8e8f));
+		int shown = Math.max(1, Math.round(listH * open));
+		g.scissor(lx, ly, lx + listW, ly + shown);
+		Draw.rounded(g, lx, ly, listW, listH, 3, Colors.alpha(surface, 0xF0));
+		int text = t != null ? t.text : 0xFFFFFFFF;
+		for (int i = 0; i < rows.size(); i++) {
+			String[] r = rows.get(i);
+			int ry = ly + 2 + i * rowH;
+			boolean on = mx >= lx && my >= ry && mx < lx + listW && my < ry + rowH;
+			if (on) Draw.rounded(g, lx + 2, ry, listW - 4, rowH, 2, Colors.alpha(accent, 0x50));
+			if (r[0].equals("manage")) Draw.hline(g, lx + 4, ry, listW - 8, Colors.alpha(text, 0x30));
+			Txt.draw(g, r[1], lx + 6, ry + rowH / 2f, 7f, r[0].equals("p") || on ? text : Colors.mix(text, surface, 0.35f));
+			Runnable act = switch (r[0]) {
+				case "p" -> () -> switchProfile(() -> Profiles.switchTo(cfg, r[1]));
+				case "new" -> () -> switchProfile(() -> Profiles.add(cfg));
+				default -> () -> Page.go(AerionMenu.profiles());
+			};
+			buttons.add(new Button(lx, ry, listW, rowH, act));
+		}
+		g.endScissor();
+	}
+
+	/** Another profile's layout comes in: what was picked and the undo steps belong to the old one. */
+	private void switchProfile(Runnable change) {
+		if (changed) AerionClient.saveHud();
+		change.run();
+		changed = false;
+		undo.clear();
+		redo.clear();
+		selected = null;
+		picked.clear();
+		closePanel();
 	}
 
 	/** Help, undo and reset under the Mods button, where they can't cover a module in a corner. */
@@ -265,7 +316,7 @@ public final class HudEditor implements Page {
 		if (!redo.isEmpty()) x = tool(g, t, accent, x, y, size, "redo", false, mouseX, mouseY, this::redo);
 		x = tool(g, t, accent, x, y, size, "reset", false, mouseX, mouseY, this::resetLayout);
 		profiles(g, t, accent, x, y, size, chipW, mouseX, mouseY);
-		if (!help) return;
+		if (!help || profilesOpen) return;
 		int boxW = Math.min(228, screenW - 8);
 		String[] rows = wrap(Lang.tr(Hud.BOUNDS.isEmpty() ? "aerion.editor.empty" : "aerion.editor.hint"), boxW - 8, 7.5f);
 		int boxH = rows.length * 10 + 8, boxX = (screenW - boxW) / 2, boxY = y + size + 4;
@@ -596,6 +647,9 @@ public final class HudEditor implements Page {
 		}
 		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		gestureSaved = false;
+		// Any click folds the profile list away; the chip's own click opens it again only if it was shut.
+		profilesWasOpen = profilesOpen;
+		profilesOpen = false;
 		for (Button b : List.copyOf(buttons)) {
 			if (b.contains(x, y)) {
 				b.action.run();
