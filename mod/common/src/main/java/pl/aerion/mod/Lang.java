@@ -826,7 +826,7 @@ public final class Lang {
 			Map.entry("aerion.choice.streamer", new String[] {"Streamer mode", "Tryb streamera"}),
 			Map.entry("aerion.choice.stopwatch", new String[] {"Stopwatch", "Stoper"}),
 			Map.entry("aerion.opt.streamer.disguise", new String[] {"Hide where you are in the look of the world", "Ukryj położenie w wyglądzie świata"}),
-			Map.entry("aerion.opt.menus.loadAll", new String[] {"Every feature switches on without a restart (after the next start)", "Każda funkcja włącza się bez restartu (od następnego uruchomienia)"}),
+			Map.entry("aerion.opt.menus.onlyUsed", new String[] {"Load only features that are on (others then need a restart)", "Wczytuj tylko włączone funkcje (inne wtedy po restarcie)"}),
 			Map.entry("aerion.wheel.find", new String[] {"Type to search, or pick", "Pisz, żeby szukać, albo wybierz"}),
 			Map.entry("aerion.wheel.actions", new String[] {"Actions", "Akcje"}),
 			Map.entry("aerion.wheel.commands", new String[] {"Chat macros", "Makra czatu"}),

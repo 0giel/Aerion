@@ -15,9 +15,12 @@ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /**
- * Leaves out the mixins of features that are off when the game starts, so a player's other mods
- * only meet the changes Aerion actually uses. A feature switched on later works after a restart
- * (the player is told so). Runs before Minecraft's classes load: reads hud.json with Gson only.
+ * Every feature's mixins apply, so any feature switches on at once, without a restart (the owner
+ * asked for that; each mixin costs one settings check while its feature is off). A player whose
+ * other mods clash with one can choose "only what is on" ("Game look" → menus, `onlyUsed`): then
+ * the mixins of features that are off when the game starts are left out, and one switched on
+ * later works after a restart (the player is told so). Runs before Minecraft's classes load:
+ * reads hud.json with Gson only.
  */
 public final class MixinGate implements IMixinConfigPlugin {
 	/** Mixin class name → the features it serves; it is applied when any of them is on. */
@@ -87,11 +90,11 @@ public final class MixinGate implements IMixinConfigPlugin {
 		}
 	}
 
-	/** The player's choice to have every feature ready from the start ("Game look" → menus). */
-	static boolean loadAll() {
+	/** The player's choice to load only what is on at start ("Game look" → menus); off by default. */
+	static boolean onlyUsed() {
 		if (!(features().get("menus") instanceof JsonObject m) || !(m.get("options") instanceof JsonObject o)) return false;
 		try {
-			return o.has("loadAll") && "1".equals(o.get("loadAll").getAsString());
+			return o.has("onlyUsed") && "1".equals(o.get("onlyUsed").getAsString());
 		} catch (Exception e) {
 			return false;
 		}
@@ -100,7 +103,7 @@ public final class MixinGate implements IMixinConfigPlugin {
 	@Override
 	public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
 		List<String> serves = SERVES.get(mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1));
-		if (serves == null || loadAll() || serves.stream().anyMatch(MixinGate::on)) return true;
+		if (serves == null || !onlyUsed() || serves.stream().anyMatch(MixinGate::on)) return true;
 		synchronized (MixinGate.class) {
 			SKIPPED.addAll(serves);
 			System.setProperty(PROPERTY, String.join(",", SKIPPED));
