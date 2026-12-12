@@ -1802,10 +1802,18 @@ public final class AerionMenu implements Page {
 		Draw.rounded(g, tx, ty, w, h + 4, 5, tile);
 		tx += 2;
 		ty += 2;
+		// The picked tab's lift and its mark slide over to a newly picked tab.
+		if (!searching) {
+			float at = glide("liveTabAt", liveTab);
+			int px = Math.round(tx + at * (tw + gap));
+			Draw.rounded(g, px, ty, tw, h, 4, picked());
+			Draw.rounded(g, px + tw / 2 - 6, ty + h - 3, 12, 2, 1, accent);
+		}
 		for (int i = 0; i < keys.length; i++) {
 			int cx = tx + i * (tw + gap), tab = i;
 			boolean on = liveTab == i && !searching, over = inside(cx, ty, tw, h);
-			if (on || over) Draw.rounded(g, cx, ty, tw, h, 4, on ? picked() : control);
+			if (over && !on) Draw.rounded(g, cx, ty, tw, h, 4, Colors.alpha(control, Math.round(0xFF * ease("liveTabOver" + i, 1))));
+			else eased.put("liveTabOver" + i, 0f);
 			String label = Lang.tr("aerion.live.tab." + keys[i]);
 			String count = "";
 			if (i < 2) {
@@ -1818,7 +1826,6 @@ public final class AerionMenu implements Page {
 			float lw = Txt.width(label, TEXT), lx = cx + (tw - lw - cw) / 2f;
 			Txt.draw(g, label, lx, ty + h / 2f, TEXT, on || over ? text : muted);
 			if (!count.isEmpty()) Txt.draw(g, count, lx + lw + 3, ty + h / 2f, SMALL, on ? Colors.mix(muted, text, 0.5f) : muted);
-			if (on) Draw.rounded(g, cx + tw / 2 - 6, ty + h - 3, 12, 2, 1, accent);
 			hit(cx, ty, tw, h, f -> {
 				liveTab = tab;
 				liveSection = null;
@@ -1860,8 +1867,19 @@ public final class AerionMenu implements Page {
 		return cy + h + 6;
 	}
 
+	/** When the list last changed (another tab, "only on"): its rows come in one after another. */
+	private String listKey = "";
+	private long listAt;
+	private int listRow;
+
 	private void liveList(HudConfig cfg, String[][] groups) {
 		boolean only = "on".equals(listFilter);
+		String key = liveTab + "/" + listFilter;
+		if (!key.equals(listKey)) {
+			listKey = key;
+			listAt = System.nanoTime();
+		}
+		listRow = 0;
 		boolean any = false;
 		for (String[] grp : groups) {
 			List<String> ids = new ArrayList<>();
@@ -1888,6 +1906,18 @@ public final class AerionMenu implements Page {
 		}
 		else if (glow > 0) Draw.rounded(g, rx - 4, ry, rw + 8, LIVE_ROW, 4, Colors.alpha(control, Math.round(0xE0 * glow)));
 		int sx = rx + rw - 21;
+		// Coming in: each row a little after the one above, sliding in from the side.
+		float in = 1f;
+		if (animationsOn()) {
+			float ms = (System.nanoTime() - listAt) / 1e6f - Math.min(listRow, 14) * 16f;
+			in = Hud.spring(Math.max(0f, Math.min(1f, ms / 260f)));
+		}
+		listRow++;
+		boolean moving = in < 1f;
+		if (moving) {
+			g.push();
+			g.translate((1f - in) * 14f, 0);
+		}
 		if (ry + LIVE_ROW >= viewTop && ry <= viewBottom) {
 			Icons.draw(g, id, rx + 1, ry + 4, 10, on ? accent : muted);
 			String value = rowValue(id);
@@ -1900,6 +1930,7 @@ public final class AerionMenu implements Page {
 			Txt.draw(g, ellipsize(name(id), Math.round(sx - 10 - vw - (rx + 16))), rx + 16, ry + LIVE_ROW / 2f, TEXT, on || over || open ? text : muted);
 			switchAt("live" + id, sx, ry + 4, on);
 		}
+		if (moving) g.pop();
 		hit(sx - 3, ry, rw - (sx - 3 - rx) + 4, LIVE_ROW, f -> {
 			setEnabled(cfg, id, !on);
 			changed = true;
@@ -2245,16 +2276,28 @@ public final class AerionMenu implements Page {
 		boolean over = inside(x, y, colW, h);
 		// Open, the heading runs on under the top corners of the settings' surface, so the two join.
 		Draw.rounded(g, x, y, colW, open ? h + 6 : h, 5, tile);
-		Txt.Display.draw(g, title, x + 8, y + h / 2f, 6.5f, open || over ? text : Colors.mix(muted, text, 0.6f));
+		float lit = glide("foldLit" + key, open || over ? 1 : 0);
+		Txt.Display.draw(g, title, x + 8, y + h / 2f, 6.5f, Colors.mix(Colors.mix(muted, text, 0.6f), text, lit));
 		String right = open ? "\u2193" : (summary == null ? "" : ellipsize(summary, colW / 2, SMALL) + "  ") + "\u2192";
-		Txt.draw(g, right, x + colW - 8 - Txt.width(right, SMALL), y + h / 2f, SMALL, over ? text : muted);
+		Txt.draw(g, right, x + colW - 8 - Txt.width(right, SMALL), y + h / 2f, SMALL, Colors.mix(muted, text, glide("foldArrow" + key, over ? 1 : 0)));
 		hit(x, y, colW, h, f -> {
 			if (!OPEN.remove(key)) OPEN.add(key);
 		}, false);
 		y += h;
+		String id = section + ":" + detail + ":" + key;
+		float unfolded = unfold("fold" + id, open);
 		if (!open) {
 			y += 5;
 			return false;
+		}
+		// Just opened: it unfolds downwards, cut at what has opened so far (its height from last frame).
+		foldId = id;
+		foldStart = y;
+		Integer full = foldHeights.get(id);
+		foldClip = unfolded < 1f && full != null;
+		if (foldClip) {
+			foldShown = unfolded;
+			g.scissor(x - 6, y, x + colW + 6, y + Math.round(full * unfolded));
 		}
 		openCard("fold:" + key);
 		Draw.hline(g, x - ROW_IN, cardStart, colW + 2 * ROW_IN, Colors.mix(tile, text, 0.07f));
@@ -2266,8 +2309,21 @@ public final class AerionMenu implements Page {
 	private void endFold() {
 		foldCard = false;
 		if (inCard) closeCard();
+		foldHeights.put(foldId, y - foldStart);
+		if (foldClip) {
+			g.endScissor();
+			y = foldStart + Math.round((y - foldStart) * foldShown);
+			foldClip = false;
+		}
 		y -= 4;
 	}
+
+	/** Open sections' heights last frame, so one that was just opened can unfold to its size. */
+	private final Map<String, Integer> foldHeights = new HashMap<>();
+	private String foldId = "";
+	private int foldStart;
+	private boolean foldClip;
+	private float foldShown;
 
 	/** Height of the sidebar's entries with their headings, and of the player at its foot. */
 	private static final int NAV_H = 240, FOOT_H = 32;
@@ -4474,6 +4530,24 @@ public final class AerionMenu implements Page {
 		return v;
 	}
 
+	/** Like {@link #ease}, but jumps straight to the target when animations are off. */
+	private float glide(String key, float target) {
+		if (!animationsOn()) {
+			eased.put(key, target);
+			return target;
+		}
+		return ease(key, target);
+	}
+
+	/** How far an opening (a section, a drop-down) has unfolded, 0..1; closed, it starts again from 0. */
+	private float unfold(String key, boolean open) {
+		if (!open) {
+			eased.put("unfold" + key, 0f);
+			return 0f;
+		}
+		return glide("unfold" + key, 1f);
+	}
+
 	private void switchAt(String key, int sx, int sy, boolean on) {
 		float t = ease("sw" + key, on ? 1 : 0);
 		// Even sizes, so both round ends and the knob's margin come out alike at any scale.
@@ -4686,11 +4760,14 @@ public final class AerionMenu implements Page {
 		int bx = controlX(), w = controlW() - 44, ty = y + ROW / 2 - 1;
 		Txt.draw(g, ellipsize(label, bx - x - 6), x, y + ROW / 2f, TEXT, text);
 		Draw.rounded(g, bx, ty, w, 3, 1, track);
-		float f = (float) (Math.max(min, Math.min(max, value)) - min) / Math.max(1, max - min);
+		// The fill and knob glide to a new value; the knob grows a little under the pointer.
+		float f = glide("slide" + rowKey, (float) (Math.max(min, Math.min(max, value)) - min) / Math.max(1, max - min));
 		int fill = Math.round(w * f);
 		if (fill > 0) Draw.rounded(g, bx, ty, fill, 3, 1, accent);
 		boolean over = inside(bx, y, w, ROW);
-		Draw.rounded(g, bx + Math.max(0, Math.min(w - 7, fill - 3)), ty - 2, 7, 7, 3, over ? 0xFFFFFFFF : accent);
+		float grow = glide("knob" + rowKey, over ? 1 : 0);
+		int k = 7 + 2 * Math.round(grow);
+		Draw.rounded(g, bx + Math.max(0, Math.min(w - k, fill - k / 2)), ty + 1 - (k - 1) / 2, k, k, k / 2, Colors.mix(accent, 0xFFFFFFFF, grow));
 		String shown = value + unit;
 		Txt.draw(g, shown, bx + w + 30 - Txt.width(shown, SMALL), y + ROW / 2f, SMALL, muted);
 		hit(bx, y, w, ROW, fr -> {
@@ -4744,9 +4821,12 @@ public final class AerionMenu implements Page {
 		}
 		hit(bx, by, bw, bh, f -> expanded = open ? null : id, false);
 		y += ROW;
+		float unfolded = unfold(id, open);
 		if (open) {
-			int ih = ROW - 5;
-			Draw.rounded(g, bx, y - 1, bw, values.length * ih + 4, 3, Colors.alpha(control, 0xF0));
+			int ih = ROW - 5, full = values.length * ih + 4, cut = Math.round(full * unfolded), top = y - 1;
+			// It unfolds downwards: drawn whole, cut at what has opened so far.
+			g.scissor(bx - 1, top, bx + bw + 1, top + cut);
+			Draw.rounded(g, bx, y - 1, bw, full, 3, Colors.alpha(control, 0xF0));
 			int iy = y + 1;
 			for (int i = 0; i < values.length; i++) {
 				String v = values[i];
@@ -4760,7 +4840,8 @@ public final class AerionMenu implements Page {
 				}, false);
 				iy += ih;
 			}
-			y = iy + 6;
+			g.endScissor();
+			y = top + cut + 4;
 		}
 		endRow();
 	}
@@ -4788,9 +4869,11 @@ public final class AerionMenu implements Page {
 		}
 		hit(bx, by, bw, bh, f -> expanded = open ? null : id, false);
 		y += ROW;
+		float unfolded = unfold(id, open);
 		if (open) {
-			int ih = ROW - 5, count = values.length + 1;
-			Draw.rounded(g, bx, y - 1, bw, count * ih + 4, 3, Colors.alpha(control, 0xF0));
+			int ih = ROW - 5, count = values.length + 1, full = count * ih + 4, cut = Math.round(full * unfolded), top = y - 1;
+			g.scissor(bx - 1, top, bx + bw + 1, top + cut);
+			Draw.rounded(g, bx, y - 1, bw, full, 3, Colors.alpha(control, 0xF0));
 			int iy = y + 1;
 			for (int i = 0; i < count; i++) {
 				String v = i == 0 ? none : values[i - 1];
@@ -4810,7 +4893,8 @@ public final class AerionMenu implements Page {
 				}, false);
 				iy += ih;
 			}
-			y = iy + 6;
+			g.endScissor();
+			y = top + cut + 4;
 		}
 		endRow();
 	}
@@ -4827,14 +4911,21 @@ public final class AerionMenu implements Page {
 	private void segments(int sx, int width, String[] values, String[] labels, String current, Consumer<String> set) {
 		int n = values.length, h = ROW - 4;
 		Draw.rounded(g, sx, y, width, h, 3, control);
+		// The picked part's lift slides over to a newly picked one.
+		int pick = -1;
+		for (int i = 0; i < n; i++) if (values[i].equals(current)) pick = i;
+		if (pick >= 0) {
+			float at = glide("seg" + rowKey + "@" + sx, pick);
+			int l = Math.round(sx + at * width / n), r = Math.round(sx + (at + 1) * width / n);
+			Draw.rounded(g, l + 1, y + 1, r - l - 2, h - 2, 2, picked());
+		}
 		for (int i = 0; i < n; i++) {
 			String v = values[i];
 			// Edges from the whole width, so strips of 3 and 4 parts end at the same place.
 			int cx = sx + i * width / n, w = sx + (i + 1) * width / n - cx;
 			boolean on = v.equals(current), over = inside(cx, y, w, h);
 			// The chosen part is lifted, not filled with the accent: it is a choice, not an action.
-			if (on) Draw.rounded(g, cx + 1, y + 1, w - 2, h - 2, 2, picked());
-			else if (over) Draw.rounded(g, cx + 1, y + 1, w - 2, h - 2, 2, Colors.mix(control, text, 0.06f));
+			if (!on && over) Draw.rounded(g, cx + 1, y + 1, w - 2, h - 2, 2, Colors.mix(control, text, 0.06f));
 			Txt.center(g, labels[i], cx + w / 2f, y + h / 2f, SMALL, on || over ? text : muted);
 			hit(cx, y, w, h, f -> {
 				set.accept(v);
