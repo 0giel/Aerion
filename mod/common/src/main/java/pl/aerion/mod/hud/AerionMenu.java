@@ -466,7 +466,22 @@ public final class AerionMenu implements Page {
 	}
 
 	private void toLayout() {
-		Page.go(new HudEditor());
+		exit(() -> Page.go(new HudEditor()));
+	}
+
+	/** Leaving: the panel slides away (the window shrinks and sinks), then `after` runs. */
+	private long closingAt;
+	private Runnable afterClose;
+	private static final float EXIT_NS = 2.2e8f;
+
+	private void exit(Runnable after) {
+		if (closingAt != 0) return;
+		if (!animationsOn()) {
+			after.run();
+			return;
+		}
+		closingAt = System.nanoTime();
+		afterClose = after;
 	}
 
 	static String name(String id) {
@@ -476,6 +491,7 @@ public final class AerionMenu implements Page {
 	// --- input -------------------------------------------------------------------------------
 	@Override
 	public boolean pressed(double gx, double gy, int button) {
+		if (closingAt != 0) return false;
 		double px = gx * toUnits, py = gy * toUnits;
 		if (capturing != null) {
 			// Left click cancels, so the mouse can still leave this state; other buttons bind.
@@ -522,6 +538,7 @@ public final class AerionMenu implements Page {
 
 	@Override
 	public boolean keyPressed(InputConstants.Key key) {
+		if (closingAt != 0) return true;
 		boolean escape = key.getValue() == InputConstants.KEY_ESCAPE;
 		if (capturing != null) {
 			if (!escape) bind(key);
@@ -611,6 +628,14 @@ public final class AerionMenu implements Page {
 			} else {
 				toLayout();
 			}
+			return true;
+		}
+		// The menu key back to the game: with the same slide away as the other ways out.
+		if (!docked && Features.isMenuKey(key)) {
+			// Still held from opening the control panel (the key repeats): not a press to close on.
+			if (!Features.menuKeyHeld()) exit(() -> {
+				if (pl.aerion.mod.platform.Game.screen() instanceof pl.aerion.mod.platform.EditorScreen s) s.onClose();
+			});
 			return true;
 		}
 		return false;
@@ -800,14 +825,29 @@ public final class AerionMenu implements Page {
 		g.scale(1f / toUnits);
 		Gfx.pixels(p);
 		float open = animationsOn() ? Hud.spring(Math.min(1f, (now - openedAt) / 3.2e8f)) : 1f;
+		// Leaving: speeding up as it goes, then the next page (or the game) takes over.
+		float gone = 0f;
+		if (closingAt > 0) {
+			float et = Math.min(1f, (now - closingAt) / EXIT_NS);
+			gone = et * et * et;
+			if (et >= 1f) {
+				closingAt = -1;
+				Runnable after = afterClose;
+				afterClose = null;
+				if (after != null) Minecraft.getInstance().execute(after);
+			}
+		}
+		if (closingAt < 0) gone = 1f;
 		if (panel) {
-			if (focus != null) mark(focus, focusId, focusOn);
-			// The panel slides in from its edge.
-			g.translate((1f - open) * (liveLeft ? -30f : 30f), 0);
+			if (focus != null && gone == 0f) mark(focus, focusId, focusOn);
+			// The panel slides in from its edge, and back out past it when leaving.
+			float away = (1f - open) * 30f + gone * (panelW + 12f);
+			g.translate(liveLeft ? -away : away, 0);
 		} else {
-			// The window springs open: it grows from a little smaller and settles with a small overshoot.
-			float pop = 0.9f + 0.1f * open;
-			g.translate(unitsW / 2f * (1 - pop), unitsH / 2f * (1 - pop));
+			// The window springs open: it grows from a little smaller and settles with a small
+			// overshoot; leaving, it shrinks and sinks away.
+			float pop = (0.9f + 0.1f * open) * (1f - 0.25f * gone);
+			g.translate(unitsW / 2f * (1 - pop), unitsH / 2f * (1 - pop) + gone * 30f);
 			g.scale(pop);
 		}
 		// Between the live panel and the full window the frame morphs from one to the other, the new
