@@ -72,7 +72,7 @@ public final class FoodOverlay {
 			// the world is just closing: the client's copy will do
 		}
 		float sent = pl.aerion.mod.mirror.ScreensBridge.saturation();
-		return Float.isNaN(sent) ? food.getSaturationLevel() : sent;
+		return Float.isNaN(sent) ? SaturationGuess.get(food) : sent;
 	}
 
 	private static void paint(Gfx g, Player player, int top, int right) {
