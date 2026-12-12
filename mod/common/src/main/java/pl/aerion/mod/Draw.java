@@ -269,7 +269,7 @@ public final class Draw {
 		int X = x * k - size / 2, Y = y * k - size / 2;
 		g.push();
 		g.scale(1f / k);
-		g.fill(X - 1, Y - 1, X + size + 1, Y + size + 1, 0xC0000000);
+		g.fill(X - 1, Y - 1, X + size + 1, Y + size + 1, 0x48000000);
 		g.fill(X, Y, X + size, Y + size, color);
 		g.pop();
 	}

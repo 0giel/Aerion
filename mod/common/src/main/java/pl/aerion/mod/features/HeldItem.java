@@ -62,14 +62,30 @@ public final class HeldItem {
 		return hand == InteractionHand.OFF_HAND && swordBlocking();
 	}
 
+	/**
+	 * Each hand set on its own ("split"): the other hand then has offScale/offX/offY/offZ; without
+	 * it both hands follow the main hand's numbers. Older settings with only a different size for
+	 * the other hand count as split.
+	 */
+	public static boolean split() {
+		JsonObject f = AerionClient.feature("heldItem");
+		return HudConfig.flag(f, "split", HudConfig.number(f, "offScale", 100) != 100);
+	}
+
+	/** The setting for this hand: the main hand's `key`, or the other hand's `off` + Key when split. */
+	private static int handNumber(InteractionHand hand, String key, int fallback, int min, int max) {
+		if (hand == InteractionHand.OFF_HAND && split()) key = "off" + Character.toUpperCase(key.charAt(0)) + key.substring(1);
+		return number("heldItem", key, fallback, min, max);
+	}
+
 	/** Where the hand is moved to, at the start of drawing it (x to the side of its arm). */
 	public static float[] offset(InteractionHand hand) {
 		LocalPlayer p = Minecraft.getInstance().player;
 		if (p == null || !on("heldItem")) return null;
 		float side = arm(p, hand) == HumanoidArm.RIGHT ? 1f : -1f;
-		float x = number("heldItem", "x", 0, -100, 100) / 200f * side;
-		float y = number("heldItem", "y", 0, -100, 100) / 200f;
-		float z = number("heldItem", "z", 0, -100, 100) / 200f;
+		float x = handNumber(hand, "x", 0, -100, 100) / 200f * side;
+		float y = handNumber(hand, "y", 0, -100, 100) / 200f;
+		float z = handNumber(hand, "z", 0, -100, 100) / 200f;
 		if (x == 0 && y == 0 && z == 0) return null;
 		return new float[] {x, y, z};
 	}
@@ -98,7 +114,7 @@ public final class HeldItem {
 			Poses.rotate(pose, Axis.ZP, side * 78.05f);
 		}
 		if (on("heldItem")) {
-			int percent = hand == InteractionHand.MAIN_HAND ? number("heldItem", "scale", 100, 30, 150) : number("heldItem", "offScale", 100, 30, 150);
+			int percent = handNumber(hand, "scale", 100, 30, 150);
 			if (percent != 100) pose.scale(percent / 100f, percent / 100f, percent / 100f);
 		}
 	}

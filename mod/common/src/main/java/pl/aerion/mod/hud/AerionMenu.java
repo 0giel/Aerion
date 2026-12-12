@@ -200,7 +200,8 @@ public final class AerionMenu implements Page {
 					Option.select("shape", "curve", "curve", "straight"), Option.toggle("handle", true))),
 			Map.entry("shulkerPreview", List.of(Option.toggle("withKey", true))),
 			Map.entry("screenshots", List.of(Option.toggle("buttons", true), Option.toggle("autoCopy", false))),
-			Map.entry("heldItem", List.of(Option.number("scale", 100, 30, 150), Option.number("offScale", 100, 30, 150), Option.number("x", 0, -100, 100), Option.number("y", 0, -100, 100), Option.number("z", 0, -100, 100))),
+			Map.entry("heldItem", List.of(Option.toggle("split", false), Option.number("scale", 100, 30, 150), Option.number("x", 0, -100, 100), Option.number("y", 0, -100, 100), Option.number("z", 0, -100, 100),
+					Option.number("offScale", 100, 30, 150), Option.number("offX", 0, -100, 100), Option.number("offY", 0, -100, 100), Option.number("offZ", 0, -100, 100))),
 			Map.entry("invSearch", List.of(Option.toggle("remember", true), Option.toggle("dim", true))),
 			Map.entry("tooltips", List.of(Option.toggle("durability", true), Option.toggle("maps", true), Option.toggle("books", true), Option.toggle("scroll", true))),
 			Map.entry("oldAnimations", List.of(Option.toggle("swordBlock", true), Option.toggle("noDip", true), Option.toggle("instantSneak", true))),
@@ -1589,9 +1590,10 @@ public final class AerionMenu implements Page {
 			for (int c = 0; c < 4; c++) {
 				int[] p = HudEditor.cornerPoint(b, c);
 				boolean over = hudCorner == c || hudDrag == null && HudEditor.cornerAt(b, mouseX / toUnits, mouseY / toUnits) == c;
-				int hx = Math.round(p[0] * toUnits), hy = Math.round(p[1] * toUnits), r = over ? 4 : 3;
-				g.fill(hx - r - 1, hy - r - 1, hx + r + 1, hy + r + 1, 0xC0000000);
-				g.fill(hx - r, hy - r, hx + r, hy + r, over ? 0xFFFFFFFF : accent);
+				// Small round dots with a soft shadow (owner: the square ones looked rough).
+				int hx = Math.round(p[0] * toUnits), hy = Math.round(p[1] * toUnits), d = over ? 6 : 4;
+				Draw.rounded(g, hx - d / 2 - 1, hy - d / 2 - 1, d + 2, d + 2, d / 2 + 1, 0x48000000);
+				Draw.rounded(g, hx - d / 2, hy - d / 2, d, d, d / 2, over ? 0xFFFFFFFF : accent);
 			}
 		}
 	}
@@ -3304,6 +3306,21 @@ public final class AerionMenu implements Page {
 		for (Option o : OPTIONS.getOrDefault(detail, List.of())) {
 			// The glint's own colour only once "Custom" is picked.
 			if (detail.equals("effects") && o.key().equals("glintColor") && !HudConfig.opt(f, "glint", "default").equals("custom")) continue;
+			// The other hand's own numbers only once "Each hand on its own" is on.
+			if (detail.equals("heldItem")) {
+				boolean split = pl.aerion.mod.features.HeldItem.split();
+				if (o.key().equals("split")) {
+					toggle(Lang.tr("aerion.opt.heldItem.split"), split, v -> setOption(f, "split", v ? "1" : "0"));
+					continue;
+				}
+				if (o.key().startsWith("off") && !split) continue;
+				String hand = o.key().equals("offScale") ? "offHand" : o.key().equals("scale") && split ? "mainHand" : null;
+				if (hand != null) {
+					beginCard(null);
+					Txt.Display.draw(g, Lang.tr("aerion.opt.heldItem." + hand).toUpperCase(Locale.ROOT), x + 1, y + 4, 5.5f, muted);
+					y += 12;
+				}
+			}
 			option(f, o);
 		}
 		if (detail.equals("badges")) badgePick(f);
