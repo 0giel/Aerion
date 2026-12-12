@@ -10,6 +10,44 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.4",
+    notes: {
+      pl: [
+        "Nowy wygląd menu w grze: ustawienia modułu w zakładkach u góry, podgląd modułu, który zostaje na miejscu i rośnie razem z modułem, oraz płynne animacje (także przy wychodzeniu z menu).",
+        "Funkcje moda włączają się od razu, bez ponownego uruchamiania gry.",
+        "Kolory świata: bardziej lub mniej kolorowy świat (0–200%), a HUD zostaje bez zmian.",
+        "Rozmycie ruchu działa już na Minecraft 26.4.",
+        "Stoper umie odliczać w dół od ustawionego czasu i dzwoni na koniec.",
+        "Zestawy paczek zasobów: zapisz paczki pod nazwą i przełączaj je klawiszem albo z koła skrótów.",
+        "FPS i wykres FPS mogą pokazywać 1% low, czyli przycięcia.",
+        "Mikstury mogą błyszczeć jak zaklęte przedmioty.",
+        "Launcher po niemiecku (wersja beta).",
+      ],
+      en: [
+        "A new look for the in-game menu: a module's settings in tabs along the top, a module preview that stays in place and grows with the module, and smooth animations (leaving the menu too).",
+        "Mod features switch on at once, without restarting the game.",
+        "World colours: a more or less colourful world (0–200%), while the HUD keeps its colours.",
+        "Motion blur now works on Minecraft 26.4.",
+        "The stopwatch can count down from a set time and rings at the end.",
+        "Resource pack sets: save packs under a name and switch them with a key or from the quick wheel.",
+        "FPS and the FPS graph can show the 1% low, i.e. stutters.",
+        "Potions can shine like enchanted items.",
+        "The launcher in German (beta).",
+      ],
+      de: [
+        "Ein neues Aussehen für das Menü im Spiel: die Einstellungen eines Moduls in Reitern oben, eine Modulvorschau, die stehen bleibt und mit dem Modul wächst, und flüssige Animationen (auch beim Verlassen des Menüs).",
+        "Mod-Funktionen schalten sich sofort ein, ohne das Spiel neu zu starten.",
+        "Weltfarben: eine mehr oder weniger bunte Welt (0–200 %), das HUD behält seine Farben.",
+        "Bewegungsunschärfe funktioniert jetzt auch in Minecraft 26.4.",
+        "Die Stoppuhr kann von einer eingestellten Zeit herunterzählen und klingelt am Ende.",
+        "Ressourcenpaket-Sets: Speichere Pakete unter einem Namen und wechsle sie per Taste oder über das Schnellrad.",
+        "FPS und der FPS-Graph können die 1%-Low-Werte zeigen, also Ruckler.",
+        "Tränke können wie verzauberte Gegenstände glänzen.",
+        "Der Launcher auf Deutsch (Beta).",
+      ],
+    },
+  },
+  {
     version: "1.6.3",
     notes: {
       pl: [
