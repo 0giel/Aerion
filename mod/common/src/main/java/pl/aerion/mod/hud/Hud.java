@@ -1711,6 +1711,22 @@ public final class Hud {
 		}
 	}
 
+	/** A module's size as it would be drawn now (GUI pixels), or null when it has no preview. */
+	static int[] previewSize(String id) {
+		Module mod = MODULES.get(id);
+		HudConfig cfg = AerionClient.hud();
+		if (mod == null || cfg == null || mod instanceof GameElement || NO_PREVIEW.contains(id)) return null;
+		Minecraft mc = Minecraft.getInstance();
+		JsonObject m = cfg.module(id);
+		Theme t = AerionClient.theme();
+		try {
+			int[] s = mod.size(new Ctx(mc, mc.player, m, style(cfg, m, t), t, true));
+			return s[0] <= 0 || s[1] <= 0 ? null : s;
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
 	/** A text module's first line as it reads now (the menu's rows show it); null for the others. */
 	static String valueText(String id) {
 		HudConfig cfg = AerionClient.hud();

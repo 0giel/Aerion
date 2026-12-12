@@ -2221,21 +2221,29 @@ public final class AerionMenu implements Page {
 	/** The module's preview is drawn above the scrolling settings, so it stays in sight. */
 	private boolean pinned;
 
+	/**
+	 * The preview's height: enough for the module at the preview's size, between the usual height
+	 * and a cap (a taller one is drawn smaller to fit); it grows and shrinks smoothly.
+	 */
 	private int previewHeight() {
-		return panelMode() ? 44 : 56;
+		int base = panelMode() ? 44 : 56, cap = panelMode() ? 110 : 130;
+		int[] s = detail == null ? null : Hud.previewSize(detail);
+		float want = s == null ? base : Math.max(base, Math.min(cap, s[1] * toUnits * 1.4f + 10));
+		return Math.round(glide("previewH", want));
 	}
 
 	/** The module as it looks now, on a little piece of the world; it follows every change. */
-	private void preview(int px, int py, int pw) {
+	private int preview(int px, int py, int pw) {
 		int ph = previewHeight();
 		scene(px, py, pw, ph, 5);
-		if (!Hud.drawPreview(g, detail, px + 6, py + 4, pw - 12, ph - 10, toUnits * 1.4f, toUnits * 0.8f)) {
+		if (!Hud.drawPreview(g, detail, px + 6, py + 5, pw - 12, ph - 10, toUnits * 1.4f, toUnits * 0.4f)) {
 			Icons.draw(g, detail, px + pw / 2f - 8, py + ph / 2f - 8, 16, 0xFFFFFFFF);
 		}
 		String tag = Lang.tr("aerion.live.preview");
 		int tw = Math.round(Txt.width(tag, SMALL)) + 8;
 		Draw.rounded(g, px + 4, py + 4, tw, 10, 2, 0x8CFFFFFF);
 		Txt.draw(g, tag, px + 8, py + 9, SMALL, 0xFF1F2A3D);
+		return ph;
 	}
 
 	/**
@@ -2246,8 +2254,7 @@ public final class AerionMenu implements Page {
 		if (detail == null) return top;
 		int at = top;
 		if (!isFeature(detail)) {
-			preview(px, at, pw);
-			at += previewHeight() + 6;
+			at += preview(px, at, pw) + 6;
 		}
 		List<String> tabs = sectionTabs(detail);
 		if (tabs.size() > 1) {
@@ -2326,8 +2333,7 @@ public final class AerionMenu implements Page {
 		List<String> tabs = sectionTabs(detail);
 		if (!pinned) {
 			if (!isFeature(detail)) {
-				preview(x, y, colW);
-				y += previewHeight() + 6;
+				y += preview(x, y, colW) + 6;
 			}
 			if (tabs.size() > 1) {
 				sectionStrip(x, y, colW, tabs);
