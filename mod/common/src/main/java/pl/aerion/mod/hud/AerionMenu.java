@@ -1498,8 +1498,7 @@ public final class AerionMenu implements Page {
 		liveTab = section == Section.HUD ? 0 : 1;
 		int listW = Math.min(232, (mainW - 14) / 2), inspX = mainX + listW + 14, inspW = mainX + mainW - inspX;
 		splitX = inspX - 7;
-		liveChips(cfg, mainX, top + 8);
-		viewTop = top + 28;
+		viewTop = Math.max(top + 28, liveChips(cfg, mainX, top + 8));
 		viewBottom = top + winH - 4;
 		Draw.vline(g, splitX, top + 6, winH - 12, line);
 		clipping = true;
@@ -1984,17 +1983,25 @@ public final class AerionMenu implements Page {
 		return ty + h + 8;
 	}
 
-	/** Under the HUD tab: the profile in use (opens the profiles); on both: only what is switched on. */
+	/** The profile chip's list is unfolded (kept between openings of the menu). */
+	private static boolean liveProfilesOpen;
+
+	/**
+	 * Under the HUD tab: the profile in use, whose click unfolds the other profiles under the chips
+	 * (a click switches), "+ New" and "Manage…" (the profiles page); on both: only what is switched on.
+	 */
 	private int liveChips(HudConfig cfg, int cx, int cy) {
-		int h = 14;
+		int h = 14, x0 = cx;
+		if (liveTab != 0) liveProfilesOpen = false;
 		if (liveTab == 0) {
 			String prof = Lang.tr("aerion.live.profile").replace("{}", Profiles.active(cfg));
-			int w = Math.min(120, Math.round(Txt.width(prof, SMALL)) + 24);
+			int w = Math.min(120, Math.round(Txt.width(prof, SMALL)) + 30);
 			boolean over = inside(cx, cy, w, h);
-			Draw.rounded(g, cx, cy, w, h, 3, over ? control : tile);
+			Draw.rounded(g, cx, cy, w, h, 3, liveProfilesOpen ? picked() : over ? control : tile);
 			Icons.draw(g, "packs", cx + 4, cy + 3, 8, muted);
-			Txt.draw(g, ellipsize(prof, w - 20, SMALL), cx + 15, cy + h / 2f, SMALL, over ? text : Colors.mix(muted, text, 0.4f));
-			hit(cx, cy, w, h, f -> go(Section.PROFILES, null), false);
+			Txt.draw(g, ellipsize(prof, w - 26, SMALL), cx + 15, cy + h / 2f, SMALL, over || liveProfilesOpen ? text : Colors.mix(muted, text, 0.4f));
+			dropArrow(cx + w - 8, Math.round(cy + h / 2f), liveProfilesOpen);
+			hit(cx, cy, w, h, f -> liveProfilesOpen = !liveProfilesOpen, false);
 			cx += w + 4;
 		}
 		boolean only = "on".equals(listFilter);
@@ -2007,7 +2014,37 @@ public final class AerionMenu implements Page {
 			listFilter = only ? "all" : "on";
 			scroll = 0;
 		}, false);
-		return cy + h + 6;
+		int after = cy + h + 6;
+		float open = unfold("liveProfiles", liveProfilesOpen);
+		if (open <= 0f) return after;
+		String active = Profiles.active(cfg);
+		List<String[]> rows = new ArrayList<>();
+		for (String name : Profiles.names(cfg)) if (!name.equals(active)) rows.add(new String[] {"p", name});
+		rows.add(new String[] {"new", "+ " + Lang.tr("aerion.profile.add")});
+		rows.add(new String[] {"manage", Lang.tr("aerion.profile.manage")});
+		int rowH = 16, listW = Math.max(120, cx + w - x0), full = rows.size() * rowH + 4, shown = Math.round(full * open);
+		int ly = after - 4;
+		g.push();
+		Draw.rounded(g, x0, ly, listW, shown, 4, tile);
+		for (int i = 0; i < rows.size(); i++) {
+			String[] r = rows.get(i);
+			int ry = ly + 2 + i * rowH;
+			if (ry + rowH > ly + shown) break;
+			boolean on = inside(x0, ry, listW, rowH);
+			if (on) Draw.rounded(g, x0 + 2, ry, listW - 4, rowH, 3, control);
+			if (r[0].equals("manage")) Draw.hline(g, x0 + 6, ry, listW - 12, line);
+			Txt.draw(g, ellipsize(r[1], listW - 16, SMALL), x0 + 8, ry + rowH / 2f, SMALL, r[0].equals("p") || on ? text : muted);
+			hit(x0, ry, listW, rowH, f -> {
+				liveProfilesOpen = false;
+				switch (r[0]) {
+					case "p" -> Profiles.switchTo(cfg, r[1]);
+					case "new" -> Profiles.add(cfg);
+					default -> go(Section.PROFILES, null);
+				}
+			}, false);
+		}
+		g.pop();
+		return ly + shown + 6;
 	}
 
 	/** When the list last changed (another tab, "only on"): its rows come in one after another. */
