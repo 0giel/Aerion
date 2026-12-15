@@ -83,6 +83,19 @@ pub fn set_window(args: &mut Vec<String>, width: u32, height: u32) {
     }
 }
 
+/// The variable that tells the new game to keep its window hidden until the player is in the
+/// world, and where to show it then.
+pub const TAKEOVER: &str = "AERION_TAKEOVER";
+
+/// The value for [`TAKEOVER`]: `x,y,maximized`, or `any` where the old window's place is unknown.
+pub fn takeover(place: Option<&str>) -> String {
+    let ok = place.filter(|p| {
+        let parts: Vec<_> = p.split(',').collect();
+        parts.len() == 3 && parts.iter().all(|n| n.parse::<i32>().is_ok())
+    });
+    ok.unwrap_or("any").to_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,6 +122,14 @@ mod tests {
         let before = args.clone();
         set_window(&mut args, 0, 0);
         assert_eq!(args, before);
+    }
+
+    #[test]
+    fn only_a_real_place_is_passed_on() {
+        assert_eq!(takeover(Some("-5,40,0")), "-5,40,0");
+        assert_eq!(takeover(Some("1,2")), "any");
+        assert_eq!(takeover(Some("a,b,c")), "any");
+        assert_eq!(takeover(None), "any");
     }
 
     #[test]

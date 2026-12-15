@@ -163,6 +163,7 @@ pub async fn hand_over(
     id: &str,
     width: u32,
     height: u32,
+    takeover: String,
 ) -> launcher_core::Result<()> {
     let state = app.state::<AppState>();
     let (old, _, share_back) = state
@@ -220,6 +221,7 @@ pub async fn hand_over(
                 Ok(_) if !state.games.is_current(&id, old) => Err(launcher_core::Error::Cancelled),
                 Ok((mut plan, after)) => {
                     handover::set_window(&mut plan.spec.args, width, height);
+                    plan.spec.env.push((handover::TAKEOVER.into(), takeover));
                     games::start(app2.clone(), plan, after, enters);
                     Ok(None)
                 }

@@ -13,6 +13,29 @@ public final class Game {
 		if (mc.level != null) mc.levelRenderer.allChanged();
 	}
 
+	/** Screens the game goes through on its way into a world, which want no answer. */
+	public static boolean passing(Screen s) {
+		return s instanceof net.minecraft.client.gui.screens.LevelLoadingScreen || s instanceof net.minecraft.client.gui.screens.GenericMessageScreen
+				|| s instanceof net.minecraft.client.gui.screens.ProgressScreen || s instanceof net.minecraft.client.gui.screens.ConnectScreen;
+	}
+
+	public static boolean maximized() {
+		return org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(Minecraft.getInstance().getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_MAXIMIZED) != 0;
+	}
+
+	/** Brings out a window that was kept hidden, at a place when it is known. */
+	public static void showWindow(boolean at, int x, int y, boolean maximized) {
+		long w = Minecraft.getInstance().getWindow().handle();
+		// Wayland has no window positions and calls them an error.
+		boolean move = at && !maximized && org.lwjgl.glfw.GLFW.glfwGetPlatform() != org.lwjgl.glfw.GLFW.GLFW_PLATFORM_WAYLAND;
+		if (move) org.lwjgl.glfw.GLFW.glfwSetWindowPos(w, x, y);
+		org.lwjgl.glfw.GLFW.glfwShowWindow(w);
+		// Some window managers place a new window themselves.
+		if (move) org.lwjgl.glfw.GLFW.glfwSetWindowPos(w, x, y);
+		if (maximized) org.lwjgl.glfw.GLFW.glfwMaximizeWindow(w);
+		org.lwjgl.glfw.GLFW.glfwFocusWindow(w);
+	}
+
 	/** The loading screen covers the game. */
 	public static boolean loading() {
 		return Minecraft.getInstance().getOverlay() != null;

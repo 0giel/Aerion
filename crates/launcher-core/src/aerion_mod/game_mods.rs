@@ -57,6 +57,8 @@ pub enum Request {
         width: u32,
         #[serde(default)]
         height: u32,
+        /// `x,y,maximized` of its window, for the new one to appear right there.
+        place: Option<String>,
     },
 }
 

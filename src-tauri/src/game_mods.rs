@@ -131,8 +131,13 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
                 .is_some_and(|(_, memory, _)| handover::possible(memory));
             Ok(json!({ "can": fits && !state.tasks.running_for(id, "launch") }))
         }
-        Request::HandOver { width, height } => {
-            crate::commands::launch::hand_over(app, id, width, height).await?;
+        Request::HandOver {
+            width,
+            height,
+            place,
+        } => {
+            let place = handover::takeover(place.as_deref());
+            crate::commands::launch::hand_over(app, id, width, height, place).await?;
             Ok(json!({}))
         }
         Request::Undo { file } => {

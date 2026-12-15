@@ -7,10 +7,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.hud.HandoverPage;
 import pl.aerion.mod.platform.EditorScreen;
 import pl.aerion.mod.platform.Game;
+import pl.aerion.mod.platform.Textures;
 
 /**
  * Other mods without the game closing first. Minecraft loads mods only while it starts, so the
@@ -33,6 +35,32 @@ public final class Handover {
 	private static long heard, stamp;
 	private static int ticks;
 
+	/** The world as it was last seen, kept on the screen while the other game loads. */
+	private static final Identifier PICTURE = Identifier.fromNamespaceAndPath("aerion", "handover");
+	private static boolean picture, asked, allowed, leaving;
+	private static int frames;
+	private static long begun;
+
+	/** The last view of the world, or null when there is none. */
+	public static Identifier picture() {
+		return picture ? PICTURE : null;
+	}
+
+	/** The picture is about to be taken: it is to show the HUD, as the other game will. */
+	public static boolean picturing() {
+		return state == State.ASKING && !picture;
+	}
+
+	/** The page was drawn without anything of its own: the frame has only the world and the HUD. */
+	public static void clear() {
+		frames++;
+	}
+
+	/** The game is taking its world apart and would show "Saving world" over the picture. */
+	public static boolean leaving() {
+		return leaving && picture;
+	}
+
 	public static State state() {
 		return state;
 	}
@@ -54,14 +82,16 @@ public final class Handover {
 		if (state == State.ASKING || waiting()) return;
 		state = State.ASKING;
 		mod = null;
+		asked = allowed = false;
+		frames = 0;
+		begun = System.currentTimeMillis();
 		Game.setScreen(new EditorScreen(new HandoverPage(), null));
 		GameMods.ask(GameMods.op("canHandOver"), a -> {
 			if ("launcher".equals(GameMods.text(a, "error"))) {
 				// Closing now would leave the player with no game at all.
 				fail("aerion.add.error.launcher", null);
 			} else if (GameMods.flag(a, "can")) {
-				// Not in the middle of a tick: this takes the world apart.
-				Minecraft.getInstance().schedule(Handover::leave);
+				allowed = true;
 			} else {
 				AerionClient.closeAndReturn();
 			}
@@ -81,13 +111,19 @@ public final class Handover {
 		}
 		JsonObject r = GameMods.op("handOver");
 		if (!mc.options.fullscreen().get()) {
+			r.addProperty("place", mc.getWindow().getX() + "," + mc.getWindow().getY() + "," + (Game.maximized() ? 1 : 0));
 			r.addProperty("width", mc.getWindow().getScreenWidth());
 			r.addProperty("height", mc.getWindow().getScreenHeight());
 		}
 		if (mc.level != null) {
-			mc.level.disconnect(Component.translatable("multiplayer.status.quitting"));
-			// Comes back once the world is saved and let go of.
-			mc.disconnect(new EditorScreen(new HandoverPage(), null), false);
+			leaving = true;
+			try {
+				mc.level.disconnect(Component.translatable("multiplayer.status.quitting"));
+				// Comes back once the world is saved and let go of.
+				mc.disconnect(new EditorScreen(new HandoverPage(), null), false);
+			} finally {
+				leaving = false;
+			}
 		}
 		state = State.LOADING;
 		heard = System.currentTimeMillis();
@@ -107,11 +143,36 @@ public final class Handover {
 
 	/** The page was left after a failure. */
 	public static void over() {
-		if (state == State.FAILED) state = null;
+		if (state != State.FAILED) return;
+		state = null;
+		if (picture) Textures.release(PICTURE);
+		picture = false;
+	}
+
+	/** Takes the picture once a frame without the menu was drawn, then leaves the world. */
+	private static void prepare() {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level != null && !asked && frames >= 2) {
+			asked = true;
+			Game.grabFrame(f -> {
+				if (state != State.ASKING) return;
+				int[] argb = f.argb();
+				for (int i = 0; i < argb.length; i++) argb[i] |= 0xFF000000;
+				if (picture) Textures.release(PICTURE);
+				Textures.registerSmooth(PICTURE, f.width(), f.height(), argb);
+				picture = true;
+			});
+		}
+		if (allowed && (picture || mc.level == null || System.currentTimeMillis() - begun > 2_000)) {
+			allowed = false;
+			// Not in the middle of a tick: this takes the world apart.
+			mc.schedule(Handover::leave);
+		}
 	}
 
 	/** Every client tick; does nothing unless another game is taking over. */
 	public static void tick() {
+		if (state == State.ASKING) prepare();
 		if (state != State.LOADING || ++ticks % 5 != 0) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (ticks % 20 == 0) {

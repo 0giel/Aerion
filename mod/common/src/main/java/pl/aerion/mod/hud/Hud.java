@@ -1503,7 +1503,7 @@ public final class Hud {
 		}
 		if (!preview && !Game.hudHidden() && mc.player != null) Overlays.draw(g);
 		// The editor draws the modules itself, also while the whole HUD is switched off.
-		if (!preview && (!cfg.enabled() || Game.hudHidden() || mc.player == null || Game.screen() instanceof EditorScreen)) return;
+		if (!preview && (!cfg.enabled() || Game.hudHidden() || mc.player == null || Game.screen() instanceof EditorScreen && !pl.aerion.mod.features.Handover.picturing())) return;
 		if (!preview) pl.aerion.mod.Cost.hudFrame();
 		Theme t = AerionClient.theme();
 		BOUNDS.clear();

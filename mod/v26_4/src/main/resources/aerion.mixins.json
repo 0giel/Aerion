@@ -27,6 +27,8 @@
 		"ScreenEffectRendererMixin",
 		"ScreenMixin",
 		"SplashRendererMixin",
+		"QuietLeaveMixin",
+		"TakeoverWindowMixin",
 		"TabListLookMixin",
 		"TooltipLookMixin",
 		"TooltipComponentMixin"

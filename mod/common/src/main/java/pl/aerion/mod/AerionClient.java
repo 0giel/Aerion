@@ -181,6 +181,7 @@ public final class AerionClient implements ClientModInitializer {
 		}
 		try {
 			pl.aerion.mod.features.Handover.tick();
+			pl.aerion.mod.features.Takeover.tick();
 		} catch (RuntimeException e) {
 			warnOnce("handover", e);
 		}
@@ -256,6 +257,11 @@ public final class AerionClient implements ClientModInitializer {
 		closeAndComeBack(true);
 	}
 
+	/** The launcher waits for news: not only with the next second. */
+	public static void reportNow() {
+		if (status != null && !pl.aerion.mod.features.Handover.waiting()) writeStatus();
+	}
+
 	/** A file beside the status file, or null without a launcher. */
 	public static Path statusSibling(String suffix) {
 		return status == null ? null : status.resolveSibling(status.getFileName() + "." + suffix);
@@ -319,7 +325,7 @@ public final class AerionClient implements ClientModInitializer {
 
 	/** Loaded: the loading screen is gone and a world or a menu shows. */
 	private static boolean started(Minecraft mc) {
-		return !pl.aerion.mod.platform.Game.loading() && (mc.level != null || pl.aerion.mod.platform.Game.screen() != null);
+		return !pl.aerion.mod.features.Takeover.hidden() && !pl.aerion.mod.platform.Game.loading() && (mc.level != null || pl.aerion.mod.platform.Game.screen() != null);
 	}
 
 	private static void writeStatus() {
@@ -331,7 +337,7 @@ public final class AerionClient implements ClientModInitializer {
 			Runtime rt = Runtime.getRuntime();
 			long heapMb = (rt.totalMemory() - rt.freeMemory()) >> 20;
 			String json = "{\"fps\":" + mc.getFps() + ",\"heapMb\":" + heapMb + ",\"heapMaxMb\":" + (rt.maxMemory() >> 20)
-					+ ",\"inWorld\":" + (mc.level != null && mc.player != null) + ",\"started\":" + started(mc) + Cost.report() + ",\"time\":" + System.currentTimeMillis() + "}";
+					+ ",\"inWorld\":" + (mc.level != null && mc.player != null && !pl.aerion.mod.features.Takeover.hidden()) + ",\"started\":" + started(mc) + Cost.report() + ",\"time\":" + System.currentTimeMillis() + "}";
 			Files.writeString(tmp, json, StandardCharsets.UTF_8);
 			Files.move(tmp, status, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 		} catch (Exception e) {

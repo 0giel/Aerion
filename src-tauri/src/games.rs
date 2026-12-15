@@ -371,8 +371,8 @@ async fn watch_replacement(
             }
         }
         if started.is_none() && (games.refused_mods(&id, serial) || begun.elapsed() > LOAD_LIMIT) {
-            // The rest of the log first: it names the mod.
-            tokio::time::sleep(Duration::from_secs(1)).await;
+            // The rest of the log first: it names the mod. Not longer, or Fabric's own window shows.
+            tokio::time::sleep(Duration::from_millis(250)).await;
             stop.cancel();
             return;
         }

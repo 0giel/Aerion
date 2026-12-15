@@ -13,6 +13,28 @@ public final class Game {
 		if (mc.level != null) mc.levelExtractor.allChanged();
 	}
 
+	/** Screens the game goes through on its way into a world, which want no answer. */
+	public static boolean passing(Screen s) {
+		return s instanceof net.minecraft.client.gui.screens.LevelLoadingScreen || s instanceof net.minecraft.client.gui.screens.GenericMessageScreen
+				|| s instanceof net.minecraft.client.gui.screens.ProgressScreen || s instanceof net.minecraft.client.gui.screens.ConnectScreen;
+	}
+
+	public static boolean maximized() {
+		return (org.lwjgl.sdl.SDLVideo.SDL_GetWindowFlags(Minecraft.getInstance().getWindow().handle()) & org.lwjgl.sdl.SDLVideo.SDL_WINDOW_MAXIMIZED) != 0;
+	}
+
+	/** Brings out a window that was kept hidden, at a place when it is known. */
+	public static void showWindow(boolean at, int x, int y, boolean maximized) {
+		long w = Minecraft.getInstance().getWindow().handle();
+		boolean move = at && !maximized && !Minecraft.getInstance().options.fullscreen().get();
+		if (move) org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition(w, x, y);
+		org.lwjgl.sdl.SDLVideo.SDL_ShowWindow(w);
+		// Some window managers place a new window themselves.
+		if (move) org.lwjgl.sdl.SDLVideo.SDL_SetWindowPosition(w, x, y);
+		if (maximized) org.lwjgl.sdl.SDLVideo.SDL_MaximizeWindow(w);
+		org.lwjgl.sdl.SDLVideo.SDL_RaiseWindow(w);
+	}
+
 	/** The loading screen covers the game. */
 	public static boolean loading() {
 		return Minecraft.getInstance().gui.overlay() != null;

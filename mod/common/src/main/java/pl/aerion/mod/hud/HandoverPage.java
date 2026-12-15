@@ -29,8 +29,18 @@ public final class HandoverPage implements Page {
 	}
 
 	@Override
+	public boolean veil() {
+		return Handover.picture() == null && Minecraft.getInstance().level == null;
+	}
+
+	@Override
 	public void render(Gfx g, int mx, int my) {
 		hits.clear();
+		if (Handover.picture() != null) g.texture(Handover.picture(), 0, 0, g.width(), g.height(), g.width(), g.height(), 0xFFFFFFFF);
+		if (Handover.state() == Handover.State.ASKING && Minecraft.getInstance().level != null) {
+			Handover.clear();
+			return;
+		}
 		Theme t = AerionClient.theme();
 		int text = t != null ? t.text : 0xFFFFFFFF, muted = t != null ? t.textMuted : 0xFFAAAAAA, accent = t != null ? t.accent : 0xFF7AA2FF;
 		int accentText = t != null ? t.accentText : 0xFF111111, surface = Colors.alpha(t != null ? t.surface : 0xFF1A1A1A, 0xFF);
@@ -40,6 +50,23 @@ public final class HandoverPage implements Page {
 		toUnits = (float) k / p;
 		int unitsW = realW / p, unitsH = realH / p, x0 = (unitsW - W) / 2;
 		boolean failed = failed();
+		if (!failed && Handover.picture() != null) {
+			// The world as it was a moment ago, with only a small note.
+			String note = Lang.tr("aerion.handover.title");
+			int w = Math.round(Txt.width(note, 8)) + 56, nx = (unitsW - w) / 2, ny = 10;
+			g.push();
+			g.scale(1f / toUnits);
+			Gfx.pixels(p);
+			try {
+				Draw.rounded(g, nx, ny, w, 18, 6, surface);
+				blocks(g, nx + 9, ny + 6, 6, 9, surface, text, accent);
+				Txt.draw(g, note, nx + 43, ny + 9, 8, text);
+			} finally {
+				Gfx.pixels(0);
+				g.pop();
+			}
+			return;
+		}
 		String title = Lang.tr(failed ? "aerion.handover.stayed" : "aerion.handover.title");
 		String body = Lang.tr(failed ? Handover.reason() : "aerion.handover.wait").replace("{}", Handover.mod() == null ? "" : Handover.mod());
 		List<String> rows = wrap(body, W - 40);
@@ -71,17 +98,21 @@ public final class HandoverPage implements Page {
 				button(g, x, y, bw, back, mx, my, Colors.mix(surface, text, 0.11f), text, () -> leave(null));
 				button(g, x + bw + 6, y, mw, mods, mx, my, accent, accentText, () -> leave(AerionMenu.mods()));
 			} else {
-				// Three blocks, lit one after another.
-				double at = System.currentTimeMillis() % 1200 / 1200.0 * 3;
-				for (int i = 0; i < 3; i++) {
-					double d = Math.abs(at - i - 0.5);
-					float lit = (float) Math.max(0, 1 - Math.min(d, 3 - d));
-					Draw.rounded(g, Math.round(cx) - 16 + i * 12, y + 8, 8, 8, 2, Colors.mix(Colors.mix(surface, text, 0.16f), accent, lit));
-				}
+				blocks(g, Math.round(cx) - 16, y + 8, 8, 12, surface, text, accent);
 			}
 		} finally {
 			Gfx.pixels(0);
 			g.pop();
+		}
+	}
+
+	/** Three blocks, lit one after another. */
+	private static void blocks(Gfx g, int x, int y, int size, int step, int surface, int text, int accent) {
+		double at = System.currentTimeMillis() % 1200 / 1200.0 * 3;
+		for (int i = 0; i < 3; i++) {
+			double d = Math.abs(at - i - 0.5);
+			float lit = (float) Math.max(0, 1 - Math.min(d, 3 - d));
+			Draw.rounded(g, x + i * step, y, size, size, 2, Colors.mix(Colors.mix(surface, text, 0.16f), accent, lit));
 		}
 	}
 
