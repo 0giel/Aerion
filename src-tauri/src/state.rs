@@ -63,6 +63,8 @@ pub struct AppState {
     pub content_updates: tokio::sync::RwLock<
         std::collections::HashMap<String, Vec<launcher_core::mods::content::UpdateInfo>>,
     >,
+    /// Held while a game's mods change from its menu, or the waiting changes are applied.
+    pub game_mods: tokio::sync::Mutex<()>,
     /// Resource sampler of the performance page (created on first use).
     pub perf: tokio::sync::Mutex<Option<launcher_core::perf::Monitor>>,
     /// Found by `check_app_update`, installed by `install_app_update`.
@@ -118,6 +120,7 @@ impl AppState {
             login: Mutex::new(None),
             device_code: tokio::sync::Mutex::new(None),
             content_updates: Default::default(),
+            game_mods: tokio::sync::Mutex::new(()),
             perf: tokio::sync::Mutex::new(None),
             pending_update: tokio::sync::Mutex::new(None),
             downloaded_update: tokio::sync::Mutex::new(None),

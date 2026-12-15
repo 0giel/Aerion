@@ -175,6 +175,11 @@ public final class AerionClient implements ClientModInitializer {
 			warnOnce("saturation-guess", e);
 		}
 		try {
+			pl.aerion.mod.features.GameMods.tick();
+		} catch (RuntimeException e) {
+			warnOnce("game-mods", e);
+		}
+		try {
 			Host.tick(Minecraft.getInstance());
 		} catch (RuntimeException e) {
 			warnOnce("host", e);

@@ -107,7 +107,7 @@ pub async fn get_categories(
     })
 }
 
-async fn make_plan(
+pub(crate) async fn make_plan(
     state: &AppState,
     instance_id: &str,
     provider: Provider,
@@ -624,7 +624,7 @@ pub async fn content_update_counts(
 
 /// Back up the worlds, then replace the mods with their newer versions; the pending list of the
 /// instance is updated afterwards. Shared by the single and the bulk update.
-async fn apply_to_instance(
+pub(crate) async fn apply_to_instance(
     app: &AppHandle,
     instance_id: &str,
     updates: &[UpdateInfo],

@@ -2,7 +2,7 @@
 //! the same mod twice, missing or too old dependencies, declared conflicts and mods made for
 //! another game version. Only certain problems are reported (see [`super::ranges`]).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use serde::Serialize;
@@ -57,15 +57,21 @@ fn loads(loader: LoaderKind, family: Family) -> bool {
     }
 }
 
-/// Check the enabled jars of `mods_dir` for an instance of `game_version` with `loader`.
-pub fn check(mods_dir: &Path, game_version: &str, loader: LoaderKind) -> Vec<ModIssue> {
+/// The readable mod jars of a folder by file name (without `.disabled`), sorted: the switched-on
+/// ones, or the switched-off ones.
+fn read_jars(mods_dir: &Path, enabled: bool) -> Vec<(String, ModMeta)> {
     let Ok(dir) = std::fs::read_dir(mods_dir) else {
         return Vec::new();
     };
     let mut jars: Vec<(String, ModMeta)> = dir
         .flatten()
         .filter_map(|e| {
-            let file = e.file_name().to_string_lossy().into_owned();
+            let name = e.file_name().to_string_lossy().into_owned();
+            let file = match name.strip_suffix(".disabled") {
+                Some(base) if !enabled => base.to_owned(),
+                None if enabled => name,
+                _ => return None,
+            };
             file.to_ascii_lowercase()
                 .ends_with(".jar")
                 .then(|| meta::read(&e.path()).map(|m| (file, m)))
@@ -73,6 +79,125 @@ pub fn check(mods_dir: &Path, game_version: &str, loader: LoaderKind) -> Vec<Mod
         })
         .collect();
     jars.sort_by(|a, b| a.0.cmp(&b.0));
+    jars
+}
+
+/// Every id a jar answers to: its own and those of the jars bundled in it.
+fn ids(m: &ModMeta) -> impl Iterator<Item = &String> {
+    m.ids.iter().chain(&m.nested_ids)
+}
+
+/// A jar and the name players know its mod by.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Related {
+    pub file: String,
+    pub name: String,
+}
+
+/// The enabled mods that stop working (the game refuses to start) once `file` is gone, with
+/// those that need them in turn. `gone` are jars already on their way out.
+pub fn dependents(
+    mods_dir: &Path,
+    loader: LoaderKind,
+    file: &str,
+    gone: &HashSet<String>,
+) -> Vec<Related> {
+    let mut left: Vec<(String, ModMeta)> = read_jars(mods_dir, true)
+        .into_iter()
+        .filter(|(f, m)| !gone.contains(f) && loads(loader, m.family))
+        .collect();
+    let Some(at) = left.iter().position(|(f, _)| f == file) else {
+        return Vec::new();
+    };
+    let mut lost: HashSet<String> = ids(&left.remove(at).1).cloned().collect();
+    let mut out = Vec::new();
+    loop {
+        // An id another jar still provides isn't lost.
+        for (_, m) in &left {
+            for id in ids(m) {
+                lost.remove(id);
+            }
+        }
+        let Some(at) = left
+            .iter()
+            .position(|(_, m)| m.depends.iter().any(|d| lost.contains(&d.id)))
+        else {
+            return out;
+        };
+        let (file, m) = left.remove(at);
+        lost.extend(ids(&m).cloned());
+        out.push(Related {
+            file,
+            name: m.display_name(),
+        });
+    }
+}
+
+/// The switched-off mods that `file` (itself switched off) needs to work, with what they need in
+/// turn. `gone` are enabled jars on their way out, which satisfy nothing.
+pub fn needs_enabled(
+    mods_dir: &Path,
+    loader: LoaderKind,
+    file: &str,
+    gone: &HashSet<String>,
+) -> Vec<Related> {
+    let on = read_jars(mods_dir, true);
+    let off = read_jars(mods_dir, false);
+    let (leaving, on): (Vec<_>, Vec<_>) = on.into_iter().partition(|(f, _)| gone.contains(f));
+    let mut have: HashSet<String> = on
+        .iter()
+        .filter(|(_, m)| loads(loader, m.family))
+        .flat_map(|(_, m)| ids(m).cloned())
+        .collect();
+    // Jars on their way out can be kept as well as switched-off ones turned on.
+    let mut spare: Vec<(String, ModMeta)> = leaving
+        .into_iter()
+        .chain(off)
+        .filter(|(_, m)| loads(loader, m.family))
+        .collect();
+    let mut out = Vec::new();
+    let mut todo = match spare.iter().position(|(f, _)| f == file) {
+        Some(at) => vec![spare.remove(at).1],
+        None => on
+            .into_iter()
+            .filter(|(f, _)| f == file)
+            .map(|(_, m)| m)
+            .collect(),
+    };
+    while let Some(m) = todo.pop() {
+        have.extend(ids(&m).cloned());
+        for d in &m.depends {
+            if have.contains(&d.id) || meta::provided_by_loader(&d.id) {
+                continue;
+            }
+            if let Some(at) = spare.iter().position(|(_, s)| ids(s).any(|id| *id == d.id)) {
+                let (file, s) = spare.remove(at);
+                have.extend(ids(&s).cloned());
+                out.push(Related {
+                    file,
+                    name: s.display_name(),
+                });
+                todo.push(s);
+            }
+        }
+    }
+    out
+}
+
+/// Check the enabled jars of `mods_dir` for an instance of `game_version` with `loader`.
+pub fn check(mods_dir: &Path, game_version: &str, loader: LoaderKind) -> Vec<ModIssue> {
+    check_without(mods_dir, game_version, loader, &HashSet::new())
+}
+
+/// [`check`], as if the jars in `gone` were already away.
+pub fn check_without(
+    mods_dir: &Path,
+    game_version: &str,
+    loader: LoaderKind,
+    gone: &HashSet<String>,
+) -> Vec<ModIssue> {
+    let mut jars = read_jars(mods_dir, true);
+    jars.retain(|(f, _)| !gone.contains(f));
 
     let mut issues = Vec::new();
     let issue = |kind, file: &str, m: &ModMeta| ModIssue {
@@ -104,7 +229,7 @@ pub fn check(mods_dir: &Path, game_version: &str, loader: LoaderKind) -> Vec<Mod
             provided.entry(id.clone()).or_insert(i);
         }
     }
-    let mut dup_reported = std::collections::HashSet::new();
+    let mut dup_reported = HashSet::new();
     for owners in own.values() {
         if owners.len() < 2 || !dup_reported.insert(owners[0]) {
             continue;
@@ -287,5 +412,54 @@ mod tests {
             )],
         );
         assert!(check(dir.path(), "26.4-snapshot-6", LoaderKind::Fabric).is_empty());
+    }
+
+    #[test]
+    fn finds_what_falls_with_a_mod_and_what_it_needs() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        let add = |file: &str, json: &str| jar(d, file, &[("fabric.mod.json", json)]);
+        add("api.jar", r#"{"id":"fabric-api","provides":["fabric"]}"#);
+        add(
+            "sodium.jar",
+            r#"{"id":"sodium","name":"Sodium","depends":{"fabric":"*"}}"#,
+        );
+        add(
+            "iris.jar",
+            r#"{"id":"iris","name":"Iris","depends":{"sodium":"*","minecraft":"*"}}"#,
+        );
+        add("zoom.jar", r#"{"id":"zoom","name":"Zoom"}"#);
+        let names = |v: Vec<Related>| v.into_iter().map(|r| r.name).collect::<Vec<_>>();
+        let none = HashSet::new();
+        let fabric = LoaderKind::Fabric;
+        assert_eq!(names(dependents(d, fabric, "sodium.jar", &none)), ["Iris"]);
+        assert_eq!(
+            names(dependents(d, fabric, "api.jar", &none)),
+            ["Sodium", "Iris"]
+        );
+        assert!(dependents(d, fabric, "zoom.jar", &none).is_empty());
+        let gone: HashSet<String> = ["iris.jar".to_owned()].into();
+        assert!(dependents(d, fabric, "sodium.jar", &gone).is_empty());
+
+        // Switched off: Iris pulls Sodium back with it, whether off on disk or only on its way.
+        std::fs::rename(d.join("iris.jar"), d.join("iris.jar.disabled")).unwrap();
+        let leaving: HashSet<String> = ["sodium.jar".to_owned()].into();
+        assert_eq!(
+            names(needs_enabled(d, fabric, "iris.jar", &leaving)),
+            ["Sodium"]
+        );
+        std::fs::rename(d.join("sodium.jar"), d.join("sodium.jar.disabled")).unwrap();
+        assert_eq!(
+            names(needs_enabled(d, fabric, "iris.jar", &none)),
+            ["Sodium"]
+        );
+
+        // A jar on its way out counts as away.
+        std::fs::rename(d.join("sodium.jar.disabled"), d.join("sodium.jar")).unwrap();
+        let api: HashSet<String> = ["api.jar".to_owned()].into();
+        assert!(check(d, "26.3", fabric).is_empty());
+        let left = check_without(d, "26.3", fabric, &api);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].kind, IssueKind::MissingDependency);
     }
 }

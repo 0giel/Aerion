@@ -25,7 +25,10 @@ pub async fn launch_instance(
 #[tauri::command]
 #[specta::specta]
 pub async fn mods_changed_while_running(state: State<'_, AppState>, id: String) -> CmdResult<bool> {
-    Ok(state.games.mods_changed(&id))
+    // Changes made in the game's own menu wait for it to close.
+    Ok(state.games.mods_changed(&id)
+        || (state.games.is_running(&id)
+            && !state.instances.content(&id)?.pending().await.is_empty()))
 }
 
 /// Restart a running instance and come back where the player was (the world or the server):
@@ -107,6 +110,7 @@ pub async fn start_launch(
                     .selected
                     .ok_or(AuthError::NoAccount)?,
             };
+            crate::game_mods::apply_waiting(&app2, &id, &ctx).await;
             ctx.stage("stage.account", None);
             let (_, auth) = state
                 .accounts

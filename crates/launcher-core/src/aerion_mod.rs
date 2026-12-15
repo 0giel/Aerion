@@ -3,6 +3,7 @@
 //! and loads the jar with `-Dfabric.addMods`, so it never appears in the player's mods folder.
 
 pub mod badges;
+pub mod game_mods;
 pub mod hud;
 pub mod update;
 
@@ -202,11 +203,16 @@ pub fn jvm_args(
         // This launcher starts the game again when the mod asks from the game
         // (`<status>.relaunch`, see [`take_relaunch`]); older ones would only see it close.
         "-Daerion.relaunch=1".to_owned(),
+        // This launcher answers the mod's questions about the instance's mods there.
+        format!(
+            "-Daerion.mods={}",
+            display_path(&game_mods::dir(paths, instance_id))
+        ),
     ]
 }
 
-/// Where the mod reports the game's FPS for an instance (ids may hold any characters).
-fn status_file(paths: &Paths, instance_id: &str) -> PathBuf {
+/// A file name for an instance id, which may hold any characters.
+fn safe_id(instance_id: &str) -> String {
     let safe: String = instance_id
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
@@ -216,10 +222,15 @@ fn status_file(paths: &Paths, instance_id: &str) -> PathBuf {
     let hash = instance_id.bytes().fold(0x811c_9dc5_u32, |h, b| {
         (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
     });
+    format!("{safe}-{hash:08x}")
+}
+
+/// Where the mod reports the game's FPS for an instance.
+fn status_file(paths: &Paths, instance_id: &str) -> PathBuf {
     paths
         .aerion_mod_dir()
         .join("status")
-        .join(format!("{safe}-{hash:08x}.json"))
+        .join(format!("{}.json", safe_id(instance_id)))
 }
 
 /// Asks a running game's mod to close for a restart (mods changed while it ran): the mod notes
@@ -358,7 +369,7 @@ mod tests {
         let paths = Paths::at(dir.path().to_path_buf(), false);
         install_jar(&paths, "26.3", b"jar").unwrap();
         let args = jvm_args(&paths, "a", LoaderKind::Fabric, "26.3");
-        assert_eq!(args.len(), 6);
+        assert_eq!(args.len(), 7);
         assert!(args.iter().any(|a| a == "-Daerion.relaunch=1"));
         assert!(
             args[0].starts_with("-Dfabric.addMods=") && args[0].ends_with("aerion-ui-26.3.jar")

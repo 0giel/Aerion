@@ -105,3 +105,5 @@ copy
 worldColor
 chevronDown
 chevronUp
+addMods
+trash

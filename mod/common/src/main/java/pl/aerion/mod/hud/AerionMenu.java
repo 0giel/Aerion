@@ -27,6 +27,7 @@ import pl.aerion.mod.Theme;
 import pl.aerion.mod.Txt;
 import pl.aerion.mod.features.Crosshair;
 import pl.aerion.mod.features.Features;
+import pl.aerion.mod.features.GameMods;
 import pl.aerion.mod.features.Sounds;
 import pl.aerion.mod.features.Waypoints;
 import pl.aerion.mod.platform.Gfx;
@@ -242,7 +243,7 @@ public final class AerionMenu implements Page {
 		}
 	}
 
-	private enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, GAME, LOOK }
+	private enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, ADD, GAME, LOOK }
 
 	private enum Sub { GENERAL, LOOK, KEY }
 
@@ -691,7 +692,9 @@ public final class AerionMenu implements Page {
 			}
 			return true;
 		}
-		if (panelMode() || (live() && (section == Section.HUD || section == Section.FEATURES || section == Section.START))) {
+		// On the page that adds mods typing searches Modrinth, also beside the list of sections.
+		boolean adding = section == Section.ADD && detail == null && (!panelMode() || panelSection());
+		if (!adding && (panelMode() || (live() && (section == Section.HUD || section == Section.FEATURES || section == Section.START)))) {
 			if (find.isEmpty() && Character.isWhitespace(codepoint)) return true;
 			if (find.length() < 40 && Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)) {
 				finding = true;
@@ -788,6 +791,8 @@ public final class AerionMenu implements Page {
 		if (gameOptionsChanged) Features.saveOptions();
 		gameOptionsChanged = false;
 		Waypoints.save();
+		GameMods.closed();
+		addOpen = false;
 	}
 
 	// --- window ------------------------------------------------------------------------------
@@ -1042,6 +1047,7 @@ public final class AerionMenu implements Page {
 			case MIRRORS -> mirrorsPage();
 			case PROFILES -> profilesPage();
 			case KEYS -> keysPage();
+			case ADD -> addPage();
 			case GAME -> gamePage();
 			case LOOK -> lookPage();
 		}
@@ -1234,8 +1240,12 @@ public final class AerionMenu implements Page {
 	private void cardsTabs(int left, int top, int winW) {
 		Theme t = AerionClient.theme();
 		Logo.draw(g, t, left + 9, top + 6, 12);
-		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS, Section.GAME, Section.LOOK};
-		String[] icons = {"features", "sounds", "waypoints", "mirrors", "keys", "inventory", "look"};
+		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.LOOK};
+		String[] icons = {"features", "sounds", "waypoints", "mirrors", "keys", "addMods", "inventory", "look"};
+		if (!GameMods.available()) {
+			tabs = without(tabs, 5);
+			icons = without(icons, 5);
+		}
 		String[] labels = new String[tabs.length];
 		int tx = left + 14 + Logo.width(12), room = left + winW - 26 - tx, full = 0;
 		for (int i = 0; i < tabs.length; i++) {
@@ -1256,6 +1266,12 @@ public final class AerionMenu implements Page {
 			tx += w + 2;
 		}
 		iconButton(left + winW - 20, top + 5, 14, "close", this::leave);
+	}
+
+	private static <T> T[] without(T[] all, int at) {
+		T[] out = java.util.Arrays.copyOf(all, all.length - 1);
+		System.arraycopy(all, at + 1, out, at, out.length - at);
+		return out;
 	}
 
 	/** The left column: the HUD profiles (a click switches, the cog opens its settings), a new one, and the HUD layout. */
@@ -1715,7 +1731,7 @@ public final class AerionMenu implements Page {
 			case 0 -> liveList(cfg, hudGroups);
 			case 1 -> liveList(cfg, gameGroups);
 			case 2 -> liveNav(Section.GAME, Section.LOOK);
-			default -> liveNav(Section.PROFILES, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
+			default -> liveNav(Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
 		}
 		height = y - start + 6;
 		if (list) listHeight = height;
@@ -1816,7 +1832,7 @@ public final class AerionMenu implements Page {
 
 	/** Width of a section's column in the grown panel: keys and windows need more room. */
 	private static int sectionWidth(Section s) {
-		return s == Section.KEYS || s == Section.MIRRORS ? 330 : 270;
+		return s == Section.KEYS || s == Section.MIRRORS || s == Section.ADD ? 330 : 270;
 	}
 
 	private void closePanelSection() {
@@ -1835,6 +1851,7 @@ public final class AerionMenu implements Page {
 			case MIRRORS -> mirrorsPage();
 			case PROFILES -> profilesPage();
 			case KEYS -> keysPage();
+			case ADD -> addPage();
 			case GAME -> gamePage();
 			case LOOK -> lookPage();
 			default -> {}
@@ -1850,6 +1867,7 @@ public final class AerionMenu implements Page {
 			case WAYPOINTS -> "waypoints";
 			case MIRRORS -> "mirrors";
 			case KEYS -> "keys";
+			case ADD -> "addMods";
 			default -> "settings";
 		};
 	}
@@ -2154,6 +2172,7 @@ public final class AerionMenu implements Page {
 	/** The look and more tabs: sections that open the full window (Esc comes back here). */
 	private void liveNav(Section... list) {
 		for (Section s : list) {
+			if (s == Section.ADD && !GameMods.available()) continue;
 			int rh = 28;
 			boolean over = inside(x - 4, y, colW + 8, rh), open = s == section && panelSection();
 			float glow = ease("liveNav" + s, over ? 1 : 0);
@@ -2548,7 +2567,7 @@ public final class AerionMenu implements Page {
 		g.fill(left + 6, top, left + SIDE, top + h, side);
 		Logo.draw(g, AerionClient.theme(), left + 9, top + 8, 13);
 		// A low window can't hold everything: first the player at the foot goes, then the headings.
-		int need = NAV_H + (newLayout() && !live() ? 18 : 0);
+		int need = NAV_H + (newLayout() && !live() ? 18 : 0) + (GameMods.available() ? 18 : 0);
 		boolean foot = h >= need + FOOT_H;
 		navCompact = h < need;
 		int gap = navCompact ? 0 : 5;
@@ -2569,7 +2588,9 @@ public final class AerionMenu implements Page {
 		ny = navItem(nx, ny, Section.SOUNDS, "sounds", "aerion.nav.sounds");
 		ny = navItem(nx, ny, Section.WAYPOINTS, "waypoints", "aerion.nav.waypoints");
 		ny = navItem(nx, ny, Section.MIRRORS, "mirrors", "aerion.nav.mirrors");
-		ny = navItem(nx, ny, Section.KEYS, "keys", "aerion.nav.keys") + gap;
+		ny = navItem(nx, ny, Section.KEYS, "keys", "aerion.nav.keys");
+		if (GameMods.available()) ny = navItem(nx, ny, Section.ADD, "addMods", "aerion.nav.addMods");
+		ny += gap;
 		ny = navHead(nx, ny, "aerion.navhead.look");
 		ny = navItem(nx, ny, Section.GAME, "inventory", "aerion.nav.game");
 		navItem(nx, ny, Section.LOOK, "look", "aerion.nav.look");
@@ -2656,6 +2677,7 @@ public final class AerionMenu implements Page {
 		java.util.function.Predicate<String> hit = s -> s != null && plain(s).contains(q);
 		if (hit.test(Lang.tr("aerion.nav.layout"))) out.add(new Result(Lang.tr("aerion.nav.layout"), "", this::toLayout, null));
 		for (Section s : Section.values()) {
+			if (s == Section.ADD && !GameMods.available()) continue;
 			String label = Lang.tr("aerion.nav." + navKey(s));
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null), null));
 		}
@@ -2797,6 +2819,7 @@ public final class AerionMenu implements Page {
 			case WAYPOINTS -> "waypoints";
 			case MIRRORS -> "mirrors";
 			case KEYS -> "keys";
+			case ADD -> "addMods";
 			case GAME -> "game";
 			case LOOK -> "look";
 		};
@@ -2995,6 +3018,301 @@ public final class AerionMenu implements Page {
 			y += 20;
 		}
 		note(Lang.tr("aerion.profile.keyHint"));
+	}
+
+	// --- adding mods from the game ---------------------------------------------------------------
+	/** The list was asked for since the menu opened. */
+	private boolean addOpen;
+	/** The installed ones are shown instead of the search. */
+	private static boolean addInstalled;
+	/** The file whose removal waits for a second click. */
+	private String removing;
+	private static final int ADD_ROW = 30;
+
+	/**
+	 * Mods, resource packs and shaders from Modrinth, and what the instance has. Mod Menu, when it
+	 * is there, stays the place for the list of loaded mods and their settings.
+	 */
+	private void addPage() {
+		if (!addOpen) {
+			addOpen = true;
+			GameMods.opened();
+		}
+		if (!GameMods.shaders() && GameMods.kind.equals(GameMods.SHADER)) GameMods.kind = GameMods.MOD;
+		List<Say> says = addSays();
+		int bar = addBarHeight(says), bottom = viewBottom;
+		if (bar > 0) {
+			// The list ends above the bar, for the eye and for clicks.
+			viewBottom = bottom - bar - 3;
+			g.scissor(x - 10, viewTop, x + colW + 10, viewBottom);
+		}
+		List<String> kinds = new ArrayList<>(List.of(GameMods.MOD, GameMods.PACK));
+		if (GameMods.shaders()) kinds.add(GameMods.SHADER);
+		rowKey = "add:kind";
+		segments(x, colW, kinds.toArray(String[]::new), kinds.stream().map(k -> Lang.tr("aerion.add." + k)).toArray(String[]::new), GameMods.kind, v -> {
+			GameMods.kind = v;
+			GameMods.message = null;
+			removing = null;
+			scroll = 0;
+		});
+		y += ROW;
+		int have = GameMods.of(GameMods.kind).size();
+		rowKey = "add:view";
+		segments(x, colW, new String[] {"find", "have"}, new String[] {Lang.tr("aerion.add.find"), Lang.tr("aerion.add.have") + (have > 0 ? " · " + have : "")}, addInstalled ? "have" : "find", v -> {
+			addInstalled = v.equals("have");
+			GameMods.message = null;
+			removing = null;
+			query = "";
+			scroll = 0;
+		});
+		y += ROW + 2;
+		if (addInstalled) addHave();
+		else addFind();
+		if (bar == 0) return;
+		g.endScissor();
+		viewBottom = bottom;
+		addBar(says, bottom - bar, bar);
+		y += bar + 3;
+	}
+
+	/** A line of the bar under the list: its icon, colour and text. */
+	private record Say(String icon, int color, String text) {}
+
+	private List<Say> addSays() {
+		List<Say> out = new ArrayList<>();
+		if (GameMods.error != null) out.add(new Say("armorWarn", WARN, Lang.tr(GameMods.error)));
+		if (GameMods.message != null) out.add(new Say("check", accent, GameMods.message));
+		if (GameMods.changed) {
+			for (GameMods.Problem p : GameMods.problems) {
+				// The bar must leave room for the list; the rest shows as these get solved.
+				if (out.size() >= 3) break;
+				out.add(new Say("armorWarn", WARN, Lang.tr("aerion.add.problem." + p.kind()).replace("{}", p.name()).replace("{other}", p.other())));
+			}
+		}
+		return out;
+	}
+
+	private int addBarHeight(List<Say> says) {
+		int h = 0;
+		for (Say s : says) h += wrap(s.text, colW - 28).size() * 10 + 3;
+		if (GameMods.changed || GameMods.error != null) h += 20;
+		return h == 0 ? 0 : h + 9;
+	}
+
+	/**
+	 * What went wrong or was done, and the restart that puts mod changes to work: a bar that stays
+	 * under the list, so the list never moves under the pointer.
+	 */
+	private void addBar(List<Say> says, int top, int h) {
+		Draw.rounded(g, x, top, colW, h, 5, Colors.mix(surface, control, 0.6f) | 0xFF000000);
+		int by = top + 5;
+		for (Say s : says) {
+			Icons.draw(g, s.icon, x + 7, by + 0.5f, 9, s.color);
+			for (String row : wrap(s.text, colW - 28)) {
+				Txt.draw(g, row, x + 20, by + 5, SMALL, text);
+				by += 10;
+			}
+			by += 3;
+		}
+		if (GameMods.error != null) {
+			String again = Lang.tr("aerion.add.retry");
+			int w = Math.round(Txt.width(again, SMALL)) + 16;
+			smallButton(x + colW - w - 6, by, w, 15, again, false, GameMods::retry);
+		} else if (GameMods.changed) {
+			String label = Lang.tr("aerion.hint.restartNow");
+			int w = AerionClient.canRelaunch() ? Math.round(Txt.width(label, TEXT)) + 20 : 0;
+			Txt.draw(g, ellipsize(Lang.tr("aerion.add.restart"), colW - w - 20, SMALL), x + 8, by + 7, SMALL, muted);
+			if (w > 0) button(x + colW - w - 6, by - 1, w, 16, label, true, () -> {
+				close();
+				AerionClient.restartAndReturn();
+			});
+		}
+	}
+
+	private static final int WARN = 0xFFF2A33A;
+
+	private void addFind() {
+		// Typing goes straight into the search, as on the sounds page.
+		Draw.control(g, x, y, colW, 16, 3, query.isEmpty() ? line : accent, tile);
+		Icons.draw(g, "search", x + 5, y + 4, 8, muted);
+		if (query.isEmpty()) Txt.draw(g, ellipsize(Lang.tr("aerion.add.search"), colW - 24, SMALL), x + 17, y + 8, SMALL, muted);
+		else Txt.draw(g, tail(query + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : ""), colW - 36, SMALL), x + 17, y + 8, SMALL, text);
+		if (!query.isEmpty()) iconButton(x + colW - 14, y + 2, 12, "close", () -> query = "");
+		hit(x, y, colW, 16, f -> finding = false, false);
+		y += 21;
+		GameMods.search(query);
+		if (GameMods.hits.isEmpty()) {
+			if (GameMods.error == null) note(Lang.tr(GameMods.searching ? "aerion.add.searching" : "aerion.add.nothing"));
+			return;
+		}
+		int top = y;
+		for (GameMods.Hit h : GameMods.hits) {
+			if (y + ADD_ROW > viewTop && y < viewBottom) hitRow(h);
+			y += ADD_ROW + 3;
+		}
+		if (GameMods.hits.size() < GameMods.total && y > top) {
+			String more = Lang.tr(GameMods.searching ? "aerion.add.searching" : "aerion.add.more");
+			smallButton(x, y, colW, 15, more, false, GameMods::more);
+			y += 20;
+		}
+	}
+
+	private void addRowFrame(String key, String icon, String title) {
+		boolean over = inside(x, y, colW, ADD_ROW);
+		Draw.rounded(g, x, y, colW, ADD_ROW, 4, Colors.mix(tile, control, ease("add" + key, over ? 1 : 0)));
+		var picture = GameMods.icon(icon);
+		if (picture != null) {
+			g.texture(picture, x + 5, y + 5, 20, 20, 20, 20, 0xFFFFFFFF);
+		} else {
+			// Its first letter until the picture comes (or when it has none).
+			Draw.rounded(g, x + 5, y + 5, 20, 20, 3, track);
+			Txt.Display.center(g, title.isEmpty() ? "?" : title.substring(0, title.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT), x + 15, y + 15, HEADING, muted);
+		}
+	}
+
+	private void hitRow(GameMods.Hit h) {
+		addRowFrame(h.project, h.icon, h.title);
+		boolean busy = GameMods.busy(h.project);
+		String label = Lang.tr(busy ? "aerion.add.adding" : "aerion.add.add");
+		int w = Math.round(Txt.width(label, SMALL)) + 16, bx = x + colW - w - 6;
+		if (h.installed && !busy) {
+			bx = x + colW - 20;
+			Icons.draw(g, "check", bx + 2, y + 10, 10, accent);
+		} else if (busy) {
+			Txt.draw(g, label, bx + 8, y + ADD_ROW / 2f, SMALL, muted);
+		} else {
+			smallButton(bx, y + 8, w, 14, label, false, () -> {
+				removing = null;
+				GameMods.install(h);
+			});
+		}
+		int room = bx - x - 36;
+		String count = downloads(h.downloads);
+		float cw = Txt.width(count, SMALL);
+		String title = ellipsize(h.title, Math.round(room - cw - 14), TEXT);
+		Txt.draw(g, title, x + 31, y + 9, TEXT, text);
+		float tw = Txt.width(title, TEXT);
+		Icons.draw(g, "addMods", x + 31 + tw + 5, y + 5.5f, 6, muted);
+		Txt.draw(g, count, x + 31 + tw + 12, y + 9.5f, SMALL, muted);
+		Txt.draw(g, ellipsize(h.description, room, SMALL), x + 31, y + 20, SMALL, muted);
+	}
+
+	/** 1234567 as "1.2M", 45300 as "45k". */
+	private static String downloads(long n) {
+		if (n >= 10_000_000) return n / 1_000_000 + "M";
+		if (n >= 1_000_000) return String.format(Locale.ROOT, "%.1fM", Math.floor(n / 100_000d) / 10);
+		return n >= 1000 ? n / 1000 + "k" : String.valueOf(n);
+	}
+
+	private void addHave() {
+		boolean mods = GameMods.kind.equals(GameMods.MOD);
+		if (mods) {
+			int n = GameMods.updates(), bx = x;
+			if (n > 0) {
+				String all = Lang.tr("aerion.add.updateAll").replace("{}", String.valueOf(n));
+				int w = Math.round(Txt.width(all, TEXT)) + 20;
+				button(bx, y, w, 16, all, false, () -> GameMods.update(null));
+				bx += w + 4;
+			}
+			if (GameMods.modMenu()) {
+				String open = Lang.tr("aerion.add.modMenu");
+				smallButton(bx, y, Math.round(Txt.width(open, SMALL)) + 16, 15, open, false, () -> {
+					close();
+					GameMods.openModMenu();
+				});
+				bx += 1;
+			}
+			if (bx > x) y += 21;
+			if (GameMods.checking()) note(Lang.tr("aerion.add.checking"));
+		}
+		List<GameMods.Item> list = GameMods.of(GameMods.kind);
+		if (!query.isBlank()) {
+			String q = plain(query.trim());
+			list.removeIf(i -> !plain(i.title).contains(q));
+			Txt.draw(g, query + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : ""), x + 13, y + 6, SMALL, text);
+			Icons.draw(g, "search", x, y + 2, 8, muted);
+			y += 15;
+		}
+		if (list.isEmpty()) {
+			if (GameMods.error == null) note(Lang.tr(GameMods.listed ? "aerion.add.none" : "aerion.add.searching"));
+			return;
+		}
+		// Always by name: a row must not jump away from the pointer when it is switched.
+		for (GameMods.Item i : list) {
+			GameMods.Confirm c = GameMods.confirm;
+			boolean ask = c != null && c.item().file.equals(i.file);
+			if (ask || (y + ADD_ROW > viewTop && y < viewBottom)) haveRow(i, mods);
+			y += ADD_ROW + 3;
+			if (ask) confirmRow(c);
+		}
+	}
+
+	private void haveRow(GameMods.Item i, boolean mod) {
+		String key = i.kind + i.file;
+		addRowFrame(key, i.icon, i.title);
+		boolean busy = GameMods.busy(i.file), pack = i.kind.equals(GameMods.PACK);
+		int bx = x + colW - 20;
+		if (key.equals(removing)) {
+			String sure = Lang.tr("aerion.add.sure");
+			int w = Math.round(Txt.width(sure, SMALL)) + 14;
+			bx = x + colW - w - 6;
+			boolean over = inside(bx, y + 8, w, 14);
+			Draw.rounded(g, bx, y + 8, w, 14, 3, over ? 0xFFE5484D : Colors.mix(control, 0xFFE5484D, 0.6f));
+			Txt.center(g, sure, bx + w / 2f, y + 15, SMALL, 0xFFFFFFFF);
+			hit(bx, y + 8, w, 14, f -> {
+				removing = null;
+				GameMods.remove(i, false);
+			}, false);
+			// A click anywhere else on the row keeps it.
+			hit(x, y, colW, ADD_ROW, f -> removing = null, false);
+		} else if (busy) {
+			Txt.draw(g, "…", bx + 4, y + ADD_ROW / 2f, TEXT, muted);
+		} else if ("remove".equals(i.pending) || "update".equals(i.pending)) {
+			iconButton(bx, y + 8, 14, "undo", () -> GameMods.undo(i));
+		} else {
+			iconButton(bx, y + 8, 14, "trash", () -> removing = key);
+			if (mod || pack) {
+				boolean on = mod ? i.on() : GameMods.packInUse(i.file);
+				bx -= 25;
+				switchAt("add" + key, bx, y + 10, on);
+				hit(bx - 3, y + 4, 26, 22, f -> {
+					removing = null;
+					GameMods.message = null;
+					if (mod) GameMods.switchMod(i, !on, false);
+					else GameMods.usePack(i.file, !on);
+				}, false);
+			}
+			if (i.update != null && i.pending == null) {
+				String up = Lang.tr("aerion.add.update");
+				int w = Math.round(Txt.width(up, SMALL)) + 12;
+				bx -= w + 6;
+				smallButton(bx, y + 8, w, 14, up, false, () -> GameMods.update(i));
+			}
+		}
+		int room = bx - x - 36;
+		Txt.draw(g, ellipsize(i.title, room), x + 31, y + 9, TEXT, i.on() ? text : muted);
+		String state = null;
+		if (i.waits()) {
+			state = "update".equals(i.pending) && i.update != null ? Lang.tr("aerion.add.waits.update").replace("{}", i.update)
+					: Lang.tr("aerion.add.waits." + ("remove".equals(i.pending) ? "remove" : i.on() ? "on" : "off"));
+		}
+		String under = state != null ? state : i.update != null ? (i.version == null ? "" : i.version + " ") + "→ " + i.update : i.version != null ? i.version : i.file;
+		Txt.draw(g, ellipsize(under, room, SMALL), x + 31, y + 20, SMALL, state != null ? accent : muted);
+	}
+
+	/** Other mods need the one being switched off: they go off with it, or nothing happens. */
+	private void confirmRow(GameMods.Confirm c) {
+		beginCard(null);
+		note(Lang.tr("aerion.add.needed").replace("{}", String.join(", ", c.names())));
+		String yes = Lang.tr("aerion.add.offTogether"), no = Lang.tr("aerion.add.cancel");
+		int w = Math.round(Txt.width(yes, SMALL)) + 16;
+		smallButton(x, y, w, 14, yes, true, () -> {
+			if (c.remove()) GameMods.remove(c.item(), true);
+			else GameMods.switchMod(c.item(), false, true);
+		});
+		smallButton(x + w + 4, y, Math.round(Txt.width(no, SMALL)) + 16, 14, no, false, () -> GameMods.confirm = null);
+		y += 18;
+		endCard();
 	}
 
 	private void tiles(int left, int w, List<String> all) {

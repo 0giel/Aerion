@@ -136,6 +136,26 @@ fn image_client() -> &'static reqwest::Client {
     })
 }
 
+/// A picture's bytes from a public address, or nothing when it is too big or can't be had.
+pub async fn fetch_image(url: &str) -> Option<Vec<u8>> {
+    let parsed = reqwest::Url::parse(url).ok()?;
+    if parsed.scheme() != "https" || parsed.host_str().is_none_or(is_private) {
+        return None;
+    }
+    let mut resp = image_client().get(parsed).send().await.ok()?;
+    if !resp.status().is_success() {
+        return None;
+    }
+    let mut body = Vec::new();
+    while let Some(chunk) = resp.chunk().await.ok()? {
+        if body.len() + chunk.len() > MAX_IMAGE {
+            return None;
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Some(body)
+}
+
 async fn proxy<R: Runtime>(
     app: &AppHandle<R>,
     request: &Request<Vec<u8>>,

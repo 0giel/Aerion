@@ -41,6 +41,8 @@ tracing-appender = "0.2"
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
 reqwest.workspace = true
 base64 = "0.23"
+# Mod icons for the game's menu: Modrinth serves WebP, which Java can't read.
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]

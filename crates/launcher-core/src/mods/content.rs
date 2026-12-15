@@ -139,6 +139,10 @@ impl ContentManager {
         self.instance_dir.join("content.json")
     }
 
+    pub(super) fn pending_path(&self) -> PathBuf {
+        self.instance_dir.join("pending.json")
+    }
+
     async fn load(&self) -> Manifest {
         read_json(self.manifest_path())
             .await

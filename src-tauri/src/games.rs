@@ -106,6 +106,14 @@ impl GameRegistry {
         mod_jars(&dir) != mods
     }
 
+    /// The mod jars a running game started with: it keeps them open.
+    pub fn loaded_mods(&self, id: &str) -> std::collections::HashSet<String> {
+        self.lock()
+            .get(id)
+            .map(|s| s.mods.iter().cloned().collect())
+            .unwrap_or_default()
+    }
+
     pub fn running(&self) -> Vec<RunningGame> {
         self.lock().values().map(|s| s.info.clone()).collect()
     }
@@ -278,6 +286,17 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
             pid_rx,
             sampling.clone(),
         ));
+        let talk = launcher_core::aerion_mod::game_mods::dir(&app.state::<AppState>().paths, &id);
+        match launcher_core::aerion_mod::game_mods::reset(&talk) {
+            Ok(()) => {
+                tauri::async_runtime::spawn(crate::game_mods::serve(
+                    app.clone(),
+                    id.clone(),
+                    sampling.clone(),
+                ));
+            }
+            Err(e) => tracing::warn!(error = %e, "the game's menu can't manage mods"),
+        }
         let (name, loader) = (plan.instance.name.clone(), plan.instance.loader);
         let result = run(plan.spec, tx, stop, move |pid| {
             let _ = pid_tx.send(pid);
@@ -381,13 +400,16 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
         .emit(&app);
         if relaunch {
             let join = launcher_core::aerion_mod::take_rejoin(&state.paths, &id);
-            match crate::commands::launch::start_launch(&app, &state, id, None, join).await {
+            match crate::commands::launch::start_launch(&app, &state, id.clone(), None, join).await
+            {
                 Ok(_) => return,
                 Err(e) => {
                     tracing::warn!(error = ?e, "couldn't start the game again after a restart asked in the game")
                 }
             }
         }
+        // Mods switched off, removed or updated from the game's menu, now that nothing holds them.
+        crate::game_mods::apply_waiting(&app, &id, &launcher_core::TaskCtx::new()).await;
         if quit_after && crash.is_none() && state.games.running().is_empty() {
             app.exit(0);
             return;

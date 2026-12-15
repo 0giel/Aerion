@@ -7,6 +7,7 @@ pub mod health;
 pub mod meta;
 pub mod model;
 pub mod modrinth;
+pub mod pending;
 pub mod ranges;
 pub mod replace;
 pub mod resolve;

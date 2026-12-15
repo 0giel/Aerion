@@ -2,6 +2,7 @@
 
 mod commands;
 mod content_watch;
+mod game_mods;
 mod games;
 mod media_server;
 pub mod platform;
