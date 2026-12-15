@@ -267,14 +267,15 @@ pub struct HudFeatures {
     /// Hides the game's pop-ups by kind (`options.advancements`, `recipes`, `tutorial`, `music`,
     /// `system`).
     pub toasts: FeatureOptions,
-    /// Glass without its streaks (`options.frame`: keep the frame, `options.stained`: stained glass
-    /// too).
+    /// Glass without its streaks (`options.frame`: keep the frame, `options.join`: joined between
+    /// blocks, `options.stained`: stained glass too).
     pub clear_glass: FeatureOptions,
     /// The world's picture mixed with the previous frame (`options.strength`, 1–5).
     pub motion_blur: FeatureOptions,
     /// The world's colours made stronger or weaker (`options.level`, 0–200 %, steps of 10).
     pub world_color: FeatureOptions,
-    /// The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
+    /// The particle editor: a percentage per particle id (`options.<id>`, 0–2000; 0 hides it)
+    /// and how big it is (`options.size:<id>`, 10–1000),
     /// `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
     pub particles: FeatureOptions,
     /// The fog editor: fog far away (`options.distance`), the Nether's thick fog
@@ -531,12 +532,12 @@ impl HudConfig {
             })
             && self.profile.as_deref().is_none_or(|n| names.contains(n))
             && (2..=10).contains(&self.features.zoom.factor)
-            && self.features.hitboxes.options.len() <= 32
+            && self.features.hitboxes.options.len() <= 1024
             && self.features.overlays.options.len() <= 32
             && self.features.sounds.options.len() <= 8192
             && self.features.badges.options.len() <= 32
             && self.features.inventory.options.len() <= 32
-            && self.features.menus.options.len() <= 32
+            && self.features.menus.options.len() <= 64
             && [
                 &self.features.hitboxes.options,
                 &self.features.overlays.options,
@@ -587,7 +588,12 @@ impl HudConfig {
                 &self.features.skin_layers.options,
             ]
             .iter()
-            .all(|o| o.iter().all(|(k, v)| k.len() <= 200 && v.len() <= 64));
+            .all(|o| {
+                o.iter().all(|(k, v)| {
+                    // The menu's picture is kept by its file name, which can be long.
+                    k.len() <= 200 && v.len() <= if k == "picture" { 260 } else { 64 }
+                })
+            });
         if ok {
             Ok(())
         } else {
@@ -646,6 +652,27 @@ mod tests {
         assert!(c.clone().switch_profile(" ", "Main").is_err());
     }
     use super::*;
+
+    #[test]
+    fn long_picture_names_and_many_entity_settings_are_valid() {
+        let mut d = HudConfig::default();
+        let name = format!("b/{}.png", "x".repeat(250));
+        d.features.menus.options.insert("picture".into(), name);
+        for i in 0..400 {
+            for what in ["show", "color"] {
+                let key = format!("{what}:minecraft:mob_{i}");
+                d.features.hitboxes.options.insert(key, "#00ff00".into());
+            }
+            let key = format!("size:minecraft:particle_{i}");
+            d.features.particles.options.insert(key, "1000".into());
+        }
+        d.validate().unwrap();
+        d.features
+            .menus
+            .options
+            .insert("scene".into(), "x".repeat(65));
+        assert!(d.validate().is_err());
+    }
 
     #[test]
     fn defaults_are_valid_and_complete() {

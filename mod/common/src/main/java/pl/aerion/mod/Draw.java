@@ -137,6 +137,43 @@ public final class Draw {
 		g.pop();
 	}
 
+	/**
+	 * A slider's bar and knob in screen pixels: the knob is a true circle that stays within the bar,
+	 * the bar is `h` high with its top at `y`. `f` is how far along the value is (0 to 1).
+	 */
+	public static void slider(Gfx g, int x, int y, int w, int h, float f, float knob, int track, int fill, int knobColor) {
+		if (w <= 0 || h <= 0) return;
+		f = Float.isNaN(f) ? 0 : Math.max(0, Math.min(1, f));
+		int k = Gfx.guiScale();
+		int X = x * k, Y = y * k, W = w * k, H = h * k;
+		int d = Math.min(W, Math.round(knob * k / 2) * 2), at = X + Math.round((W - d) * f), mid = at + d / 2;
+		g.push();
+		g.scale(1f / k);
+		// Each side of the knob has its own piece of the bar: neither runs through it.
+		pill(g, X, Y, W, H, X, mid, fill);
+		pill(g, X, Y, W, H, mid, X + W, track);
+		int r = d / 2, top = Y + H / 2 - r;
+		if (r > 0 && r <= MAX_R && corners()) {
+			g.region(CORNERS, at, top, d, d, r * r - 1, DISC, CORNERS_W, CORNERS_H, knobColor);
+		} else {
+			for (int i = 0; i < r; i++) {
+				row(g, at, top + i, d, inset(i, r), knobColor);
+				row(g, at, top + d - 1 - i, d, inset(i, r), knobColor);
+			}
+		}
+		g.pop();
+	}
+
+	/** The part from `from` to `to` of a bar with round ends (screen pixels). */
+	private static void pill(Gfx g, int X, int Y, int W, int H, int from, int to, int color) {
+		int r = H / 2;
+		for (int i = 0; i < H; i++) {
+			int d = Math.min(i, H - 1 - i), in = (int) Math.ceil(d < r ? inset(d, r) : 0);
+			int a = Math.max(from, X + in), b = Math.min(to, X + W - in);
+			if (a < b) g.fill(a, Y + i, b, Y + i + 1, color);
+		}
+	}
+
 	/** A rounded box shaded from `top` to `bottom`, row by row in screen pixels. */
 	public static void roundedGradient(Gfx g, int x, int y, int w, int h, int r, int top, int bottom) {
 		if (w <= 0 || h <= 0) return;
@@ -296,8 +333,8 @@ public final class Draw {
 	public static void background(Gfx g, Theme t, int alpha) {
 		// Menus out of a world show the launcher's background picture when it has one.
 		if (alpha == 0xFF && MenuPicture.draw(g, t)) return;
-		int top = Colors.alpha(behindText(t, t.gradient[0]), alpha);
-		int bottom = Colors.alpha(behindText(t, t.gradient[t.gradient.length - 1]), alpha);
+		int top = Colors.alpha(behindText(t, MenuScene.top(t)), alpha);
+		int bottom = Colors.alpha(behindText(t, MenuScene.bottom(t)), alpha);
 		g.gradient(0, 0, g.width(), g.height(), top, bottom);
 	}
 }

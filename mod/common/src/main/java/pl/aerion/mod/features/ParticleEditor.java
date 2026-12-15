@@ -15,7 +15,8 @@ import pl.aerion.mod.hud.HudConfig;
 
 /**
  * The particle editor (hud.json "features.particles"): how many of each particle the game makes,
- * as a percentage stored under the particle's id (0 hides it, 500 is five times as many);
+ * as a percentage stored under the particle's id (0 hides it, 2000 is twenty times as many),
+ * and how big they are (under "size:" and the id);
  * particles without an entry are left alone. Breaking a block and hitting one make their bits
  * without a particle type, so they have ids of their own (BREAK, HIT). Particles seen lately are
  * kept, so one can be found right after it showed up.
@@ -24,7 +25,9 @@ public final class ParticleEditor {
 	private ParticleEditor() {}
 
 	public static final String BREAK = "aerion:block_break", HIT = "aerion:block_hit";
-	public static final int MAX = 500;
+	/** The most, in percent: how many, and how big. The size is kept under this and the id. */
+	public static final int MAX = 2000, MAX_SIZE = 1000;
+	public static final String SIZE = "size:";
 
 	/** Per particle type: the chosen percentage, and what is left over towards the next copy. */
 	private static final class Amount {
@@ -38,6 +41,11 @@ public final class ParticleEditor {
 
 	private static final Map<Object, Amount> AMOUNTS = new IdentityHashMap<>();
 	private static final Map<String, Amount> BY_ID = new HashMap<>();
+	/** Sizes other than the game's, by type and (block bits) by id. */
+	private static final Map<Object, Float> SIZES = new IdentityHashMap<>();
+	private static final Map<String, Float> SIZE_BY_ID = new HashMap<>();
+	/** Which bits of a block are being made now (BREAK or HIT), or null. */
+	private static String bits;
 	private static long readAt;
 	private static JsonObject readFrom;
 	private static boolean on;
@@ -57,9 +65,21 @@ public final class ParticleEditor {
 		readFrom = f;
 		on = HudConfig.enabled(f, false);
 		Map<String, Integer> wanted = new HashMap<>();
+		SIZES.clear();
+		SIZE_BY_ID.clear();
 		if (on && f.get("options") instanceof JsonObject o) {
 			for (Map.Entry<String, JsonElement> e : o.entrySet()) {
 				try {
+					if (e.getKey().startsWith(SIZE)) {
+						String id = e.getKey().substring(SIZE.length());
+						int size = Math.max(10, Math.min(MAX_SIZE, Integer.parseInt(e.getValue().getAsString().trim())));
+						if (size == 100) continue;
+						SIZE_BY_ID.put(id, size / 100f);
+						Identifier type = Identifier.tryParse(id);
+						ParticleType<?> t = type == null ? null : BuiltInRegistries.PARTICLE_TYPE.getValue(type);
+						if (t != null) SIZES.put(t, size / 100f);
+						continue;
+					}
 					int p = Math.max(0, Math.min(MAX, Integer.parseInt(e.getValue().getAsString().trim())));
 					if (p != 100) wanted.put(e.getKey(), p);
 				} catch (Exception ignored) {
@@ -103,7 +123,26 @@ public final class ParticleEditor {
 		if (id.equals(HIT)) hitSeen = System.currentTimeMillis();
 		else breakSeen = System.currentTimeMillis();
 		refresh();
-		return on ? copies(BY_ID.get(id)) : 1;
+		int n = on ? copies(BY_ID.get(id)) : 1;
+		bits = n > 0 ? id : null;
+		return n;
+	}
+
+	/** How much bigger this particle is drawn (1 = the game's size). */
+	public static float size(ParticleType<?> type) {
+		Float k = on ? SIZES.get(type) : null;
+		return k == null ? 1f : k;
+	}
+
+	/** The bits of a block are made (the extra copies come before the last ones). */
+	public static void bitsDone() {
+		if (!extra) bits = null;
+	}
+
+	/** The same as {@link #size} for the bits being made now. */
+	public static float bitsSize() {
+		Float k = on && bits != null ? SIZE_BY_ID.get(bits) : null;
+		return k == null ? 1f : k;
 	}
 
 	/** Makes the extra copies (`copies` - 1 more). */

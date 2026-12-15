@@ -34,7 +34,7 @@ public final class WaypointCodes {
 		if (name.isEmpty()) return message;
 		String dimension = dimension(m.group(5));
 		String payload = MARK + m.group(2) + " " + m.group(3) + " " + m.group(4) + " " + dimension + " " + name;
-		Component shown = Streamer.active() ? coverNumbers(message) : message;
+		Component shown = Streamer.hidesPlace() ? coverNumbers(message) : message;
 		MutableComponent add = Component.literal(" [+]").withStyle(Style.EMPTY.withColor(ChatFormatting.GREEN)
 				.withClickEvent(new ClickEvent.CopyToClipboard(payload))
 				.withHoverEvent(new HoverEvent.ShowText(Component.literal(Lang.tr("aerion.waypoint.addShared") + ": " + name))));

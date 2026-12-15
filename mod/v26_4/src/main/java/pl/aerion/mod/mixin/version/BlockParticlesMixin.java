@@ -31,4 +31,9 @@ abstract class BlockParticlesMixin {
 		if (copies == 0) ci.cancel();
 		else if (copies > 1) ParticleEditor.again(() -> addBreakingParticles(pos, side, state), copies);
 	}
+
+	@Inject(method = {"addDestroyBlockEffect", "addBreakingParticles"}, at = @At("RETURN"))
+	private void aerion$bitsDone(CallbackInfo ci) {
+		ParticleEditor.bitsDone();
+	}
 }

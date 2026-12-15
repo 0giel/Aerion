@@ -8,6 +8,7 @@
 		"OverlayTextureMixin",
 		"SkinDownloadMixin",
 		"BlockParticlesMixin",
+		"LightNowMixin",
 		"TabListMixin",
 		"NameTagLookMixin",
 		"HandSwapMixin",

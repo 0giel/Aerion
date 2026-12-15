@@ -13,7 +13,7 @@ import pl.aerion.mod.platform.Gfx;
 
 /**
  * The title screen's look in a panel on its right, the screen itself still showing (live):
- * background (aurora, the game's panorama, your world; blur, shade), which buttons show, whether
+ * background (aurora, colours, a picture, the game's panorama, your world; colours, motion, particles), which buttons show, whether
  * they wear the theme, and the theme. Everything is saved at once, like the Aerion menu.
  */
 public final class MenuStylePage implements Page {
@@ -98,11 +98,22 @@ public final class MenuStylePage implements Page {
 
 		y = heading(g, Lang.tr("aerion.look.background"), x, y);
 		String scene = MenuScene.mode();
-		y = segments(g, x, y, w, new String[] {"aurora", "panorama", "world"}, scene, mouseX, mouseY, v -> set("scene", v));
-		if (!"aurora".equals(scene)) {
-			if ("world".equals(scene)) y = slider(g, Lang.tr("aerion.look.blur"), x, y, w, number("blur", 6), 6, 0, 20, mouseX, mouseY, v -> set("blur", String.valueOf(v)));
-			y = slider(g, Lang.tr("aerion.look.dim"), x, y, w, number("dim", 55), 55, 0, 90, mouseX, mouseY, v -> set("dim", String.valueOf(v)));
+		y = segments(g, x, y, w, new String[] {"aurora", "colors", "picture"}, scene, mouseX, mouseY, v -> set("scene", v));
+		y = segments(g, x, y - 3, w, new String[] {"panorama", "world"}, scene, mouseX, mouseY, v -> set("scene", v));
+		boolean flat = "aurora".equals(scene) || "colors".equals(scene), file = "world".equals(scene) || "picture".equals(scene);
+		if ("picture".equals(scene)) y = pictures(g, x, y, w, mouseX, mouseY);
+		if (file) y = slider(g, Lang.tr("aerion.look.blur"), x, y, w, number("blur", 6), 6, 0, 20, mouseX, mouseY, v -> set("blur", String.valueOf(v)));
+		if (!flat) y = slider(g, Lang.tr("aerion.look.dim"), x, y, w, number("dim", 55), 55, 0, 90, mouseX, mouseY, v -> set("dim", String.valueOf(v)));
+		y = colors(g, Lang.tr(flat ? "aerion.look.top" : "aerion.look.shadeTop"), "bgTop", x, y, w, mouseX, mouseY);
+		y = colors(g, Lang.tr(flat ? "aerion.look.bottom" : "aerion.look.shadeBottom"), "bgBottom", x, y, w, mouseX, mouseY);
+		if ("aurora".equals(scene)) {
+			y = colors(g, Lang.tr("aerion.look.aurora"), "auroraColor", x, y, w, mouseX, mouseY);
+			y = slider(g, Lang.tr("aerion.look.auroraStrength"), x, y, w, number("aurora", 100), 100, 0, 200, mouseX, mouseY, v -> set("aurora", String.valueOf(v)));
 		}
+		if ("aurora".equals(scene) || file) y = slider(g, Lang.tr("aerion.look.motion"), x, y, w, number("motion", 100), 100, 0, 300, mouseX, mouseY, v -> set("motion", String.valueOf(v)));
+		Txt.draw(g, Lang.tr("aerion.look.particles"), x, y + 6, 7f, text);
+		y = segments(g, x, y + 13, w, new String[] {"auto", "none", "sparkles", "dust", "snow"}, opt("bgParticles", "auto"),
+				mouseX, mouseY, v -> set("bgParticles", v));
 		if ("world".equals(scene) && !MenuScene.hasWorldPicture()) y = note(g, Lang.tr("aerion.menu.sceneWorldSoon"), x, y, w);
 
 		y += 6;
@@ -167,6 +178,71 @@ public final class MenuStylePage implements Page {
 		button(g, x0 + W - PAD - dw, fy, dw, 18, done, true, mouseX, mouseY, null);
 	}
 
+	private final MenuThumbs thumbs = new MenuThumbs();
+	private List<java.nio.file.Path> pictures;
+	private long picturesAt;
+
+	/** The player's own pictures and screenshots, three in a row, and the folder to add more. */
+	private int pictures(Gfx g, int x, int y, int w, int mx, int my) {
+		long now = System.currentTimeMillis();
+		if (pictures == null || now - picturesAt > 3000) {
+			pictures = MenuScene.pictures();
+			picturesAt = now;
+		}
+		String chosen = opt("picture", "");
+		int tw = (w - 6) / 3, th = tw * 9 / 16, i = 0, shown = Math.min(pictures.size(), 12);
+		for (java.nio.file.Path p : pictures.subList(0, shown)) {
+			int tx = x + (i % 3) * (tw + 3), ty = y + (i / 3) * (th + 3);
+			i++;
+			String id = MenuScene.pictureId(p);
+			boolean on = id.equals(chosen);
+			// Only what is in view is read and drawn.
+			if (ty + th > clipTop && ty < clipBottom) {
+				g.fill(tx, ty, tx + tw, ty + th, control);
+				thumbs.draw(g, p, tx, ty, tw, th);
+				if (on) {
+					Draw.outline(g, tx, ty, tw, th, accent);
+					Draw.outline(g, tx + 1, ty + 1, tw - 2, th - 2, accent);
+				} else if (inside(mx, my, tx, ty, tw, th)) {
+					Draw.outline(g, tx, ty, tw, th, Colors.alpha(text, 0xA0));
+				}
+			}
+			// Values in the settings are at most 64 characters.
+			if (!on && id.length() <= 64) hits.add(new Hit(tx, ty, tw, th, () -> set("picture", id)));
+		}
+		y += (shown + 2) / 3 * (th + 3);
+		if (shown == 0) y = note(g, Lang.tr("aerion.look.noPictures"), x, y, w);
+		String open = Lang.tr("aerion.look.folder");
+		button(g, x, y + 1, Math.round(Txt.width(open, 7f)) + 16, 15, open, false, mx, my, () -> {
+			try {
+				java.nio.file.Files.createDirectories(MenuScene.folder());
+				Game.openPath(MenuScene.folder());
+			} catch (java.io.IOException e) {
+				AerionClient.warnOnce("menu-pictures-folder", e);
+			}
+		});
+		return y + 21;
+	}
+
+	private static final String[] SWATCHES = {"theme", "#101014", "#ffffff", "#ff5555", "#ff9f43", "#ffe25a", "#55dd77", "#3fd6d0", "#55aaff", "#7a6cff", "#d36cff", "#ff77b7"};
+
+	/** A label and a row of colours; the first is the theme's own. Any other is set in the Aerion menu. */
+	private int colors(Gfx g, String label, String key, int x, int y, int w, int mx, int my) {
+		Txt.draw(g, label, x, y + 6, 7f, text);
+		String now = opt(key, "theme");
+		y += 13;
+		int gap = 3, side = (w - gap * (SWATCHES.length - 1)) / SWATCHES.length, i = 0;
+		for (String v : SWATCHES) {
+			int sx = x + i++ * (side + gap);
+			boolean on = v.equals(now), over = inside(mx, my, sx, y, side, side);
+			if (v.equals("theme")) Icons.draw(g, "look", sx, y, side, on ? accent : muted);
+			else Draw.rounded(g, sx, y, side, side, 3, Theme.color(v, 0xFFFFFFFF));
+			if (on || over) Draw.outline(g, sx - 1, y - 1, side + 2, side + 2, on ? accent : Colors.alpha(text, 0x80));
+			if (!on) hits.add(new Hit(sx, y, side, side, () -> set(key, v)));
+		}
+		return y + side + 5;
+	}
+
 	private int number(String key, int fallback) {
 		try {
 			return Integer.parseInt(opt(key, String.valueOf(fallback)));
@@ -211,7 +287,7 @@ public final class MenuStylePage implements Page {
 			boolean on = values[i].equals(now), over = inside(mx, my, sx, y + 2, sw, ROW - 4);
 			if (on) Draw.rounded(g, sx, y + 2, sw, ROW - 4, 3, accent);
 			else if (over) Draw.rounded(g, sx, y + 2, sw, ROW - 4, 3, Colors.alpha(text, 0x18));
-			Txt.center(g, Lang.tr("aerion.choice." + values[i]), sx + sw / 2f, y + ROW / 2f, 6.5f, on ? accentText : text);
+			Txt.center(g, Lang.tr(values[i].equals("auto") ? "aerion.look.auto" : "aerion.choice." + values[i]), sx + sw / 2f, y + ROW / 2f, 6.5f, on ? accentText : text);
 			String v = values[i];
 			if (!on) hits.add(new Hit(sx, y + 2, sw, ROW - 4, () -> set.accept(v)));
 		}
@@ -242,10 +318,7 @@ public final class MenuStylePage implements Page {
 		if (changed) hits.add(new Hit(rx, ry, 12, 12, () -> set.accept(def)));
 		int ty = y + 14, tw = w;
 		float f = (value - min) / (float) Math.max(1, max - min);
-		Draw.rounded(g, x, ty, tw, 4, 2, control);
-		Draw.rounded(g, x, ty, Math.max(4, Math.round(tw * f)), 4, 2, accent);
-		int kx = x + Math.round(tw * f);
-		Draw.rounded(g, kx - 4, ty - 3, 8, 10, 3, inside(mx, my, x, ty - 5, tw, 14) ? text : Colors.mix(text, accent, 0.3f));
+		Draw.slider(g, x, ty, tw, 4, f, 9, control, accent, inside(mx, my, x, ty - 5, tw, 14) ? text : accent);
 		sliders.add(new Slider(x, ty - 5, tw, min, max, set));
 		return y + 24;
 	}
@@ -314,5 +387,7 @@ public final class MenuStylePage implements Page {
 	}
 
 	@Override
-	public void close() {}
+	public void close() {
+		thumbs.close();
+	}
 }

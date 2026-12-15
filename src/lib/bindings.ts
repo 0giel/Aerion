@@ -1233,8 +1233,8 @@ export type HudFeatures_Deserialize = {
 	 */
 	toasts?: FeatureOptions_Deserialize,
 	/**
-	 *  Glass without its streaks (`options.frame`: keep the frame, `options.stained`: stained glass
-	 *  too).
+	 *  Glass without its streaks (`options.frame`: keep the frame, `options.join`: joined between
+	 *  blocks, `options.stained`: stained glass too).
 	 */
 	clearGlass?: FeatureOptions_Deserialize,
 	/**  The world's picture mixed with the previous frame (`options.strength`, 1–5). */
@@ -1242,7 +1242,8 @@ export type HudFeatures_Deserialize = {
 	/**  The world's colours made stronger or weaker (`options.level`, 0–200 %, steps of 10). */
 	worldColor?: FeatureOptions_Deserialize,
 	/**
-	 *  The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
+	 *  The particle editor: a percentage per particle id (`options.<id>`, 0–2000; 0 hides it)
+	 *  and how big it is (`options.size:<id>`, 10–1000),
 	 *  `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
 	 */
 	particles?: FeatureOptions_Deserialize,
@@ -1380,8 +1381,8 @@ export type HudFeatures_Serialize = {
 	 */
 	toasts: FeatureOptions_Serialize,
 	/**
-	 *  Glass without its streaks (`options.frame`: keep the frame, `options.stained`: stained glass
-	 *  too).
+	 *  Glass without its streaks (`options.frame`: keep the frame, `options.join`: joined between
+	 *  blocks, `options.stained`: stained glass too).
 	 */
 	clearGlass: FeatureOptions_Serialize,
 	/**  The world's picture mixed with the previous frame (`options.strength`, 1–5). */
@@ -1389,7 +1390,8 @@ export type HudFeatures_Serialize = {
 	/**  The world's colours made stronger or weaker (`options.level`, 0–200 %, steps of 10). */
 	worldColor: FeatureOptions_Serialize,
 	/**
-	 *  The particle editor: a percentage per particle id (`options.<id>`, 0–500; 0 hides it),
+	 *  The particle editor: a percentage per particle id (`options.<id>`, 0–2000; 0 hides it)
+	 *  and how big it is (`options.size:<id>`, 10–1000),
 	 *  `aerion:block_break` and `aerion:block_hit` for the bits of broken and hit blocks.
 	 */
 	particles: FeatureOptions_Serialize,

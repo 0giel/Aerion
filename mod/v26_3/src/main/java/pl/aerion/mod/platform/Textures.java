@@ -77,12 +77,12 @@ public final class Textures {
 		hitOverlay = texture;
 	}
 
-	/** Paint the hit overlay's tint rows (the upper half) in `argb`; false while it can't be. */
-	public static boolean hitTint(int argb) {
+	/** Paint the hit overlay's tint rows (the upper half) one colour each; false while it can't be. */
+	public static boolean hitTint(int[] rows) {
 		// One game version may give no image here, the other always does: a pattern fits both.
 		if (hitOverlay == null || !(hitOverlay.getPixels() instanceof NativeImage pixels)) return false;
 		for (int y = 0; y < 8; y++) {
-			for (int x = 0; x < 16; x++) pixels.setPixel(x, y, argb);
+			for (int x = 0; x < 16; x++) pixels.setPixel(x, y, rows[y]);
 		}
 		hitOverlay.upload();
 		return true;

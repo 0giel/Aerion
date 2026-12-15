@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import pl.aerion.mod.AerionClient;
-import pl.aerion.mod.Backdrop;
 import pl.aerion.mod.Colors;
 import pl.aerion.mod.Draw;
 import pl.aerion.mod.Particles;
@@ -24,10 +23,7 @@ abstract class ScreenMixin {
 		// The game's own panorama was chosen: it stays, the theme is laid over it after.
 		if (t == null || pl.aerion.mod.MenuScene.vanillaPanorama()) return;
 		Gfx gfx = new Gfx(g);
-		if (!pl.aerion.mod.MenuScene.drawWorld(gfx, t)) {
-			Draw.background(gfx, t, 0xFF);
-			Backdrop.draw(gfx, t);
-		}
+		pl.aerion.mod.MenuScene.draw(gfx, t);
 		Particles.draw(gfx, t);
 		ci.cancel();
 	}

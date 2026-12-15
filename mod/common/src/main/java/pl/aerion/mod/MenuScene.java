@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -13,8 +15,11 @@ import pl.aerion.mod.platform.Textures;
 
 /**
  * What the menus show behind them (Game look → Menu background): the aurora in the theme's
- * colours (the default), the game's own turning panorama tinted with the theme, or the player's
- * own world - a picture taken now and then while they play, blurred and drifting slowly.
+ * colours (the default), two plain colours, a picture of the player's own (a file put in
+ * `aerion-backgrounds` or a screenshot), the game's own turning panorama tinted with the theme, or
+ * the player's own world - a picture taken now and then while they play, blurred and drifting
+ * slowly. The two colours, the aurora's colour and strength, the particles and how fast it all
+ * moves can be chosen for any of them.
  */
 public final class MenuScene {
 	private MenuScene() {}
@@ -27,18 +32,19 @@ public final class MenuScene {
 		return HudConfig.number(AerionClient.feature("menus"), key, fallback, min, max);
 	}
 
-	/** "aurora", "panorama" or "world". */
+	/** One of {@link #SCENES}. */
 	public static String mode() {
 		return opt("scene", "aurora");
 	}
 
-	private static final String[] SCENES = {"aurora", "panorama", "world"};
+	public static final String[] SCENES = {"aurora", "colors", "picture", "panorama", "world"};
 
 	/** The next background in turn (the button on the title screen), saved like any setting. */
 	public static String nextScene() {
 		String now = mode();
 		int i = java.util.Arrays.asList(SCENES).indexOf(now);
 		String next = SCENES[(i + 1) % SCENES.length];
+		if (next.equals("picture") && picture() == null) next = "panorama";
 		JsonObject f = AerionClient.feature("menus");
 		if (f != null) {
 			JsonObject o = f.has("options") && f.get("options").isJsonObject() ? f.getAsJsonObject("options") : new JsonObject();
@@ -47,6 +53,108 @@ public final class MenuScene {
 			AerionClient.saveHud();
 		}
 		return next;
+	}
+
+	// --- colours and motion --------------------------------------------------------------------
+
+	/** A chosen colour, or the theme's. */
+	private static int color(String key, int theme) {
+		String v = opt(key, "theme");
+		return v.equals("theme") ? theme : Chroma.parse(v, theme);
+	}
+
+	public static int top(Theme t) {
+		return color("bgTop", t.gradient[0]);
+	}
+
+	public static int bottom(Theme t) {
+		return color("bgBottom", t.gradient[t.gradient.length - 1]);
+	}
+
+	public static int aurora(Theme t) {
+		return color("auroraColor", t.accent);
+	}
+
+	/** The aurora's strength, 1 as it always was. */
+	public static float auroraStrength() {
+		return number("aurora", 100, 0, 200) / 100f;
+	}
+
+	/** Which particles float over the background: the theme's unless chosen. */
+	public static String particles(Theme t) {
+		String v = opt("bgParticles", "auto");
+		return v.equals("auto") ? t.particles : v;
+	}
+
+	private static double clock;
+	private static long clockAt;
+
+	/** How fast the background moves, 1 as it always was, 0 still. */
+	private static float speed() {
+		return number("motion", 100, 0, 300) / 100f;
+	}
+
+	/** Seconds that pass at the chosen speed (a new speed doesn't make the picture jump). */
+	public static double time() {
+		long now = System.nanoTime();
+		if (clockAt != 0) clock += Math.min(1.0, (now - clockAt) / 1e9) * speed();
+		clockAt = now;
+		return clock;
+	}
+
+	/** Everything behind a menu out of a world, except the game's own panorama. */
+	public static void draw(Gfx g, Theme t) {
+		if (drawPicture(g, t)) return;
+		if (!"colors".equals(mode())) {
+			Draw.background(g, t, 0xFF);
+			Backdrop.draw(g, t);
+			return;
+		}
+		g.gradient(0, 0, g.width(), g.height(), Draw.behindText(t, top(t)), Draw.behindText(t, bottom(t)));
+	}
+
+	// --- the player's own picture --------------------------------------------------------------
+
+	/** Where the player can put pictures for the menu. */
+	public static Path folder() {
+		return Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-backgrounds");
+	}
+
+	/** Pictures to choose from: the player's own first, then screenshots, the newest first. */
+	public static List<Path> pictures() {
+		List<Path> out = new ArrayList<>(listed(folder()));
+		out.addAll(listed(Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots")));
+		return out.size() > 60 ? out.subList(0, 60) : out;
+	}
+
+	private static List<Path> listed(Path dir) {
+		if (!Files.isDirectory(dir)) return List.of();
+		record Found(Path path, long time) {}
+		List<Found> found = new ArrayList<>();
+		try (var files = Files.list(dir)) {
+			for (Path p : (Iterable<Path>) files::iterator) {
+				String n = p.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+				if (n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg")) found.add(new Found(p, Files.getLastModifiedTime(p).toMillis()));
+			}
+		} catch (java.io.IOException e) {
+			AerionClient.warnOnce("menu-pictures", e);
+		}
+		found.sort((a, b) -> Long.compare(b.time, a.time));
+		return found.stream().map(Found::path).toList();
+	}
+
+	/** How a picture is kept in the settings: its folder and name ("s/…" for a screenshot). */
+	public static String pictureId(Path p) {
+		return (p.startsWith(folder()) ? "b/" : "s/") + p.getFileName();
+	}
+
+	/** The chosen picture, or null when none was chosen or it is gone. */
+	private static Path picture() {
+		String id = opt("picture", "");
+		if (id.length() < 3 || id.indexOf('/', 2) >= 0 || id.indexOf('\\') >= 0) return null;
+		Path dir = id.startsWith("b/") ? folder() : Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots");
+		Path p = dir.resolve(id.substring(2));
+		return Files.isRegularFile(p) ? p : null;
 	}
 
 	/** Whether a picture of the player's world exists yet (before the first game there is none). */
@@ -68,7 +176,7 @@ public final class MenuScene {
 			white = true;
 		}
 		int w = g.width(), h = g.height(), bands = 24;
-		int top = t.gradient[0], bottom = t.gradient[t.gradient.length - 1];
+		int top = top(t), bottom = bottom(t);
 		for (int i = 0; i < bands; i++) {
 			float f = (i + 0.5f) / bands;
 			int y0 = h * i / bands, y1 = h * (i + 1) / bands;
@@ -85,7 +193,9 @@ public final class MenuScene {
 	private static final Identifier WORLD = Identifier.fromNamespaceAndPath("aerion", "menu/world");
 	private static final int WIDTH = 640;
 	private static int texW, texH, madeBlur = -1;
-	private static long loadedStamp = -1, lastShot;
+	private static long lastShot;
+	/** The file and time of the picture that is loaded (or being loaded). */
+	private static String loadedKey = "";
 	private static boolean loading;
 	private static int[] source;
 
@@ -146,40 +256,61 @@ public final class MenuScene {
 		save(f.argb(), f.width(), f.height());
 	}
 
-	/** Draws the world behind a menu; false when there is no picture yet (the aurora then shows). */
-	public static boolean drawWorld(Gfx g, Theme t) {
-		if (!"world".equals(mode())) return false;
-		Path p = file();
-		long stamp;
+	private static Path wanted;
+	private static long wantedStamp = -1, wantedAt;
+	private static String wantedFor = "";
+
+	/** The picture file this background shows, looked up twice a second; null when there is none. */
+	private static void look() {
+		String mode = mode(), key = mode + opt("picture", "");
+		long now = System.currentTimeMillis();
+		if (key.equals(wantedFor) && now - wantedAt < 500) return;
+		wantedFor = key;
+		wantedAt = now;
+		wanted = "world".equals(mode) ? file() : "picture".equals(mode) ? picture() : null;
 		try {
-			stamp = Files.exists(p) ? Files.getLastModifiedTime(p).toMillis() : -1;
+			wantedStamp = wanted != null && Files.exists(wanted) ? Files.getLastModifiedTime(wanted).toMillis() : -1;
 		} catch (Exception e) {
-			stamp = -1;
+			wantedStamp = -1;
 		}
-		if (stamp < 0) return false;
-		if (stamp != loadedStamp && !loading) load(p, stamp);
+		if (wantedStamp < 0) wanted = null;
+	}
+
+	/** Draws the world or the player's picture; false when there is none yet (the aurora then shows). */
+	private static boolean drawPicture(Gfx g, Theme t) {
+		look();
+		if (wanted == null) return false;
+		String key = wanted + "|" + wantedStamp;
+		if (!key.equals(loadedKey) && !loading) load(wanted, key);
 		int blur = number("blur", 6, 0, 20);
+		if (!key.equals(loadedKey) && texW == 0) return false;
 		if (source != null && blur != madeBlur) upload(blur);
 		if (madeBlur < 0) return false;
-		// Slowly drifting and breathing, a little bigger than the screen so no edge shows.
-		double time = System.currentTimeMillis() / 1000.0;
-		float zoom = 1.12f + 0.03f * (float) Math.sin(time / 23);
+		// Slowly drifting and breathing, a little bigger than the screen so no edge shows; with the
+		// motion off it fills the screen exactly.
+		double time = time();
+		float move = Math.min(1f, speed());
+		float zoom = 1f + move * (0.12f + 0.03f * (float) Math.sin(time / 23));
 		int sw = g.width(), sh = g.height();
 		float scale = Math.max((float) sw / texW, (float) sh / texH) * zoom;
 		int dw = Math.round(texW * scale), dh = Math.round(texH * scale);
-		int ox = Math.round((sw - dw) / 2f + (float) Math.sin(time / 31) * (dw - sw) / 2.2f);
-		int oy = Math.round((sh - dh) / 2f + (float) Math.cos(time / 37) * (dh - sh) / 2.2f);
+		int ox = Math.round((sw - dw) / 2f + move * (float) Math.sin(time / 31) * (dw - sw) / 2.2f);
+		int oy = Math.round((sh - dh) / 2f + move * (float) Math.cos(time / 37) * (dh - sh) / 2.2f);
 		g.texture(WORLD, ox, oy, dw, dh, texW, texH, 0xFFFFFFFF);
 		tint(g, t);
 		return true;
 	}
 
-	private static void load(Path p, long stamp) {
+	/** A picture no wider than this (a big screenshot would take long to blur). */
+	private static final int MAX_WIDTH = 1280;
+
+	private static void load(Path p, String key) {
 		loading = true;
 		Thread th = new Thread(() -> {
 			try {
 				BufferedImage img = ImageIO.read(p.toFile());
 				if (img != null) {
+					if (img.getWidth() > MAX_WIDTH) img = smaller(img, MAX_WIDTH);
 					int w = img.getWidth(), h = img.getHeight();
 					int[] px = img.getRGB(0, 0, w, h, null, 0, w);
 					synchronized (MenuScene.class) {
@@ -189,10 +320,10 @@ public final class MenuScene {
 						madeBlur = -2; // makes the next frame upload it
 					}
 				}
-				loadedStamp = stamp;
+				loadedKey = key;
 			} catch (Exception e) {
 				AerionClient.warnOnce("menu-world-load", e);
-				loadedStamp = stamp;
+				loadedKey = key;
 			} finally {
 				loading = false;
 			}
@@ -201,10 +332,22 @@ public final class MenuScene {
 		th.start();
 	}
 
+	static BufferedImage smaller(BufferedImage img, int width) {
+		int h = Math.max(1, Math.round((float) img.getHeight() * width / img.getWidth()));
+		BufferedImage out = new BufferedImage(width, h, BufferedImage.TYPE_INT_RGB);
+		java.awt.Graphics2D g = out.createGraphics();
+		g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g.drawImage(img, 0, 0, width, h, null);
+		g.dispose();
+		return out;
+	}
+
 	private static synchronized void upload(int blur) {
-		int[] px = blur > 0 ? blur(source, texW, texH, blur) : source.clone();
+		// The same look at any size: the world's picture is 640 wide, a screenshot up to twice that.
+		int r = Math.round(blur * texW / (float) WIDTH);
+		int[] px = blur > 0 ? blur(source, texW, texH, Math.max(1, r)) : source.clone();
 		for (int i = 0; i < px.length; i++) px[i] |= 0xFF000000;
-		Textures.update(WORLD, texW, texH, px);
+		Textures.registerSmooth(WORLD, texW, texH, px);
 		madeBlur = blur;
 	}
 

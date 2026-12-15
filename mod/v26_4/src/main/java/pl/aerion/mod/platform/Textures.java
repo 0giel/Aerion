@@ -116,14 +116,14 @@ public final class Textures {
 		hitOverlay = texture;
 	}
 
-	/** Paint the hit overlay's tint rows (the upper half) in `argb`; false while it can't be. */
-	public static boolean hitTint(int argb) {
+	/** Paint the hit overlay's tint rows (the upper half) one colour each; false while it can't be. */
+	public static boolean hitTint(int[] rows) {
 		if (hitOverlay == null || hitOverlay.isClosed()) return false;
 		try (NativeImage pixels = new NativeImage(16, 16, false)) {
 			for (int y = 0; y < 16; y++) {
 				for (int x = 0; x < 16; x++) {
 					// The lower half as the game makes it: the white flash, fading across.
-					pixels.setPixel(x, y, y < 8 ? argb : ARGB.white((int) ((1f - x / 15f * 0.75f) * 255f)));
+					pixels.setPixel(x, y, y < 8 ? rows[y] : ARGB.white((int) ((1f - x / 15f * 0.75f) * 255f)));
 				}
 			}
 			pixels.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), hitOverlay);

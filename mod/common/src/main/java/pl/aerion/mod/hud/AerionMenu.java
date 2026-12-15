@@ -96,7 +96,7 @@ public final class AerionMenu implements Page {
 		}
 	}
 
-	private static final Map<String, List<Option>> OPTIONS = Map.ofEntries(
+	private static final Map<String, List<Option>> OPTIONS = Map.<String, List<Option>>ofEntries(
 			Map.entry("fps", List.of(
 					Option.format("{fps} FPS", "144 FPS", "FPS: {fps}", "FPS: 144", "[{fps} FPS]", "[144 FPS]", "{fps}", "144"),
 					Option.toggle("low", false), Option.toggle("colored", false), Option.number("good", 60, 1, 360), Option.number("bad", 30, 1, 360), Option.select("show", "always", "always", "warn", "bad"),
@@ -159,16 +159,18 @@ public final class AerionMenu implements Page {
 			Map.entry("itemPhysics", List.of(Option.number("spin", 100, 0, 300))),
 			Map.entry("skinLayers", List.of(Option.toggle("head", true), Option.toggle("body", true), Option.toggle("arms", true), Option.toggle("legs", true), Option.toggle("firstPerson", true),
 					Option.number("thickness", 50, 10, 100), Option.number("distance", 24, 4, 64))),
-			Map.entry("nameTags", List.of(Option.number("scale", 100, 50, 200), Option.number("background", 25, 0, 100), Option.toggle("shadow", false))),
+			Map.entry("nameTags", List.of(Option.colour("color", "#ffffff"), Option.toggle("recolor", false), Option.colour("backgroundColor", "#000000"), Option.number("background", 25, 0, 100), Option.number("scale", 100, 50, 200), Option.toggle("shadow", false))),
 			Map.entry("tabList", List.of(Option.toggle("ping", true), Option.toggle("hideHeader", false), Option.toggle("hideFooter", false))),
 			Map.entry("toasts", List.of(Option.toggle("advancements", true), Option.toggle("recipes", true), Option.toggle("tutorial", true), Option.toggle("music", false), Option.toggle("system", false))),
 			Map.entry("fog", List.of(Option.toggle("distance", true), Option.toggle("nether", false), Option.number("water", 200, 100, 400), Option.toggle("lava", false), Option.toggle("snow", false))),
-			Map.entry("clearGlass", List.of(Option.toggle("frame", true), Option.toggle("stained", true))),
+			Map.entry("clearGlass", List.of(Option.toggle("frame", true), Option.toggle("join", false), Option.toggle("stained", true))),
 			Map.entry("motionBlur", List.of(Option.number("strength", 3, 1, 5))),
 			Map.entry("worldColor", List.of(Option.percent("level", 130, 0, 200, 10))),
 			Map.entry("blockOutline", List.of(
-					Option.colour("color", "#ffffff"), Option.number("opacity", 100, 0, 100), Option.number("width", 2, 1, 8),
+					Option.select("lines", "shape", "shape", "simple", "box"), Option.colour("color", "#ffffff"), Option.number("opacity", 100, 0, 100), Option.number("width", 2, 1, 8),
 					Option.colour("fillColor", "accent"), Option.number("fill", 0, 0, 100))),
+			Map.entry("chunkBorders", List.of(Option.colour("color", "accent"), Option.percent("width", 100, 50, 500, 25), Option.toggle("grid", true), Option.percent("gridWidth", 100, 50, 500, 25))),
+			Map.entry("tntTimer", List.of(Option.toggle("fade", true), Option.colour("startColor", "#55ff55"), Option.colour("midColor", "#ffe25a"), Option.colour("endColor", "#ff4040"), Option.percent("scale", 100, 50, 300, 10))),
 			Map.entry("chat", List.of(Option.toggle("time", true), Option.toggle("seconds", false), Option.toggle("stack", true), Option.toggle("history", true),
 					Option.toggle("highlight", true), Option.toggle("ding", true))),
 			Map.entry("perspective", List.of(Option.toggle("hold", true), Option.select("view", "back", "back", "front"))),
@@ -177,9 +179,10 @@ public final class AerionMenu implements Page {
 			Map.entry("fullbright", List.of(Option.number("level", 1500, 100, 1500))),
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
-			Map.entry("hitColor", List.of(Option.colour("color", "#55aaff"), Option.number("opacity", 30, 0, 100))),
+			Map.entry("hitColor", List.of(Option.number("opacity", 30, 0, 100), Option.toggle("split", false), Option.colour("color", "#55aaff"), Option.colour("playerColor", "#ff5555"), Option.colour("monsterColor", "#ffaa33"), Option.colour("otherColor", "#55aaff"))),
 			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("dragHud", true), Option.toggle("onlyUsed", false), Option.toggle("buttons", true), Option.toggle("background", true),
-					Option.select("scene", "aurora", "aurora", "panorama", "world"), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.toggle("player", true),
+					Option.select("scene", "aurora", "aurora", "colors", "picture", "panorama", "world"), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.colour("bgTop", "theme"), Option.colour("bgBottom", "theme"),
+					Option.colour("auroraColor", "theme"), Option.percent("aurora", 100, 0, 200, 10), Option.percent("motion", 100, 0, 300, 10), Option.select("bgParticles", "auto", "auto", "none", "sparkles", "dust", "snow"), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
 			Map.entry("inventory", List.of(
 					Option.colour("panel", "theme"), Option.number("panelOpacity", 100, 10, 100),
@@ -187,7 +190,7 @@ public final class AerionMenu implements Page {
 					Option.select("edges", "bevel", "bevel", "flat", "glow"))),
 			Map.entry("screens", List.of(Option.select("veil", "none", "none2", "dark", "theme"), Option.number("opacity", 50, 0, 100), Option.toggle("blur", true))),
 			Map.entry("lightLevels", List.of(
-					Option.select("mode", "block", "block", "combined"), Option.number("radius", 8, 2, 16), Option.number("maxLevel", 15, 0, 15),
+					Option.toggle("spawnable", true), Option.select("mode", "block", "block", "combined"), Option.number("radius", 8, 2, 16), Option.number("maxLevel", 15, 0, 15),
 					Option.number("scale", 100, 40, 300), Option.colour("lowColor", "#ff5555"), Option.colour("midColor", "#ffe25a"), Option.colour("highColor", "#55dd77"))),
 			Map.entry("crosshair", List.of(
 					Option.select("shape", "cross", "cross", "dot", "circle", "x"),
@@ -204,11 +207,11 @@ public final class AerionMenu implements Page {
 			Map.entry("heldItem", List.of(Option.toggle("split", false), Option.number("scale", 100, 30, 150), Option.number("x", 0, -100, 100), Option.number("y", 0, -100, 100), Option.number("z", 0, -100, 100),
 					Option.number("offScale", 100, 30, 150), Option.number("offX", 0, -100, 100), Option.number("offY", 0, -100, 100), Option.number("offZ", 0, -100, 100))),
 			Map.entry("invSearch", List.of(Option.toggle("remember", true), Option.toggle("dim", true))),
-			Map.entry("tooltips", List.of(Option.toggle("durability", true), Option.toggle("maps", true), Option.toggle("books", true), Option.toggle("scroll", true))),
+			Map.entry("tooltips", List.of(Option.toggle("durability", true), Option.toggle("maps", true), Option.toggle("books", true), Option.toggle("bookPages", true), Option.number("bookLines", 14, 3, 14), Option.toggle("scroll", true))),
 			Map.entry("oldAnimations", List.of(Option.toggle("swordBlock", true), Option.toggle("noDip", true), Option.toggle("instantSneak", true))),
 			Map.entry("quickMove", List.of(Option.toggle("drag", true), Option.toggle("wheel", true), Option.toggle("wheelInvert", false))),
 			Map.entry("wheel", List.of(Option.select("slot1", "fullbright", W), Option.select("slot2", "hitboxes", W), Option.select("slot3", "waypoint", W), Option.select("slot4", "map", W), Option.select("slot5", "perspective", W), Option.select("slot6", "streamer", W), Option.select("slot7", "none", W), Option.select("slot8", "none", W))),
-			Map.entry("streamer", List.of(Option.toggle("disguise", true))),
+			Map.entry("streamer", List.of(Option.toggle("name", true), Option.toggle("address", true), Option.toggle("coords", true), Option.toggle("debug", true), Option.toggle("disguise", true), Option.toggle("clouds", true))),
 			Map.entry("reconnect", List.of(Option.number("auto", 0, 0, 60))),
 			Map.entry("backgroundFps", List.of(Option.number("unfocused", 30, 5, 120), Option.number("minimized", 5, 1, 10))),
 			Map.entry("effects", List.of(Option.select("glint", "default", "default", "red", "gold", "green", "aqua", "blue", "pink", "white", "custom"),
@@ -217,8 +220,8 @@ public final class AerionMenu implements Page {
 			Map.entry("food", List.of(Option.toggle("saturation", true), Option.toggle("preview", true), Option.toggle("tooltip", true))),
 			Map.entry("hitboxes", List.of(
 					Option.colour("color", "#ffffff"), Option.toggle("reach", true), Option.colour("reachColor", "#ff5555"),
-					Option.number("width", 2, 1, 6), Option.number("fill", 0, 0, 100), Option.number("range", 48, 8, 128),
-					Option.toggle("players", true), Option.toggle("mobs", true), Option.toggle("others", false), Option.toggle("look", false))),
+					Option.number("width", 2, 1, 6), Option.number("fill", 0, 0, 100), new Option("range", "128", null, null, 8, 512, false, 8, ""),
+					Option.toggle("aim", false), Option.colour("aimColor", "#ffe25a"), Option.toggle("players", true), Option.toggle("mobs", true), Option.toggle("others", false), Option.toggle("look", false))),
 			Map.entry("overlays", List.of(
 					Option.number("fireDrop", 0, 0, 100), Option.number("fireOpacity", 90, 0, 100), Option.toggle("pumpkin", false), Option.toggle("snow", false),
 					Option.toggle("water", false), Option.toggle("block", false), Option.toggle("vignette", false), Option.toggle("portal", false),
@@ -279,6 +282,8 @@ public final class AerionMenu implements Page {
 	private String soundGroup = "all", query = "";
 	/** The particle editor's list: which group, and what was searched for. */
 	private String particleGroup = "all", particleFind = "";
+	/** What the particle sliders change: how many there are, or (true) how big each is. */
+	private boolean particleSizes;
 	private static final String[] PARTICLE_GROUPS = {"all", "recent", "changed"};
 	/** The search over all settings in the sidebar: what is typed, and whether typing goes there. */
 	private String find = "";
@@ -808,6 +813,7 @@ public final class AerionMenu implements Page {
 	@Override
 	public void render(Gfx gfx, int mx, int my) {
 		hits.clear();
+		rowsDrawn.clear();
 		cardSeq = 0;
 		inCard = false;
 		foldCard = false;
@@ -2666,6 +2672,12 @@ public final class AerionMenu implements Page {
 		return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").replace("ł", "l");
 	}
 
+	/** Whether the English name matches too ("fullbright", "full bright"): many know them by it. */
+	private static boolean inEnglish(String id, String q) {
+		String name = Lang.english((isFeature(id) ? "aerion.feature." : "aerion.module.") + id), bare = q.replace(" ", "");
+		return plain(id).contains(bare) || name != null && plain(name).replace(" ", "").contains(bare);
+	}
+
 	/** Everything that matches: sections, modules, features and the settings inside them. */
 	/** The hits for the text last searched: worked out again only when it changes. */
 	private String resultsFor;
@@ -2690,8 +2702,8 @@ public final class AerionMenu implements Page {
 			String label = Lang.tr("aerion.nav." + navKey(s));
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null), null));
 		}
-		for (String id : Features.MODULE_IDS) if (hit.test(name(id))) out.add(new Result(name(id), Lang.tr("aerion.nav.hud"), () -> go(Section.HUD, id), id));
-		for (String id : FEATURES) if (hit.test(name(id))) out.add(new Result(name(id), Lang.tr("aerion.nav.features"), () -> go(Section.FEATURES, id), id));
+		for (String id : Features.MODULE_IDS) if (hit.test(name(id)) || inEnglish(id, q)) out.add(new Result(name(id), Lang.tr("aerion.nav.hud"), () -> go(Section.HUD, id), id));
+		for (String id : FEATURES) if (hit.test(name(id)) || inEnglish(id, q)) out.add(new Result(name(id), Lang.tr("aerion.nav.features"), () -> go(Section.FEATURES, id), id));
 		for (var e : OPTIONS.entrySet()) {
 			String owner = e.getKey();
 			for (Option o : e.getValue()) {
@@ -3644,6 +3656,21 @@ public final class AerionMenu implements Page {
 		endRow();
 	}
 
+	/** Options that only mean something with another one set are left out until then. */
+	private boolean relevant(JsonObject f, String key) {
+		return switch (detail + "." + key) {
+			case "hitColor.color" -> !HudConfig.flag(f, "split", false);
+			case "hitColor.playerColor", "hitColor.monsterColor", "hitColor.otherColor" -> HudConfig.flag(f, "split", false);
+			case "hitboxes.aimColor" -> HudConfig.flag(f, "aim", false);
+			case "hitboxes.reachColor" -> HudConfig.flag(f, "reach", true);
+			case "tntTimer.midColor", "tntTimer.endColor" -> HudConfig.flag(f, "fade", true);
+			case "chunkBorders.gridWidth" -> HudConfig.flag(f, "grid", true);
+			case "clearGlass.join" -> HudConfig.flag(f, "frame", true);
+			case "tooltips.bookLines", "tooltips.bookPages" -> HudConfig.flag(f, "books", true);
+			default -> true;
+		};
+	}
+
 	private void featureGeneral(HudConfig cfg) {
 		if (detail.equals("hotkeys")) {
 			hotkeysBody();
@@ -3670,6 +3697,7 @@ public final class AerionMenu implements Page {
 		for (Option o : OPTIONS.getOrDefault(detail, List.of())) {
 			// The glint's own colour only once "Custom" is picked.
 			if (detail.equals("effects") && o.key().equals("glintColor") && !HudConfig.opt(f, "glint", "default").equals("custom")) continue;
+			if (!relevant(f, o.key())) continue;
 			// The other hand's own numbers only once "Each hand on its own" is on.
 			if (detail.equals("heldItem")) {
 				boolean split = pl.aerion.mod.features.HeldItem.split();
@@ -3688,6 +3716,7 @@ public final class AerionMenu implements Page {
 			option(f, o);
 		}
 		if (detail.equals("badges")) badgePick(f);
+		if (detail.equals("clearGlass") && !pl.aerion.mod.features.ClearGlass.canJoin() && HudConfig.flag(f, "join", false)) note(Lang.tr("aerion.hint.joinNeeds"));
 		if (detail.equals("hurtCam")) note(Lang.tr("aerion.hint.hurtCam"));
 		if (detail.equals("chat")) {
 			chatOpacity();
@@ -3699,6 +3728,7 @@ public final class AerionMenu implements Page {
 		endCard();
 		if (List.of("freelook", "fullbright", "hitboxes", "overlays").contains(detail)) note(Lang.tr("aerion.panel.serverWarning"));
 		if (detail.equals("fog")) note(Lang.tr("aerion.fog.serverWarning"));
+		if (detail.equals("hitboxes")) entityList(f);
 	}
 
 	/** Which of your badges shows next to your own name (others see the first one on the list). */
@@ -3947,13 +3977,31 @@ public final class AerionMenu implements Page {
 		}
 	}
 
+	/** Whether the chosen menu background has any use for this setting (others change nothing, so they aren't shown). */
+	private static boolean backgroundUses(JsonObject menus, String key) {
+		String scene = HudConfig.opt(menus, "scene", "aurora");
+		boolean own = HudConfig.flag(menus, "background", true), aurora = scene.equals("aurora"), picture = scene.equals("picture") || scene.equals("world");
+		return switch (key) {
+			case "scene", "bgTop", "bgBottom", "bgParticles" -> own;
+			case "blur" -> own && picture;
+			case "dim" -> own && (picture || scene.equals("panorama"));
+			case "auroraColor", "aurora" -> own && aurora;
+			case "motion" -> own && (aurora || picture);
+			default -> true;
+		};
+	}
+
 	/** What the game's own screens look like: themed buttons, background and player, and the inventory. */
 	private void gamePage() {
 		HudConfig cfg = AerionClient.hud();
 		themePicker();
 		JsonObject menus = cfg.feature("menus");
 		beginCard(Lang.tr("aerion.sec.menus"));
-		for (Option o : OPTIONS.get("menus")) option(menus, o, "menus");
+		for (Option o : OPTIONS.get("menus")) {
+			if (!backgroundUses(menus, o.key)) continue;
+			option(menus, o, "menus");
+			if (o.key.equals("scene") && "picture".equals(HudConfig.opt(menus, "scene", "aurora"))) note(Lang.tr("aerion.hint.picture"));
+		}
 		note(Lang.tr("aerion.hint.menus"));
 		endCard();
 		JsonObject inv = cfg.feature("inventory");
@@ -4306,9 +4354,100 @@ public final class AerionMenu implements Page {
 		if (key != null) BuiltInRegistries.SOUND_EVENT.get(key).ifPresent(sound -> pl.aerion.mod.platform.Game.uiSound(sound, 1f));
 	}
 
+	// --- hitboxes of each kind of entity --------------------------------------------------------
+	private String entityGroup = "near", entityFind = "", entityOpen;
+	private static final String[] ENTITY_GROUPS = {"near", "all", "changed"};
+
+	/** Every kind of entity with its own switch and colour, on top of the groups above. */
+	private void entityList(JsonObject f) {
+		y += 4;
+		Txt.Display.draw(g, Lang.tr("aerion.hitboxes.each").toUpperCase(Locale.ROOT), x + 1, y + 4, 5.5f, muted);
+		y += 12;
+		int bx = x;
+		for (String group : ENTITY_GROUPS) {
+			String label = Lang.tr("aerion.hitboxes." + group);
+			int w = Math.round(Txt.width(label, SMALL)) + 10;
+			smallButton(bx, y, w, 12, label, group.equals(entityGroup), () -> entityGroup = group);
+			bx += w + 2;
+		}
+		y += 16;
+		boolean typing = "entityFind".equals(fieldKey);
+		String find = typing ? fieldText : entityFind;
+		Draw.control(g, x, y, colW, 13, 2, typing ? accent : inside(x, y, colW, 13) ? track : line, tile);
+		Icons.draw(g, "search", x + 3, y + 2.5f, 8, muted);
+		if (find.isEmpty() && !typing) Txt.draw(g, Lang.tr("aerion.hitboxes.search"), x + 14, y + 6.5f, SMALL, muted);
+		else Txt.draw(g, ellipsize(find, colW - 22) + (typing && System.currentTimeMillis() / 500 % 2 == 0 ? "|" : ""), x + 14, y + 6.5f, SMALL, text);
+		hit(x, y, colW, 13, fr -> {
+			fieldKey = "entityFind";
+			fieldText = entityFind;
+			fieldDone = v -> entityFind = v.trim();
+		}, false);
+		y += 17;
+		String q = plain(find.trim());
+		List<String> list = new ArrayList<>();
+		for (String id : entityGroup.equals("near") ? pl.aerion.mod.features.Hitboxes.near() : pl.aerion.mod.features.Hitboxes.all()) {
+			if (entityGroup.equals("changed") && !entityChanged(f, id)) continue;
+			if (!q.isEmpty() && !plain(pl.aerion.mod.features.Hitboxes.name(id)).contains(q) && !id.contains(q)) continue;
+			list.add(id);
+		}
+		if (!entityGroup.equals("near")) list.sort((a, b) -> BY_NAME.compare(pl.aerion.mod.features.Hitboxes.name(a), pl.aerion.mod.features.Hitboxes.name(b)));
+		if (list.isEmpty()) note(Lang.tr(entityGroup.equals("near") && find.isEmpty() ? "aerion.hitboxes.nearEmpty" : "aerion.hitboxes.none"));
+		for (String id : list) {
+			boolean open = id.equals(entityOpen);
+			if (open || y + 15 > viewTop && y < viewBottom) entityRow(f, id, open);
+			else y += 15;
+		}
+	}
+
+	private static boolean entityChanged(JsonObject f, String id) {
+		return HudConfig.opt(f, pl.aerion.mod.features.Hitboxes.SHOW + id, null) != null || HudConfig.opt(f, pl.aerion.mod.features.Hitboxes.COLOR + id, null) != null;
+	}
+
+	/** A kind of entity: its name, its colour (a click opens the picker) and its switch. */
+	private void entityRow(JsonObject f, String id, boolean open) {
+		String showKey = pl.aerion.mod.features.Hitboxes.SHOW + id, colorKey = pl.aerion.mod.features.Hitboxes.COLOR + id;
+		boolean group = pl.aerion.mod.features.Hitboxes.groupShown(f, id), shown = HudConfig.flag(f, showKey, group);
+		String color = HudConfig.opt(f, colorKey, null), used = color != null ? color : HudConfig.opt(f, "color", "#ffffff");
+		boolean changed = entityChanged(f, id);
+		int right = x + colW;
+		if (open && wheelReveal) {
+			// Just opened: the row goes near the top, so its picker is in view.
+			scroll = Math.max(0, y - (viewTop + 2 - scroll) - 4);
+			wheelReveal = false;
+		}
+		Txt.draw(g, ellipsize(pl.aerion.mod.features.Hitboxes.name(id), colW - 62, SMALL), x, y + 7.5f, SMALL, shown ? text : muted);
+		resetButton(right - 56, y + 1, changed, () -> {
+			if (f.get("options") instanceof JsonObject o) {
+				o.remove(showKey);
+				o.remove(colorKey);
+			}
+			entityOpen = null;
+		});
+		int sx = right - 38;
+		if (open || inside(sx - 1, y + 2, 12, 12)) Draw.outline(g, sx, y + 3, 10, 10, text);
+		swatch(sx, y + 3, 10, 10, used, Chroma.VALUE.equals(used), used.startsWith("#"));
+		hit(sx - 2, y, 14, 15, fr -> {
+			entityOpen = open ? null : id;
+			wheelReveal = !open;
+		}, false);
+		switchAt("entity" + id, right - 20, y + 3, shown);
+		hit(right - 22, y, 22, 15, fr -> {
+			if (shown != group) ((JsonObject) f.get("options")).remove(showKey);
+			else setOption(f, showKey, shown ? "0" : "1");
+			touch();
+		}, false);
+		y += 15;
+		if (!open) return;
+		String now = used.startsWith("#") ? used : hex(Chroma.parse(used, 0xFFFFFFFF));
+		picker("entity:" + id, now, v -> setOption(f, colorKey, v));
+		y += 4;
+	}
+
 	// --- particle editor -----------------------------------------------------------------------
-	/** Every particle with a slider: 0 % hides it, 500 % makes five times as many. */
+	/** Every particle with a slider: 0 % hides it, 2000 % makes twenty times as many. */
 	private void particlesBody(JsonObject f) {
+		choice(Lang.tr("aerion.particles.change"), new String[] {"amount", "size"}, new String[] {Lang.tr("aerion.particles.amount"), Lang.tr("aerion.particles.size")},
+				particleSizes ? "size" : "amount", v -> particleSizes = v.equals("size"));
 		int bx = x;
 		for (String group : PARTICLE_GROUPS) {
 			String label = Lang.tr("aerion.particles." + group);
@@ -4358,7 +4497,7 @@ public final class AerionMenu implements Page {
 		String q = find.toLowerCase(Locale.ROOT).trim();
 		List<String> out = new ArrayList<>();
 		for (String id : source) {
-			if (particleGroup.equals("changed") && particleValue(f, id) == 100) continue;
+			if (particleGroup.equals("changed") && !particleChanged(f, id)) continue;
 			if (!q.isEmpty() && !id.replace('_', ' ').contains(q) && !particleName(id).toLowerCase(Locale.ROOT).contains(q)) continue;
 			out.add(id);
 		}
@@ -4374,47 +4513,54 @@ public final class AerionMenu implements Page {
 	}
 
 	private void particleRow(JsonObject f, String id) {
-		int value = particleValue(f, id);
+		boolean size = particleSizes;
+		String key = size ? pl.aerion.mod.features.ParticleEditor.SIZE + id : id;
+		int max = size ? pl.aerion.mod.features.ParticleEditor.MAX_SIZE : pl.aerion.mod.features.ParticleEditor.MAX;
+		int value = particleValue(f, key, max);
 		int bx = x + colW - 120, w = 104;
-		String label = particleName(id);
-		float room = bx - x - 6;
-		if (Txt.width(label, SMALL) > room) {
-			while (label.length() > 1 && Txt.width(label + "…", SMALL) > room) label = label.substring(0, label.length() - 1);
-			label = label + "…";
-		}
-		Txt.draw(g, label, x, y + 7, SMALL, value == 100 ? muted : text);
-		int trackW = w - 32, ty = y + 6, max = pl.aerion.mod.features.ParticleEditor.MAX;
-		Draw.rounded(g, bx, ty, trackW, 3, 1, track);
+		Txt.draw(g, ellipsize(particleName(id), bx - x - 6, SMALL), x, y + 7, SMALL, value == 100 ? muted : text);
+		int trackW = w - 36, ty = y + 6;
 		// The game's own amount (100 %) is marked on the track.
-		int mark = Math.round(trackW * 100f / max);
-		g.fill(bx + mark, ty - 1, bx + mark + 1, ty + 4, muted);
-		int fill = Math.round(trackW * value / (float) max);
-		if (fill > 0) Draw.rounded(g, bx, ty, fill, 3, 1, value == 100 ? muted : accent);
-		Draw.rounded(g, bx + Math.max(0, Math.min(trackW - 6, fill - 3)), ty - 2, 6, 7, 3, value == 100 ? text : accent);
+		int mark = Math.round(trackW * particleAt(100, max));
+		g.fill(bx + mark, ty - 2, bx + mark + 1, ty + 5, muted);
+		Draw.slider(g, bx, ty, trackW, 3, particleAt(value, max), 7, track, value == 100 ? muted : accent, value == 100 ? text : accent);
 		String pct = value == 0 ? Lang.tr("aerion.particles.off") : value + "%";
 		Txt.draw(g, pct, bx + w - Txt.width(pct, SMALL), y + 7.5f, SMALL, value == 100 ? muted : value == 0 ? 0xFFE5484D : text);
 		hit(bx, y, trackW, 14, fr -> {
-			int v = (int) Math.round(fr * max / 10.0) * 10;
-			// Close to the game's amount snaps to it.
-			if (Math.abs(v - 100) <= 10) v = 100;
+			int v = particleFrom((float) fr, max);
+			if (size) v = Math.max(10, v);
 			if (v == 100) {
-				if (f.get("options") instanceof JsonObject o) o.remove(id);
+				if (f.get("options") instanceof JsonObject o) o.remove(key);
 			} else {
-				setOption(f, id, String.valueOf(v));
+				setOption(f, key, String.valueOf(v));
 			}
 			touch();
 		}, true);
 		resetButton(bx + w + 2, y + 1, value != 100, () -> {
-			if (f.get("options") instanceof JsonObject o) o.remove(id);
+			if (f.get("options") instanceof JsonObject o) o.remove(key);
 		});
 	}
 
-	private static int particleValue(JsonObject f, String id) {
-		try {
-			return Math.max(0, Math.min(pl.aerion.mod.features.ParticleEditor.MAX, Integer.parseInt(HudConfig.opt(f, id, "100").trim())));
-		} catch (NumberFormatException e) {
-			return 100;
-		}
+	// The slider's first half is 0–200 %, where small steps matter; the second goes up to the most.
+	private static float particleAt(int value, int max) {
+		return value <= 200 ? value / 400f : 0.5f + 0.5f * (value - 200) / (max - 200);
+	}
+
+	private static int particleFrom(float at, int max) {
+		if (at > 0.5f) return Math.min(max, 200 + Math.round((at - 0.5f) * 2 * (max - 200) / 50) * 50);
+		int v = Math.round(at * 40) * 10;
+		// Close to the game's amount snaps to it.
+		return Math.abs(v - 100) <= 10 ? 100 : v;
+	}
+
+	private static int particleValue(JsonObject f, String key, int max) {
+		return HudConfig.number(f, key, 100, 0, max);
+	}
+
+	/** Whether the player changed this particle's amount or size. */
+	private static boolean particleChanged(JsonObject f, String id) {
+		return particleValue(f, id, pl.aerion.mod.features.ParticleEditor.MAX) != 100
+				|| particleValue(f, pl.aerion.mod.features.ParticleEditor.SIZE + id, pl.aerion.mod.features.ParticleEditor.MAX_SIZE) != 100;
 	}
 
 	/** A particle's name: the mod's own for common ones, else its id with spaces. */
@@ -5003,7 +5149,7 @@ public final class AerionMenu implements Page {
 			for (KeyMapping other : Minecraft.getInstance().options.keyMappings) {
 				if (other != k && other.same(k) && KeyBoard.context(other).equals(KeyBoard.context(k))) {
 					String who = Component.translatable(other.getName()).getString();
-					Txt.draw(g, Lang.tr("aerion.key.taken").replace("{}", who), bx, y + 3, SMALL, 0xFFFFAA33);
+					Txt.draw(g, ellipsize(Lang.tr("aerion.key.taken").replace("{}", who), x + colW - bx, SMALL), bx, y + 3, SMALL, 0xFFFFAA33);
 					y += 9;
 					break;
 				}
@@ -5169,6 +5315,8 @@ public final class AerionMenu implements Page {
 
 	/** Heights of setting panels last frame, so a panel can be drawn before its contents. */
 	private final Map<String, Integer> rows = new HashMap<>();
+	/** The rows drawn so far in this frame. */
+	private final java.util.Set<String> rowsDrawn = new java.util.HashSet<>();
 	private String rowKey;
 	private int rowTop;
 
@@ -5178,6 +5326,9 @@ public final class AerionMenu implements Page {
 	 */
 	private void beginRow(String key) {
 		rowKey = section + ":" + detail + ":" + sub + ":" + key;
+		// Two rows may read the same ("Size" of each hand): each has its own height and motion.
+		String name = rowKey;
+		for (int n = 2; !rowsDrawn.add(rowKey); n++) rowKey = name + "#" + n;
 		rowTop = y;
 		int h = rows.getOrDefault(rowKey, ROW + 2 * ROW_PAD);
 		if (inCard) {
@@ -5278,7 +5429,7 @@ public final class AerionMenu implements Page {
 			Txt.draw(g, lines[0], x, y + ROW / 2f, TEXT, text);
 		}
 		int mid = y + extra / 2;
-		switchAt(section + label, x + w - 20, mid + 3, on);
+		switchAt(rowKey, x + w - 20, mid + 3, on);
 		hit(x - ROW_IN, y - ROW_PAD, w + 2 * ROW_IN, ROW + extra + 2 * ROW_PAD, f -> {
 			set.accept(!on);
 			touch();
@@ -5306,15 +5457,14 @@ public final class AerionMenu implements Page {
 		beginRow(label);
 		int bx = controlX(), w = controlW() - 44, ty = y + ROW / 2 - 1;
 		Txt.draw(g, ellipsize(label, bx - x - 6), x, y + ROW / 2f, TEXT, text);
-		Draw.rounded(g, bx, ty, w, 3, 1, track);
-		// The fill and knob glide to a new value; the knob grows a little under the pointer.
-		float f = glide("slide" + rowKey, (float) (Math.max(min, Math.min(max, value)) - min) / Math.max(1, max - min));
-		int fill = Math.round(w * f);
-		if (fill > 0) Draw.rounded(g, bx, ty, fill, 3, 1, accent);
-		boolean over = inside(bx, y, w, ROW);
+		// The fill and knob glide to a new value (but follow the pointer while dragged); the knob
+		// grows a little under the pointer.
+		float f = (float) (Math.max(min, Math.min(max, value)) - min) / Math.max(1, max - min);
+		boolean held = sliding != null && sliding.x == bx && sliding.y == y, over = held || inside(bx, y, w, ROW);
+		if (held) eased.put("slide" + rowKey, f);
+		else f = glide("slide" + rowKey, f);
 		float grow = glide("knob" + rowKey, over ? 1 : 0);
-		int k = 7 + 2 * Math.round(grow);
-		Draw.rounded(g, bx + Math.max(0, Math.min(w - k, fill - k / 2)), ty + 1 - (k - 1) / 2, k, k, k / 2, Colors.mix(accent, 0xFFFFFFFF, grow));
+		Draw.slider(g, bx, ty, w, 3, f, 7 + 2 * grow, track, accent, Colors.mix(accent, 0xFFFFFFFF, grow));
 		String shown = value + unit;
 		Txt.draw(g, shown, bx + w + 30 - Txt.width(shown, SMALL), y + ROW / 2f, SMALL, muted);
 		hit(bx, y, w, ROW, fr -> {

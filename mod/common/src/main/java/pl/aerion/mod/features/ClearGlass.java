@@ -6,7 +6,9 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.state.BlockState;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.hud.HudConfig;
 import pl.aerion.mod.platform.Game;
@@ -24,6 +26,42 @@ public final class ClearGlass {
 
 	private static JsonObject on() {
 		return AerionClient.featureOn("clearGlass");
+	}
+
+	// --- joined frames ---------------------------------------------------------------------------
+	/** Set every tick, read from the threads that build chunks. */
+	private static volatile boolean joined, joinedStained;
+	private static boolean canJoin;
+
+	/** The glass models can be wrapped (Fabric API is there); without it frames can't be joined. */
+	public static void joinable() {
+		canJoin = true;
+	}
+
+	public static boolean canJoin() {
+		return canJoin;
+	}
+
+	/** Every tick: chunks are built again when joining is switched. */
+	static void sync() {
+		JsonObject f = on();
+		boolean join = canJoin && f != null && HudConfig.flag(f, "frame", true) && HudConfig.flag(f, "join", false), stained = join && HudConfig.flag(f, "stained", true);
+		if (join == joined && stained == joinedStained) return;
+		joined = join;
+		joinedStained = stained;
+		Game.rebuildChunks();
+	}
+
+	/** Whether this glass block's frames are joined now. */
+	public static boolean joins(boolean stained) {
+		return stained ? joinedStained : joined;
+	}
+
+	/** 0 for blocks that aren't glass with a frame, 1 for plain glass and panes, 2 for stained ones. */
+	public static int kind(BlockState state) {
+		String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+		if (id.equals("minecraft:glass") || id.equals("minecraft:glass_pane")) return 1;
+		return id.startsWith("minecraft:") && (id.endsWith("_stained_glass") || id.endsWith("_stained_glass_pane")) ? 2 : 0;
 	}
 
 	/** What the glass textures look like now ("" for the game's own), to see when it changes. */

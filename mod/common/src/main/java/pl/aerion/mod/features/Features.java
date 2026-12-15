@@ -308,6 +308,15 @@ public final class Features {
 	/** Gamma in percent while fullbright is on: 100 is the game's brightest, 1500 lights caves. */
 	private static final int LEVEL_MIN = 100, LEVEL_MAX = 1500, LEVEL_STEP = 100;
 
+	/** The gamma changed, so the light has to be worked out even while the game is paused. */
+	private static boolean lightChanged;
+
+	public static boolean takeLightChanged() {
+		boolean was = lightChanged;
+		lightChanged = false;
+		return was;
+	}
+
 	private static int level() {
 		try {
 			return Math.max(LEVEL_MIN, Math.min(LEVEL_MAX, Integer.parseInt(HudConfig.opt(feature("fullbright"), "level", "1500"))));
@@ -323,9 +332,12 @@ public final class Features {
 	 */
 	@SuppressWarnings("unchecked")
 	private static void applyLevel(Minecraft mc) {
-		if (!bright || Game.screen() != null) return;
+		// The mod's own menu shows the change as its slider moves.
+		if (!bright || Game.screen() != null && !(Game.screen() instanceof pl.aerion.mod.platform.EditorScreen)) return;
 		double want = level() / 100.0;
-		if (mc.options.gamma().get() != want) ((OptionInstanceAccessor<Double>) (Object) mc.options.gamma()).aerion$setValue(want);
+		if (mc.options.gamma().get() == want) return;
+		((OptionInstanceAccessor<Double>) (Object) mc.options.gamma()).aerion$setValue(want);
+		lightChanged = true;
 	}
 
 	/** A key raised or lowered the level: store it and say so above the hotbar. */
@@ -335,10 +347,21 @@ public final class Features {
 		JsonObject options = f.get("options") instanceof JsonObject o ? o : new JsonObject();
 		options.addProperty("level", String.valueOf(next));
 		f.add("options", options);
+		f.addProperty("enabled", true);
 		AerionClient.saveHud();
 		if (!bright) setBright(mc, true);
 		applyLevel(mc);
 		Game.overlayMessage(net.minecraft.network.chat.Component.literal(Lang.tr("aerion.fullbright.level").replace("{n}", String.valueOf(next))));
+	}
+
+	/** The key and the quick wheel: switched as in the menu, with a word above the hotbar. */
+	private static void toggleFullbright() {
+		JsonObject f = feature("fullbright");
+		boolean next = !HudConfig.bool(f, "enabled", false);
+		f.addProperty("enabled", next);
+		AerionClient.saveHud();
+		setBright(Minecraft.getInstance(), next);
+		Game.overlayMessage(Component.literal(Lang.tr("aerion.feature.fullbright") + ": " + Lang.tr(next ? "aerion.state.on" : "aerion.state.off")));
 	}
 
 	public static boolean fullbrightOn() {
@@ -388,7 +411,9 @@ public final class Features {
 		JsonObject options = f.get("options") instanceof JsonObject o ? o : new JsonObject();
 		options.addProperty("level", String.valueOf(next));
 		f.add("options", options);
-		if (bright) ((OptionInstanceAccessor<Double>) (Object) Minecraft.getInstance().options.gamma()).aerion$setValue(next / 100.0);
+		if (!bright) return;
+		((OptionInstanceAccessor<Double>) (Object) Minecraft.getInstance().options.gamma()).aerion$setValue(next / 100.0);
+		lightChanged = true;
 	}
 
 	private static void setBright(Minecraft mc, boolean on) {
@@ -402,7 +427,9 @@ public final class Features {
 		} else if (gammaBefore != null) {
 			gamma.aerion$setValue(gammaBefore);
 		}
+		if (!on) gammaBefore = null;
 		bright = on;
+		lightChanged = true;
 	}
 
 	// --- toggle sprint / sneak (Minecraft's own options) -----------------------------------
@@ -588,18 +615,11 @@ public final class Features {
 		} else if (looking) {
 			stopLooking(mc);
 		}
-		boolean brightWanted = on("fullbright");
-		while (fullbright.consumeClick()) {
-			if (brightWanted) setBright(mc, !bright);
-		}
-		while (fullbrightUp.consumeClick()) {
-			if (brightWanted) stepLevel(mc, 1);
-		}
-		while (fullbrightDown.consumeClick()) {
-			if (brightWanted) stepLevel(mc, -1);
-		}
-		if (!brightWanted) setBright(mc, false);
-		else if (gammaBefore == null) setBright(mc, true);
+		// One switch for the menu, the key and the wheel: the light is on exactly when the feature is.
+		while (fullbright.consumeClick()) toggleFullbright();
+		while (fullbrightUp.consumeClick()) stepLevel(mc, 1);
+		while (fullbrightDown.consumeClick()) stepLevel(mc, -1);
+		setBright(mc, on("fullbright"));
 		applyLevel(mc);
 		while (fovLock.consumeClick()) {
 			JsonObject f = feature("fovLock");
@@ -669,15 +689,7 @@ public final class Features {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null) return;
 		switch (id) {
-			case "fullbright" -> {
-				JsonObject f = feature("fullbright");
-				if (!HudConfig.bool(f, "enabled", false)) {
-					f.addProperty("enabled", true);
-					AerionClient.saveHud();
-				} else {
-					setBright(mc, !bright);
-				}
-			}
+			case "fullbright" -> toggleFullbright();
 			case "hitboxes", "chunkBorders", "lightLevels" -> {
 				JsonObject f = feature(id);
 				boolean next = !HudConfig.bool(f, "enabled", false);

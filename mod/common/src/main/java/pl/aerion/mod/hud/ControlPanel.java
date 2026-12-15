@@ -484,12 +484,9 @@ public final class ControlPanel implements Page {
 		if (changed) hits.add(new Hit(rx, ry, 12, 12, LEFT, fr -> set.accept(def), false));
 		Txt.draw(g, shown, sx + sw - vw, sy + 5, SMALL, accent);
 		int ty = sy + 15;
-		Draw.rounded(g, sx, ty, sw, 4, 2, track);
 		float f = (float) (Math.max(min, Math.min(max, value)) - min) / Math.max(1, max - min);
-		int fill = Math.round(sw * f);
-		if (fill > 0) Draw.rounded(g, sx, ty, fill, 4, 2, accent);
-		boolean over = inside(sx, sy + 8, sw, 16);
-		Draw.rounded(g, sx + Math.max(0, Math.min(sw - 9, fill - 4)), ty - 3, 9, 9, 4, over || (sliding != null && sliding.x == sx && sliding.y == sy + 8) ? 0xFFFFFFFF : accent);
+		boolean over = inside(sx, sy + 8, sw, 16) || (sliding != null && sliding.x == sx && sliding.y == sy + 8);
+		Draw.slider(g, sx, ty, sw, 4, f, 9, track, accent, over ? 0xFFFFFFFF : accent);
 		hits.add(new Hit(sx, sy + 8, sw, 16, LEFT, fr -> {
 			int v = min + Math.round((float) (fr * (max - min)) / step) * step;
 			set.accept(Math.max(min, Math.min(max, v)));

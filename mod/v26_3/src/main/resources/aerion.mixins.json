@@ -7,6 +7,7 @@
 		"FirstPersonSleeveMixin",
 		"OverlayTextureMixin",
 		"BlockParticlesMixin",
+		"LightNowMixin",
 		"TabListMixin",
 		"NameTagLookMixin",
 		"HandSwapMixin",

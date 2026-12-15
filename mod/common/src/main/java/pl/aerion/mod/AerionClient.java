@@ -41,6 +41,17 @@ public final class AerionClient implements ClientModInitializer {
 		if (!MixinGate.skipped().isEmpty()) LOG.info("Aerion: off at start, so their mixins are left out: {}", MixinGate.skipped());
 		Badges.init();
 		pl.aerion.mod.mirror.ScreensBridge.install();
+		// Joined glass frames go through Fabric API's models (Sodium draws those too); the mod works
+		// without it, then only that option has nothing to do.
+		var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+		if (loader.isModLoaded("fabric-renderer-api-v1") && loader.isModLoaded("fabric-model-loading-api-v1")) {
+			try {
+				pl.aerion.mod.platform.JoinedGlass.register();
+				pl.aerion.mod.features.ClearGlass.joinable();
+			} catch (LinkageError | RuntimeException e) {
+				warnOnce("joined glass", e);
+			}
+		}
 		String st = System.getProperty("aerion.status");
 		if (st != null && !st.isBlank()) status = Path.of(st);
 		String p = System.getProperty("aerion.theme");

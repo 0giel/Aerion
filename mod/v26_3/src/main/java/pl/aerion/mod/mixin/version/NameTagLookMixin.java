@@ -29,4 +29,9 @@ abstract class NameTagLookMixin {
 	private static boolean aerion$shadow(boolean shadow) {
 		return shadow || NameTags.shadow();
 	}
+
+	@ModifyArg(method = "nameTag", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/TextFeatureRenderer$Content$Text;<init>(FFLnet/minecraft/util/FormattedCharSequence;ZIII)V"), index = 5)
+	private static int aerion$box(int color) {
+		return NameTags.boxColor(color);
+	}
 }

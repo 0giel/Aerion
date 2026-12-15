@@ -34,7 +34,7 @@ public final class Particles {
 	}
 
 	public static void draw(Gfx g, Theme theme) {
-		String k = theme.particles;
+		String k = MenuScene.particles(theme);
 		if (k == null || k.equals("none")) return;
 		int gw = g.width();
 		int gh = g.height();

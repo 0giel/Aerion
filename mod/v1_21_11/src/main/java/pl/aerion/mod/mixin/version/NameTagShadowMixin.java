@@ -13,4 +13,9 @@ abstract class NameTagShadowMixin {
 	private boolean aerion$shadow(boolean shadow) {
 		return shadow || NameTags.shadow();
 	}
+
+	@ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Font;drawInBatch(Lnet/minecraft/network/chat/Component;FFIZLorg/joml/Matrix4f;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/client/gui/Font$DisplayMode;II)V"), index = 8)
+	private int aerion$box(int color) {
+		return NameTags.boxColor(color);
+	}
 }

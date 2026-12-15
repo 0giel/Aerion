@@ -198,6 +198,7 @@ public final class Effects {
 	 */
 	public static void sync() {
 		shinyPotions = on() && HudConfig.flag(AerionClient.feature("effects"), "shinyPots", false);
+		ClearGlass.sync();
 		if (written == null || Game.screen() != null) return;
 		String want = wanted();
 		if (want.equals(written)) return;

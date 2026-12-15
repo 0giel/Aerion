@@ -25,7 +25,7 @@ public final class MapPage implements Page {
 	private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("aerion", "map");
 	private static final int[] SWATCHES = {0xFF55AAFF, 0xFF55DD77, 0xFFFFE25A, 0xFFFFAA33, 0xFFFF5555, 0xFFB98CFF, 0xFFFFFFFF, 0xFF000000};
 	private static final float[] ZOOMS = {0.25f, 0.5f, 1, 2, 4, 8};
-	private static final int MAX_PIXELS = 512, TOP = 22, MARGIN = 8, PANEL_H = 40;
+	private static final int MAX_PIXELS = 1024, TOP = 22, MARGIN = 8, PANEL_H = 40;
 
 	/** Kept between openings: the map reopens at the same zoom. */
 	private static int zoomIndex = 3;
@@ -35,7 +35,6 @@ public final class MapPage implements Page {
 	/** What the texture holds: its north-west block, blocks per pixel, size; and when. */
 	private int texX, texZ, texStep, texW, texH;
 	private boolean texReady;
-	private long sampledAt;
 	private double sampledCx = Double.NaN, sampledCz;
 	private float sampledZoom;
 
@@ -81,27 +80,104 @@ public final class MapPage implements Page {
 		return (int) Math.round(mapY + mapH / 2.0 + (bz - cz) * zoom());
 	}
 
-	private void resample(Minecraft mc) {
-		if (mc.level == null) return;
+	// --- the picture ---------------------------------------------------------------------------
+	// Shown at once from what the map remembers; the loaded terrain is then read a few rows per
+	// frame, from the middle outwards, so opening, moving and zooming never hold the game up.
+
+	/** Rows read at a time, and how long a frame may spend on it (ns). */
+	private static final int BAND = 8;
+	private static final long BUDGET = 3_000_000L;
+	/** The picture is sent to the graphics card at most this often while it fills in (ms). */
+	private static final long SHOW_EVERY = 80, LOOK_AGAIN = 3000;
+
+	/** Loaded terrain in the picture's place and size (0 = not loaded or not read yet). */
+	private int[] live = new int[0], shown = new int[0], bandOut = new int[0], bandHeight = new int[0];
+	/** Bands read so far in this round, and whether the picture on screen is behind. */
+	private int bandsDone;
+	private boolean behind;
+	private long shownAt, roundDone;
+	private int memoryVersion;
+
+	/** A new place or zoom: the remembered terrain at once, the loaded one to be read. */
+	private void place(Minecraft mc) {
 		float z = zoom();
 		int step = z >= 1 ? 1 : Math.round(1 / z);
-		int blocksW = (int) Math.ceil(mapW / z) + 2, blocksH = (int) Math.ceil(mapH / z) + 2;
-		int nx = Math.min(MAX_PIXELS, blocksW / step + 1), nz = Math.min(MAX_PIXELS, blocksH / step + 1);
-		int x0 = (int) Math.floor(cx - nx * step / 2.0), z0 = (int) Math.floor(cz - nz * step / 2.0);
-		int[] px = MapColors.sample(mc.level, x0, z0, nx, nz, step);
-		MapMemory.fill(px, x0, z0, nx, nz, step);
-		for (int i = 0; i < px.length; i++) if (px[i] == 0) px[i] = 0xFF161616;
-		Textures.registerPixels(TEXTURE, nx, nz, px);
+		// Half as much again as the screen shows, so dragging doesn't run into an empty edge.
+		int nx = Math.min(MAX_PIXELS, (int) Math.ceil(mapW / z * 1.5f) / step + 2), nz = Math.min(MAX_PIXELS, (int) Math.ceil(mapH / z * 1.5f) / step + 2);
+		int x0 = Math.floorDiv((int) Math.floor(cx - nx * step / 2.0), step) * step, z0 = Math.floorDiv((int) Math.floor(cz - nz * step / 2.0), step) * step;
+		int[] next = new int[nx * nz];
+		if (texReady && step == texStep) {
+			// What both places cover is kept.
+			int dx = (x0 - texX) / step, dz = (z0 - texZ) / step;
+			for (int row = Math.max(0, -dz); row < Math.min(nz, texH - dz); row++) {
+				int from = Math.max(0, -dx), to = Math.min(nx, texW - dx);
+				if (from < to) System.arraycopy(live, (row + dz) * texW + from + dx, next, row * nx + from, to - from);
+			}
+		}
+		live = next;
 		texX = x0;
 		texZ = z0;
 		texStep = step;
 		texW = nx;
 		texH = nz;
-		texReady = true;
-		sampledAt = System.currentTimeMillis();
+		bandsDone = 0;
 		sampledCx = cx;
 		sampledCz = cz;
 		sampledZoom = z;
+		show();
+	}
+
+	/** Reads loaded terrain for as long as a frame may spend on it. */
+	private void read(Minecraft mc) {
+		int bands = (texH + BAND - 1) / BAND;
+		if (bandsDone >= bands) {
+			if (System.currentTimeMillis() - roundDone < LOOK_AGAIN) return;
+			bandsDone = 0;
+		}
+		long until = System.nanoTime() + BUDGET;
+		do {
+			// The middle one, then one above, one below, and so on outwards.
+			int k = bandsDone, band = bands / 2 + ((k & 1) == 1 ? -(k + 1) / 2 : k / 2);
+			int row = band * BAND, rows = Math.min(BAND, texH - row);
+			if (bandOut.length < texW * BAND) {
+				bandOut = new int[texW * BAND];
+				bandHeight = new int[(texW + 1) * (BAND + 1)];
+			}
+			MapColors.sample(mc.level, texX, texZ + row * texStep, texW, rows, texStep, bandOut, bandHeight);
+			for (int i = 0, at = row * texW; i < texW * rows; i++, at++) {
+				int c = bandOut[i];
+				if (c != 0 && live[at] != c) {
+					live[at] = c;
+					behind = true;
+				}
+			}
+			if (++bandsDone >= bands) {
+				roundDone = System.currentTimeMillis();
+				break;
+			}
+		} while (System.nanoTime() < until);
+	}
+
+	/** Loaded terrain over the remembered one, onto the screen. */
+	private void show() {
+		if (shown.length != live.length) shown = new int[live.length];
+		System.arraycopy(live, 0, shown, 0, live.length);
+		memoryVersion = MapMemory.version();
+		MapMemory.fill(shown, texX, texZ, texW, texH, texStep);
+		for (int i = 0; i < shown.length; i++) if (shown[i] == 0) shown[i] = 0xFF161616;
+		Textures.update(TEXTURE, texW, texH, shown);
+		texReady = true;
+		behind = false;
+		shownAt = System.currentTimeMillis();
+	}
+
+	private void picture(Minecraft mc) {
+		if (mc.level == null) return;
+		boolean moved = Math.abs(cx - sampledCx) * zoom() > mapW / 6.0 || Math.abs(cz - sampledCz) * zoom() > mapH / 6.0;
+		if (!texReady) MapMemory.open(true);
+		if (!texReady || zoom() != sampledZoom || moved) place(mc);
+		read(mc);
+		if ((behind || memoryVersion != MapMemory.version()) && System.currentTimeMillis() - shownAt >= SHOW_EVERY) show();
 	}
 
 	// --- drawing -------------------------------------------------------------------------------
@@ -126,8 +202,7 @@ public final class MapPage implements Page {
 			cz = player.getZ();
 			centred = true;
 		}
-		boolean moved = Math.abs(cx - sampledCx) * zoom() > mapW / 4.0 || Math.abs(cz - sampledCz) * zoom() > mapH / 4.0;
-		if (!dragging && (!texReady || zoom() != sampledZoom || moved || System.currentTimeMillis() - sampledAt > 2000)) resample(mc);
+		picture(mc);
 
 		Txt.draw(g, Lang.tr("aerion.map.title"), MARGIN, TOP / 2f, 10, text);
 		String hint = Lang.tr("aerion.map.hint");
@@ -158,7 +233,7 @@ public final class MapPage implements Page {
 		MapMarks.arrow(g, screenX(player.getX()), screenY(player.getZ()), Math.atan2(-Math.sin(a), -Math.cos(a)), 8f, Colors.alpha(accent, 255));
 		g.endScissor();
 		Txt.center(g, "N", mapX + mapW / 2f, mapY + 6, 7, 0xFFFFFFFF);
-		if (insideMap(mouseX, mouseY) && !pl.aerion.mod.features.Streamer.active()) {
+		if (insideMap(mouseX, mouseY) && !pl.aerion.mod.features.Streamer.hidesPlace()) {
 			String at = "X " + (int) Math.floor(blockX(mouseX)) + "   Z " + (int) Math.floor(blockZ(mouseY));
 			Draw.rounded(g, mapX + 4, mapY + mapH - 14, Math.round(Txt.width(at, 7)) + 8, 11, 2, 0xA0000000);
 			Txt.draw(g, at, mapX + 8, mapY + mapH - 8.5f, 7, 0xFFFFFFFF);
@@ -172,7 +247,7 @@ public final class MapPage implements Page {
 		int x = mapX + 8, y = panelY + 6;
 		String name = naming ? selected.name + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : selected.name;
 		Txt.draw(g, name, x, y + 5, 9, text);
-		if (!pl.aerion.mod.features.Streamer.active()) Txt.draw(g, selected.x + ", " + selected.y + ", " + selected.z, x, y + 19, 7, muted);
+		if (!pl.aerion.mod.features.Streamer.hidesPlace()) Txt.draw(g, selected.x + ", " + selected.y + ", " + selected.z, x, y + 19, 7, muted);
 		int sx = mapX + mapW / 2 - SWATCHES.length * 7;
 		for (int i = 0; i < SWATCHES.length; i++) {
 			int bx = sx + i * 14;
@@ -371,6 +446,7 @@ public final class MapPage implements Page {
 	@Override
 	public void close() {
 		finishNaming();
+		MapMemory.open(false);
 		if (texReady) Textures.release(TEXTURE);
 		texReady = false;
 	}

@@ -16,13 +16,14 @@ import pl.aerion.mod.platform.Game;
  * Streamer mode: while it is on, the player's own name shows as "Player" in the chat, the player
  * list and the menus, and what tells where they are or play is hidden: the coordinates, death
  * point and server address modules, the coordinates under the minimap and on the map, and F3's
- * positions (the game's own "reduced debug info", set back when the mode goes off).
+ * positions (the game's own "reduced debug info", set back when the mode goes off). Each of these
+ * can be left out (options name, address, coords, debug, disguise, clouds).
  */
 public final class Streamer {
 	private Streamer() {}
 
 	/** HUD modules that are not drawn in streamer mode. */
-	private static final Set<String> HIDDEN = Set.of("coords", "death", "server");
+	private static final Set<String> PLACE = Set.of("coords", "death");
 
 	public static boolean active() {
 		HudConfig cfg = AerionClient.hud();
@@ -31,7 +32,25 @@ public final class Streamer {
 
 	/** Whether a HUD module stays out of sight now. */
 	public static boolean hides(String module) {
-		return HIDDEN.contains(module) && active();
+		return PLACE.contains(module) && hidesPlace() || module.equals("server") && hidesServer();
+	}
+
+	/** One of the things the mode hides, each on unless the player switched it off. */
+	private static boolean part(String key) {
+		return active() && HudConfig.flag(AerionClient.feature("streamer"), key, true);
+	}
+
+	public static boolean hidesName() {
+		return part("name");
+	}
+
+	public static boolean hidesServer() {
+		return part("address");
+	}
+
+	/** Coordinates: the modules, the minimap, the map and points shared in the chat. */
+	public static boolean hidesPlace() {
+		return part("coords");
 	}
 
 	private static String own() {
@@ -44,7 +63,7 @@ public final class Streamer {
 
 	/** The name as shown: the stand-in when it is the player's own and the mode is on. */
 	public static String name(String name) {
-		return active() && name != null && name.equals(own()) ? alias() : name;
+		return name != null && hidesName() && name.equals(own()) ? alias() : name;
 	}
 
 	/** Letters a Minecraft name is made of: the own name only counts when not part of a longer word. */
@@ -89,7 +108,7 @@ public final class Streamer {
 	 */
 	public static Component hide(Component message) {
 		if (message == null || !active()) return message;
-		Pattern name = name(), server = server();
+		Pattern name = hidesName() ? name() : null, server = hidesServer() ? server() : null;
 		String plain = message.getString();
 		boolean hasName = name != null && name.matcher(plain).find();
 		boolean hasServer = server != null && server.matcher(plain).find();
@@ -112,6 +131,7 @@ public final class Streamer {
 	}
 
 	private static Boolean was;
+	private static Object lastLevel;
 
 	/**
 	 * Every tick: keeps F3 in step however the mode was switched (key, menu, launcher). The
@@ -120,20 +140,23 @@ public final class Streamer {
 	public static void sync() {
 		HudConfig cfg = AerionClient.hud();
 		if (cfg == null) return;
-		boolean on = active();
-		if (was != null && was != on) {
-			reducedDebug(cfg.feature("streamer"), on);
+		boolean debug = part("debug");
+		if (was != null && was != debug) {
+			reducedDebug(cfg.feature("streamer"), debug);
 			AerionClient.saveHud();
 		}
-		was = on;
+		was = debug;
 		// The look of the world from a keyed stand-in position (see Disguise); chunks are built
-		// again when that changes, so it shows at once.
-		boolean disguise = on && "1".equals(HudConfig.opt(cfg.feature("streamer"), "disguise", "1"));
+		// again when that changes, so it shows at once. The key is drawn anew every time the mode
+		// goes on and in every world entered, so two pictures never share one.
 		Minecraft mc = Minecraft.getInstance();
+		boolean disguise = part("disguise"), entered = mc.level != null && mc.level != lastLevel;
+		lastLevel = mc.level;
 		var srv = mc.getSingleplayerServer();
 		boolean changed = disguise != Disguise.active();
-		Disguise.set(disguise, srv == null ? null : srv.getRunningThread());
-		if (changed) Game.rebuildChunks();
+		if (disguise && (changed || entered)) Disguise.shuffle();
+		Disguise.set(disguise, part("clouds"), srv == null ? null : srv.getRunningThread());
+		if (changed || disguise && entered) Game.rebuildChunks();
 	}
 
 	/** Turns the game's reduced debug info on with the mode and back to what it was after. */

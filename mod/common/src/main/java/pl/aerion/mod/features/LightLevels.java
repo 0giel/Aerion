@@ -9,7 +9,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import pl.aerion.mod.AerionClient;
@@ -27,14 +31,17 @@ public final class LightLevels {
 	private static final int ABOVE = 3, BELOW = 5, MAX_LABELS = 600;
 	private static final long SCAN_MILLIS = 300;
 
+	/** Any ordinary monster will do: they all stand where a zombie can. */
+	private static final EntityType<?> MONSTER = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("zombie"));
+
 	private record Label(Vec3 pos, int level) {}
 
 	private static List<Label> labels = List.of();
 	private static long scanned;
 
-	private static List<Label> scan(ClientLevel level, BlockPos center, int radius, int maxLevel, boolean withSky) {
+	private static List<Label> scan(ClientLevel level, BlockPos center, int radius, int maxLevel, boolean withSky, boolean spawnable) {
 		List<Label> out = new ArrayList<>();
-		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(), below = new BlockPos.MutableBlockPos();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(), below = new BlockPos.MutableBlockPos(), above = new BlockPos.MutableBlockPos();
 		int skyDarken = level.getSkyDarken();
 		for (int dx = -radius; dx <= radius; dx++) {
 			for (int dz = -radius; dz <= radius; dz++) {
@@ -47,7 +54,18 @@ public final class LightLevels {
 					below.set(x, pos.getY() - 1, z);
 					BlockState state = chunk.getBlockState(pos);
 					if (!state.getCollisionShape(level, pos).isEmpty() || !state.getFluidState().isEmpty()) continue;
-					if (!chunk.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) continue;
+					BlockState floor = chunk.getBlockState(below);
+					if (spawnable) {
+						// Where the game itself would let a monster stand: not on leaves, glass or slabs'
+						// lower halves, not in rails or plates, and with room for the head.
+						if (!floor.isValidSpawn(level, below, MONSTER)) continue;
+						if (!NaturalSpawner.isValidEmptySpawnBlock(level, pos, state, state.getFluidState(), MONSTER)) continue;
+						above.set(x, pos.getY() + 1, z);
+						BlockState head = chunk.getBlockState(above);
+						if (!NaturalSpawner.isValidEmptySpawnBlock(level, above, head, head.getFluidState(), MONSTER)) continue;
+					} else if (!floor.isFaceSturdy(level, below, Direction.UP)) {
+						continue;
+					}
 					int light = level.getBrightness(LightLayer.BLOCK, pos);
 					if (withSky) light = Math.max(light, level.getBrightness(LightLayer.SKY, pos) - skyDarken);
 					if (light > maxLevel) continue;
@@ -72,7 +90,7 @@ public final class LightLevels {
 		if (now - scanned > SCAN_MILLIS) {
 			scanned = now;
 			labels = scan(level, player.blockPosition(), HudConfig.number(f, "radius", 8, 2, 16), HudConfig.number(f, "maxLevel", 15, 0, 15),
-					"combined".equals(HudConfig.opt(f, "mode", "block")));
+					"combined".equals(HudConfig.opt(f, "mode", "block")), HudConfig.flag(f, "spawnable", true));
 		}
 		int low = 0xFF000000 | Chroma.parse(HudConfig.opt(f, "lowColor", "#ff5555"), 0xFFFF5555);
 		int mid = 0xFF000000 | Chroma.parse(HudConfig.opt(f, "midColor", "#ffe25a"), 0xFFFFE25A);

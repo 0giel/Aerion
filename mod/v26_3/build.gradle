@@ -6,6 +6,9 @@ plugins {
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+	// Joined glass frames (platform/JoinedGlass), used only when Fabric API is installed.
+	compileOnly "net.fabricmc.fabric-api:fabric-renderer-api-v1:17.0.17+79385d0b5d"
+	compileOnly "net.fabricmc.fabric-api:fabric-model-loading-api-v1:8.0.37+fcdff87f5d"
 	// Aerion Screens: compiled against, and carried inside this jar (Fabric loads it as its own mod;
 	// a copy the player put in mods/ is used instead).
 	implementation project(':screens_v26_3')

@@ -29,7 +29,7 @@ import pl.aerion.mod.features.Waypoints;
 public final class MapMemory {
 	private MapMemory() {}
 
-	private static final int TILE = 256, KEEP_TILES = 64, CHUNKS_PER_TICK = 3, RADIUS = 8;
+	private static final int TILE = 256, KEEP_TILES = 64, KEEP_OPEN = 224, CHUNKS_PER_TICK = 3, RADIUS = 8;
 	/** A chunk is looked at again after this long (blocks change). */
 	private static final long AGAIN_MS = 45_000;
 
@@ -38,11 +38,32 @@ public final class MapMemory {
 		boolean dirty;
 	}
 
-	private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
+	private static final ExecutorService IO = Executors.newSingleThreadExecutor(MapMemory::thread);
+	/** Reading has threads of its own: a map being opened doesn't wait for tiles being saved. */
+	private static final ExecutorService READ = Executors.newFixedThreadPool(3, MapMemory::thread);
+	/** Tiles let go but not on disk yet (the file is older than these). */
+	private static final Map<String, int[]> WRITING = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static Thread thread(Runnable r) {
 		Thread t = new Thread(r, "Aerion map memory");
 		t.setDaemon(true);
 		return t;
-	});
+	}
+
+	/** Goes up whenever a remembered tile was read, so an open map knows there is more to show. */
+	private static volatile int version;
+
+	public static int version() {
+		return version;
+	}
+
+	/** The map is open: every tile on it stays in memory until it closes. */
+	private static volatile boolean open;
+
+	public static synchronized void open(boolean now) {
+		open = now;
+		if (!now) trim();
+	}
 
 	/** Tiles in memory, least recently used first; null values are tiles being read. */
 	private static final Map<String, Tile> TILES = new LinkedHashMap<>(16, 0.75f, true);
@@ -159,10 +180,14 @@ public final class MapMemory {
 		}
 		TILES.put(key, null);
 		Path file = dir(world, dimension).resolve(tx + "." + tz + ".png");
-		IO.execute(() -> {
+		READ.execute(() -> {
 			Tile t = null;
 			try {
-				if (Files.exists(file)) {
+				int[] unsaved = WRITING.get(key);
+				if (unsaved != null) {
+					t = new Tile();
+					System.arraycopy(unsaved, 0, t.px, 0, unsaved.length);
+				} else if (Files.exists(file)) {
 					BufferedImage img = ImageIO.read(file.toFile());
 					if (img != null && img.getWidth() == TILE && img.getHeight() == TILE) {
 						t = new Tile();
@@ -173,8 +198,12 @@ public final class MapMemory {
 				AerionClient.warnOnce("map-memory-read", e);
 			}
 			synchronized (MapMemory.class) {
-				if (t != null) TILES.put(key, t);
-				else {
+				// The world was left meanwhile: nothing waits for it any more.
+				if (!TILES.containsKey(key)) return;
+				if (t != null) {
+					TILES.put(key, t);
+					version++;
+				} else {
 					TILES.remove(key);
 					MISSING.add(key);
 				}
@@ -186,7 +215,7 @@ public final class MapMemory {
 
 	/** Keeps memory bounded: the least recently used tiles are written out and let go. */
 	private static void trim() {
-		while (TILES.size() > KEEP_TILES) {
+		while (TILES.size() > (open ? KEEP_OPEN : KEEP_TILES)) {
 			var it = TILES.entrySet().iterator();
 			var e = it.next();
 			if (e.getValue() != null && e.getValue().dirty) write(e.getKey(), e.getValue().px.clone());
@@ -213,6 +242,7 @@ public final class MapMemory {
 
 	private static void write(String key, int[] px) {
 		Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-map").resolve(fileOf(key));
+		WRITING.put(key, px);
 		IO.execute(() -> {
 			try {
 				Files.createDirectories(file.getParent());
@@ -223,6 +253,8 @@ public final class MapMemory {
 				Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 			} catch (Exception e) {
 				AerionClient.warnOnce("map-memory-write", e);
+			} finally {
+				WRITING.remove(key, px);
 			}
 		});
 	}

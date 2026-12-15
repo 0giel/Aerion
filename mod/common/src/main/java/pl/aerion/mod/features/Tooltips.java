@@ -27,7 +27,7 @@ import pl.aerion.mod.platform.Textures;
 
 /**
  * More in item tooltips: durability as numbers (the game shows it only with F3+H), a filled
- * map's picture, and the first lines of a book.
+ * map's picture, and the pages of a book, turned with the mouse wheel.
  */
 public final class Tooltips {
 	private Tooltips() {}
@@ -35,7 +35,7 @@ public final class Tooltips {
 	/** The map picture's side in the tooltip, in GUI units (the map is 128 pixels). */
 	public static final int MAP_SIZE = 72;
 	private static final Identifier MAP_TEXTURE = Identifier.fromNamespaceAndPath("aerion", "tooltip_map");
-	private static final int BOOK_LINES = 5, BOOK_WIDTH = 34;
+	private static final int BOOK_WIDTH = 34;
 	private static final int[] PIXELS = new int[128 * 128];
 	private static MapItemSavedData shownMap;
 	private static long shownAt;
@@ -61,6 +61,7 @@ public final class Tooltips {
 	 * from the top again.
 	 */
 	public static Vector2ic place(Vector2ic at, int x, int y, int h) {
+		placedAt = System.currentTimeMillis();
 		if (at == null || at.y() >= TOP || !flag("scroll")) return at;
 		if (x != mouseX || y != mouseY) {
 			mouseX = x;
@@ -73,8 +74,19 @@ public final class Tooltips {
 		return new Vector2i(at.x(), TOP - scroll);
 	}
 
-	/** The mouse wheel while a tall tooltip is shown: true when it scrolled the tooltip. */
+	/** The book in the tooltip: what it is, the page shown, how many there are, and when it was drawn. */
+	private static Object book;
+	private static int page, pages;
+	private static long bookAt, placedAt;
+
+	/** The mouse wheel over a book turns its pages; over a tall tooltip it scrolls it (then true). */
 	public static boolean scrolled(double amount) {
+		long now = System.currentTimeMillis();
+		if (amount != 0 && pages > 1 && now - bookAt < 150 && now - placedAt < 150 && flag("bookPages")) {
+			page = Math.max(0, Math.min(pages - 1, page + (amount < 0 ? 1 : -1)));
+			scroll = 0;
+			return true;
+		}
 		if (amount == 0 || System.currentTimeMillis() - tallAt > 150 || !flag("scroll")) return false;
 		scroll = Math.max(0, Math.min(overflow, scroll + (amount < 0 ? STEP : -STEP)));
 		return true;
@@ -99,29 +111,30 @@ public final class Tooltips {
 
 	private static void book(ItemStack stack, List<Component> lines) {
 		boolean filtered = Minecraft.getInstance().isTextFilteringEnabled();
-		String page = null;
-		int count = 0;
 		WrittenBookContent written = stack.get(DataComponents.WRITTEN_BOOK_CONTENT);
-		if (written != null && !written.pages().isEmpty()) {
-			List<Component> pages = written.getPages(filtered);
-			count = pages.size();
-			page = pages.isEmpty() ? null : pages.get(0).getString();
-		}
 		WritableBookContent writable = stack.get(DataComponents.WRITABLE_BOOK_CONTENT);
-		if (page == null && writable != null && !writable.pages().isEmpty()) {
-			count = writable.pages().size();
-			page = writable.pages().get(0).get(filtered);
+		Object content = written != null && !written.pages().isEmpty() ? written : writable != null && !writable.pages().isEmpty() ? writable : null;
+		if (content == null) return;
+		if (!content.equals(book)) {
+			book = content;
+			page = 0;
 		}
-		if (page == null || page.isBlank()) return;
-		List<String> rows = wrap(page.strip());
-		for (int i = 0; i < Math.min(BOOK_LINES, rows.size()); i++) {
-			String row = rows.get(i) + (i == BOOK_LINES - 1 && rows.size() > BOOK_LINES ? "…" : "");
+		pages = content == written ? written.pages().size() : writable.pages().size();
+		page = Math.min(page, pages - 1);
+		bookAt = System.currentTimeMillis();
+		String text = content == written ? written.getPages(filtered).get(page).getString() : writable.pages().get(page).get(filtered);
+		int most = HudConfig.number(AerionClient.feature("tooltips"), "bookLines", 14, 3, 14);
+		List<String> rows = wrap(text.strip(), most);
+		for (int i = 0; i < Math.min(most, rows.size()); i++) {
+			String row = rows.get(i) + (i == most - 1 && rows.size() > most ? "…" : "");
 			lines.add(Component.literal(row).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
 		}
-		if (count > 1) lines.add(Component.literal(Lang.tr("aerion.tooltip.pages").replace("{n}", String.valueOf(count))).withStyle(ChatFormatting.DARK_GRAY));
+		if (pages < 2) return;
+		lines.add(Component.literal(Lang.tr(flag("bookPages") ? "aerion.tooltip.page" : "aerion.tooltip.pages").replace("{p}", String.valueOf(page + 1)).replace("{n}", String.valueOf(pages)))
+				.withStyle(ChatFormatting.DARK_GRAY));
 	}
 
-	private static List<String> wrap(String text) {
+	private static List<String> wrap(String text, int most) {
 		List<String> rows = new ArrayList<>();
 		for (String paragraph : text.split("\n")) {
 			StringBuilder row = new StringBuilder();
@@ -134,7 +147,7 @@ public final class Tooltips {
 				row.append(word.length() > BOOK_WIDTH ? word.substring(0, BOOK_WIDTH) : word);
 			}
 			if (row.length() > 0) rows.add(row.toString());
-			if (rows.size() > BOOK_LINES) break;
+			if (rows.size() > most) break;
 		}
 		return rows;
 	}
