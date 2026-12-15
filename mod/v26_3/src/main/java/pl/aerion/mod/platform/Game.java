@@ -13,6 +13,11 @@ public final class Game {
 		if (mc.level != null) mc.levelExtractor.allChanged();
 	}
 
+	/** The loading screen covers the game. */
+	public static boolean loading() {
+		return Minecraft.getInstance().gui.overlay() != null;
+	}
+
 	public static Screen screen() {
 		return Minecraft.getInstance().gui.screen();
 	}

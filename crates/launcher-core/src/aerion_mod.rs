@@ -4,6 +4,7 @@
 
 pub mod badges;
 pub mod game_mods;
+pub mod handover;
 pub mod hud;
 pub mod update;
 
@@ -304,6 +305,9 @@ pub struct Status {
     pub cost_parts: std::collections::BTreeMap<String, f32>,
     /// Time on the mod's own threads per second (reading windows for the panels).
     pub background_ms: Option<f32>,
+    /// The game has loaded and shows a world or a menu (mods from 1.12.0 on).
+    #[serde(default)]
+    pub started: bool,
     /// Milliseconds since the epoch when the mod wrote the file.
     time: i64,
 }

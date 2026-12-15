@@ -35,6 +35,11 @@ static MIXIN_CONFIG: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"([A-Za-z0-9_\-]+)\.mixins?\.json").expect("static regex"));
 static FROM_MOD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"from mod ([A-Za-z0-9_\-]+)").expect("static regex"));
+/// The mod whose start-up code failed: `Could not execute entrypoint stage 'main' due to errors,
+/// provided by 'modid' at …`.
+static ENTRYPOINT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"entrypoint [^\n]*provided by '([A-Za-z0-9_\-]+)'").expect("static regex")
+});
 /// Fabric's dependency errors: `Mod 'Sodium' (sodium) 0.6.0 requires …`.
 static FABRIC_MOD: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"Mod '[^']+' \(([A-Za-z0-9_\-]+)\)").expect("static regex"));
@@ -216,7 +221,9 @@ pub fn analyze(
     ) || !hs.is_empty()
     {
         "nativeCrash"
-    } else if suspected_mods(&report).iter().any(|id| !is_builtin(id)) {
+    } else if suspected_mods(&report).iter().any(|id| !is_builtin(id))
+        || ENTRYPOINT.captures_iter(&all).any(|c| !is_builtin(&c[1]))
+    {
         "modCrash"
     } else {
         "generic"
@@ -272,6 +279,7 @@ fn culprit(
         .get("mod")
         .cloned()
         .into_iter()
+        .chain(ENTRYPOINT.captures_iter(all).map(|c| c[1].to_owned()))
         .chain(suspected_mods(report))
         .chain(FABRIC_MOD.captures_iter(all).map(|c| c[1].to_owned()));
     for id in ids.filter(|id| !is_builtin(id)) {
@@ -351,6 +359,28 @@ mod tests {
             ("mixin", Some("sodium"))
         );
         assert_eq!(run(&["something else"]).kind, "generic");
+    }
+
+    #[test]
+    fn names_the_mod_whose_start_failed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mods = dir.path().join("mods");
+        std::fs::create_dir_all(&mods).unwrap();
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(mods.join("boom.jar")).unwrap());
+        zip.start_file("fabric.mod.json", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        std::io::Write::write_all(
+            &mut zip,
+            br#"{"schemaVersion":1,"id":"boomer","version":"1","name":"Boomer"}"#,
+        )
+        .unwrap();
+        zip.finish().unwrap();
+        let log = ["java.lang.RuntimeException: Could not execute entrypoint stage 'main' due to errors, provided by 'boomer' at 'example.Missing'!".to_owned()];
+        let c = analyze(Some(255), &log, dir.path(), SystemTime::now(), 4096).unwrap();
+        assert_eq!(
+            (c.mod_file.as_deref(), c.mod_name.as_deref()),
+            (Some("boom.jar"), Some("Boomer"))
+        );
     }
 
     #[test]

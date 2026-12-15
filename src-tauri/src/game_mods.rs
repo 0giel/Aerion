@@ -9,6 +9,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use launcher_core::aerion_mod::game_mods::{self as protocol, Request};
+use launcher_core::aerion_mod::handover;
 use launcher_core::mods::content::{ContentEntry, ContentManager};
 use launcher_core::mods::health::{self, Related};
 use launcher_core::mods::model::*;
@@ -121,6 +122,17 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
                         .await?;
                 }
             }
+            Ok(json!({}))
+        }
+        Request::CanHandOver => {
+            let fits = state
+                .games
+                .replaceable(id)
+                .is_some_and(|(_, memory, _)| handover::possible(memory));
+            Ok(json!({ "can": fits && !state.tasks.running_for(id, "launch") }))
+        }
+        Request::HandOver { width, height } => {
+            crate::commands::launch::hand_over(app, id, width, height).await?;
             Ok(json!({}))
         }
         Request::Undo { file } => {

@@ -45,6 +45,14 @@ pub fn cpu_cores() -> usize {
     std::thread::available_parallelism().map_or(1, usize::from)
 }
 
+/// Memory that programs can still take without swapping, in MiB (0 when unknown).
+pub fn available_memory_mb() -> u64 {
+    sysinfo::System::new().ok().map_or(0, |mut sys| {
+        sys.refresh_memory();
+        sys.available_memory() / (1024 * 1024)
+    })
+}
+
 /// Total physical memory in MiB (falls back to 8 GiB if it cannot be determined).
 pub fn total_memory_mb() -> u64 {
     let total = sysinfo::System::new().ok().map_or(0, |mut sys| {

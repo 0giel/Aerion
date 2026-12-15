@@ -1,8 +1,11 @@
 //! Running game processes: log buffering/batching, crash analysis, play time.
 
 use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
+
+use launcher_core::aerion_mod::handover::{self, Progress};
 
 use launcher_core::game::crash::{CrashInfo, analyze};
 use launcher_core::game::launch::run;
@@ -54,6 +57,8 @@ pub struct RunningGame {
 }
 
 struct Session {
+    /// Tells two games of one instance apart while one replaces the other.
+    serial: u64,
     info: RunningGame,
     /// Process id once started, and the memory it may use (for the performance page).
     pid: Option<u32>,
@@ -63,6 +68,43 @@ struct Session {
     /// The game's folder and the mods it started with, to tell when they were changed since.
     game_dir: std::path::PathBuf,
     mods: Vec<String>,
+    /// Cancelled when this game has ended.
+    ended: CancellationToken,
+    /// Cancelled when its requests about mods are no longer answered.
+    serving: CancellationToken,
+    share_back: bool,
+    /// The game this one replaces (see `aerion_mod::handover`): it waits in a menu until this
+    /// one is ready, and takes its place back if this one ends before that.
+    older: Option<Box<Session>>,
+    ready: bool,
+}
+
+impl Session {
+    fn push_log(&mut self, line: LogLine) {
+        if self.logs.len() >= MAX_LINES {
+            self.logs.pop_front();
+        }
+        self.logs.push_back(line);
+    }
+}
+
+/// What the end of a game means for its instance.
+enum Ended {
+    /// Nothing of the instance runs any more.
+    Last(Box<Session>),
+    /// Another game of the instance has taken its place.
+    Replaced,
+    /// It was to replace a game that still runs: that one is back, this one is here.
+    Failed(Box<Session>),
+}
+
+/// What [`GameRegistry::step`] did for a game that replaces another.
+enum Step {
+    Waiting,
+    /// The old game was told to close; its stop switch, should it not.
+    Ready(CancellationToken),
+    /// Over: one of the two has ended.
+    Over,
 }
 
 /// The mod jars a game loads (switched-off ones end in `.disabled`), sorted.
@@ -83,6 +125,20 @@ pub struct GameRegistry {
     inner: Arc<Mutex<HashMap<String, Session>>>,
     /// Logs of the last finished run per instance, so the console survives the exit.
     last: Arc<Mutex<HashMap<String, VecDeque<LogLine>>>>,
+    serials: Arc<AtomicU64>,
+}
+
+/// The session with this serial number, be it the instance's current one or the one it replaces.
+fn find<'a>(
+    map: &'a mut HashMap<String, Session>,
+    id: &str,
+    serial: u64,
+) -> Option<&'a mut Session> {
+    let s = map.get_mut(id)?;
+    if s.serial == serial {
+        return Some(s);
+    }
+    s.older.as_deref_mut().filter(|o| o.serial == serial)
 }
 
 impl GameRegistry {
@@ -127,7 +183,105 @@ impl GameRegistry {
     }
 
     pub fn stop(&self, id: &str) -> bool {
-        self.lock().get(id).map(|s| s.stop.cancel()).is_some()
+        self.lock()
+            .get(id)
+            .map(|s| {
+                s.stop.cancel();
+                if let Some(o) = &s.older {
+                    o.stop.cancel();
+                }
+            })
+            .is_some()
+    }
+
+    /// The running game's serial number, its memory limit and whether it gives its settings
+    /// back to the shared ones. `None` also while it is still replacing another one.
+    pub fn replaceable(&self, id: &str) -> Option<(u64, u32, bool)> {
+        self.lock()
+            .get(id)
+            .filter(|s| s.older.is_none())
+            .map(|s| (s.serial, s.max_memory_mb, s.share_back))
+    }
+
+    /// Until when the running game's requests are to be answered.
+    fn serving(&self, id: &str) -> Option<CancellationToken> {
+        self.lock().get(id).map(|s| s.serving.clone())
+    }
+
+    pub fn is_current(&self, id: &str, serial: u64) -> bool {
+        self.lock().get(id).is_some_and(|s| s.serial == serial)
+    }
+
+    /// Put a new game in the instance's place; one that still runs waits behind it.
+    fn begin(&self, id: &str, mut session: Session) {
+        let mut map = self.lock();
+        if let Some(old) = map.remove(id) {
+            old.serving.cancel();
+            session.older = Some(Box::new(old));
+        }
+        map.insert(id.to_owned(), session);
+    }
+
+    fn end(&self, id: &str, serial: u64) -> Ended {
+        let mut map = self.lock();
+        let Some(mut gone) = map.remove(id) else {
+            // The one that took its place has ended already.
+            return Ended::Replaced;
+        };
+        if gone.serial != serial {
+            if gone.older.as_ref().is_some_and(|o| o.serial == serial) {
+                gone.older = None;
+            }
+            map.insert(id.to_owned(), gone);
+            return Ended::Replaced;
+        }
+        let back = gone.older.take().filter(|_| !gone.ready);
+        match back {
+            Some(mut old) => {
+                // The console goes on with one log that says what went wrong.
+                for l in &gone.logs {
+                    old.push_log(l.clone());
+                }
+                old.serving = old.ended.child_token();
+                map.insert(id.to_owned(), *old);
+                Ended::Failed(Box::new(gone))
+            }
+            None => Ended::Last(Box::new(gone)),
+        }
+    }
+
+    /// Tell the waiting game how the one that replaces it is doing. Written under the lock, so
+    /// nothing is said after that one has ended.
+    fn step(&self, id: &str, serial: u64, ready: bool, tell: impl FnOnce(&Progress)) -> Step {
+        let mut map = self.lock();
+        let Some(s) = map.get_mut(id).filter(|s| s.serial == serial && !s.ready) else {
+            return Step::Over;
+        };
+        let Some(old) = &s.older else {
+            return Step::Over;
+        };
+        if !ready {
+            tell(&Progress::Loading {
+                time: launcher_core::util::now_millis(),
+            });
+            return Step::Waiting;
+        }
+        let stop = old.stop.clone();
+        s.ready = true;
+        tell(&Progress::Ready);
+        Step::Ready(stop)
+    }
+
+    /// Whether Fabric gave up on the mods: it then shows a window of its own and the game
+    /// doesn't end until the player closes it.
+    fn refused_mods(&self, id: &str, serial: u64) -> bool {
+        find(&mut self.lock(), id, serial).is_some_and(|s| {
+            s.logs.iter().rev().take(400).any(|l| {
+                l.text.contains("Incompatible mods found")
+                    || l.text
+                        .contains("net.fabricmc.loader.impl.FormattedException")
+            })
+        })
     }
 
     pub fn logs(&self, id: &str) -> Vec<LogLine> {
@@ -163,11 +317,90 @@ fn launcher_line(text: String) -> LogLine {
     }
 }
 
-/// Start the game described by `plan` and supervise it until it exits.
-pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
+async fn keep_summary(
+    state: &AppState,
+    finished: launcher_core::sessions::Finished,
+    samples: &[launcher_core::sessions::Sample],
+) {
+    if let Err(e) = launcher_core::sessions::keep_summary(&state.paths, finished, samples).await {
+        tracing::warn!(error = %e, "couldn't keep the game's performance summary");
+    }
+}
+
+/// How long a game may take to load before the one it replaces gives up on it.
+const LOAD_LIMIT: Duration = Duration::from_secs(15 * 60);
+/// How long a loaded game may stay out of the world it was to enter (a question on the way
+/// there) before the old one closes anyway.
+const ENTER_LIMIT: Duration = Duration::from_secs(30);
+
+/// Watch a game that replaces another: tell the old one when to close, and stop the new one
+/// when it can't start.
+async fn watch_replacement(
+    app: AppHandle,
+    id: String,
+    serial: u64,
+    enters: bool,
+    stop: CancellationToken,
+) {
+    let state = app.state::<AppState>();
+    let (games, paths) = (state.games.clone(), state.paths.clone());
+    let begun = Instant::now();
+    let mut started: Option<Instant> = None;
+    loop {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        let status = launcher_core::aerion_mod::read_status(&paths, &id);
+        if status.as_ref().is_some_and(|s| s.started) {
+            started.get_or_insert_with(Instant::now);
+        }
+        let inside = status.is_some_and(|s| s.in_world == Some(true));
+        let ready = started.is_some_and(|t| !enters || inside || t.elapsed() > ENTER_LIMIT);
+        let step = games.step(&id, serial, ready, |p| {
+            if let Err(e) = handover::tell(&paths, &id, p) {
+                tracing::warn!(error = %e, "couldn't tell the waiting game");
+            }
+        });
+        match step {
+            Step::Over => return,
+            Step::Waiting => {}
+            Step::Ready(old) => {
+                tracing::info!(secs = begun.elapsed().as_secs(), "the new game is ready");
+                // Closing takes a second or two; one that hangs must not stay for good.
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                old.cancel();
+                return;
+            }
+        }
+        if started.is_none() && (games.refused_mods(&id, serial) || begun.elapsed() > LOAD_LIMIT) {
+            // The rest of the log first: it names the mod.
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            stop.cancel();
+            return;
+        }
+    }
+}
+
+/// The running game's menu asks about its mods in this folder.
+fn answer_requests(app: &AppHandle, id: &str, until: CancellationToken) {
+    let talk = launcher_core::aerion_mod::game_mods::dir(&app.state::<AppState>().paths, id);
+    match launcher_core::aerion_mod::game_mods::reset(&talk) {
+        Ok(()) => {
+            tauri::async_runtime::spawn(crate::game_mods::serve(app.clone(), id.to_owned(), until));
+        }
+        Err(e) => tracing::warn!(error = %e, "the game's menu can't manage mods"),
+    }
+}
+
+/// Start the game described by `plan` and supervise it until it exits. One of the same instance
+/// that still runs is replaced: it closes once this one is ready (and, when this one `enters` a
+/// world or a server, in there).
+pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters: bool) {
     let state = app.state::<AppState>();
     let id = plan.instance.id.clone();
     let stop = CancellationToken::new();
+    let serial = state.games.serials.fetch_add(1, Ordering::Relaxed);
+    let replaces = state.games.is_running(&id);
+    let ended = CancellationToken::new();
+    let serving = ended.child_token();
     launcher_core::aerion_mod::take_relaunch(&state.paths, &id);
     let header = vec![
         launcher_line(format!(
@@ -191,9 +424,10 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
         java: plan.java.path.display().to_string(),
         command: plan.spec.redacted(),
     };
-    state.games.lock().insert(
-        id.clone(),
+    state.games.begin(
+        &id,
         Session {
+            serial,
             info,
             pid: None,
             max_memory_mb: plan.max_memory_mb,
@@ -201,8 +435,22 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
             logs: header.clone().into(),
             mods: mod_jars(&plan.game_dir),
             game_dir: plan.game_dir.clone(),
+            ended: ended.clone(),
+            serving: serving.clone(),
+            share_back: plan.share_back,
+            older: None,
+            ready: false,
         },
     );
+    if replaces {
+        tauri::async_runtime::spawn(watch_replacement(
+            app.clone(),
+            id.clone(),
+            serial,
+            enters,
+            stop.clone(),
+        ));
+    }
     let _ = GameLogEvent {
         instance_id: id.clone(),
         lines: header,
@@ -217,7 +465,8 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
     }
     .emit(&app);
 
-    if let Some(w) = app.get_webview_window("main") {
+    // A game that replaces another leaves the launcher's window as the player has it.
+    if let Some(w) = app.get_webview_window("main").filter(|_| !replaces) {
         match after_launch {
             AfterLaunch::Minimize => {
                 let _ = w.minimize();
@@ -243,13 +492,17 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
             tokio::select! {
                 line = rx.recv() => match line {
                     Some(l) => {
-                        if let Some(s) = registry.lock().get_mut(&log_id) {
-                            if s.logs.len() >= MAX_LINES {
-                                s.logs.pop_front();
+                        // What a replaced game still says stays out of the new one's console.
+                        let current = {
+                            let mut map = registry.lock();
+                            if let Some(s) = find(&mut map, &log_id, serial) {
+                                s.push_log(l.clone());
                             }
-                            s.logs.push_back(l.clone());
+                            map.get(&log_id).is_some_and(|s| s.serial == serial)
+                        };
+                        if current {
+                            batch.push(l);
                         }
-                        batch.push(l);
                     }
                     None => break,
                 },
@@ -279,49 +532,29 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
         let pid_id = id.clone();
         // FPS and memory while it runs, for the summary on the performance page.
         let (pid_tx, pid_rx) = tokio::sync::watch::channel(None);
-        let sampling = CancellationToken::new();
         let recorder = tauri::async_runtime::spawn(launcher_core::sessions::record(
             app.state::<AppState>().paths.clone(),
             id.clone(),
             pid_rx,
-            sampling.clone(),
+            ended.clone(),
         ));
-        let talk = launcher_core::aerion_mod::game_mods::dir(&app.state::<AppState>().paths, &id);
-        match launcher_core::aerion_mod::game_mods::reset(&talk) {
-            Ok(()) => {
-                tauri::async_runtime::spawn(crate::game_mods::serve(
-                    app.clone(),
-                    id.clone(),
-                    sampling.clone(),
-                ));
-            }
-            Err(e) => tracing::warn!(error = %e, "the game's menu can't manage mods"),
-        }
+        answer_requests(&app, &id, serving);
         let (name, loader) = (plan.instance.name.clone(), plan.instance.loader);
         let result = run(plan.spec, tx, stop, move |pid| {
             let _ = pid_tx.send(pid);
-            if let Some(s) = pid_registry.lock().get_mut(&pid_id) {
+            if let Some(s) = find(&mut pid_registry.lock(), &pid_id, serial) {
                 s.pid = pid;
             }
         })
         .await;
-        sampling.cancel();
+        ended.cancel();
         let samples = recorder.await.unwrap_or_default();
         let _ = pump.await;
         let state = app.state::<AppState>();
-        let session = state.games.lock().remove(&id);
-        let tail: Vec<String> = session
-            .as_ref()
-            .map(|s| {
-                s.logs
-                    .iter()
-                    .rev()
-                    .take(400)
-                    .rev()
-                    .map(|l| l.text.clone())
-                    .collect()
-            })
-            .unwrap_or_default();
+        let tail_of = |s: &Session| -> Vec<String> {
+            let skip = s.logs.len().saturating_sub(400);
+            s.logs.iter().skip(skip).map(|l| l.text.clone()).collect()
+        };
         let (code, killed, secs) = match &result {
             Ok(exit) => (exit.code, exit.killed, exit.duration_secs),
             Err(e) => {
@@ -329,6 +562,41 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
                 (None, false, 0)
             }
         };
+        let finished = launcher_core::sessions::Finished {
+            instance_id: id.clone(),
+            instance_name: name,
+            game_dir: game_dir.clone(),
+            loader,
+            play_secs: secs,
+            max_memory_mb: max_mb,
+        };
+        let started_secs = launcher_core::util::unix_secs(started);
+        let session = match state.games.end(&id, serial) {
+            Ended::Last(s) => s,
+            Ended::Replaced => {
+                // The instance goes on in the game that took its place: only what was played.
+                let _ = state.instances.record_play(&id, started_secs, secs).await;
+                keep_summary(&state, finished, &samples).await;
+                return;
+            }
+            Ended::Failed(s) => {
+                let crash = analyze(code, &tail_of(&s), &game_dir, started, max_mb);
+                tracing::warn!(?code, crash = ?crash.as_ref().map(|c| &c.kind), "the new game didn't start, the old one stays");
+                // The old game asks about its mods again before it hears the news.
+                if let Some(until) = state.games.serving(&id) {
+                    answer_requests(&app, &id, until);
+                }
+                let news = Progress::Failed {
+                    closed: crash.is_none(),
+                    name: crash.and_then(|c| c.mod_name.or_else(|| c.params.get("mod").cloned())),
+                };
+                if let Err(e) = handover::tell(&state.paths, &id, &news) {
+                    tracing::warn!(error = %e, "couldn't tell the waiting game");
+                }
+                return;
+            }
+        };
+        let tail = tail_of(&session);
         if shares_options {
             // Whatever the player changed in this game becomes the shared settings.
             let (dir, shared) = (game_dir.clone(), state.paths.shared_options_dir());
@@ -362,30 +630,15 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
             }
             (_, c) => c,
         };
-        if let Some(s) = session {
-            state
-                .games
-                .last
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .insert(id.clone(), s.logs);
-        }
-        let started_secs = launcher_core::util::unix_secs(started);
+        state
+            .games
+            .last
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id.clone(), session.logs);
         let _ = state.instances.record_play(&id, started_secs, secs).await;
         if crash.is_none() {
-            let finished = launcher_core::sessions::Finished {
-                instance_id: id.clone(),
-                instance_name: name,
-                game_dir: game_dir.clone(),
-                loader,
-                play_secs: secs,
-                max_memory_mb: max_mb,
-            };
-            if let Err(e) =
-                launcher_core::sessions::keep_summary(&state.paths, finished, &samples).await
-            {
-                tracing::warn!(error = %e, "couldn't keep the game's performance summary");
-            }
+            keep_summary(&state, finished, &samples).await;
         }
         // The player asked from the game to restart it and come back (a feature needs it).
         let relaunch =
@@ -418,4 +671,88 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch) {
             crate::show_main(&app);
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn session(serial: u64, log: &str) -> Session {
+        let ended = CancellationToken::new();
+        Session {
+            serial,
+            info: RunningGame {
+                instance_id: "i".into(),
+                name: "I".into(),
+                started_at: 0.0,
+                java: String::new(),
+                command: String::new(),
+            },
+            pid: None,
+            max_memory_mb: 2048,
+            stop: CancellationToken::new(),
+            logs: VecDeque::from([launcher_line(log.into())]),
+            game_dir: std::path::PathBuf::new(),
+            mods: vec![format!("{serial}.jar")],
+            serving: ended.child_token(),
+            ended,
+            share_back: false,
+            older: None,
+            ready: false,
+        }
+    }
+
+    #[test]
+    fn the_old_game_comes_back_when_the_new_one_fails() {
+        let g = GameRegistry::default();
+        g.begin("i", session(1, "old"));
+        let served = g.serving("i").unwrap();
+        g.begin("i", session(2, "new"));
+        assert!(served.is_cancelled());
+        assert!(g.replaceable("i").is_none());
+        assert!(matches!(g.step("i", 2, false, |_| {}), Step::Waiting));
+        assert!(matches!(g.end("i", 2), Ended::Failed(s) if s.serial == 2));
+        assert!(g.is_current("i", 1) && g.loaded_mods("i").contains("1.jar"));
+        assert!(!g.serving("i").unwrap().is_cancelled());
+        assert_eq!(g.logs("i").len(), 2);
+        // Nothing more is said about a game that has ended.
+        let said = std::cell::Cell::new(false);
+        assert!(matches!(
+            g.step("i", 2, true, |_| said.set(true)),
+            Step::Over
+        ));
+        assert!(!said.get());
+        assert!(matches!(g.end("i", 1), Ended::Last(_)));
+        assert!(!g.is_running("i"));
+    }
+
+    #[test]
+    fn the_old_game_leaves_quietly_when_the_new_one_is_ready() {
+        let g = GameRegistry::default();
+        g.begin("i", session(1, "old"));
+        g.begin("i", session(2, "new"));
+        assert!(matches!(g.step("i", 2, true, |_| {}), Step::Ready(_)));
+        assert!(matches!(g.end("i", 1), Ended::Replaced));
+        assert!(g.is_current("i", 2) && g.replaceable("i").is_some());
+        assert!(matches!(g.end("i", 2), Ended::Last(_)));
+
+        // The new one ends while the old one is still closing: that isn't a failed start.
+        g.begin("i", session(3, "old"));
+        g.begin("i", session(4, "new"));
+        g.step("i", 4, true, |_| {});
+        assert!(matches!(g.end("i", 4), Ended::Last(_)));
+        assert!(!g.is_running("i"));
+        assert!(matches!(g.end("i", 3), Ended::Replaced));
+    }
+
+    #[test]
+    fn stopping_stops_both() {
+        let g = GameRegistry::default();
+        let (old, new) = (session(1, ""), session(2, ""));
+        let stops = [old.stop.clone(), new.stop.clone()];
+        g.begin("i", old);
+        g.begin("i", new);
+        assert!(g.stop("i"));
+        assert!(stops.iter().all(CancellationToken::is_cancelled));
+    }
 }

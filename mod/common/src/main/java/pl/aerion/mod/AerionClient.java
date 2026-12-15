@@ -180,6 +180,11 @@ public final class AerionClient implements ClientModInitializer {
 			warnOnce("game-mods", e);
 		}
 		try {
+			pl.aerion.mod.features.Handover.tick();
+		} catch (RuntimeException e) {
+			warnOnce("handover", e);
+		}
+		try {
 			Host.tick(Minecraft.getInstance());
 		} catch (RuntimeException e) {
 			warnOnce("host", e);
@@ -201,7 +206,8 @@ public final class AerionClient implements ClientModInitializer {
 		} catch (RuntimeException e) {
 			warnOnce("profiles", e);
 		}
-		if (status != null) {
+		// While another game takes over, the file is that one's.
+		if (status != null && !pl.aerion.mod.features.Handover.waiting()) {
 			writeStatus();
 			restartRequest();
 		}
@@ -235,11 +241,47 @@ public final class AerionClient implements ClientModInitializer {
 	}
 
 	/**
-	 * The player asked from the game: close it with a save and let the launcher start it again
-	 * straight into the same world or server (a feature switched on needs its mixins).
+	 * The player asked from the game to start it again and come back to the same world or server
+	 * (mods or a feature's mixins need it). Where the launcher can, this game stays open until the
+	 * next one is ready ({@link pl.aerion.mod.features.Handover}).
 	 */
 	public static void restartAndReturn() {
-		if (canRelaunch()) closeAndComeBack(true);
+		if (!canRelaunch()) return;
+		if (pl.aerion.mod.features.GameMods.available()) pl.aerion.mod.features.Handover.begin();
+		else closeAndReturn();
+	}
+
+	/** Closes the game with a save and lets the launcher start it again into the same place. */
+	public static void closeAndReturn() {
+		closeAndComeBack(true);
+	}
+
+	/** A file beside the status file, or null without a launcher. */
+	public static Path statusSibling(String suffix) {
+		return status == null ? null : status.resolveSibling(status.getFileName() + "." + suffix);
+	}
+
+	/** The place noted last: a second try from the menu still comes back to it. */
+	private static JsonObject lastPlace = new JsonObject();
+
+	/** Writes down the world or server the player is in, for the launcher to go there. */
+	public static JsonObject notePlace() throws java.io.IOException {
+		Minecraft mc = Minecraft.getInstance();
+		JsonObject back = new JsonObject();
+		var server = mc.getSingleplayerServer();
+		if (server != null) {
+			Path world = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+			if (world.getFileName() != null) back.addProperty("world", world.getFileName().toString());
+		} else if (mc.getCurrentServer() instanceof net.minecraft.client.multiplayer.ServerData joined && mc.level != null) {
+			back.addProperty("server", joined.ip);
+		}
+		if (mc.level == null) back = lastPlace;
+		lastPlace = back;
+		Path out = status.resolveSibling(status.getFileName() + ".rejoin");
+		Path tmp = status.resolveSibling(status.getFileName() + ".rejoin.tmp");
+		Files.writeString(tmp, back.toString(), StandardCharsets.UTF_8);
+		Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+		return back;
 	}
 
 	/**
@@ -250,22 +292,10 @@ public final class AerionClient implements ClientModInitializer {
 	 */
 	private static void closeAndComeBack(boolean relaunch) {
 		try {
-			Minecraft mc = Minecraft.getInstance();
-			JsonObject back = new JsonObject();
-			var server = mc.getSingleplayerServer();
-			if (server != null) {
-				Path world = server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
-				if (world.getFileName() != null) back.addProperty("world", world.getFileName().toString());
-			} else if (mc.getCurrentServer() instanceof net.minecraft.client.multiplayer.ServerData joined && mc.level != null) {
-				back.addProperty("server", joined.ip);
-			}
-			Path out = status.resolveSibling(status.getFileName() + ".rejoin");
-			Path tmp = status.resolveSibling(status.getFileName() + ".rejoin.tmp");
-			Files.writeString(tmp, back.toString(), StandardCharsets.UTF_8);
-			Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			JsonObject back = notePlace();
 			if (relaunch) Files.writeString(status.resolveSibling(status.getFileName() + ".relaunch"), "", StandardCharsets.UTF_8);
 			LOG.info("Aerion: closing the game for a restart ({}), coming back to {}", relaunch ? "asked in the game" : "asked by the launcher", back);
-			mc.stop();
+			Minecraft.getInstance().stop();
 		} catch (Exception e) {
 			LOG.warn("Aerion: can't restart: {}", e.toString());
 		}
@@ -287,6 +317,11 @@ public final class AerionClient implements ClientModInitializer {
 
 	private static boolean statusFailed;
 
+	/** Loaded: the loading screen is gone and a world or a menu shows. */
+	private static boolean started(Minecraft mc) {
+		return !pl.aerion.mod.platform.Game.loading() && (mc.level != null || pl.aerion.mod.platform.Game.screen() != null);
+	}
+
 	private static void writeStatus() {
 		try {
 			Files.createDirectories(status.getParent());
@@ -296,7 +331,7 @@ public final class AerionClient implements ClientModInitializer {
 			Runtime rt = Runtime.getRuntime();
 			long heapMb = (rt.totalMemory() - rt.freeMemory()) >> 20;
 			String json = "{\"fps\":" + mc.getFps() + ",\"heapMb\":" + heapMb + ",\"heapMaxMb\":" + (rt.maxMemory() >> 20)
-					+ ",\"inWorld\":" + (mc.level != null) + Cost.report() + ",\"time\":" + System.currentTimeMillis() + "}";
+					+ ",\"inWorld\":" + (mc.level != null && mc.player != null) + ",\"started\":" + started(mc) + Cost.report() + ",\"time\":" + System.currentTimeMillis() + "}";
 			Files.writeString(tmp, json, StandardCharsets.UTF_8);
 			Files.move(tmp, status, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 		} catch (Exception e) {

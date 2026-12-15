@@ -120,13 +120,13 @@ public final class GameMods {
 	}
 
 	// --- asking the launcher -------------------------------------------------------------------
-	private static JsonObject op(String name) {
+	static JsonObject op(String name) {
 		JsonObject o = new JsonObject();
 		o.addProperty("op", name);
 		return o;
 	}
 
-	private static void ask(JsonObject request, Consumer<JsonObject> done) {
+	static void ask(JsonObject request, Consumer<JsonObject> done) {
 		String id = String.format(java.util.Locale.ROOT, "%08d", ++requests);
 		Path file = DIR.resolve(id + ".request.json"), tmp = DIR.resolve(id + ".request.tmp");
 		try {
@@ -196,7 +196,7 @@ public final class GameMods {
 		return false;
 	}
 
-	private static String text(JsonObject o, String key) {
+	static String text(JsonObject o, String key) {
 		JsonElement e = o.get(key);
 		return e == null || e.isJsonNull() ? null : e.getAsString();
 	}
@@ -214,7 +214,7 @@ public final class GameMods {
 		return clean.isEmpty() ? s : clean;
 	}
 
-	private static boolean flag(JsonObject o, String key) {
+	static boolean flag(JsonObject o, String key) {
 		JsonElement e = o.get(key);
 		return e != null && !e.isJsonNull() && e.getAsBoolean();
 	}

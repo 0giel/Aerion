@@ -318,6 +318,15 @@ public final class AerionMenu implements Page {
 		return new AerionMenu();
 	}
 
+	/** Opens on the list of the instance's mods. */
+	static AerionMenu mods() {
+		section = Section.ADD;
+		addInstalled = true;
+		GameMods.kind = GameMods.MOD;
+		GameMods.opened();
+		return new AerionMenu();
+	}
+
 	/** Opens with the search over all settings, `typed` already in it (from the control panel). */
 	static AerionMenu search(String typed) {
 		AerionMenu m = new AerionMenu();

@@ -47,6 +47,17 @@ pub enum Request {
     Update { file: Option<String> },
     /// Take back what waits for a restart for this file.
     Undo { file: String },
+    /// Whether the game can be replaced by one with the new mods without closing first
+    /// (see `aerion_mod::handover`).
+    CanHandOver,
+    /// Start that second game. The asking one has left its world and noted it, and waits; the
+    /// new window gets the size of its own.
+    HandOver {
+        #[serde(default)]
+        width: u32,
+        #[serde(default)]
+        height: u32,
+    },
 }
 
 /// The folder one instance's game and the launcher talk through.
