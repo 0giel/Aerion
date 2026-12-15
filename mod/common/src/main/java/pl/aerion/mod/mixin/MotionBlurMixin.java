@@ -21,6 +21,7 @@ abstract class MotionBlurMixin {
 	@Inject(method = "renderLevel", at = @At("TAIL"))
 	private void aerion$motionBlur(CallbackInfo ci) {
 		WorldColor.apply(resourcePool);
-		MotionBlur.apply(resourcePool);
+		// The sides of a panorama follow each other without moving.
+		if (!pl.aerion.mod.MenuShots.turning()) MotionBlur.apply(resourcePool);
 	}
 }

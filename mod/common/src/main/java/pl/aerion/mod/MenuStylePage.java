@@ -100,8 +100,18 @@ public final class MenuStylePage implements Page {
 		String scene = MenuScene.mode();
 		y = segments(g, x, y, w, new String[] {"aurora", "colors", "picture"}, scene, mouseX, mouseY, v -> set("scene", v));
 		y = segments(g, x, y - 3, w, new String[] {"panorama", "world"}, scene, mouseX, mouseY, v -> set("scene", v));
-		boolean flat = "aurora".equals(scene) || "colors".equals(scene), file = "world".equals(scene) || "picture".equals(scene);
-		if ("picture".equals(scene)) y = pictures(g, x, y, w, mouseX, mouseY);
+		boolean flat = "aurora".equals(scene) || "colors".equals(scene), turn = "picture".equals(scene) && MenuShots.panoramas(), file = "world".equals(scene) || "picture".equals(scene) && !turn;
+		if ("picture".equals(scene)) {
+			y = segments(g, x, y - 3, w, new String[] {"photo", "turn"}, turn ? "turn" : "photo", mouseX, mouseY, v -> {
+				pictures = null;
+				set("shots", v);
+			});
+			y = pictures(g, x, y, w, turn, mouseX, mouseY);
+			if (!turn) {
+				y = toggle(g, Lang.tr("aerion.opt.menus.autoShots"), x, y, w, "1".equals(opt("autoShots", "0")), mouseX, mouseY, v -> set("autoShots", v ? "1" : "0"));
+				y = toggle(g, Lang.tr("aerion.opt.menus.rotate"), x, y, w, "1".equals(opt("rotate", "0")), mouseX, mouseY, v -> set("rotate", v ? "1" : "0")) + 3;
+			}
+		}
 		if (file) y = slider(g, Lang.tr("aerion.look.blur"), x, y, w, number("blur", 6), 6, 0, 20, mouseX, mouseY, v -> set("blur", String.valueOf(v)));
 		if (!flat) y = slider(g, Lang.tr("aerion.look.dim"), x, y, w, number("dim", 55), 55, 0, 90, mouseX, mouseY, v -> set("dim", String.valueOf(v)));
 		y = colors(g, Lang.tr(flat ? "aerion.look.top" : "aerion.look.shadeTop"), "bgTop", x, y, w, mouseX, mouseY);
@@ -183,23 +193,24 @@ public final class MenuStylePage implements Page {
 	private long picturesAt;
 
 	/** The player's own pictures and screenshots, three in a row, and the folder to add more. */
-	private int pictures(Gfx g, int x, int y, int w, int mx, int my) {
+	private int pictures(Gfx g, int x, int y, int w, boolean turn, int mx, int my) {
 		long now = System.currentTimeMillis();
 		if (pictures == null || now - picturesAt > 3000) {
-			pictures = MenuScene.pictures();
+			pictures = turn ? MenuPanorama.all() : MenuScene.pictures();
 			picturesAt = now;
 		}
-		String chosen = opt("picture", "");
-		int tw = (w - 6) / 3, th = tw * 9 / 16, i = 0, shown = Math.min(pictures.size(), 12);
+		String option = turn ? "panorama" : "picture", chosen = opt(option, "");
+		boolean rotate = !turn && "1".equals(opt("rotate", "0"));
+		int tw = (w - 6) / 3, th = tw * 9 / 16, i = 0, shown = Math.min(pictures.size(), 24);
 		for (java.nio.file.Path p : pictures.subList(0, shown)) {
 			int tx = x + (i % 3) * (tw + 3), ty = y + (i / 3) * (th + 3);
 			i++;
-			String id = MenuScene.pictureId(p);
-			boolean on = id.equals(chosen);
+			String id = turn ? p.getFileName().toString() : MenuScene.pictureId(p);
+			boolean on = !rotate && id.equals(chosen);
 			// Only what is in view is read and drawn.
 			if (ty + th > clipTop && ty < clipBottom) {
 				g.fill(tx, ty, tx + tw, ty + th, control);
-				thumbs.draw(g, p, tx, ty, tw, th);
+				thumbs.draw(g, turn ? MenuPanorama.side(p, 0) : p, tx, ty, tw, th);
 				if (on) {
 					Draw.outline(g, tx, ty, tw, th, accent);
 					Draw.outline(g, tx + 1, ty + 1, tw - 2, th - 2, accent);
@@ -207,11 +218,14 @@ public final class MenuStylePage implements Page {
 					Draw.outline(g, tx, ty, tw, th, Colors.alpha(text, 0xA0));
 				}
 			}
-			// Values in the settings are at most 64 characters.
-			if (!on && id.length() <= 64) hits.add(new Hit(tx, ty, tw, th, () -> set("picture", id)));
+			// The launcher takes a name of at most 260 bytes.
+			if (!on && id.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 260) hits.add(new Hit(tx, ty, tw, th, () -> {
+				set(option, id);
+				if (rotate) set("rotate", "0");
+			}));
 		}
 		y += (shown + 2) / 3 * (th + 3);
-		if (shown == 0) y = note(g, Lang.tr("aerion.look.noPictures"), x, y, w);
+		y = note(g, Lang.tr(shown > 0 ? "aerion.look.takeMore" : turn ? "aerion.look.noPanoramas" : "aerion.look.noPictures"), x, y, w);
 		String open = Lang.tr("aerion.look.folder");
 		button(g, x, y + 1, Math.round(Txt.width(open, 7f)) + 16, 15, open, false, mx, my, () -> {
 			try {

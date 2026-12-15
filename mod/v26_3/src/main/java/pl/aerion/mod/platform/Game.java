@@ -35,6 +35,14 @@ public final class Game {
 		org.lwjgl.sdl.SDLVideo.SDL_RaiseWindow(w);
 	}
 
+	/** Reads the menu's panorama again (see MenuPanorama). */
+	public static void reloadPanorama() {
+		Minecraft mc = Minecraft.getInstance();
+		var id = net.minecraft.resources.Identifier.withDefaultNamespace("textures/gui/title/background/panorama");
+		// Read at once: the game only does that while it loads, and a cube without pictures stops it.
+		mc.getTextureManager().registerAndLoad(id, new net.minecraft.client.renderer.texture.CubeMapTexture(id));
+	}
+
 	/** The loading screen covers the game. */
 	public static boolean loading() {
 		return Minecraft.getInstance().gui.overlay() != null;

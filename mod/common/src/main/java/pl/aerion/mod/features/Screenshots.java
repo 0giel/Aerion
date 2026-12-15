@@ -67,7 +67,8 @@ public final class Screenshots {
 				.append(button("delete", name, ChatFormatting.RED));
 	}
 
-	private static MutableComponent button(String action, String name, ChatFormatting color) {
+	/** A button in the chat; its click comes back to {@link #clicked}. */
+	public static MutableComponent button(String action, String name, ChatFormatting color) {
 		return Component.literal(" [" + Lang.tr("aerion.shot." + action) + "]").withStyle(Style.EMPTY.withColor(color)
 				.withClickEvent(new ClickEvent.CopyToClipboard(MARK + action + ":" + name))
 				.withHoverEvent(new HoverEvent.ShowText(Component.literal(Lang.tr("aerion.shot." + action + "Hint")))));
@@ -96,6 +97,10 @@ public final class Screenshots {
 		String[] parts = copy.value().substring(MARK.length()).split(":", 2);
 		if (parts.length < 2) return true;
 		String action = parts[0], name = parts[1];
+		if (action.equals("menu")) {
+			pl.aerion.mod.MenuShots.useLast();
+			return true;
+		}
 		if (action.equals("folder")) {
 			Path dir = folder();
 			if (Files.isDirectory(dir)) Game.openPath(dir);

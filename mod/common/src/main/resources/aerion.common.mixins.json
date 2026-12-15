@@ -25,6 +25,7 @@
 		"EntityMixin",
 		"FramerateLimitMixin",
 		"GameRendererShotMixin",
+		"ShotHandMixin",
 		"HurtCamMixin",
 		"HitOverlayMixin",
 		"ItemStackMixin",

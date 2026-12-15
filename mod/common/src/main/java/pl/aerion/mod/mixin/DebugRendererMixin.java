@@ -19,6 +19,8 @@ import pl.aerion.mod.features.Waypoints;
 abstract class DebugRendererMixin {
 	@Inject(method = "emitGizmos", at = @At("TAIL"))
 	private void aerion$hitboxes(Frustum frustum, double x, double y, double z, float partial, CallbackInfo ci) {
+		// A picture for the menu shows only the world.
+		if (pl.aerion.mod.MenuShots.framing()) return;
 		try {
 			long t = System.nanoTime();
 			Hitboxes.emit(partial);

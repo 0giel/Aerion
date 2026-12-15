@@ -8,6 +8,7 @@
 		"OverlayTextureMixin",
 		"BlockParticlesMixin",
 		"LightNowMixin",
+		"PanoramaMixin",
 		"TabListMixin",
 		"NameTagLookMixin",
 		"HandSwapMixin",

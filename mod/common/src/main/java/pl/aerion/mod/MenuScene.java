@@ -16,7 +16,7 @@ import pl.aerion.mod.platform.Textures;
 /**
  * What the menus show behind them (Game look → Menu background): the aurora in the theme's
  * colours (the default), two plain colours, a picture of the player's own (a file put in
- * `aerion-backgrounds` or a screenshot), the game's own turning panorama tinted with the theme, or
+ * `aerion-backgrounds`, a screenshot, or pictures and panoramas Aerion takes, see MenuShots), the game's own turning panorama tinted with the theme, or
  * the player's own world - a picture taken now and then while they play, blurred and drifting
  * slowly. The two colours, the aurora's colour and strength, the particles and how fast it all
  * moves can be chosen for any of them.
@@ -44,7 +44,7 @@ public final class MenuScene {
 		String now = mode();
 		int i = java.util.Arrays.asList(SCENES).indexOf(now);
 		String next = SCENES[(i + 1) % SCENES.length];
-		if (next.equals("picture") && picture() == null) next = "panorama";
+		if (next.equals("picture") && picture() == null && (!MenuShots.panoramas() || MenuPanorama.all().isEmpty())) next = "panorama";
 		JsonObject f = AerionClient.feature("menus");
 		if (f != null) {
 			JsonObject o = f.has("options") && f.get("options").isJsonObject() ? f.getAsJsonObject("options") : new JsonObject();
@@ -120,14 +120,15 @@ public final class MenuScene {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-backgrounds");
 	}
 
-	/** Pictures to choose from: the player's own first, then screenshots, the newest first. */
+	/** Pictures to choose from: the player's own first, then the ones taken by themselves and screenshots, the newest first. */
 	public static List<Path> pictures() {
 		List<Path> out = new ArrayList<>(listed(folder()));
+		out.addAll(listed(MenuShots.auto()));
 		out.addAll(listed(Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots")));
 		return out.size() > 60 ? out.subList(0, 60) : out;
 	}
 
-	private static List<Path> listed(Path dir) {
+	static List<Path> listed(Path dir) {
 		if (!Files.isDirectory(dir)) return List.of();
 		record Found(Path path, long time) {}
 		List<Found> found = new ArrayList<>();
@@ -143,18 +144,40 @@ public final class MenuScene {
 		return found.stream().map(Found::path).toList();
 	}
 
-	/** How a picture is kept in the settings: its folder and name ("s/…" for a screenshot). */
+	/** How a picture is kept in the settings: its folder and name ("s/…" for a screenshot, "a/…" for one taken by itself). */
 	public static String pictureId(Path p) {
-		return (p.startsWith(folder()) ? "b/" : "s/") + p.getFileName();
+		return (p.startsWith(MenuShots.auto()) ? "a/" : p.startsWith(folder()) ? "b/" : "s/") + p.getFileName();
 	}
 
-	/** The chosen picture, or null when none was chosen or it is gone. */
+	private static List<Path> shots = List.of();
+	private static long shotsAt;
+
+	/** The pictures Aerion took (and the player's own files), looked up every few seconds. */
+	private static List<Path> shots() {
+		long now = System.currentTimeMillis();
+		if (shotsAt == 0 || now - shotsAt > 5000) {
+			List<Path> all = new ArrayList<>(listed(folder()));
+			all.addAll(listed(MenuShots.auto()));
+			shots = all;
+			shotsAt = now;
+		}
+		return shots;
+	}
+
+	/** Seconds a picture stays when they change by themselves. */
+	private static final int ROTATE = 30;
+
+	/** The picture to show: the chosen one, or each in turn; the newest when none was chosen; null without any. */
 	private static Path picture() {
+		List<Path> all = shots();
+		if ("1".equals(opt("rotate", "0")) && all.size() > 1) return all.get((int) (System.nanoTime() / 1_000_000_000L / ROTATE % all.size()));
 		String id = opt("picture", "");
-		if (id.length() < 3 || id.indexOf('/', 2) >= 0 || id.indexOf('\\') >= 0) return null;
-		Path dir = id.startsWith("b/") ? folder() : Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots");
-		Path p = dir.resolve(id.substring(2));
-		return Files.isRegularFile(p) ? p : null;
+		if (id.length() >= 3 && id.indexOf('/', 2) < 0 && id.indexOf('\\') < 0) {
+			Path dir = id.startsWith("b/") ? folder() : id.startsWith("a/") ? MenuShots.auto() : Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots");
+			Path p = dir.resolve(id.substring(2));
+			if (Files.isRegularFile(p)) return p;
+		}
+		return all.isEmpty() ? null : all.get(0);
 	}
 
 	/** Whether a picture of the player's world exists yet (before the first game there is none). */
@@ -162,9 +185,12 @@ public final class MenuScene {
 		return Files.exists(file());
 	}
 
-	/** The game's panorama stays, with the theme laid over it. */
+	/**
+	 * The game's turning panorama stays (with its own pictures or the player's), the theme laid over it.
+	 * The game's is also there for a player who wants their own but has not made one yet.
+	 */
 	public static boolean vanillaPanorama() {
-		return "panorama".equals(mode());
+		return "panorama".equals(mode()) || "picture".equals(mode()) && MenuShots.panoramas();
 	}
 
 	/** The theme's colour over the panorama, stronger towards the bottom. */
@@ -190,7 +216,13 @@ public final class MenuScene {
 
 	// --- The player's world ---------------------------------------------------------------------
 
-	private static final Identifier WORLD = Identifier.fromNamespaceAndPath("aerion", "menu/world");
+	private static final Identifier[] WORLD = {Identifier.fromNamespaceAndPath("aerion", "menu/world"), Identifier.fromNamespaceAndPath("aerion", "menu/world2")};
+	/** A picture on the graphics card; the last one stays under the next while that fades in. */
+	private record Shown(Identifier id, int w, int h) {}
+
+	private static Shown shown, before;
+	private static long shownAt;
+	private static final float FADE = 1.2e9f;
 	private static final int WIDTH = 640;
 	private static int texW, texH, madeBlur = -1;
 	private static long lastShot;
@@ -267,7 +299,7 @@ public final class MenuScene {
 		if (key.equals(wantedFor) && now - wantedAt < 500) return;
 		wantedFor = key;
 		wantedAt = now;
-		wanted = "world".equals(mode) ? file() : "picture".equals(mode) ? picture() : null;
+		wanted = "world".equals(mode) ? file() : "picture".equals(mode) && !MenuShots.panoramas() ? picture() : null;
 		try {
 			wantedStamp = wanted != null && Files.exists(wanted) ? Files.getLastModifiedTime(wanted).toMillis() : -1;
 		} catch (Exception e) {
@@ -280,43 +312,54 @@ public final class MenuScene {
 	private static boolean drawPicture(Gfx g, Theme t) {
 		look();
 		if (wanted == null) return false;
-		String key = wanted + "|" + wantedStamp;
-		if (!key.equals(loadedKey) && !loading) load(wanted, key);
 		int blur = number("blur", 6, 0, 20);
-		if (!key.equals(loadedKey) && texW == 0) return false;
+		// Without the blur more of the picture's detail is kept.
+		String key = wanted + "|" + wantedStamp + (blur == 0 ? "|sharp" : "");
+		if (!key.equals(loadedKey) && !loading) load(wanted, key, blur);
 		if (source != null && blur != madeBlur) upload(blur);
-		if (madeBlur < 0) return false;
+		if (shown == null) return false;
 		// Slowly drifting and breathing, a little bigger than the screen so no edge shows; with the
 		// motion off it fills the screen exactly.
 		double time = time();
 		float move = Math.min(1f, speed());
 		float zoom = 1f + move * (0.12f + 0.03f * (float) Math.sin(time / 23));
 		int sw = g.width(), sh = g.height();
-		float scale = Math.max((float) sw / texW, (float) sh / texH) * zoom;
-		int dw = Math.round(texW * scale), dh = Math.round(texH * scale);
-		int ox = Math.round((sw - dw) / 2f + move * (float) Math.sin(time / 31) * (dw - sw) / 2.2f);
-		int oy = Math.round((sh - dh) / 2f + move * (float) Math.cos(time / 37) * (dh - sh) / 2.2f);
-		g.texture(WORLD, ox, oy, dw, dh, texW, texH, 0xFFFFFFFF);
+		float in = before == null ? 1f : Math.min(1f, (System.nanoTime() - shownAt) / FADE);
+		if (in < 1f) fill(g, before, sw, sh, zoom, move, time, 0xFFFFFFFF);
+		else before = null;
+		fill(g, shown, sw, sh, zoom, move, time, Math.round(in * 255) << 24 | 0xFFFFFF);
 		tint(g, t);
 		return true;
 	}
 
-	/** A picture no wider than this (a big screenshot would take long to blur). */
-	private static final int MAX_WIDTH = 1280;
+	private static void fill(Gfx g, Shown s, int sw, int sh, float zoom, float move, double time, int color) {
+		float scale = Math.max((float) sw / s.w, (float) sh / s.h) * zoom;
+		int dw = Math.round(s.w * scale), dh = Math.round(s.h * scale);
+		int ox = Math.round((sw - dw) / 2f + move * (float) Math.sin(time / 31) * (dw - sw) / 2.2f);
+		int oy = Math.round((sh - dh) / 2f + move * (float) Math.cos(time / 37) * (dh - sh) / 2.2f);
+		g.texture(s.id, ox, oy, dw, dh, s.w, s.h, color);
+	}
 
-	private static void load(Path p, String key) {
+	/** A picture no wider than this (a big screenshot would take long to blur). */
+	private static final int MAX_WIDTH = 1280, SHARP_WIDTH = 1920;
+
+	private static void load(Path p, String key, int blur) {
 		loading = true;
 		Thread th = new Thread(() -> {
 			try {
 				BufferedImage img = ImageIO.read(p.toFile());
 				if (img != null) {
-					if (img.getWidth() > MAX_WIDTH) img = smaller(img, MAX_WIDTH);
+					int most = blur == 0 ? SHARP_WIDTH : MAX_WIDTH;
+					if (img.getWidth() > most) img = smaller(img, most);
 					int w = img.getWidth(), h = img.getHeight();
 					int[] px = img.getRGB(0, 0, w, h, null, 0, w);
+					int[] done = blurred(px, w, h, blur);
 					synchronized (MenuScene.class) {
 						texW = w;
 						texH = h;
 						source = px;
+						ready = done;
+						readyBlur = blur;
 						madeBlur = -2; // makes the next frame upload it
 					}
 				}
@@ -343,12 +386,28 @@ public final class MenuScene {
 	}
 
 	private static synchronized void upload(int blur) {
-		// The same look at any size: the world's picture is 640 wide, a screenshot up to twice that.
-		int r = Math.round(blur * texW / (float) WIDTH);
-		int[] px = blur > 0 ? blur(source, texW, texH, Math.max(1, r)) : source.clone();
-		for (int i = 0; i < px.length; i++) px[i] |= 0xFF000000;
-		Textures.registerSmooth(WORLD, texW, texH, px);
+		// A new picture was blurred where it was read; another blur is worked out here.
+		int[] px = ready != null && readyBlur == blur ? ready : blurred(source, texW, texH, blur);
+		ready = null;
+		boolean next = madeBlur == -2 || shown == null;
+		Identifier id = !next ? shown.id : shown != null && shown.id == WORLD[0] ? WORLD[1] : WORLD[0];
+		if (next) {
+			before = shown;
+			shownAt = System.nanoTime();
+		}
+		Textures.registerSmooth(id, texW, texH, px);
+		shown = new Shown(id, texW, texH);
 		madeBlur = blur;
+	}
+
+	private static int[] ready;
+	private static int readyBlur;
+
+	/** The same look at any size: the world's picture is 640 wide, a screenshot up to three times that. */
+	private static int[] blurred(int[] src, int w, int h, int blur) {
+		int[] px = blur > 0 ? blur(src, w, h, Math.max(1, Math.round(blur * w / (float) WIDTH))) : src.clone();
+		for (int i = 0; i < px.length; i++) px[i] |= 0xFF000000;
+		return px;
 	}
 
 	/** Three box blurs (close to a Gaussian), across and then down. */

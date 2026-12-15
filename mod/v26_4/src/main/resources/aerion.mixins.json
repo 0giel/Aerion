@@ -9,6 +9,7 @@
 		"SkinDownloadMixin",
 		"BlockParticlesMixin",
 		"LightNowMixin",
+		"PanoramaMixin",
 		"TabListMixin",
 		"NameTagLookMixin",
 		"HandSwapMixin",

@@ -35,6 +35,15 @@ public final class Game {
 		org.lwjgl.sdl.SDLVideo.SDL_RaiseWindow(w);
 	}
 
+	/** Reads the menu's panorama again (see MenuPanorama). */
+	public static void reloadPanorama() {
+		Minecraft mc = Minecraft.getInstance();
+		mc.gameRenderer.registerPanoramaTextures(mc.getTextureManager());
+		// This version reads a texture when it is first asked for; while the menu is being drawn that
+		// would be too late (the game stops with an error), so it is asked for here.
+		mc.getTextureManager().getTexture(net.minecraft.resources.Identifier.withDefaultNamespace("textures/gui/title/background/panorama"));
+	}
+
 	/** The loading screen covers the game. */
 	public static boolean loading() {
 		return Minecraft.getInstance().gui.overlay() != null;
