@@ -220,7 +220,7 @@ public final class AerionMenu implements Page {
 			Map.entry("food", List.of(Option.toggle("saturation", true), Option.toggle("preview", true), Option.toggle("tooltip", true))),
 			Map.entry("hitboxes", List.of(
 					Option.colour("color", "#ffffff"), Option.toggle("reach", true), Option.colour("reachColor", "#ff5555"),
-					Option.number("width", 2, 1, 6), Option.number("fill", 0, 0, 100), new Option("range", "128", null, null, 8, 512, false, 8, ""),
+					Option.number("width", 2, 1, 6), Option.number("fill", 0, 0, 100), new Option("range", "512", null, null, 8, 512, false, 8, ""),
 					Option.toggle("aim", false), Option.colour("aimColor", "#ffe25a"), Option.toggle("players", true), Option.toggle("mobs", true), Option.toggle("others", false), Option.toggle("look", false))),
 			Map.entry("overlays", List.of(
 					Option.number("fireDrop", 0, 0, 100), Option.number("fireOpacity", 90, 0, 100), Option.toggle("pumpkin", false), Option.toggle("snow", false),

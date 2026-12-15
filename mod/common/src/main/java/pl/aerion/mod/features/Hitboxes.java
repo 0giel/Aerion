@@ -35,7 +35,7 @@ public final class Hitboxes {
 	/** Options of one kind of entity: shown or hidden whatever its group, and its colour. */
 	public static final String SHOW = "show:", COLOR = "color:";
 	/** How far the boxes reach, at most and unless chosen (the server sends entities up to its own limit). */
-	public static final int RANGE = 128, MAX_RANGE = 512;
+	public static final int RANGE = 512, MAX_RANGE = 512;
 	/** Aerion's box is this much bigger on every side, so it never mixes with the game's. */
 	private static final double GAP = 0.01;
 
