@@ -753,6 +753,8 @@ public final class Lang {
 			Map.entry("aerion.profile.serversHint", new String[] {"Joining one of these servers switches to this profile; leaving switches back. Addresses or IPs, separated by commas.", "Po wejściu na jeden z tych serwerów gra włączy ten profil, a po wyjściu wróci do poprzedniego. Adresy albo IP, oddzielone przecinkami."}),
 			Map.entry("aerion.profile.enterHint", new String[] {"Enter saves, Esc cancels.", "Enter zapisuje, Esc anuluje."}),
 			Map.entry("aerion.profile.delete", new String[] {"Delete this profile", "Usuń ten profil"}),
+			Map.entry("aerion.menu.mods", new String[] {"Mods", "Mody"}),
+			Map.entry("aerion.menu.modsHint", new String[] {"Mods: add, update, switch off", "Mody: dodaj, zaktualizuj, wyłącz"}),
 			Map.entry("aerion.nav.addMods", new String[] {"Add mods", "Dodaj mody"}),
 			Map.entry("aerion.hint.addMods", new String[] {"Mods, packs and shaders from Modrinth.", "Mody, paczki i shadery z Modrinth."}),
 			Map.entry("aerion.add.mod", new String[] {"Mods", "Mody"}),

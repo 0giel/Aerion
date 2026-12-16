@@ -98,8 +98,6 @@ fn resolution(settings: &Settings, inst: &Instance) -> Option<(u32, u32)> {
         .map(|r| (r.width, r.height))
 }
 
-/// Where Quick Play goes, as (world, server): a server asked for right now wins; otherwise the
-/// instance's world, then its server.
 /// Where a launch goes straight to, instead of the instance's own setting (Quick Play).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Join {
@@ -107,8 +105,12 @@ pub enum Join {
     Server(String),
     /// A world in `saves/`, by its folder name (one that doesn't exist is ignored).
     World(String),
+    /// The title screen, whatever the instance's setting says (a restart asked from there).
+    Menu,
 }
 
+/// Where Quick Play goes, as (world, server): a place asked for right now wins; otherwise the
+/// instance's world, then its server.
 fn quick_play(
     inst: &Instance,
     game_dir: &std::path::Path,
@@ -117,6 +119,7 @@ fn quick_play(
     let (join_server, join_world) = match join {
         Some(Join::Server(s)) => (Some(s), None),
         Some(Join::World(w)) => (None, Some(w)),
+        Some(Join::Menu) => return (None, None),
         None => (None, None),
     };
     let world = if join_server.is_some() {

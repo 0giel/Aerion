@@ -170,6 +170,28 @@ def icon_atlas():
         f.write(f"{cell} {cols} {atlas.size[0]} {atlas.size[1]}\n" + "\n".join(names) + "\n")
 
 
+def mods_sprite():
+    """The title screen's "Mods" button: a puzzle piece in the size and style of the game's own 15 px icons."""
+    def box(x0, y0, x1, y1):
+        return {(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+    # The body, a tab on top and one on the right (each a neck and a head), a slot on the left.
+    piece = box(1, 4, 10, 13) | box(5, 3, 6, 3) | box(4, 1, 7, 2) | box(11, 8, 11, 9) | box(12, 7, 13, 10)
+    piece -= box(1, 8, 1, 9) | box(2, 7, 3, 10)
+    im = Image.new("RGBA", (15, 15), (0, 0, 0, 0))
+    for x in range(15):
+        for y in range(15):
+            if (x, y) in piece:
+                light = (x - 1, y) not in piece or (x, y - 1) not in piece
+                dark = (x + 1, y) not in piece or (x, y + 1) not in piece
+                im.putpixel((x, y), (0x8A, 0xF0, 0xB0, 255) if light else (0x27, 0x94, 0x5A, 255) if dark else (0x43, 0xC9, 0x7E, 255))
+            elif any((x + a, y + b) in piece for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                im.putpixel((x, y), (0x10, 0x33, 0x22, 255))
+    # In the mod's own pack: without Fabric API the game doesn't read the mod's assets folder.
+    out = os.path.join(OUT, "../../aerionpack/assets/aerion/textures/gui/sprites/icon")
+    os.makedirs(out, exist_ok=True)
+    im.save(os.path.join(out, "mods.png"), optimize=True)
+
+
 def display_font():
     """Unbounded at weight 700 as one static font, from the launcher's two woff2 subsets."""
     from fontTools.ttLib import TTFont
@@ -195,4 +217,5 @@ DISPLAY_CHARS = list(range(0x20, 0x7F)) + list(range(0xA0, 0x180)) + [0x2013, 0x
 font_atlas(ImageFont.truetype(FONT, EM), "font", CHARS)
 font_atlas(display_font(), "display", DISPLAY_CHARS)
 icon_atlas()
+mods_sprite()
 print("done")

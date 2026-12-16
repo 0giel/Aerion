@@ -51,7 +51,7 @@ public final class AerionMenu implements Page {
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	private static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	private static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
-	private static final int WIN_W = 480, WIN_H = 280;
+	private static final int WIN_W = 480, WIN_H = 296;
 	/** The new layout's window: wider, so a module's settings fit beside the list. */
 	private static final int WIN_W_NEW = 600;
 	/** Narrowest content where the list and the inspector go side by side. */
@@ -334,6 +334,15 @@ public final class AerionMenu implements Page {
 		return new AerionMenu();
 	}
 
+	/** The same from the title screen's "Mods" button: closing it goes back there, not to the HUD layout. */
+	public static AerionMenu modsFromTitle() {
+		AerionMenu m = mods();
+		m.fromTitle = true;
+		return m;
+	}
+
+	private boolean fromTitle;
+
 	/** Opens with the search over all settings, `typed` already in it (from the control panel). */
 	static AerionMenu search(String typed) {
 		AerionMenu m = new AerionMenu();
@@ -404,6 +413,7 @@ public final class AerionMenu implements Page {
 
 	private void leave() {
 		if (docked) onClose.run();
+		else if (fromTitle && pl.aerion.mod.platform.Game.screen() != null) pl.aerion.mod.platform.Game.screen().onClose();
 		else toLayout();
 	}
 
@@ -659,7 +669,7 @@ public final class AerionMenu implements Page {
 			} else if (live() && !panelMode()) {
 				backToPanel();
 			} else {
-				toLayout();
+				leave();
 			}
 			return true;
 		}
@@ -837,14 +847,15 @@ public final class AerionMenu implements Page {
 		if (lastFrame != 0) dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
 		lastFrame = now;
 
-		if (!docked && Minecraft.getInstance().level == null && t != null) {
+		// Out of a world the chosen menu background is already there, blurred, as behind the game's own menus.
+		if (!docked && !veil() && Minecraft.getInstance().level == null && t != null) {
 			Draw.background(g, t, 0xFF);
 			Particles.draw(g, t);
 		}
 		// A whole number of screen pixels per unit keeps text and lines sharp; about 60% of the
 		// window's height, so a large window with a high GUI scale doesn't get a huge menu.
 		int k = Gfx.realGuiScale(), realH = g.height() * k, realW = g.width() * k;
-		int p = Math.max(2, (int) (realH * 0.62f / WIN_H));
+		int p = Math.max(2, (int) (realH * 0.62f / 280));
 		toUnits = (float) k / p;
 		unitsW = realW / p;
 		unitsH = realH / p;
@@ -2593,7 +2604,7 @@ public final class AerionMenu implements Page {
 
 
 	/** Height of the sidebar's entries with their headings, and of the player at its foot. */
-	private static final int NAV_H = 240, FOOT_H = 32;
+	private static final int NAV_H = 254, FOOT_H = 32;
 	private boolean navCompact;
 
 	private void sidebar(int left, int top, int h) {

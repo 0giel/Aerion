@@ -63,10 +63,44 @@ abstract class MenuButtonMixin extends Screen {
 		}
 	}
 
+	/**
+	 * "Mods" in the row of small icons: the list of this instance's mods. On 26.x the row moves
+	 * over to stay in the middle; on 1.21.11 the icons stand on both sides of "Options" and
+	 * "Quit", and this one goes outside the right one. Gone with the other icons, and with a
+	 * launcher that can't change mods.
+	 */
+	private void modsButton() {
+		if (MenuLook.hidden("icons") || !pl.aerion.mod.features.GameMods.available()) return;
+		java.util.List<net.minecraft.client.gui.components.AbstractWidget> row = new java.util.ArrayList<>();
+		for (var child : children()) {
+			if (child instanceof net.minecraft.client.gui.components.AbstractWidget wd && Game.visible(wd) && wd.getWidth() == 20 && wd.getHeight() == 20
+					&& Math.abs(wd.getX() + 10 - width / 2) <= 150) row.add(wd);
+		}
+		if (row.isEmpty()) return;
+		int y = row.stream().mapToInt(net.minecraft.client.gui.components.AbstractWidget::getY).max().getAsInt();
+		row.removeIf(wd -> wd.getY() != y);
+		row.sort(java.util.Comparator.comparingInt(net.minecraft.client.gui.components.AbstractWidget::getX));
+		boolean together = row.get(row.size() - 1).getX() - row.get(0).getX() <= (row.size() - 1) * 28;
+		if (together) for (var wd : row) wd.setX(wd.getX() - 12);
+		int x = row.get(row.size() - 1).getX() + 24;
+		Screen self = this;
+		var mods = net.minecraft.client.gui.components.SpriteIconButton.builder(Component.literal(Lang.tr("aerion.menu.mods")),
+						b -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.modsFromTitle(), self)), true)
+				.width(20)
+				.sprite(net.minecraft.resources.Identifier.fromNamespaceAndPath("aerion", "icon/mods"), 15, 15)
+				.build();
+		mods.setPosition(x, y);
+		mods.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.menu.modsHint"))));
+		addRenderableWidget(mods);
+	}
+
 	@Inject(method = "init", at = @At("TAIL"))
 	private void aerion$menuButton(CallbackInfo ci) {
 		Screen self = this;
-		if (self instanceof TitleScreen) hideButtons();
+		if (self instanceof TitleScreen) {
+			hideButtons();
+			modsButton();
+		}
 		addRenderableWidget(Button.builder(
 						Component.literal(Lang.tr("aerion.menu.button")),
 						b -> Game.setScreen(new EditorScreen(new HudEditor(), self)))

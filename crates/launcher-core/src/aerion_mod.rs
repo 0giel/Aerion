@@ -256,13 +256,17 @@ pub fn take_relaunch(paths: &Paths, instance_id: &str) -> bool {
     std::fs::remove_file(sibling(&status_file(paths, instance_id), "relaunch")).is_ok()
 }
 
-/// Where the mod said the player was when it closed for a restart: read once and removed.
+/// Where the mod said the player was when it closed for a restart: read once and removed. An
+/// empty note means the menus.
 pub fn take_rejoin(paths: &Paths, instance_id: &str) -> Option<crate::instances::launch::Join> {
     use crate::instances::launch::Join;
     let path = sibling(&status_file(paths, instance_id), "rejoin");
     let text = std::fs::read_to_string(&path).ok()?;
     let _ = std::fs::remove_file(&path);
     let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+    if value.as_object().is_some_and(|o| o.is_empty()) {
+        return Some(Join::Menu);
+    }
     let text_of = |k: &str| {
         value
             .get(k)
@@ -323,6 +327,27 @@ pub fn read_status(paths: &Paths, instance_id: &str) -> Option<Status> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejoin_note_leads_back_where_the_player_was() {
+        use crate::instances::launch::Join;
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::at(dir.path().to_path_buf(), false);
+        let note = sibling(&status_file(&paths, "i"), "rejoin");
+        std::fs::create_dir_all(note.parent().unwrap()).unwrap();
+        assert_eq!(take_rejoin(&paths, "i"), None);
+        for (text, join) in [
+            ("{}", Some(Join::Menu)),
+            (r#"{"world":"Home"}"#, Some(Join::World("Home".into()))),
+            (r#"{"server":"a.b:1"}"#, Some(Join::Server("a.b:1".into()))),
+            (r#"{"world":"../x"}"#, None),
+            ("not json", None),
+        ] {
+            std::fs::write(&note, text).unwrap();
+            assert_eq!(take_rejoin(&paths, "i"), join, "{text}");
+            assert!(!note.exists());
+        }
+    }
 
     #[test]
     fn theme_request_is_read_once() {

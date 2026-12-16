@@ -101,7 +101,7 @@ pub async fn start_launch(
         Some(inst.name.clone()),
         Some(id.clone()),
         move |ctx| async move {
-            let enters = join.is_some();
+            let enters = matches!(join, Some(Join::World(_) | Join::Server(_)));
             let (plan, after) = prepare(&app2, &id, account_id, join, &ctx).await?;
             games::start(app2.clone(), plan, after, enters);
             Ok(None)
@@ -198,7 +198,7 @@ pub async fn hand_over(
         Some(id.clone()),
         move |ctx| async move {
             let state = app2.state::<AppState>();
-            let enters = join.is_some();
+            let enters = matches!(join, Some(Join::World(_) | Join::Server(_)));
             let tell = |p: Progress| {
                 if let Err(e) = handover::tell(&state.paths, &id, &p) {
                     tracing::warn!(error = %e, "couldn't tell the waiting game");

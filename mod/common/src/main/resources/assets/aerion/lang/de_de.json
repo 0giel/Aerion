@@ -514,6 +514,8 @@
  "aerion.profile.enterHint": "Enter speichert, Esc bricht ab.",
  "aerion.profile.delete": "Dieses Profil löschen",
  "aerion.nav.profiles": "HUD-Profile",
+ "aerion.menu.mods": "Mods",
+ "aerion.menu.modsHint": "Mods: hinzufügen, aktualisieren, abschalten",
  "aerion.nav.addMods": "Mods hinzufügen",
  "aerion.hint.addMods": "Mods, Pakete und Shader von Modrinth.",
  "aerion.add.mod": "Mods",
