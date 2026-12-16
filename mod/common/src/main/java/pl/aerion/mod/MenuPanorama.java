@@ -78,6 +78,19 @@ public final class MenuPanorama {
 		return out;
 	}
 
+	/** Deletes the six pictures and their folder (a folder with anything else in it stays). */
+	static void delete(Path dir) {
+		try {
+			for (int i = 0; i < 6; i++) Files.deleteIfExists(side(dir, i));
+			Files.deleteIfExists(dir.resolve("screenshots"));
+			Files.deleteIfExists(dir);
+		} catch (java.nio.file.DirectoryNotEmptyException e) {
+			// Something of the player's own lies there.
+		} catch (java.io.IOException e) {
+			AerionClient.warnOnce("menu-panorama-delete", e);
+		}
+	}
+
 	/** The one to show: the chosen one, else the newest; null with another background. Looked up twice a second. */
 	static synchronized Path chosen() {
 		if (AerionClient.backdrop() == null || !MenuShots.panoramas()) return null;

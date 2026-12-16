@@ -14,7 +14,7 @@ import pl.aerion.mod.platform.Gfx;
 
 /**
  * The title screen's look in a panel on its right, the screen itself still showing (live):
- * background (aurora, colours, a picture, the game's panorama, your world; colours, motion, particles), which buttons show, whether
+ * background (aurora, a picture, the game's panorama, your world; colours, motion, particles), which buttons show, whether
  * they wear the theme, and the theme. Everything is saved at once, like the Aerion menu.
  */
 public final class MenuStylePage implements Page {
@@ -116,9 +116,8 @@ public final class MenuStylePage implements Page {
 
 		y = heading(g, Lang.tr("aerion.look.background"), x, y);
 		String scene = MenuScene.mode();
-		y = segments(g, x, y, w, new String[] {"aurora", "colors", "picture"}, scene, mouseX, mouseY, this::scene);
-		y = segments(g, x, y - 3, w, new String[] {"panorama", "world"}, scene, mouseX, mouseY, this::scene);
-		boolean flat = "aurora".equals(scene) || "colors".equals(scene), file = "picture".equals(scene), turn = "world".equals(scene);
+		y = segments(g, x, y, w, new String[] {"aurora", "picture", "panorama", "world"}, scene, mouseX, mouseY, this::scene);
+		boolean file = "picture".equals(scene), turn = "world".equals(scene), flat = !file && !turn && !"panorama".equals(scene);
 		if (file || turn) y = pictures(g, x, y, w, turn, mouseX, mouseY);
 		if (file) {
 			y = toggle(g, Lang.tr("aerion.opt.menus.autoShots"), x, y, w, "1".equals(opt("autoShots", "0")), mouseX, mouseY, v -> set("autoShots", v ? "1" : "0"));
@@ -128,11 +127,11 @@ public final class MenuStylePage implements Page {
 		if (!flat) y = slider(g, Lang.tr("aerion.look.dim"), x, y, w, number("dim", 55), 55, 0, 90, mouseX, mouseY, v -> set("dim", String.valueOf(v)));
 		y = colors(g, Lang.tr(flat ? "aerion.look.top" : "aerion.look.shadeTop"), "bgTop", x, y, w, mouseX, mouseY);
 		y = colors(g, Lang.tr(flat ? "aerion.look.bottom" : "aerion.look.shadeBottom"), "bgBottom", x, y, w, mouseX, mouseY);
-		if ("aurora".equals(scene)) {
+		if (flat) {
 			y = colors(g, Lang.tr("aerion.look.aurora"), "auroraColor", x, y, w, mouseX, mouseY);
 			y = slider(g, Lang.tr("aerion.look.auroraStrength"), x, y, w, number("aurora", 100), 100, 0, 200, mouseX, mouseY, v -> set("aurora", String.valueOf(v)));
 		}
-		if ("aurora".equals(scene) || file) y = slider(g, Lang.tr("aerion.look.motion"), x, y, w, number("motion", 100), 100, 0, 300, mouseX, mouseY, v -> set("motion", String.valueOf(v)));
+		if (flat || file) y = slider(g, Lang.tr("aerion.look.motion"), x, y, w, number("motion", 100), 100, 0, 300, mouseX, mouseY, v -> set("motion", String.valueOf(v)));
 		Txt.draw(g, Lang.tr("aerion.look.particles"), x, y + 6, 7f, text);
 		y = segments(g, x, y + 13, w, new String[] {"auto", "none", "sparkles", "dust", "snow"}, opt("bgParticles", "auto"),
 				mouseX, mouseY, v -> set("bgParticles", v));
@@ -202,6 +201,8 @@ public final class MenuStylePage implements Page {
 	private final MenuThumbs thumbs = new MenuThumbs();
 	private List<java.nio.file.Path> pictures;
 	private long picturesAt;
+	/** The panorama whose bin was clicked: another click on it deletes it, one anywhere else keeps it. */
+	private java.nio.file.Path deleting;
 
 	private void scene(String v) {
 		pictures = null; // the other kind is listed now
@@ -222,7 +223,7 @@ public final class MenuStylePage implements Page {
 			int tx = x + (i % 3) * (tw + 3), ty = y + (i / 3) * (th + 3);
 			i++;
 			String id = turn ? p.getFileName().toString() : MenuScene.pictureId(p);
-			boolean on = !rotate && id.equals(chosen);
+			boolean on = !rotate && id.equals(chosen), asked = p.equals(deleting);
 			// Only what is in view is read and drawn.
 			if (ty + th > clipTop && ty < clipBottom) {
 				g.fill(tx, ty, tx + tw, ty + th, control);
@@ -233,7 +234,24 @@ public final class MenuStylePage implements Page {
 				} else if (inside(mx, my, tx, ty, tw, th)) {
 					Draw.outline(g, tx, ty, tw, th, Colors.alpha(text, 0xA0));
 				}
+				if (asked) {
+					g.fill(tx, ty, tx + tw, ty + th, 0xD0B3261E);
+					Txt.center(g, Lang.tr("aerion.look.deleteAsk"), tx + tw / 2f, ty + th / 2f, 7f, 0xFFFFFFFF);
+				} else if (turn) {
+					boolean bin = inside(mx, my, tx + tw - 14, ty + 2, 12, 12);
+					Draw.rounded(g, tx + tw - 14, ty + 2, 12, 12, 3, bin ? 0xFFB3261E : 0xB0000000);
+					Icons.draw(g, "trash", tx + tw - 12, ty + 4, 8, 0xFFFFFFFF);
+				}
 			}
+			if (asked) {
+				hits.add(new Hit(tx, ty, tw, th, () -> {
+					MenuPanorama.delete(p);
+					if (on) set(option, "");
+					pictures = null;
+				}));
+				continue;
+			}
+			if (turn) hits.add(new Hit(tx + tw - 14, ty + 2, 12, 12, () -> deleting = p));
 			// The launcher takes a name of at most 260 bytes.
 			if (!on && id.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 260) hits.add(new Hit(tx, ty, tw, th, () -> {
 				set(option, id);
@@ -475,6 +493,7 @@ public final class MenuStylePage implements Page {
 	public boolean pressed(double x, double y, int button) {
 		boolean inView = y >= clipTop && y < clipBottom;
 		code = null;
+		deleting = null;
 		for (Area a : areas) {
 			if (inView && inside((int) x, (int) y, a.x, a.y, a.w, a.h)) {
 				picking = a;

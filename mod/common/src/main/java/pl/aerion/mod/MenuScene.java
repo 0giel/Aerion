@@ -15,7 +15,7 @@ import pl.aerion.mod.platform.Textures;
 
 /**
  * What the menus show behind them (Game look → Menu background): the aurora in the theme's
- * colours (the default), two plain colours, a picture (a file put in `aerion-backgrounds`, a
+ * colours (the default), a picture (a file put in `aerion-backgrounds`, a
  * screenshot, or one Aerion took, see MenuShots), the game's own turning panorama ("Vanilla"), or
  * a panorama of the player's world ("Your world", see MenuPanorama). The two colours, the aurora's
  * colour and strength, the particles and how fast it all moves can be chosen.
@@ -33,10 +33,11 @@ public final class MenuScene {
 
 	/** One of {@link #SCENES}. */
 	public static String mode() {
-		return opt("scene", "aurora");
+		String s = opt("scene", "aurora");
+		return java.util.Arrays.asList(SCENES).contains(s) ? s : "aurora";
 	}
 
-	public static final String[] SCENES = {"aurora", "colors", "picture", "panorama", "world"};
+	public static final String[] SCENES = {"aurora", "picture", "panorama", "world"};
 
 	/** The next background in turn (the button on the title screen), saved like any setting. */
 	public static String nextScene() {
@@ -104,12 +105,8 @@ public final class MenuScene {
 	/** Everything behind a menu out of a world, except the game's own panorama. */
 	public static void draw(Gfx g, Theme t) {
 		if (drawPicture(g, t)) return;
-		if (!"colors".equals(mode())) {
-			Draw.background(g, t, 0xFF);
-			Backdrop.draw(g, t);
-			return;
-		}
-		g.gradient(0, 0, g.width(), g.height(), Draw.behindText(t, top(t)), Draw.behindText(t, bottom(t)));
+		Draw.background(g, t, 0xFF);
+		Backdrop.draw(g, t);
 	}
 
 	// --- the player's own picture --------------------------------------------------------------
