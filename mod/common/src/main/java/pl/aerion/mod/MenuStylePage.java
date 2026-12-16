@@ -114,6 +114,9 @@ public final class MenuStylePage implements Page {
 		int y = top + 30 - scroll, x = x0 + PAD, w = W - 2 * PAD;
 		int startY = y;
 
+		y = heading(g, Lang.tr("aerion.look.buttons"), x, y);
+		y = segments(g, x, y, w, new String[] {"styled", "vanilla"}, "0".equals(opt("buttons", "1")) ? "vanilla" : "styled",
+				mouseX, mouseY, v -> set("buttons", v.equals("styled") ? "1" : "0")) + 3;
 		y = heading(g, Lang.tr("aerion.look.background"), x, y);
 		String scene = MenuScene.mode();
 		y = segments(g, x, y, w, new String[] {"aurora", "picture", "panorama", "world"}, scene, mouseX, mouseY, this::scene);
@@ -137,8 +140,7 @@ public final class MenuStylePage implements Page {
 				mouseX, mouseY, v -> set("bgParticles", v));
 
 		y += 6;
-		y = heading(g, Lang.tr("aerion.look.buttons"), x, y);
-		y = toggle(g, Lang.tr("aerion.look.styled"), x, y, w, !"0".equals(opt("buttons", "1")), mouseX, mouseY, v -> set("buttons", v ? "1" : "0"));
+		y = heading(g, Lang.tr("aerion.look.shown"), x, y);
 		y = toggle(g, Lang.tr("aerion.look.realms"), x, y, w, !MenuLook.hidden("realms"), mouseX, mouseY, v -> {
 			set("show.realms", v ? "1" : "0");
 			relayout();
