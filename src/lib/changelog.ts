@@ -10,6 +10,41 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.7.0",
+    notes: {
+      pl: [
+        "Mody z gry: dodawaj, aktualizuj, wyłączaj i usuwaj mody, paczki zasobów i shadery bez wychodzenia do launchera. Na ekranie tytułowym jest do tego nowy przycisk.",
+        "Na Linuksie gra zostaje otwarta, gdy wczytują się nowe mody, i wraca w to samo miejsce. Na Windowsie uruchamia się ponownie.",
+        "Tło menu z Twojego świata: zrób zdjęcie albo panoramę 360° w grze i ustaw ją na ekranie tytułowym.",
+        "Panel „Wygląd” na ekranie tytułowym: przyciski Aerion albo Vanilla i wybór dowolnego koloru tła.",
+        "Hitboxy: osobny kolor i przełącznik dla każdego rodzaju moba, kolor po wycelowaniu i większy zasięg.",
+        "Przezroczyste szkło łączy się między blokami w jedną szybę (wymaga Fabric API).",
+        "Nowe ustawienia: kolory trafień zależne od celu, kolory nicków i licznika TNT, grubość granic chunków i przewracanie stron książek kółkiem myszy.",
+        "Naprawione: psujące się suwaki, pełna jasność, poziomy światła w złych miejscach i wolno wczytująca się mapa.",
+      ],
+      en: [
+        "Mods from the game: add, update, switch off and remove mods, resource packs and shaders without going back to the launcher. The title screen has a new button for it.",
+        "On Linux the game stays open while new mods load and brings you back to the same place. On Windows it restarts.",
+        "Your world as the menu background: take a picture or a 360° panorama in the game and put it on the title screen.",
+        "The “Look” panel on the title screen: Aerion or Vanilla buttons, and any background colour you like.",
+        "Hitboxes: a colour and a switch for each kind of mob, a colour when you aim at it, and a longer range.",
+        "Clear glass joins between blocks into one pane (needs Fabric API).",
+        "New settings: hit colours by target, name tag and TNT timer colours, chunk border width, and turning book pages with the mouse wheel.",
+        "Fixed: glitching sliders, fullbright, light levels shown in the wrong places, and the map loading slowly.",
+      ],
+      de: [
+        "Mods aus dem Spiel: Mods, Ressourcenpakete und Shader hinzufügen, aktualisieren, abschalten und entfernen, ohne zum Launcher zu wechseln. Auf dem Titelbildschirm gibt es dafür einen neuen Knopf.",
+        "Unter Linux bleibt das Spiel offen, während neue Mods laden, und bringt dich an dieselbe Stelle zurück. Unter Windows startet es neu.",
+        "Deine Welt als Menühintergrund: Nimm im Spiel ein Bild oder ein 360°-Panorama auf und setze es auf den Titelbildschirm.",
+        "Das Aussehen-Panel auf dem Titelbildschirm: Knöpfe im Aerion- oder Vanilla-Stil und jede beliebige Hintergrundfarbe.",
+        "Hitboxen: Farbe und Schalter für jede Mob-Art, eine Farbe beim Anvisieren und mehr Reichweite.",
+        "Klares Glas verbindet sich zwischen Blöcken zu einer Scheibe (braucht Fabric API).",
+        "Neue Einstellungen: Trefferfarben je nach Ziel, Farben für Namensschilder und TNT-Timer, Breite der Chunk-Grenzen und Buchseiten mit dem Mausrad umblättern.",
+        "Behoben: fehlerhafte Regler, volle Helligkeit, Lichtstufen an falschen Stellen und eine langsam ladende Karte.",
+      ],
+    },
+  },
+  {
     version: "1.6.4",
     notes: {
       pl: [
