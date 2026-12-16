@@ -1,6 +1,7 @@
 package pl.aerion.mod;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
@@ -21,9 +22,25 @@ public final class MenuStylePage implements Page {
 
 	private record Slider(int x, int y, int w, int min, int max, IntConsumer set) {}
 
+	/** A part of the colour picker: pressed and dragged, it gets where the pointer is, 0 to 1 each way. */
+	private record Area(int x, int y, int w, int h, Place set) {}
+
+	private interface Place {
+		void at(float fx, float fy);
+	}
+
 	private final List<Hit> hits = new ArrayList<>();
 	private final List<Slider> sliders = new ArrayList<>();
 	private Slider dragging;
+	private final List<Area> areas = new ArrayList<>();
+	private Area picking;
+	/** The colour whose picker is open, and its hue, saturation and value (a hue survives black and white). */
+	private String openColor;
+	private float[] hsv;
+	/** Just opened: the panel scrolls until the whole picker is in view. */
+	private boolean reveal;
+	/** The colour code being typed, without its #; null when none is. */
+	private String code;
 	private int scroll, contentH, viewH;
 	/** The scrolled part: what is drawn there only takes clicks inside it (not under the footer). */
 	private int clipTop, clipBottom, contentFrom, contentTo;
@@ -79,6 +96,7 @@ public final class MenuStylePage implements Page {
 		line = t != null ? t.border : 0xFF3A3A40;
 		hits.clear();
 		sliders.clear();
+		areas.clear();
 		// Slides in from the right.
 		slideIn = Math.min(1f, (System.nanoTime() - opened) / 2.2e8f);
 		float ease = 1 - (1 - slideIn) * (1 - slideIn);
@@ -236,23 +254,123 @@ public final class MenuStylePage implements Page {
 		return y + 21;
 	}
 
-	private static final String[] SWATCHES = {"theme", "#101014", "#ffffff", "#ff5555", "#ff9f43", "#ffe25a", "#55dd77", "#3fd6d0", "#55aaff", "#7a6cff", "#d36cff", "#ff77b7"};
-
-	/** A label and a row of colours; the first is the theme's own. Any other is set in the Aerion menu. */
+	/** A label with its colour; a click opens the picker under it. The arrow goes back to the theme's. */
 	private int colors(Gfx g, String label, String key, int x, int y, int w, int mx, int my) {
-		Txt.draw(g, label, x, y + 6, 7f, text);
 		String now = opt(key, "theme");
-		y += 13;
-		int gap = 3, side = (w - gap * (SWATCHES.length - 1)) / SWATCHES.length, i = 0;
-		for (String v : SWATCHES) {
-			int sx = x + i++ * (side + gap);
-			boolean on = v.equals(now), over = inside(mx, my, sx, y, side, side);
-			if (v.equals("theme")) Icons.draw(g, "look", sx, y, side, on ? accent : muted);
-			else Draw.rounded(g, sx, y, side, side, 3, Theme.color(v, 0xFFFFFFFF));
-			if (on || over) Draw.outline(g, sx - 1, y - 1, side + 2, side + 2, on ? accent : Colors.alpha(text, 0x80));
-			if (!on) hits.add(new Hit(sx, y, side, side, () -> set(key, v)));
+		boolean own = !"theme".equals(now), open = key.equals(openColor), over = inside(mx, my, x, y, w, ROW);
+		int color = own ? Theme.color(now, 0xFFFFFFFF) : themeColor(key);
+		if (over) Draw.rounded(g, x - 3, y, w + 6, ROW, 3, Colors.alpha(text, 0x10));
+		Txt.draw(g, label, x, y + ROW / 2f, 7f, text);
+		Icons.draw(g, open ? "chevronUp" : "chevronDown", x + w - 9, y + 5, 8, over ? text : muted);
+		int sx = x + w - 38;
+		Draw.rounded(g, sx - 1, y + 3, 26, 12, 4, Colors.alpha(text, 0x50));
+		Draw.rounded(g, sx, y + 4, 24, 10, 3, 0xFF000000 | color);
+		if (own) {
+			boolean back = inside(mx, my, sx - 16, y + 3, 12, 12);
+			if (back) Draw.rounded(g, sx - 16, y + 3, 12, 12, 2, control);
+			Icons.draw(g, "undo", sx - 14, y + 5, 8, back ? text : muted);
+			hits.add(new Hit(sx - 16, y + 3, 12, 12, () -> {
+				code = null;
+				set(key, "theme");
+			}));
 		}
-		return y + side + 5;
+		hits.add(new Hit(x - 3, y, w + 6, ROW, () -> {
+			openColor = open ? null : key;
+			code = null;
+			hsv = null;
+			reveal = !open;
+		}));
+		y += ROW + 2;
+		return open ? picker(g, key, color, x, y, w, mx, my) : y;
+	}
+
+	private static int themeColor(String key) {
+		Theme t = AerionClient.theme();
+		if (t == null) return 0xFF000000;
+		return switch (key) {
+			case "bgTop" -> MenuScene.top(t);
+			case "bgBottom" -> MenuScene.bottom(t);
+			default -> MenuScene.aurora(t);
+		};
+	}
+
+	/** Saturation and brightness, hue, and the code to type. */
+	private int picker(Gfx g, String key, int color, int x, int y, int w, int mx, int my) {
+		if (hsv == null || (Colors.hsv(hsv[0], hsv[1], hsv[2]) & 0xFFFFFF) != (color & 0xFFFFFF)) hsv = Colors.toHsv(color);
+		float[] c = hsv;
+		int h = 56;
+		for (int i = 0; i < w; i++) g.gradient(x + i, y, x + i + 1, y + h, Colors.hsv(c[0], (float) i / (w - 1), 1f), 0xFF000000);
+		knob(g, x + c[1] * (w - 1), y + (1 - c[2]) * (h - 1), color);
+		areas.add(new Area(x, y, w, h, (fx, fy) -> {
+			c[1] = fx;
+			c[2] = 1 - fy;
+			pick(key, c);
+		}));
+		y += h + 6;
+		for (int i = 0; i < w; i++) g.fill(x + i, y, x + i + 1, y + 7, Colors.hsv((float) i / w, 1f, 1f));
+		knob(g, x + c[0] * (w - 1), y + 3.5f, Colors.hsv(c[0], 1f, 1f));
+		areas.add(new Area(x, y - 2, w, 11, (fx, fy) -> {
+			c[0] = Math.min(0.999f, fx);
+			// Black, white and grey have no hue to change, so a colour comes out of them first.
+			if (c[2] < 0.1f) c[2] = 0.8f;
+			if (c[1] < 0.1f) c[1] = 0.8f;
+			pick(key, c);
+		}));
+		y += 13;
+		boolean typing = code != null;
+		int fw = 64;
+		if (typing) Draw.rounded(g, x - 1, y - 1, fw + 2, 17, 4, accent);
+		Draw.rounded(g, x, y, fw, 15, 3, typing || !inside(mx, my, x, y, fw, 15) ? control : Colors.mix(control, text, 0.1f));
+		String shown = typing ? "#" + code + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : hex(color);
+		Txt.draw(g, shown, x + 7, y + 7.5f, 7f, text);
+		hits.add(new Hit(x, y, fw, 15, () -> code = ""));
+		y += 22;
+		if (reveal) {
+			reveal = false;
+			if (y > clipBottom) scroll += y - clipBottom;
+		}
+		return y;
+	}
+
+	private void pick(String key, float[] c) {
+		code = null;
+		set(key, hex(Colors.hsv(c[0], c[1], c[2])));
+	}
+
+	private static void knob(Gfx g, float cx, float cy, int color) {
+		int kx = Math.round(cx), ky = Math.round(cy);
+		Draw.rounded(g, kx - 5, ky - 5, 10, 10, 5, 0x70000000);
+		Draw.rounded(g, kx - 4, ky - 4, 8, 8, 4, 0xFFFFFFFF);
+		Draw.rounded(g, kx - 3, ky - 3, 6, 6, 3, 0xFF000000 | color);
+	}
+
+	private static String hex(int argb) {
+		return String.format("#%06x", argb & 0xFFFFFF);
+	}
+
+	@Override
+	public boolean charTyped(int codepoint) {
+		if (code == null || openColor == null) return false;
+		if (Character.digit(codepoint, 16) >= 0) {
+			code += Character.toLowerCase((char) codepoint);
+			if (code.length() == 6) {
+				set(openColor, "#" + code);
+				code = null;
+			}
+		}
+		return true;
+	}
+
+	@Override
+	public boolean keyPressed(InputConstants.Key key) {
+		if (code == null) return false;
+		int k = key.getValue();
+		if (k == InputConstants.KEY_BACKSPACE) {
+			if (!code.isEmpty()) code = code.substring(0, code.length() - 1);
+		} else if (k == InputConstants.KEY_ESCAPE || k == InputConstants.KEY_RETURN) {
+			code = null;
+		}
+		return true;
 	}
 
 	private int number(String key, int fallback) {
@@ -356,6 +474,14 @@ public final class MenuStylePage implements Page {
 	@Override
 	public boolean pressed(double x, double y, int button) {
 		boolean inView = y >= clipTop && y < clipBottom;
+		code = null;
+		for (Area a : areas) {
+			if (inView && inside((int) x, (int) y, a.x, a.y, a.w, a.h)) {
+				picking = a;
+				pick(x, y);
+				return false;
+			}
+		}
 		for (Slider s : sliders) {
 			if (inView && inside((int) x, (int) y, s.x, s.y, s.w, 14)) {
 				dragging = s;
@@ -383,14 +509,21 @@ public final class MenuStylePage implements Page {
 		s.set.accept(Math.round(s.min + f * (s.max - s.min)));
 	}
 
+	private void pick(double x, double y) {
+		Area a = picking;
+		a.set.at((float) Math.max(0, Math.min(1, (x - a.x) / (a.w - 1))), (float) Math.max(0, Math.min(1, (y - a.y) / (a.h - 1))));
+	}
+
 	@Override
 	public void dragged(double x, double y, int screenW, int screenH) {
+		if (picking != null) pick(x, y);
 		if (dragging != null) drag(x);
 	}
 
 	@Override
 	public void released() {
 		dragging = null;
+		picking = null;
 	}
 
 	@Override
