@@ -222,11 +222,15 @@ pub fn excluded_from_export(rel: &str) -> bool {
 
 /// What the Aerion mod keeps about the player in the game folder: where their bases are
 /// (waypoints), the terrain they explored, their computer's window titles (and the desktop's
-/// screen-share choices), a picture of their world. A shared instance never carries them.
+/// screen-share choices), pictures of their world. A shared instance never carries them.
 fn private_to_the_player(first: &str) -> bool {
     matches!(
         first,
-        "aerion-waypoints.json" | "aerion-map" | "aerion-mirrors.json" | "aerion-menu-world.png"
+        "aerion-waypoints.json"
+            | "aerion-map"
+            | "aerion-mirrors.json"
+            | "aerion-menu-world.png"
+            | "aerion-backgrounds"
     )
 }
 
@@ -265,6 +269,7 @@ mod export_tests {
             "aerion-map/abc/minecraft_overworld/0.0.png",
             "aerion-mirrors.json",
             "aerion-menu-world.png",
+            "aerion-backgrounds/panoramas/2026-12-15_23.25.06/screenshots/panorama_0.png",
         ] {
             assert!(excluded_from_export(private), "{private}");
         }

@@ -33,7 +33,7 @@ public final class MenuShots {
 
 	/** Ticks until the picture asked for is taken (the menu closes first); 0 when none is. */
 	private static int asked;
-	private static boolean askedAuto;
+	private static boolean askedAuto, askedTurn;
 	/** The frame being drawn is for a picture: nothing but the world belongs in it. */
 	private static boolean framing;
 	private static boolean turning;
@@ -49,9 +49,9 @@ public final class MenuShots {
 		return AerionClient.feature("menus");
 	}
 
-	/** Whether panoramas were chosen rather than single pictures. */
+	/** The background is a panorama of the player's world ("Your world"), not a single picture. */
 	public static boolean panoramas() {
-		return "turn".equals(HudConfig.opt(menus(), "shots", "photo"));
+		return "world".equals(MenuScene.mode());
 	}
 
 	public static boolean framing() {
@@ -66,12 +66,18 @@ public final class MenuShots {
 		return MenuScene.folder().resolve("auto");
 	}
 
-	/** Takes a picture as soon as no screen is open. */
+	/** The key and the wheel: what the chosen background shows, else a picture. */
 	public static void ask() {
+		ask(panoramas());
+	}
+
+	/** Takes a picture, or a panorama, as soon as no screen is open. */
+	public static void ask(boolean turn) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null) return;
 		asked = Game.screen() == null ? 1 : 4;
 		askedAuto = false;
+		askedTurn = turn;
 		if (Game.screen() != null) Game.setScreen(null);
 	}
 
@@ -87,7 +93,7 @@ public final class MenuShots {
 		if (Game.screen() != null) return;
 		if (asked == 0) autoShot(mc);
 		if (asked == 0 || --asked > 0) return;
-		if (!askedAuto && panoramas()) {
+		if (!askedAuto && askedTurn) {
 			panorama(mc);
 		} else {
 			framing = true;
@@ -96,7 +102,7 @@ public final class MenuShots {
 	}
 
 	private static void autoShot(Minecraft mc) {
-		if (panoramas() || !HudConfig.flag(menus(), "autoShots", false)) {
+		if (!"picture".equals(MenuScene.mode()) || !HudConfig.flag(menus(), "autoShots", false)) {
 			nextAuto = 0;
 			return;
 		}
@@ -226,8 +232,7 @@ public final class MenuShots {
 		JsonObject f = cfg.feature("menus");
 		JsonObject o = f.get("options") instanceof JsonObject had ? had : new JsonObject();
 		o.addProperty("background", "1");
-		o.addProperty("scene", "picture");
-		o.addProperty("shots", lastTurns ? "turn" : "photo");
+		o.addProperty("scene", lastTurns ? "world" : "picture");
 		o.addProperty(lastTurns ? "panorama" : "picture", lastId);
 		if (!lastTurns) o.addProperty("rotate", "0");
 		f.add("options", o);

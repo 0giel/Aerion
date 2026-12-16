@@ -15,11 +15,10 @@ import pl.aerion.mod.platform.Textures;
 
 /**
  * What the menus show behind them (Game look → Menu background): the aurora in the theme's
- * colours (the default), two plain colours, a picture of the player's own (a file put in
- * `aerion-backgrounds`, a screenshot, or pictures and panoramas Aerion takes, see MenuShots), the game's own turning panorama tinted with the theme, or
- * the player's own world - a picture taken now and then while they play, blurred and drifting
- * slowly. The two colours, the aurora's colour and strength, the particles and how fast it all
- * moves can be chosen for any of them.
+ * colours (the default), two plain colours, a picture (a file put in `aerion-backgrounds`, a
+ * screenshot, or one Aerion took, see MenuShots), the game's own turning panorama ("Vanilla"), or
+ * a panorama of the player's world ("Your world", see MenuPanorama). The two colours, the aurora's
+ * colour and strength, the particles and how fast it all moves can be chosen.
  */
 public final class MenuScene {
 	private MenuScene() {}
@@ -44,7 +43,7 @@ public final class MenuScene {
 		String now = mode();
 		int i = java.util.Arrays.asList(SCENES).indexOf(now);
 		String next = SCENES[(i + 1) % SCENES.length];
-		if (next.equals("picture") && picture() == null && (!MenuShots.panoramas() || MenuPanorama.all().isEmpty())) next = "panorama";
+		if (next.equals("picture") && picture() == null) next = "panorama";
 		JsonObject f = AerionClient.feature("menus");
 		if (f != null) {
 			JsonObject o = f.has("options") && f.get("options").isJsonObject() ? f.getAsJsonObject("options") : new JsonObject();
@@ -180,17 +179,12 @@ public final class MenuScene {
 		return all.isEmpty() ? null : all.get(0);
 	}
 
-	/** Whether a picture of the player's world exists yet (before the first game there is none). */
-	public static boolean hasWorldPicture() {
-		return Files.exists(file());
-	}
-
 	/**
 	 * The game's turning panorama stays (with its own pictures or the player's), the theme laid over it.
 	 * The game's is also there for a player who wants their own but has not made one yet.
 	 */
 	public static boolean vanillaPanorama() {
-		return "panorama".equals(mode()) || "picture".equals(mode()) && MenuShots.panoramas();
+		return "panorama".equals(mode()) || MenuShots.panoramas();
 	}
 
 	/** The theme's colour over the panorama, stronger towards the bottom. */
@@ -214,7 +208,7 @@ public final class MenuScene {
 	private static final Identifier WHITE = Identifier.fromNamespaceAndPath("aerion", "menu/white");
 	private static boolean white;
 
-	// --- The player's world ---------------------------------------------------------------------
+	// --- The player's picture ---------------------------------------------------------------------
 
 	private static final Identifier[] WORLD = {Identifier.fromNamespaceAndPath("aerion", "menu/world"), Identifier.fromNamespaceAndPath("aerion", "menu/world2")};
 	/** A picture on the graphics card; the last one stays under the next while that fades in. */
@@ -225,68 +219,10 @@ public final class MenuScene {
 	private static final float FADE = 1.2e9f;
 	private static final int WIDTH = 640;
 	private static int texW, texH, madeBlur = -1;
-	private static long lastShot;
 	/** The file and time of the picture that is loaded (or being loaded). */
 	private static String loadedKey = "";
 	private static boolean loading;
 	private static int[] source;
-
-	private static Path file() {
-		return Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-menu-world.png");
-	}
-
-	/**
-	 * Every tick in a world: about once a minute, while nothing covers the view, a picture of it
-	 * is kept for the menus. Only with this background chosen.
-	 */
-	public static void tick(Minecraft mc) {
-		if (!"world".equals(mode()) || mc.level == null || mc.player == null || pl.aerion.mod.platform.Game.screen() != null) return;
-		long now = System.currentTimeMillis();
-		if (lastShot == 0) lastShot = now - 50_000; // the first one ten seconds after joining
-		if (now - lastShot < 60_000) return;
-		lastShot = now;
-		wantShot = true;
-	}
-
-	private static volatile boolean wantShot;
-
-	/** Right after the world is drawn (before the HUD): takes the picture asked for in the tick. */
-	public static void afterLevel() {
-		if (!wantShot) return;
-		wantShot = false;
-		try {
-			pl.aerion.mod.platform.Game.grabFrame(MenuScene::save);
-		} catch (RuntimeException e) {
-			AerionClient.warnOnce("menu-world-shot", e);
-		}
-	}
-
-	/** Keeps the frame small, without its bottom edge (the hand), on a thread of its own. */
-	private static void save(int[] argb, int w, int h) {
-		Thread t = new Thread(() -> {
-			try {
-				int cw = w, ch = Math.round(h * 0.85f);
-				float k = Math.min(1f, (float) WIDTH / cw);
-				int ow = Math.max(1, Math.round(cw * k)), oh = Math.max(1, Math.round(ch * k));
-				BufferedImage out = new BufferedImage(ow, oh, BufferedImage.TYPE_INT_RGB);
-				for (int y = 0; y < oh; y++) {
-					int sy = Math.min(ch - 1, Math.round(y / k));
-					for (int x = 0; x < ow; x++) out.setRGB(x, y, argb[sy * w + Math.min(cw - 1, Math.round(x / k))] & 0xFFFFFF);
-				}
-				Path tmp = file().resolveSibling("aerion-menu-world.png.tmp");
-				ImageIO.write(out, "png", tmp.toFile());
-				Files.move(tmp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-			} catch (Exception e) {
-				AerionClient.warnOnce("menu-world-save", e);
-			}
-		}, "Aerion menu picture");
-		t.setDaemon(true);
-		t.start();
-	}
-
-	private static void save(pl.aerion.mod.platform.Game.Frame f) {
-		save(f.argb(), f.width(), f.height());
-	}
 
 	private static Path wanted;
 	private static long wantedStamp = -1, wantedAt;
@@ -299,7 +235,7 @@ public final class MenuScene {
 		if (key.equals(wantedFor) && now - wantedAt < 500) return;
 		wantedFor = key;
 		wantedAt = now;
-		wanted = "world".equals(mode) ? file() : "picture".equals(mode) && !MenuShots.panoramas() ? picture() : null;
+		wanted = "picture".equals(mode) ? picture() : null;
 		try {
 			wantedStamp = wanted != null && Files.exists(wanted) ? Files.getLastModifiedTime(wanted).toMillis() : -1;
 		} catch (Exception e) {
@@ -308,7 +244,7 @@ public final class MenuScene {
 		if (wantedStamp < 0) wanted = null;
 	}
 
-	/** Draws the world or the player's picture; false when there is none yet (the aurora then shows). */
+	/** Draws the player's picture; false when there is none yet (the aurora then shows). */
 	private static boolean drawPicture(Gfx g, Theme t) {
 		look();
 		if (wanted == null) return false;

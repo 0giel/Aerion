@@ -181,7 +181,7 @@ public final class AerionMenu implements Page {
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.number("opacity", 30, 0, 100), Option.toggle("split", false), Option.colour("color", "#55aaff"), Option.colour("playerColor", "#ff5555"), Option.colour("monsterColor", "#ffaa33"), Option.colour("otherColor", "#55aaff"))),
 			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("dragHud", true), Option.toggle("onlyUsed", false), Option.toggle("buttons", true), Option.toggle("background", true),
-					Option.select("scene", "aurora", "aurora", "colors", "picture", "panorama", "world"), Option.select("shots", "photo", "photo", "turn"), Option.toggle("autoShots", false), new Option("shotEvery", "5", null, null, 1, 30, false, 1, " min"), Option.toggle("rotate", false), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.colour("bgTop", "theme"), Option.colour("bgBottom", "theme"),
+					Option.select("scene", "aurora", "aurora", "colors", "picture", "panorama", "world"), Option.toggle("autoShots", false), new Option("shotEvery", "5", null, null, 1, 30, false, 1, " min"), Option.toggle("rotate", false), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.colour("bgTop", "theme"), Option.colour("bgBottom", "theme"),
 					Option.colour("auroraColor", "theme"), Option.percent("aurora", 100, 0, 200, 10), Option.percent("motion", 100, 0, 300, 10), Option.select("bgParticles", "auto", "auto", "none", "sparkles", "dust", "snow"), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
 			Map.entry("inventory", List.of(
@@ -3984,16 +3984,13 @@ public final class AerionMenu implements Page {
 	/** Whether the chosen menu background has any use for this setting (others change nothing, so they aren't shown). */
 	private static boolean backgroundUses(JsonObject menus, String key) {
 		String scene = HudConfig.opt(menus, "scene", "aurora");
-		boolean own = HudConfig.flag(menus, "background", true), aurora = scene.equals("aurora"), picture = scene.equals("picture") || scene.equals("world");
-		boolean turn = scene.equals("picture") && pl.aerion.mod.MenuShots.panoramas(), photo = scene.equals("picture") && !turn;
-		if (turn) picture = false;
+		boolean own = HudConfig.flag(menus, "background", true), aurora = scene.equals("aurora"), picture = scene.equals("picture");
 		return switch (key) {
-			case "shots" -> own && (photo || turn);
-			case "autoShots", "rotate" -> own && photo;
-			case "shotEvery" -> own && photo && HudConfig.flag(menus, "autoShots", false);
+			case "autoShots", "rotate" -> own && picture;
+			case "shotEvery" -> own && picture && HudConfig.flag(menus, "autoShots", false);
 			case "scene", "bgTop", "bgBottom", "bgParticles" -> own;
 			case "blur" -> own && picture;
-			case "dim" -> own && (picture || turn || scene.equals("panorama"));
+			case "dim" -> own && (picture || scene.equals("world") || scene.equals("panorama"));
 			case "auroraColor", "aurora" -> own && aurora;
 			case "motion" -> own && (aurora || picture);
 			default -> true;
@@ -4004,7 +4001,9 @@ public final class AerionMenu implements Page {
 	private void shotRows() {
 		if (Minecraft.getInstance().level != null) {
 			beginRow("menuShotNow");
-			button(x, y, colW, ROW, Lang.tr(pl.aerion.mod.MenuShots.panoramas() ? "aerion.menuShot.takePanorama" : "aerion.menuShot.take"), true, pl.aerion.mod.MenuShots::ask);
+			int w = (colW - 4) / 2;
+			button(x, y, w, ROW, Lang.tr("aerion.menuShot.take"), false, () -> pl.aerion.mod.MenuShots.ask(false));
+			button(x + w + 4, y, colW - w - 4, ROW, Lang.tr("aerion.menuShot.takePanorama"), false, () -> pl.aerion.mod.MenuShots.ask(true));
 			y += ROW + 2;
 			endRow();
 		}
@@ -4021,7 +4020,7 @@ public final class AerionMenu implements Page {
 		for (Option o : OPTIONS.get("menus")) {
 			if (!backgroundUses(menus, o.key)) continue;
 			option(menus, o, "menus");
-			if (o.key.equals("shots")) shotRows();
+			if (o.key.equals("scene")) shotRows();
 		}
 		note(Lang.tr("aerion.hint.menus"));
 		endCard();

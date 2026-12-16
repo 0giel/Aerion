@@ -80,7 +80,7 @@ public final class MenuPanorama {
 
 	/** The one to show: the chosen one, else the newest; null with another background. Looked up twice a second. */
 	static synchronized Path chosen() {
-		if (AerionClient.backdrop() == null || !"picture".equals(MenuScene.mode()) || !MenuShots.panoramas()) return null;
+		if (AerionClient.backdrop() == null || !MenuShots.panoramas()) return null;
 		String id = HudConfig.opt(AerionClient.feature("menus"), "panorama", "");
 		long now = System.currentTimeMillis();
 		if (id.equals(foundFor) && now - foundAt < 500) return found;

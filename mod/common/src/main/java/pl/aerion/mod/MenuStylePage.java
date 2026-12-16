@@ -98,19 +98,13 @@ public final class MenuStylePage implements Page {
 
 		y = heading(g, Lang.tr("aerion.look.background"), x, y);
 		String scene = MenuScene.mode();
-		y = segments(g, x, y, w, new String[] {"aurora", "colors", "picture"}, scene, mouseX, mouseY, v -> set("scene", v));
-		y = segments(g, x, y - 3, w, new String[] {"panorama", "world"}, scene, mouseX, mouseY, v -> set("scene", v));
-		boolean flat = "aurora".equals(scene) || "colors".equals(scene), turn = "picture".equals(scene) && MenuShots.panoramas(), file = "world".equals(scene) || "picture".equals(scene) && !turn;
-		if ("picture".equals(scene)) {
-			y = segments(g, x, y - 3, w, new String[] {"photo", "turn"}, turn ? "turn" : "photo", mouseX, mouseY, v -> {
-				pictures = null;
-				set("shots", v);
-			});
-			y = pictures(g, x, y, w, turn, mouseX, mouseY);
-			if (!turn) {
-				y = toggle(g, Lang.tr("aerion.opt.menus.autoShots"), x, y, w, "1".equals(opt("autoShots", "0")), mouseX, mouseY, v -> set("autoShots", v ? "1" : "0"));
-				y = toggle(g, Lang.tr("aerion.opt.menus.rotate"), x, y, w, "1".equals(opt("rotate", "0")), mouseX, mouseY, v -> set("rotate", v ? "1" : "0")) + 3;
-			}
+		y = segments(g, x, y, w, new String[] {"aurora", "colors", "picture"}, scene, mouseX, mouseY, this::scene);
+		y = segments(g, x, y - 3, w, new String[] {"panorama", "world"}, scene, mouseX, mouseY, this::scene);
+		boolean flat = "aurora".equals(scene) || "colors".equals(scene), file = "picture".equals(scene), turn = "world".equals(scene);
+		if (file || turn) y = pictures(g, x, y, w, turn, mouseX, mouseY);
+		if (file) {
+			y = toggle(g, Lang.tr("aerion.opt.menus.autoShots"), x, y, w, "1".equals(opt("autoShots", "0")), mouseX, mouseY, v -> set("autoShots", v ? "1" : "0"));
+			y = toggle(g, Lang.tr("aerion.opt.menus.rotate"), x, y, w, "1".equals(opt("rotate", "0")), mouseX, mouseY, v -> set("rotate", v ? "1" : "0")) + 3;
 		}
 		if (file) y = slider(g, Lang.tr("aerion.look.blur"), x, y, w, number("blur", 6), 6, 0, 20, mouseX, mouseY, v -> set("blur", String.valueOf(v)));
 		if (!flat) y = slider(g, Lang.tr("aerion.look.dim"), x, y, w, number("dim", 55), 55, 0, 90, mouseX, mouseY, v -> set("dim", String.valueOf(v)));
@@ -124,7 +118,6 @@ public final class MenuStylePage implements Page {
 		Txt.draw(g, Lang.tr("aerion.look.particles"), x, y + 6, 7f, text);
 		y = segments(g, x, y + 13, w, new String[] {"auto", "none", "sparkles", "dust", "snow"}, opt("bgParticles", "auto"),
 				mouseX, mouseY, v -> set("bgParticles", v));
-		if ("world".equals(scene) && !MenuScene.hasWorldPicture()) y = note(g, Lang.tr("aerion.menu.sceneWorldSoon"), x, y, w);
 
 		y += 6;
 		y = heading(g, Lang.tr("aerion.look.buttons"), x, y);
@@ -192,7 +185,12 @@ public final class MenuStylePage implements Page {
 	private List<java.nio.file.Path> pictures;
 	private long picturesAt;
 
-	/** The player's own pictures and screenshots, three in a row, and the folder to add more. */
+	private void scene(String v) {
+		pictures = null; // the other kind is listed now
+		set("scene", v);
+	}
+
+	/** The player's own pictures and screenshots, or their panoramas, three in a row, and the folder to add more. */
 	private int pictures(Gfx g, int x, int y, int w, boolean turn, int mx, int my) {
 		long now = System.currentTimeMillis();
 		if (pictures == null || now - picturesAt > 3000) {
