@@ -518,6 +518,8 @@ public final class Lang {
 			Map.entry("aerion.look.deleteAsk", new String[] {"Delete?", "Usunąć?"}),
 			Map.entry("aerion.look.noPanoramas", new String[] {"None yet. In a world: Aerion menu → Look.", "Jeszcze żadnej. W świecie: menu Aeriona → Wygląd."}),
 			Map.entry("aerion.look.folder", new String[] {"Open the folder", "Otwórz folder"}),
+			Map.entry("aerion.hint.takePicture", new String[] {"For the background of the game's menu.", "Na tło menu gry."}),
+			Map.entry("aerion.hint.takePanorama", new String[] {"A turning 360° view for the game's menu.", "Obracający się widok 360° na tło menu gry."}),
 			Map.entry("aerion.hint.picture", new String[] {"Choose between them on the title screen: Look. With \"Your world\" the key takes a panorama.", "Wybierasz je na ekranie głównym: Wygląd. Przy tle „Twój świat” klawisz robi panoramę."}),
 			Map.entry("aerion.opt.menus.bgTop", new String[] {"Background color at the top", "Kolor tła u góry"}),
 			Map.entry("aerion.opt.menus.bgBottom", new String[] {"Background color at the bottom", "Kolor tła na dole"}),

@@ -1749,7 +1749,13 @@ public final class AerionMenu implements Page {
 		} else switch (liveTab) {
 			case 0 -> liveList(cfg, hudGroups);
 			case 1 -> liveList(cfg, gameGroups);
-			case 2 -> liveNav(Section.GAME, Section.LOOK);
+			case 2 -> {
+				liveNav(Section.GAME, Section.LOOK);
+				if (Minecraft.getInstance().level != null) {
+					liveAction("screenshots", "aerion.menuShot.take", "aerion.hint.takePicture", () -> pl.aerion.mod.MenuShots.ask(false));
+					liveAction("freelook", "aerion.menuShot.takePanorama", "aerion.hint.takePanorama", () -> pl.aerion.mod.MenuShots.ask(true));
+				}
+			}
 			default -> liveNav(Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
 		}
 		height = y - start + 6;
@@ -2214,6 +2220,19 @@ public final class AerionMenu implements Page {
 			}, false);
 			y += rh + 3;
 		}
+	}
+
+	/** A row like the places above it that does something at once instead of opening a page. */
+	private void liveAction(String icon, String name, String hint, Runnable run) {
+		int rh = 28;
+		boolean over = inside(x - 4, y, colW + 8, rh);
+		float glow = ease("liveAction" + name, over ? 1 : 0);
+		Draw.rounded(g, x - 4, y, colW + 8, rh, 4, Colors.mix(Colors.alpha(tile, 0x90), control, glow));
+		Icons.draw(g, icon, x + 1, y + 9, 10, over ? text : muted);
+		Txt.draw(g, Lang.tr(name), x + 16, y + 9, TEXT, text);
+		Txt.draw(g, ellipsize(Lang.tr(hint), colW - 20, SMALL), x + 16, y + 19, SMALL, muted);
+		hit(x - 4, y, colW + 8, rh, f -> run.run(), false);
+		y += rh + 3;
 	}
 
 	// --- start page (new layout) ---------------------------------------------------------------

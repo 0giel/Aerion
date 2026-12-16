@@ -1274,6 +1274,8 @@
  "aerion.look.deleteAsk": "Löschen?",
  "aerion.look.noPanoramas": "Noch keins. In einer Welt: Aerion-Menü → Aussehen.",
  "aerion.look.folder": "Ordner öffnen",
+ "aerion.hint.takePicture": "Für den Hintergrund des Spielmenüs.",
+ "aerion.hint.takePanorama": "Eine drehende 360°-Ansicht für das Spielmenü.",
  "aerion.hint.picture": "Auswählen auf dem Titelbildschirm: Aussehen. Bei „Deine Welt“ macht die Taste ein Panorama.",
  "aerion.opt.menus.bgTop": "Hintergrundfarbe oben",
  "aerion.opt.menus.bgBottom": "Hintergrundfarbe unten",
