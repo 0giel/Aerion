@@ -54,6 +54,9 @@ pub struct HudStyle {
     /// A dark edge around the letters, for readability over any background.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub outline: Option<bool>,
+    /// The edge's colour: `#rrggbb`, `accent` or `chroma` (none: black).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outline_color: Option<String>,
     /// The background shades to this colour at the bottom: `none`, `accent` or `#rrggbb`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gradient: Option<String>,
@@ -379,6 +382,7 @@ impl Default for HudConfig {
                 chroma_speed: Some(5),
                 chroma_wave: Some(false),
                 outline: Some(false),
+                outline_color: Some("#000000".into()),
                 gradient: Some("none".into()),
                 bar: Some("none".into()),
             },

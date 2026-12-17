@@ -1079,3 +1079,30 @@ kbd,
     opacity: 0.8;
   }
 }
+
+/* ---------- A slider with a box to type its number (actions/typeable.ts) ---------- */
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.range-row > input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+.range-num {
+  width: 3.6rem;
+  flex: none;
+  padding: 0.2rem 0.4rem;
+  font: inherit;
+  font-size: var(--fs-sm, 0.85rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+  background: var(--c-input, var(--c-surface));
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+}
+.range-num:focus {
+  outline: none;
+  border-color: var(--c-accent);
+}

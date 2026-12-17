@@ -31,6 +31,22 @@ public final class Stopwatch {
 		}
 	}
 
+	/**
+	 * Stopwatch ↔ countdown without the menu (its own key or the wheel). The clock is reset, so
+	 * the new mode starts clean, and the overlay says which one is on.
+	 */
+	static void switchMode() {
+		JsonObject m = AerionClient.hud().module("stopwatch");
+		boolean down = !countdown(m);
+		m.addProperty("mode", down ? "down" : "up");
+		AerionClient.saveHud();
+		running = false;
+		startedAt = stoppedAt = finishedAt = 0;
+		rings = 0;
+		pl.aerion.mod.platform.Game.overlayMessage(net.minecraft.network.chat.Component.literal(
+				pl.aerion.mod.Lang.tr("aerion.module.stopwatch") + ": " + pl.aerion.mod.Lang.tr(down ? "aerion.choice.down" : "aerion.choice.up")));
+	}
+
 	/** Milliseconds on the clock. */
 	public static long millis() {
 		if (startedAt == 0) return 0;

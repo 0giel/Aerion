@@ -96,6 +96,15 @@ public final class AerionMenu implements Page {
 		}
 	}
 
+	/** The clock's date formats, each shown as today's date written that way. */
+	private static Option dateFormats() {
+		List<String> f = Hud.DATE_FORMATS;
+		String[] values = f.toArray(new String[0]), labels = new String[values.length];
+		java.time.LocalDate today = java.time.LocalDate.now();
+		for (int i = 0; i < values.length; i++) labels[i] = today.format(java.time.format.DateTimeFormatter.ofPattern(values[i]));
+		return new Option("dateFormat", values[0], values, labels, 0, 0, false, 1, "");
+	}
+
 	private static final Map<String, List<Option>> OPTIONS = Map.<String, List<Option>>ofEntries(
 			Map.entry("fps", List.of(
 					Option.format("{fps} FPS", "144 FPS", "FPS: {fps}", "FPS: 144", "[{fps} FPS]", "[144 FPS]", "{fps}", "144"),
@@ -110,7 +119,7 @@ public final class AerionMenu implements Page {
 					Option.format("{ping} ms", "42 ms", "Ping: {ping}", "Ping: 42", "[{ping} ms]", "[42 ms]"),
 					Option.toggle("colored", false), Option.number("good", 80, 1, 1000), Option.number("bad", 150, 1, 1000), Option.select("show", "always", "always", "warn", "bad"),
 					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
-			Map.entry("clock", List.of(Option.toggle("h24", true), Option.toggle("seconds", false), Option.toggle("date", false))),
+			Map.entry("clock", List.of(Option.toggle("h24", true), Option.toggle("seconds", false), Option.toggle("date", false), dateFormats())),
 			Map.entry("memory", List.of(
 					Option.format("{used}/{max} MB", "1840/6144 MB", "{percent}%", "30%", "RAM: {percent}%", "RAM: 30%"),
 					Option.toggle("colored", false), Option.number("good", 70, 1, 100), Option.number("bad", 90, 1, 100), Option.select("show", "always", "always", "warn", "bad"),
@@ -122,13 +131,14 @@ public final class AerionMenu implements Page {
 			Map.entry("armor", List.of(
 					Option.select("layout", "vertical", "vertical", "horizontal"),
 					Option.select("durability", "percent", "percent", "value", "none"),
-					Option.toggle("colored", true), Option.toggle("hand", true), Option.toggle("offhand", false))),
+					Option.toggle("colored", true), Option.toggle("hand", true), Option.toggle("offhand", false),
+					Option.select("look", "plain", "plain", "vanilla"), Option.toggle("split", true))),
 			Map.entry("keystrokes", List.of(
 					Option.toggle("wasd", true), Option.toggle("mouse", true), Option.toggle("space", true), Option.toggle("cps", true),
 					Option.number("keySize", 18, 12, 30), Option.colour("pressed", "accent"))),
 			Map.entry("minimap", List.of(
 					Option.number("size", 80, 48, 160), Option.number("zoom", 1, 1, 4), Option.select("shape", "square", "square", "round"),
-					Option.toggle("rotate", false), Option.toggle("coords", true), Option.toggle("north", true), Option.number("refresh", 3, 1, 30))),
+					Option.toggle("rotate", false), Option.toggle("smooth", true), Option.toggle("coords", true), Option.toggle("north", true), Option.number("refresh", 3, 1, 30))),
 			Map.entry("speed", List.of(
 					Option.format("{speed} m/s", "4.32 m/s", "{speed} b/s", "4.32 b/s", "{speed}", "4.32"),
 					Option.toggle("decimals", true), Option.toggle("vertical", false))),
@@ -144,7 +154,9 @@ public final class AerionMenu implements Page {
 			Map.entry("combo", List.of(Option.format("{combo} Combo", "3 Combo", "Combo: {combo}", "Combo: 3", "x{combo}", "x3"), Option.toggle("hideZero", true))),
 			Map.entry("server", List.of(Option.toggle("hideSingle", false))),
 			Map.entry("session", List.of(Option.toggle("label", true))),
-			Map.entry("day", List.of(Option.toggle("time", true), Option.select("count", "age", "age", "clock"))),
+			Map.entry("day", List.of(Option.toggle("time", true))),
+			Map.entry("cooldowns", List.of(Option.toggle("pearl", true), Option.toggle("chorus", true), Option.toggle("shield", true), Option.toggle("windCharge", true),
+					Option.toggle("weapons", true), Option.toggle("other", true), Option.toggle("attack", false))),
 			Map.entry("light", List.of(Option.toggle("colored", true), Option.toggle("sky", false),
 					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
 			Map.entry("packs", List.of(Option.toggle("all", false), Option.toggle("hideEmpty", true))),
@@ -4524,6 +4536,8 @@ public final class AerionMenu implements Page {
 				// The glint is a texture written into a pack: a colour that keeps moving can't be one.
 				color(owner + "." + o.key, label, new String[] {"accent"}, new String[] {Lang.tr("aerion.style.accent")}, value, !o.key.equals("glintColor"), v -> setOption(m, o.key, v));
 			}
+		} else if (o.choices != null && owner.equals("memory") && o.key.equals("format")) {
+			multiDropdown(label, o.choices, o.labels, value, v -> setOption(m, o.key, v));
 		} else if (o.choices != null) {
 			String[] labels = o.labels;
 			if (labels == null) {
@@ -4912,6 +4926,12 @@ public final class AerionMenu implements Page {
 		top = y;
 		toggle(Lang.tr("aerion.style.outline"), HudConfig.bool(l.read("outline"), "outline", false), v -> l.write().addProperty("outline", v));
 		l.mark("outline", top);
+		if (HudConfig.bool(l.read("outline"), "outline", false)) {
+			top = y;
+			color("outlineColor", Lang.tr("aerion.style.outlineColor"), new String[] {"accent"}, new String[] {Lang.tr("aerion.style.accent")},
+					HudConfig.str(l.read("outlineColor"), "outlineColor", "#000000"), v -> l.write().addProperty("outlineColor", v));
+			l.mark("outlineColor", top);
+		}
 		top = y;
 		choiceRow(Lang.tr("aerion.style.align"), new String[] {"left", "center", "right"}, new String[] {Lang.tr("aerion.style.left"), Lang.tr("aerion.style.center"), Lang.tr("aerion.style.right")}, HudConfig.str(l.read("align"), "align", "left"), v -> l.write().addProperty("align", v));
 		l.mark("align", top);
@@ -5553,7 +5573,11 @@ public final class AerionMenu implements Page {
 		};
 		beginCard(null);
 		// The stopwatch's start key first: it is the one used while playing.
-		if (detail.equals("stopwatch")) keyRow(Lang.tr("key.aerion.stopwatch"), Features.key("stopwatchStart"));
+		if (detail.equals("stopwatch")) {
+			keyRow(Lang.tr("key.aerion.stopwatch"), Features.key("stopwatchStart"));
+		keyRow(Lang.tr("key.aerion.stopwatchMode"), Features.key("stopwatchMode"));
+			keyRow(Lang.tr("key.aerion.stopwatchMode"), Features.key("stopwatchMode"));
+		}
 		keyRow(label, k);
 		if (detail.equals("fullbright")) {
 			keyRow(Lang.tr("aerion.key.brighter"), Features.key("fullbrightUp"));
@@ -6219,8 +6243,35 @@ public final class AerionMenu implements Page {
 		else f = glide("slide" + rowKey, f);
 		float grow = glide("knob" + rowKey, over ? 1 : 0);
 		Draw.slider(g, bx, ty, w, 3, f, 7 + 2 * grow, track, accent, Colors.mix(accent, 0xFFFFFFFF, grow));
-		String shown = value + unit;
-		Txt.draw(g, shown, bx + w + 30 - Txt.width(shown, SMALL), y + ROW / 2f, SMALL, muted);
+		// The number can be typed: a click on it opens a small field, Enter keeps it (within the
+		// slider's range), Esc drops it.
+		String numKey = "num:" + rowKey;
+		boolean typing = numKey.equals(fieldKey);
+		int nx = bx + w + 3, nw = 28;
+		if (typing) {
+			Draw.control(g, nx, y + 2, nw, ROW - 4, 3, accent, tile);
+			String typed = tail(fieldText + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : ""), nw - 4, SMALL);
+			Txt.draw(g, typed, nx + nw - 2 - Txt.width(typed, SMALL), y + ROW / 2f, SMALL, text);
+		} else {
+			String shown = value + unit;
+			boolean overNum = inside(nx, y + 2, nw, ROW - 4);
+			if (overNum) Draw.rounded(g, nx, y + 2, nw, ROW - 4, 3, control);
+			Txt.draw(g, shown, bx + w + 30 - Txt.width(shown, SMALL), y + ROW / 2f, SMALL, overNum ? text : muted);
+		}
+		hit(nx, y + 2, nw, ROW - 4, fr -> {
+			fieldKey = numKey;
+			fieldText = String.valueOf(value);
+			fieldDone = typed -> {
+				String digits = typed.replaceAll("[^0-9-]", "");
+				try {
+					int v = Integer.parseInt(digits);
+					set.accept(Math.max(min, Math.min(max, v)));
+					touch();
+				} catch (NumberFormatException ignored) {
+					// Nothing usable typed: the value stays.
+				}
+			};
+		}, false);
 		hit(bx, y, w, ROW, fr -> {
 			int v = min + Math.round((float) (fr * (max - min)) / step) * step;
 			set.accept(Math.max(min, Math.min(max, v)));
@@ -6285,6 +6336,53 @@ public final class AerionMenu implements Page {
 					set.accept(v);
 					touch();
 					expanded = null;
+				}, false);
+				iy += ih;
+			}
+			g.endScissor();
+			y = top + cut + 4;
+		}
+		endRow();
+	}
+
+	/**
+	 * Several choices at once from one drop-down, kept as "a|b" (in the order offered): a click
+	 * ticks or unticks one and the list stays open; the last one can't be unticked.
+	 */
+	private void multiDropdown(String label, String[] values, String[] labels, String current, Consumer<String> set) {
+		String id = "drop:" + label;
+		boolean open = id.equals(expanded);
+		List<String> on = new ArrayList<>(List.of(current.split("\\|")));
+		beginRow(id);
+		Txt.draw(g, label, x, y + ROW / 2f, TEXT, text);
+		int bx = controlX(), bw = controlW(), bh = ROW - 4, by = y + 2;
+		StringBuilder shown = new StringBuilder();
+		for (int i = 0; i < values.length; i++) if (on.contains(values[i])) shown.append(shown.isEmpty() ? "" : "  ").append(labels[i]);
+		if (shown.isEmpty()) shown.append(current);
+		boolean over = inside(bx, by, bw, bh);
+		Draw.rounded(g, bx, by, bw, bh, 3, open || over ? Colors.mix(control, text, 0.08f) : control);
+		Txt.draw(g, ellipsize(shown.toString(), bw - 22, SMALL), bx + 7, by + bh / 2f, SMALL, text);
+		dropArrow(bx + bw - 12, by + bh / 2, open);
+		hit(bx, by, bw, bh, f -> expanded = open ? null : id, false);
+		y += ROW;
+		float unfolded = unfold(id, open);
+		if (open) {
+			int ih = ROW - 5, full = values.length * ih + 4, cut = Math.round(full * unfolded), top = y - 1;
+			g.scissor(bx - 1, top, bx + bw + 1, top + cut);
+			Draw.rounded(g, bx, y - 1, bw, full, 3, Colors.alpha(control, 0xF0));
+			int iy = y + 1;
+			for (int i = 0; i < values.length; i++) {
+				String v = values[i];
+				boolean ticked = on.contains(v), hover = inside(bx + 2, iy, bw - 4, ih);
+				if (hover) Draw.rounded(g, bx + 2, iy, bw - 4, ih, 2, Colors.mix(control, text, 0.08f));
+				Draw.rounded(g, bx + 6, iy + ih / 2 - 3, 7, 7, 2, ticked ? accent : track);
+				if (ticked) Icons.draw(g, "check", bx + 6.5f, iy + ih / 2f - 2.5f, 6, accentText);
+				Txt.draw(g, labels[i], bx + 18, iy + ih / 2f, SMALL, ticked || hover ? text : muted);
+				hit(bx + 2, iy, bw - 4, ih, f -> {
+					List<String> next = new ArrayList<>();
+					for (String w : values) if (w.equals(v) ? !ticked : on.contains(w)) next.add(w);
+					if (!next.isEmpty()) set.accept(String.join("|", next));
+					touch();
 				}, false);
 				iy += ih;
 			}

@@ -53,12 +53,12 @@ public final class Hud {
 
 	/** Resolved look of one module. */
 	public record Style(int text, int background, int border, int borderWidth, int radius, int padding, boolean shadow, String align, boolean smooth, boolean wave, int chromaSpeed,
-			boolean outline, int gradient, String bar, int barColor) {
+			boolean outline, int gradient, String bar, int barColor, int outlineColor) {
 		/** The same look with every colour made `k` times as opaque (fading in and out). */
 		Style faded(float k) {
 			if (k >= 0.999f) return this;
 			return new Style(fade(text, k), fade(background, k), fade(border, k), borderWidth, radius, padding, shadow, align, smooth, wave, chromaSpeed, outline,
-					fade(gradient, k), bar, fade(barColor, k));
+					fade(gradient, k), bar, fade(barColor, k), outlineColor);
 		}
 	}
 
@@ -128,7 +128,7 @@ public final class Hud {
 
 	private static void plain(Ctx c, Gfx g, String s, int x, int y, int color, boolean shadow) {
 		if (c.style().outline()) {
-			int edge = Colors.alpha(0xFF000000, (color >>> 24) & 0xFF);
+			int edge = Colors.alpha(c.style().outlineColor(), ((color >>> 24) & 0xFF) * ((c.style().outlineColor() >>> 24) & 0xFF) / 255);
 			if (!c.style().smooth()) {
 				for (int[] d : new int[][] {{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) g.text(s, x + d[0], y + d[1], edge, false);
 				g.text(s, x, y, color, false);
@@ -194,6 +194,11 @@ public final class Hud {
 			return c.style().text();
 		}
 
+		/** Optional icon (from the menu's icons) before a line, drawn in the line's colour; null for none. */
+		String icon(Ctx c, int line) {
+			return null;
+		}
+
 		@Override
 		public int grade(Ctx c) {
 			int col = color(c, 0);
@@ -201,6 +206,7 @@ public final class Hud {
 		}
 
 		private int swatchSpace(Ctx c, List<String> lines) {
+			for (int i = 0; i < lines.size(); i++) if (icon(c, i) != null) return 11;
 			for (int i = 0; i < lines.size(); i++) if (swatch(c, i) != 0) return 7;
 			return 0;
 		}
@@ -270,10 +276,28 @@ public final class Hud {
 				};
 				int y = p + i * LINE;
 				int color = swatch(c, i);
-				if (color != 0) g.fill(p, y + 1, p + 5, y + 6, color);
+				String icon = icon(c, i);
+				if (icon != null) pl.aerion.mod.Icons.draw(g, icon, p, y - 0.5f, 9, color(c, i));
+				else if (color != 0) g.fill(p, y + 1, p + 5, y + 6, color);
 				Hud.text(c, g, text, x, y, color(c, i), c.style().shadow());
 			}
 		}
+	}
+
+	/** A biome's id as a name: "dark_forest" → "Dark Forest". */
+	static String biomeName(String id) {
+		StringBuilder out = new StringBuilder(id.length());
+		boolean start = true;
+		for (char ch : id.toCharArray()) {
+			if (ch == '_') {
+				out.append(' ');
+				start = true;
+			} else {
+				out.append(start ? Character.toUpperCase(ch) : ch);
+				start = false;
+			}
+		}
+		return out.toString();
 	}
 
 	/** The "1% low" FPS as shown: a dash until there are enough frames. */
@@ -295,6 +319,9 @@ public final class Hud {
 	static final String PLACEHOLDERS = "{fps} {low} {ping} {cps} {rcps} {x} {y} {z} {dir} {biome} {speed} {time} {date} {day} {health} {food} {armor} {mem} {light} {server} {players} {totems} {combo} {reach}";
 
 	private static final DateTimeFormatter HOURS = DateTimeFormatter.ofPattern("HH:mm"), DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+
+	/** The clock's date formats (the option holds the pattern itself). */
+	static final List<String> DATE_FORMATS = List.of("dd.MM.yyyy", "dd-MM-yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd", "d MMM yyyy", "EEE d MMM");
 
 	/** The custom text with its placeholders filled in; only those it uses are worked out. */
 	static String fill(Ctx c, String line) {
@@ -329,7 +356,7 @@ public final class Hud {
 			case "y" -> p == null ? "64" : String.valueOf(p.getBlockY());
 			case "z" -> p == null ? "-32" : String.valueOf(p.getBlockZ());
 			case "dir" -> Compass.label(p == null ? 0 : p.getYRot(), false);
-			case "biome" -> p == null ? "plains" : p.level().getBiome(p.blockPosition()).unwrapKey().map(k -> k.identifier().getPath().replace('_', ' ')).orElse("");
+			case "biome" -> p == null ? "Plains" : p.level().getBiome(p.blockPosition()).unwrapKey().map(k -> biomeName(k.identifier().getPath())).orElse("");
 			case "speed" -> {
 				double dx = p == null ? 0.2 : p.getX() - p.xo, dz = p == null ? 0.1 : p.getZ() - p.zo;
 				yield String.format(Locale.ROOT, "%.2f", Math.sqrt(dx * dx + dz * dz) * 20);
@@ -407,7 +434,7 @@ public final class Hud {
 					out.add("XYZ " + String.format(fmt + " / " + fmt + " / " + fmt, x, y, z));
 				}
 				if (c.flag("biome", false) && p != null) {
-					p.level().getBiome(p.blockPosition()).unwrapKey().ifPresent(k -> out.add(k.identifier().getPath().replace('_', ' ')));
+					p.level().getBiome(p.blockPosition()).unwrapKey().ifPresent(k -> out.add(biomeName(k.identifier().getPath())));
 				}
 				if (c.flag("direction", true)) out.add(Compass.label(p == null ? 0 : p.getYRot(), false));
 				if (c.flag("nether", false) && p != null) {
@@ -468,12 +495,13 @@ public final class Hud {
 						+ (c.flag("h24", true) ? "" : " a");
 				String time = LocalTime.now().format(formatter(pattern));
 				if (!c.flag("date", false)) return List.of(time);
-				return List.of(time, LocalDate.now().format(DATE));
+				String date = c.opt("dateFormat", "dd.MM.yyyy");
+				if (!DATE_FORMATS.contains(date)) date = "dd.MM.yyyy";
+				return List.of(time, LocalDate.now().format(formatter(date)));
 			}
 
 			/** Made once per pattern, not every frame. */
 			private final java.util.Map<String, DateTimeFormatter> formats = new java.util.HashMap<>();
-			private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
 			private DateTimeFormatter formatter(String pattern) {
 				return formats.computeIfAbsent(pattern, DateTimeFormatter::ofPattern);
@@ -484,7 +512,9 @@ public final class Hud {
 				Runtime r = Runtime.getRuntime();
 				long used = (r.totalMemory() - r.freeMemory()) >> 20;
 				long max = r.maxMemory() >> 20;
-				return List.of(format(c.opt("format", "{used}/{max} MB"), "used", used, "max", max, "percent", used * 100 / Math.max(1, max)));
+				// Several formats can be picked at once: kept as "a|b", shown side by side.
+				String pattern = String.join("  ", c.opt("format", "{used}/{max} MB").split("\\|"));
+				return List.of(format(pattern, "used", used, "max", max, "percent", used * 100 / Math.max(1, max)));
 			}
 
 			@Override
@@ -501,8 +531,16 @@ public final class Hud {
 		MODULES.put("toggles", new Lines() {
 			List<String> lines(Ctx c) {
 				List<String> out = new ArrayList<>();
-				if (c.flag("sprint", true) && Features.sprintToggled()) out.add(Lang.tr("aerion.toggle.sprint"));
-				if (c.flag("sneak", true) && Features.sneakToggled()) out.add(Lang.tr("aerion.toggle.sneak"));
+				LocalPlayer p = c.player();
+				// Toggled sprint/sneak say so; held keys show too, while the player sprints or sneaks.
+				if (c.flag("sprint", true)) {
+					if (Features.sprintToggled()) out.add(Lang.tr("aerion.toggle.sprint"));
+					else if (p != null && p.isSprinting()) out.add(Lang.tr("aerion.toggle.sprinting"));
+				}
+				if (c.flag("sneak", true)) {
+					if (Features.sneakToggled()) out.add(Lang.tr("aerion.toggle.sneak"));
+					else if (p != null && p.isShiftKeyDown()) out.add(Lang.tr("aerion.toggle.sneaking"));
+				}
 				if (c.flag("fullbright", true) && Features.fullbrightOn()) out.add(Lang.tr("aerion.toggle.fullbright"));
 				if (c.flag("freelook", true) && Features.freelookActive()) out.add(Lang.tr("aerion.toggle.freelook"));
 				if (out.isEmpty() && c.preview()) out.add(Lang.tr("aerion.toggle.sprint"));
@@ -550,9 +588,8 @@ public final class Hud {
 				var level = c.mc().level;
 				if (level == null) return List.of(Lang.tr("aerion.hud.day") + " 12");
 				long t = WorldLook.actual(() -> Game.dayTime(level));
-				// Days the world has been running (as other day counters show; /time set doesn't
-				// reset it), or the time-of-day clock's own count, which /time set puts back to 0.
-				long days = "clock".equals(c.opt("count", "age")) ? t / 24000 : level.getGameTime() / 24000;
+				// Days the world has been running (as other day counters show; /time set doesn't reset it).
+				long days = level.getGameTime() / 24000;
 				String day = Lang.tr("aerion.hud.day") + " " + days;
 				if (!c.flag("time", true)) return List.of(day);
 				long ofDay = (t + 6000) % 24000;
@@ -676,7 +713,7 @@ public final class Hud {
 					for (ItemStack i : items) {
 						if (i.isEmpty() || !i.isDamageableItem()) continue;
 						int percent = (i.getMaxDamage() - i.getDamageValue()) * 100 / i.getMaxDamage();
-						if (percent <= threshold(c)) out.add("! " + i.getHoverName().getString() + " " + percent + "%");
+						if (percent <= threshold(c)) out.add(i.getHoverName().getString() + " " + percent + "%");
 					}
 				}
 				if (!c.preview()) {
@@ -685,8 +722,13 @@ public final class Hud {
 					}
 					warned = !out.isEmpty();
 				}
-				if (out.isEmpty() && c.preview()) out.add("! " + Lang.tr("aerion.module.armorWarn") + " 12%");
+				if (out.isEmpty() && c.preview()) out.add(Lang.tr("aerion.module.armorWarn") + " 12%");
 				return out;
+			}
+
+			@Override
+			String icon(Ctx c, int line) {
+				return "armorWarn";
 			}
 
 			@Override
@@ -722,7 +764,12 @@ public final class Hud {
 			/** The player's own text (placeholders filled in, as in the custom text module) or the default one. */
 			private static String message(Ctx c) {
 				String own = c.opt("text", "").trim();
-				return own.isEmpty() ? "! " + Lang.tr("aerion.hud.noTotem") : fill(c, own);
+				return own.isEmpty() ? Lang.tr("aerion.hud.noTotem") : fill(c, own);
+			}
+
+			@Override
+			String icon(Ctx c, int line) {
+				return "armorWarn";
 			}
 
 			private static boolean hasTotem(LocalPlayer p) {
@@ -876,9 +923,10 @@ public final class Hud {
 			return out;
 		}
 
-		/** Room before the text: the icon, or a colour swatch without one. */
+		/** Room before the text: the icon (with a colour strip before it), or a colour swatch without one. */
 		private static int lead(Ctx c) {
-			return c.flag("icon", true) ? iconSize(c) + 3 : c.flag("colors", true) ? 7 : 0;
+			boolean colors = c.flag("colors", true);
+			return c.flag("icon", true) ? iconSize(c) + 3 + (colors ? 4 : 0) : colors ? 7 : 0;
 		}
 
 		private static int rowHeight(Ctx c) {
@@ -902,8 +950,12 @@ public final class Hud {
 			for (Row r : rows(c)) {
 				int tint = 0xFF000000 | r.effect.value().getColor();
 				if (icon) {
-					int size = iconSize(c);
-					g.sprite(Game.effectSprite(r.effect), p, y, size, size);
+					int size = iconSize(c), ix = p;
+					if (c.flag("colors", true)) {
+						g.fill(p, y + 1, p + 2, y + h - 2, tint);
+						ix += 4;
+					}
+					g.sprite(Game.effectSprite(r.effect), ix, y, size, size);
 				} else if (c.flag("colors", true)) {
 					g.fill(p, y + (h - 5) / 2, p + 5, y + (h - 5) / 2 + 5, tint);
 				}
@@ -1003,14 +1055,27 @@ public final class Hud {
 			}
 			if (c.player() == null) return out;
 			var cd = c.player().getCooldowns();
+			if (c.flag("attack", false) && c.player().getAttackStrengthScale(0f) < 1f && !c.player().getMainHandItem().isEmpty()) {
+				out.add(c.player().getMainHandItem());
+			}
 			List<net.minecraft.world.item.Item> seen = new ArrayList<>();
 			for (int i = 0; i <= 9; i++) {
 				ItemStack s = i < 9 ? c.player().getInventory().getItem(i) : c.player().getOffhandItem();
-				if (s.isEmpty() || seen.contains(s.getItem()) || !cd.isOnCooldown(s)) continue;
+				if (s.isEmpty() || seen.contains(s.getItem()) || !cd.isOnCooldown(s) || !c.flag(kind(s), true)) continue;
 				seen.add(s.getItem());
 				out.add(s);
 			}
 			return out;
+		}
+
+		/** Which switch an item's cooldown answers to. */
+		private static String kind(ItemStack s) {
+			if (s.is(Items.ENDER_PEARL)) return "pearl";
+			if (s.is(Items.CHORUS_FRUIT)) return "chorus";
+			if (s.is(Items.SHIELD)) return "shield";
+			if (s.is(Items.WIND_CHARGE)) return "windCharge";
+			if (s.is(net.minecraft.tags.ItemTags.SWORDS) || s.is(net.minecraft.tags.ItemTags.AXES) || s.is(Items.MACE) || s.is(Items.TRIDENT)) return "weapons";
+			return "other";
 		}
 
 		private boolean any(Ctx c) {
@@ -1020,6 +1085,9 @@ public final class Hud {
 		}
 
 		private float left(Ctx c, ItemStack s, int index) {
+			if (c.player() != null && index == 0 && c.flag("attack", false) && s == c.player().getMainHandItem() && c.player().getAttackStrengthScale(0f) < 1f) {
+				return 1f - c.player().getAttackStrengthScale(0f);
+			}
 			if (c.player() == null || !c.player().getCooldowns().isOnCooldown(s)) return index == 0 ? 0.6f : 0.3f;
 			return c.player().getCooldowns().getCooldownPercent(s, 0f);
 		}
@@ -1050,16 +1118,20 @@ public final class Hud {
 
 	/** Armour pieces (and optionally the held item) with their durability. */
 	static final class Armor implements Module {
-		private List<ItemStack> items(Ctx c) {
+		/** The pieces worn, then (counted by `hands`) the held items. */
+		private record Worn(List<ItemStack> items, int armor) {}
+
+		private Worn worn(Ctx c) {
 			List<ItemStack> out = new ArrayList<>();
-			if (c.player() == null) return out;
+			if (c.player() == null) return new Worn(out, 0);
 			for (EquipmentSlot s : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
 				ItemStack i = c.player().getItemBySlot(s);
 				if (!i.isEmpty()) out.add(i);
 			}
+			int armor = out.size();
 			if (c.flag("hand", true) && !c.player().getMainHandItem().isEmpty()) out.add(c.player().getMainHandItem());
 			if (c.flag("offhand", false) && !c.player().getOffhandItem().isEmpty()) out.add(c.player().getOffhandItem());
-			return out;
+			return new Worn(out, armor);
 		}
 
 		private String label(Ctx c, ItemStack i) {
@@ -1073,48 +1145,82 @@ public final class Hud {
 			return !c.opt("layout", "vertical").equals("horizontal");
 		}
 
+		/** Slots like the inventory's behind each item. */
+		private static boolean slots(Ctx c) {
+			return "vanilla".equals(c.opt("look", "plain"));
+		}
+
+		/** Room between the armour and the held items. */
+		private static int split(Ctx c, Worn w) {
+			return c.flag("split", true) && w.armor > 0 && w.items.size() > w.armor ? 5 : 0;
+		}
+
 		@Override
 		public int[] size(Ctx c) {
-			List<ItemStack> list = items(c);
+			Worn w = worn(c);
+			List<ItemStack> list = w.items;
 			int n = list.isEmpty() && c.preview() ? 4 : list.size();
 			if (n == 0) return new int[] {0, 0};
-			int p = c.style().padding();
+			int p = c.style().padding(), cell = slots(c) ? 18 : 16, step = slots(c) ? 19 : 17;
 			int text = 0;
 			for (ItemStack i : list) text = Math.max(text, Hud.width(c, label(c, i)));
 			if (list.isEmpty()) text = Hud.width(c, "100%");
+			int gap = split(c, w);
 			return vertical(c)
-					? new int[] {16 + (text > 0 ? text + 3 : 0) + 2 * p, n * 17 - 1 + 2 * p}
-					: new int[] {n * Math.max(18, text + 2) + 2 * p, 16 + (text > 0 ? LINE : 0) + 2 * p};
+					? new int[] {cell + (text > 0 ? text + 3 : 0) + 2 * p, n * step - 1 + gap + 2 * p}
+					: new int[] {n * Math.max(cell + 2, text + 2) + gap + 2 * p, cell + (text > 0 ? LINE : 0) + 2 * p};
+		}
+
+		/** An inventory slot: dark top-left edge, light bottom-right, grey inside; a held item's in the accent. */
+		private static void slot(Ctx c, Gfx g, int x, int y, boolean held) {
+			int edge = held && c.flag("split", true) ? (c.theme() != null ? c.theme().accent : 0xFFFFE25A) : 0xFF373737;
+			g.fill(x, y, x + 18, y + 18, 0xFF8B8B8B);
+			g.fill(x, y, x + 17, y + 1, edge);
+			g.fill(x, y, x + 1, y + 17, edge);
+			g.fill(x + 1, y + 17, x + 18, y + 18, held && c.flag("split", true) ? edge : 0xFFFFFFFF);
+			g.fill(x + 17, y + 1, x + 18, y + 18, held && c.flag("split", true) ? edge : 0xFFFFFFFF);
+		}
+
+		/** The game's own durability colour: green when whole, through yellow, red when nearly broken. */
+		private static int wear(ItemStack i) {
+			return 0xFF000000 | i.getBarColor();
 		}
 
 		@Override
 		public void draw(Ctx c, Gfx g) {
-			List<ItemStack> list = items(c);
+			Worn w = worn(c);
+			List<ItemStack> list = w.items;
 			int p = c.style().padding();
+			boolean slots = slots(c);
+			int cell = slots ? 18 : 16, step = slots ? 19 : 17, inset = slots ? 1 : 0;
 			int text = 0;
 			for (ItemStack i : list) text = Math.max(text, Hud.width(c, label(c, i)));
-			int step = Math.max(18, text + 2);
+			int across = Math.max(cell + 2, text + 2);
+			int gap = split(c, w);
 			for (int k = 0; k < list.size(); k++) {
 				ItemStack i = list.get(k);
+				boolean held = k >= w.armor;
+				int shift = held ? gap : 0;
 				String l = label(c, i);
 				int color = c.style().text();
-				if (i.isDamageableItem() && c.flag("colored", true)) {
-					float left = 1f - (float) i.getDamageValue() / i.getMaxDamage();
-					if (left < 0.15f) color = 0xFFFF5555;
-					else if (left < 0.35f) color = 0xFFFFAA33;
-				}
+				if (i.isDamageableItem() && c.flag("colored", true)) color = wear(i);
 				if (vertical(c)) {
-					int y = p + k * 17;
-					g.item(i, p, y);
-					Hud.text(c, g, l, p + 19, y + 4, color, c.style().shadow());
+					int y = p + k * step + shift;
+					if (slots) slot(c, g, p, y, held);
+					g.item(i, p + inset, y + inset);
+					Hud.text(c, g, l, p + cell + 3, y + (cell - 8) / 2, color, c.style().shadow());
 				} else {
-					int x = p + k * step;
-					g.item(i, x + (step - 16) / 2, p);
-					Hud.text(c, g, l, x + (step - Hud.width(c, l)) / 2, p + 17, color, c.style().shadow());
+					int x = p + k * across + shift;
+					if (slots) slot(c, g, x + (across - cell) / 2, p, held);
+					g.item(i, x + (across - 16) / 2, p + inset);
+					Hud.text(c, g, l, x + (across - Hud.width(c, l)) / 2, p + cell + 1, color, c.style().shadow());
 				}
 			}
 			if (list.isEmpty() && c.preview()) {
-				for (int k = 0; k < 4; k++) g.fill(p + 2, p + 2 + k * 17, p + 14, p + 14 + k * 17, 0x55FFFFFF);
+				for (int k = 0; k < 4; k++) {
+					if (slots) slot(c, g, p, p + k * step, false);
+					else g.fill(p + 2, p + 2 + k * 17, p + 14, p + 14 + k * 17, 0x55FFFFFF);
+				}
 			}
 		}
 	}
@@ -1187,27 +1293,34 @@ public final class Hud {
 		}
 	}
 
-	/** The block under the crosshair: its item, name and, if wanted, hardness. */
+	/** The block under the crosshair: its item, name and, if wanted, how long the held tool takes to break it. */
 	static final class BlockInfo implements Module {
-		private record Seen(ItemStack item, String name, float hardness) {}
+		/** `ticks`: how long the held tool takes to break it (-1: it can't). */
+		private record Seen(ItemStack item, String name, int ticks) {}
 
 		private static Seen seen(Ctx c) {
 			var level = c.mc().level;
 			if (level != null && c.mc().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
 				BlockState state = level.getBlockState(hit.getBlockPos());
 				if (!state.isAir()) {
-					return new Seen(new ItemStack(state.getBlock().asItem()), state.getBlock().getName().getString(),
-							state.getDestroySpeed(level, hit.getBlockPos()));
+					int ticks = -1;
+					if (c.player() != null && state.getDestroySpeed(level, hit.getBlockPos()) >= 0) {
+						float perTick = state.getDestroyProgress(c.player(), level, hit.getBlockPos());
+						ticks = perTick <= 0 ? -1 : perTick >= 1 ? 0 : (int) Math.ceil(1 / perTick);
+					}
+					return new Seen(new ItemStack(state.getBlock().asItem()), state.getBlock().getName().getString(), ticks);
 				}
 			}
 			if (!c.preview()) return null;
 			ItemStack ore = new ItemStack(Items.DIAMOND_ORE);
-			return new Seen(ore, ore.getHoverName().getString(), 3f);
+			return new Seen(ore, ore.getHoverName().getString(), 15);
 		}
 
 		private static String detailLine(Ctx c, Seen s) {
 			if (!c.flag("state", false)) return "";
-			return s.hardness < 0 ? Lang.tr("aerion.hud.unbreakable") : Lang.tr("aerion.hud.hardness").replace("{n}", String.format(Locale.ROOT, "%.1f", s.hardness));
+			if (s.ticks < 0) return Lang.tr("aerion.hud.unbreakable");
+			if (s.ticks == 0) return Lang.tr("aerion.hud.mineInstant");
+			return Lang.tr("aerion.hud.mineTime").replace("{n}", String.format(Locale.ROOT, "%.2f", s.ticks / 20f));
 		}
 
 		@Override
@@ -1371,6 +1484,12 @@ public final class Hud {
 		int borderWidth = HudConfig.num(own.has("borderWidth") ? own : base, "borderWidth", 1);
 		boolean smooth = pick(own, base, "font", "smooth").equals("smooth");
 		boolean outline = HudConfig.bool(own.has("outline") ? own : base, "outline", false);
+		String edge = pick(own, base, "outlineColor", "#000000");
+		int outlineColor = switch (edge) {
+			case "accent" -> t != null ? t.accent : 0xFF7AA2FF;
+			case Chroma.VALUE -> Chroma.color(0.25f, speed);
+			default -> Theme.color(edge, 0xFF000000);
+		};
 		String grad = pick(own, base, "gradient", "none");
 		int gradient = switch (grad) {
 			case "none" -> 0;
@@ -1381,7 +1500,7 @@ public final class Hud {
 		int barColor = borderColor != 0 ? borderColor : t != null ? t.accent : 0xFF7AA2FF;
 		return new Style(text, background, borderColor, Math.max(1, Math.min(4, borderWidth)), Math.max(0, Math.min(8, radius)), Math.max(0, Math.min(10, padding)), shadow, align, smooth,
 				txt.equals(Chroma.VALUE) && HudConfig.bool(own.has("chromaWave") ? own : base, "chromaWave", false), speed,
-				outline, background == 0 ? 0 : gradient, bar, barColor);
+				outline, background == 0 ? 0 : gradient, bar, barColor, outlineColor);
 	}
 
 	private static String pick(JsonObject own, JsonObject base, String key, String fallback) {

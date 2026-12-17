@@ -1640,6 +1640,15 @@ const de: Dict = {
       toggles: "Zeigt umgeschaltetes Sprinten, Schleichen, Volle Helligkeit und Freien Blick.",
     },
     options: {
+      cooldowns: {
+        attack: "Schlagaufladung",
+        other: "Andere Gegenstände",
+        weapons: "Waffen",
+        windCharge: "Windkugeln",
+        shield: "Schild",
+        chorus: "Chorusfrüchte",
+        pearl: "Enderperlen",
+      },
       reach: {
         format: "Format ({reach})",
         hideIdle: "Verstecken, wenn nicht gekämpft wird",
@@ -1655,7 +1664,7 @@ const de: Dict = {
         text: "Text",
       },
       blockInfo: {
-        state: "Härte zeigen",
+        state: "Abbauzeit",
       },
       fpsGraph: {
         width: "Breite",
@@ -1785,6 +1794,7 @@ const de: Dict = {
         badColor: "Farbe: schlecht",
       },
       clock: {
+        dateFormat: "Datumsformat",
         h24: "24-Stunden-Uhr",
         seconds: "Sekunden",
         date: "Datum zeigen",
@@ -1807,14 +1817,16 @@ const de: Dict = {
         blink: "Blinken, wenn er endet",
         hideVanilla: "Symbole des Spiels verstecken",
         duration: "Dauer zeigen",
-        colors: "Effektfarbe",
+        colors: "Effektfarbstreifen",
         level: "Stufe zeigen",
       },
       armor: {
+        split: "Gehaltene Gegenstände absetzen",
+        look: "Aussehen",
         layout: "Anordnung",
         durability: "Haltbarkeit",
         hand: "Gehaltener Gegenstand",
-        colored: "Warnen, wenn fast kaputt",
+        colored: "Farbe nach Abnutzung",
         offhand: "Gegenstand in der Zweithand",
       },
       keystrokes: {
@@ -1826,6 +1838,7 @@ const de: Dict = {
         pressed: "Farbe beim Drücken",
       },
       minimap: {
+        smooth: "Flüssige Bewegung",
         size: "Größe",
         zoom: "Pixel pro Block",
         coords: "Koordinaten unter der Karte",
@@ -1842,6 +1855,8 @@ const de: Dict = {
       },
     },
     choices: {
+      vanilla: "Vanilla",
+      plain: "Schlicht",
       vertical: "Senkrecht",
       horizontal: "Waagerecht",
       percent: "Prozent",
@@ -1856,6 +1871,8 @@ const de: Dict = {
       down: "Abwärts (Countdown)",
     },
     style: {
+      black: "Schwarz",
+      outlineColor: "Umrissfarbe",
       presets: "Fertige Looks",
       presetCustom: "Eigener",
       presetNames: {

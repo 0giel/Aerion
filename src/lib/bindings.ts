@@ -1500,6 +1500,8 @@ export type HudStyle_Deserialize = {
 	chromaWave?: boolean | null,
 	/**  A dark edge around the letters, for readability over any background. */
 	outline?: boolean | null,
+	/**  The edge's colour: `#rrggbb`, `accent` or `chroma` (none: black). */
+	outlineColor?: string | null,
 	/**  The background shades to this colour at the bottom: `none`, `accent` or `#rrggbb`. */
 	gradient?: string | null,
 	/**  A coloured strip on one side: `none`, `left`, `top`, `right` or `bottom`. */
@@ -1534,6 +1536,8 @@ export type HudStyle_Serialize = {
 	chromaWave?: boolean,
 	/**  A dark edge around the letters, for readability over any background. */
 	outline?: boolean,
+	/**  The edge's colour: `#rrggbb`, `accent` or `chroma` (none: black). */
+	outlineColor?: string,
 	/**  The background shades to this colour at the bottom: `none`, `accent` or `#rrggbb`. */
 	gradient?: string,
 	/**  A coloured strip on one side: `none`, `left`, `top`, `right` or `bottom`. */

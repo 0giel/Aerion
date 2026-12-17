@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { typeable } from "../actions/typeable";
   // The look of HUD modules: text and background colours, background opacity, border, corners,
   // padding, text shadow and alignment. Colours follow the launcher theme unless set by hand.
   import Switch from "../components/Switch.svelte";
@@ -165,6 +166,7 @@
         ><span class="small muted">{t("hudEditor.style.opacity")}: {style.opacity ?? 55}%</span>
         <input
           type="range"
+          use:typeable={style.opacity ?? 55}
           min="0"
           max="100"
           value={style.opacity ?? 55}
@@ -238,6 +240,7 @@
         ><span class="small muted">{t("hudEditor.style.borderWidth")}: {style.borderWidth ?? 1}</span>
         <input
           type="range"
+          use:typeable={style.borderWidth ?? 1}
           min="1"
           max="4"
           value={style.borderWidth ?? 1}
@@ -252,6 +255,7 @@
       ><span class="small muted">{t("hudEditor.style.chromaSpeed")}: {style.chromaSpeed ?? 5}</span>
       <input
         type="range"
+        use:typeable={style.chromaSpeed ?? 5}
         min="1"
         max="10"
         value={style.chromaSpeed ?? 5}
@@ -272,6 +276,7 @@
       ><span class="small muted">{t("hudEditor.style.radius")}: {style.radius ?? 0}</span>
       <input
         type="range"
+        use:typeable={style.radius ?? 0}
         min="0"
         max="8"
         value={style.radius ?? 0}
@@ -282,6 +287,7 @@
       ><span class="small muted">{t("hudEditor.style.padding")}: {style.padding ?? 3}</span>
       <input
         type="range"
+        use:typeable={style.padding ?? 3}
         min="0"
         max="10"
         value={style.padding ?? 3}
@@ -322,6 +328,39 @@
     checked={style.outline ?? false}
     onchange={(v) => set({ outline: v })}
   />
+  {#if style.outline}
+    <div class="field">
+      <span class="label">{t("hudEditor.style.outlineColor")}</span>
+      <div class="row wrap gap-2">
+        <div class="segmented" role="group" aria-label={t("hudEditor.style.outlineColor")}>
+          <button
+            aria-pressed={!style.outlineColor || style.outlineColor === "#000000"}
+            onclick={() => set({ outlineColor: "#000000" })}>{t("hudEditor.style.black")}</button
+          >
+          <button
+            aria-pressed={style.outlineColor === "accent"}
+            onclick={() => set({ outlineColor: "accent" })}>{t("hudEditor.style.accent")}</button
+          >
+          <button
+            aria-pressed={isHex(style.outlineColor) && style.outlineColor !== "#000000"}
+            onclick={() =>
+              set({
+                outlineColor:
+                  style.outlineColor !== "#000000" ? hexOr(style.outlineColor, "#ffffff") : "#ffffff",
+              })}>{t("hudEditor.style.custom")}</button
+          >
+        </div>
+        {#if isHex(style.outlineColor)}
+          <input
+            type="color"
+            aria-label={t("hudEditor.style.outlineColor")}
+            value={style.outlineColor}
+            oninput={(e) => set({ outlineColor: (e.target as HTMLInputElement).value })}
+          />
+        {/if}
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>

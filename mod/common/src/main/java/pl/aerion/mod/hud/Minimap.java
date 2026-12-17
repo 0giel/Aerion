@@ -36,6 +36,9 @@ final class Minimap implements Hud.Module {
 	private int builtN = -1, builtX, builtZ;
 	private float builtYaw = Float.NaN;
 	private boolean builtRound, builtRotate, ready;
+	/** The extra block around a smooth map, and the shift its round edge was cut for. */
+	private int builtMargin;
+	private double builtSx, builtSy;
 
 	private int side(Hud.Ctx c) {
 		return Math.max(48, Math.min(160, parse(c.opt("size", "80"), 80)));
@@ -173,10 +176,32 @@ final class Minimap implements Hud.Module {
 		double a = Math.toRadians(yaw);
 		// The player's forward and right on the ground (x east, z south).
 		double fx = -Math.sin(a), fz = Math.cos(a), rx = -Math.cos(a), rz = -Math.sin(a);
-		if (player != null) build(player, n, round, rotate, yaw, fx, fz, rx, rz);
+		// Smooth: the picture glides with the player between blocks instead of stepping a block at
+		// a time. It is a block bigger on each side and drawn shifted by where the player stands
+		// within their block (turned with the map), clipped to the map's square.
+		boolean smooth = c.flag("smooth", true);
+		double sx = 0, sy = 0;
+		if (smooth && player != null) {
+			double wx = player.getX() - (player.getBlockX() + 0.5), wz = player.getZ() - (player.getBlockZ() + 0.5);
+			sx = rotate ? wx * rx + wz * rz : wx;
+			sy = rotate ? -(wx * fx + wz * fz) : wz;
+		}
+		if (player != null) build(player, n, round, rotate, yaw, fx, fz, rx, rz, smooth, sx, sy);
 
 		if (!round) g.fill(p - 1, p - 1, p + s + 1, p + s + 1, 0xC0000000);
-		if (ready) g.texture(TEXTURE, p, p, s, s, n, n, 0xFFFFFFFF);
+		if (ready && builtN == n) {
+			if (builtMargin == 0) {
+				g.texture(TEXTURE, p, p, s, s, n, n, 0xFFFFFFFF);
+			} else {
+				int m = n + 2;
+				g.scissor(p, p, p + s, p + s);
+				g.push();
+				g.translate((float) (-sx * z), (float) (-sy * z));
+				g.texture(TEXTURE, p - z, p - z, m * z, m * z, m, m, 0xFFFFFFFF);
+				g.pop();
+				g.endScissor();
+			}
+		}
 		// A smooth edge over the stepped one of the round picture.
 		if (round) MapMarks.ring(g, p + s / 2f, p + s / 2f, s / 2f);
 		float cx = p + s / 2f, cy = p + s / 2f;
@@ -224,19 +249,24 @@ final class Minimap implements Hud.Module {
 
 
 	/** Rebuilds the texture from the sampled terrain when the player moved a block or turned. */
-	private void build(LocalPlayer player, int n, boolean round, boolean rotate, float yaw, double fx, double fz, double rx, double rz) {
+	private void build(LocalPlayer player, int n, boolean round, boolean rotate, float yaw, double fx, double fz, double rx, double rz,
+			boolean smooth, double sx, double sy) {
 		int bx = player.getBlockX(), bz = player.getBlockZ();
-		boolean same = !resampled && n == builtN && bx == builtX && bz == builtZ && round == builtRound && rotate == builtRotate
+		int margin = smooth ? 1 : 0;
+		// A round map's edge stays put on the screen, so it is cut again as the picture slides.
+		boolean edgeMoved = round && smooth && (Math.abs(sx - builtSx) > 0.04 || Math.abs(sy - builtSy) > 0.04);
+		boolean same = !resampled && !edgeMoved && n == builtN && margin == builtMargin && bx == builtX && bz == builtZ && round == builtRound && rotate == builtRotate
 				&& (!rotate || Math.abs(yaw - builtYaw) < 1f);
 		if (same) return;
-		if (pixels.length != n * n) pixels = new int[n * n];
-		double px = bx + 0.5, pz = bz + 0.5, mid = n / 2.0, radius = n / 2.0;
-		for (int oy = 0; oy < n; oy++) {
-			for (int ox = 0; ox < n; ox++) {
+		int m = n + 2 * margin;
+		if (pixels.length != m * m) pixels = new int[m * m];
+		double px = bx + 0.5, pz = bz + 0.5, mid = m / 2.0, radius = n / 2.0;
+		for (int oy = 0; oy < m; oy++) {
+			for (int ox = 0; ox < m; ox++) {
 				double dx = ox + 0.5 - mid, dy = oy + 0.5 - mid;
-				int i = oy * n + ox;
+				int i = oy * m + ox;
 				if (round) {
-					double d = Math.hypot(dx, dy);
+					double d = Math.hypot(dx - sx, dy - sy);
 					if (d > radius - 0.5) {
 						pixels[i] = 0;
 						continue;
@@ -248,10 +278,13 @@ final class Minimap implements Hud.Module {
 				pixels[i] = col != 0 ? col : EMPTY;
 			}
 		}
-		Textures.update(TEXTURE, n, n, pixels);
+		Textures.update(TEXTURE, m, m, pixels);
 		ready = true;
 		resampled = false;
 		builtN = n;
+		builtMargin = margin;
+		builtSx = sx;
+		builtSy = sy;
 		builtX = bx;
 		builtZ = bz;
 		builtYaw = yaw;

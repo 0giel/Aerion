@@ -1592,6 +1592,15 @@ const pl: Dict = {
       toggles: "Pokazuje włączony bieg, skradanie, pełną jasność i rozglądanie.",
     },
     options: {
+      cooldowns: {
+        attack: "Ładowanie ciosu",
+        other: "Inne przedmioty",
+        weapons: "Broń",
+        windCharge: "Ładunki wiatru",
+        shield: "Tarcza",
+        chorus: "Owoce refrenu",
+        pearl: "Perły kresu",
+      },
       reach: {
         format: "Format ({reach})",
         hideIdle: "Ukryj poza walką",
@@ -1607,7 +1616,7 @@ const pl: Dict = {
         text: "Tekst",
       },
       blockInfo: {
-        state: "Pokaż twardość",
+        state: "Czas wykopania",
       },
       fpsGraph: {
         width: "Szerokość",
@@ -1737,6 +1746,7 @@ const pl: Dict = {
         badColor: "Kolor: źle",
       },
       clock: {
+        dateFormat: "Format daty",
         h24: "Zegar 24-godzinny",
         seconds: "Sekundy",
         date: "Pokaż datę",
@@ -1759,14 +1769,16 @@ const pl: Dict = {
         blink: "Miganie przed końcem",
         hideVanilla: "Ukryj ikony gry",
         duration: "Pokaż czas",
-        colors: "Kolor efektu",
+        colors: "Pasek koloru efektu",
         level: "Pokaż poziom",
       },
       armor: {
+        split: "Oddziel trzymane przedmioty",
+        look: "Wygląd",
         layout: "Układ",
         durability: "Wytrzymałość",
         hand: "Trzymany przedmiot",
-        colored: "Ostrzegaj o zużyciu",
+        colored: "Kolor według zużycia",
         offhand: "Przedmiot w drugiej ręce",
       },
       keystrokes: {
@@ -1778,6 +1790,7 @@ const pl: Dict = {
         pressed: "Kolor po wciśnięciu",
       },
       minimap: {
+        smooth: "Płynny ruch",
         size: "Rozmiar",
         zoom: "Pikseli na blok",
         coords: "Koordynaty pod mapą",
@@ -1794,6 +1807,8 @@ const pl: Dict = {
       },
     },
     choices: {
+      vanilla: "Vanilla",
+      plain: "Zwykły",
       vertical: "Pionowo",
       horizontal: "Poziomo",
       percent: "Procent",
@@ -1808,6 +1823,8 @@ const pl: Dict = {
       down: "W dół (odliczanie)",
     },
     style: {
+      black: "Czarny",
+      outlineColor: "Kolor obrysu",
       presets: "Gotowe style",
       presetCustom: "Własny",
       presetNames: { default: "Domyślny", minimal: "Minimal", glass: "Szkło", neon: "Neon", retro: "Retro" },

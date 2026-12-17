@@ -1533,6 +1533,15 @@ const en = {
       toggles: "Shows toggled sprint, sneak, fullbright and freelook.",
     },
     options: {
+      cooldowns: {
+        attack: "Attack charge",
+        other: "Other items",
+        weapons: "Weapons",
+        windCharge: "Wind charges",
+        shield: "Shield",
+        chorus: "Chorus fruit",
+        pearl: "Ender pearls",
+      },
       reach: {
         format: "Format ({reach})",
         hideIdle: "Hide when not fighting",
@@ -1548,7 +1557,7 @@ const en = {
         text: "Text",
       },
       blockInfo: {
-        state: "Show hardness",
+        state: "Time to break",
       },
       fpsGraph: {
         width: "Width",
@@ -1678,6 +1687,7 @@ const en = {
         badColor: "Colour: bad",
       },
       clock: {
+        dateFormat: "Date format",
         h24: "24-hour clock",
         seconds: "Seconds",
         date: "Show date",
@@ -1700,14 +1710,16 @@ const en = {
         blink: "Blink when ending",
         hideVanilla: "Hide the game's icons",
         duration: "Show time",
-        colors: "Effect colour",
+        colors: "Effect color strip",
         level: "Show level",
       },
       armor: {
+        split: "Set held items apart",
+        look: "Look",
         layout: "Layout",
         durability: "Durability",
         hand: "Held item",
-        colored: "Warn when nearly broken",
+        colored: "Color by wear",
         offhand: "Off-hand item",
       },
       keystrokes: {
@@ -1719,6 +1731,7 @@ const en = {
         pressed: "Pressed colour",
       },
       minimap: {
+        smooth: "Smooth movement",
         size: "Size",
         zoom: "Pixels per block",
         coords: "Coordinates under the map",
@@ -1735,6 +1748,8 @@ const en = {
       },
     },
     choices: {
+      vanilla: "Vanilla",
+      plain: "Plain",
       vertical: "Vertical",
       horizontal: "Horizontal",
       percent: "Percent",
@@ -1749,6 +1764,8 @@ const en = {
       down: "Down (countdown)",
     },
     style: {
+      black: "Black",
+      outlineColor: "Outline color",
       presets: "Ready-made looks",
       presetCustom: "Custom",
       presetNames: { default: "Default", minimal: "Minimal", glass: "Glass", neon: "Neon", retro: "Retro" },

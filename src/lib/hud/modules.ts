@@ -5,7 +5,7 @@ import type { HudConfig } from "../api";
 export type Field =
   | { key: string; type: "text"; def: string }
   | { key: string; type: "toggle"; def: "1" | "0" }
-  | { key: string; type: "select"; def: string; choices: string[] }
+  | { key: string; type: "select"; def: string; choices: string[]; labels?: string[] }
   | { key: string; type: "number"; def: string; min: number; max: number }
   | { key: string; type: "color"; def: string };
 
@@ -26,7 +26,7 @@ const TEXT_SAMPLE: Record<string, string | number> = {
   y: 64,
   z: -33,
   dir: "N",
-  biome: "plains",
+  biome: "Plains",
   speed: "4.32",
   time: "21:37",
   date: "01.11.2026",
@@ -82,6 +82,27 @@ export const MODULE_IDS = [
   "text",
 ] as const;
 
+/** The clock's date formats (Java patterns, as the mod reads them). */
+const DATE_FORMATS = [
+  "dd.MM.yyyy",
+  "dd-MM-yyyy",
+  "dd/MM/yyyy",
+  "MM/dd/yyyy",
+  "yyyy-MM-dd",
+  "d MMM yyyy",
+  "EEE d MMM",
+];
+/** A date pattern written out for an example day (31 December 2026). */
+function dateSample(pattern: string): string {
+  return pattern
+    .replace("yyyy", "2026")
+    .replace("MMM", "Dec")
+    .replace("MM", "12")
+    .replace("dd", "31")
+    .replace(/\bd\b/, "31")
+    .replace("EEE", "Thu");
+}
+
 export const FIELDS: Record<string, Field[]> = {
   fps: [
     { key: "format", type: "text", def: "{fps} FPS" },
@@ -117,6 +138,13 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "h24", type: "toggle", def: "1" },
     { key: "seconds", type: "toggle", def: "0" },
     { key: "date", type: "toggle", def: "0" },
+    {
+      key: "dateFormat",
+      type: "select",
+      def: "dd.MM.yyyy",
+      choices: DATE_FORMATS,
+      labels: DATE_FORMATS.map(dateSample),
+    },
   ],
   memory: [
     { key: "format", type: "text", def: "{used}/{max} MB" },
@@ -145,6 +173,8 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "colored", type: "toggle", def: "1" },
     { key: "hand", type: "toggle", def: "1" },
     { key: "offhand", type: "toggle", def: "0" },
+    { key: "look", type: "select", def: "plain", choices: ["plain", "vanilla"] },
+    { key: "split", type: "toggle", def: "1" },
   ],
   keystrokes: [
     { key: "wasd", type: "toggle", def: "1" },
@@ -159,6 +189,7 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "zoom", type: "number", def: "1", min: 1, max: 4 },
     { key: "shape", type: "select", def: "square", choices: ["square", "round"] },
     { key: "rotate", type: "toggle", def: "0" },
+    { key: "smooth", type: "toggle", def: "1" },
     { key: "coords", type: "toggle", def: "1" },
     { key: "north", type: "toggle", def: "1" },
     { key: "refresh", type: "number", def: "3", min: 1, max: 30 },
@@ -224,6 +255,15 @@ export const FIELDS: Record<string, Field[]> = {
   title: [{ key: "hide", type: "toggle", def: "0" }],
   actionbar: [{ key: "hide", type: "toggle", def: "0" }],
   blockInfo: [{ key: "state", type: "toggle", def: "0" }],
+  cooldowns: [
+    { key: "pearl", type: "toggle", def: "1" },
+    { key: "chorus", type: "toggle", def: "1" },
+    { key: "shield", type: "toggle", def: "1" },
+    { key: "windCharge", type: "toggle", def: "1" },
+    { key: "weapons", type: "toggle", def: "1" },
+    { key: "other", type: "toggle", def: "1" },
+    { key: "attack", type: "toggle", def: "0" },
+  ],
   fpsGraph: [
     { key: "width", type: "number", def: "100", min: 50, max: 200 },
     { key: "height", type: "number", def: "40", min: 20, max: 80 },
@@ -279,7 +319,7 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
             ? ["X 128.4", "Y 64.0", "Z -32.5"]
             : ["X 128", "Y 64", "Z -33"]
           : [dec ? "XYZ 128.4 / 64.0 / -32.5" : "XYZ 128 / 64 / -33"];
-      if (opt("biome", "0") === "1") lines.push("plains");
+      if (opt("biome", "0") === "1") lines.push("Plains");
       if (opt("direction", "1") === "1") lines.push("N");
       if (opt("nether", "0") === "1") lines.push("Nether 16 / -4");
       return lines;
@@ -290,17 +330,20 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
       return [fill(opt("format", "{ping} ms"), { ping: 42 })];
     case "clock": {
       const time = opt("h24", "1") === "1" ? (opt("seconds", "0") === "1" ? "21:37:05" : "21:37") : "9:37 PM";
-      return opt("date", "0") === "1" ? [time, "01.11.2026"] : [time];
+      return opt("date", "0") === "1" ? [time, dateSample(opt("dateFormat", "dd.MM.yyyy"))] : [time];
     }
     case "memory":
-      return [fill(opt("format", "{used}/{max} MB"), { used: 1840, max: 6144, percent: 30 })];
+      // Several formats picked at once are kept as "a|b" and shown side by side.
+      return [
+        fill(opt("format", "{used}/{max} MB").split("|").join("  "), { used: 1840, max: 6144, percent: 30 }),
+      ];
     case "potions":
       return [
         `${opt("name", "1") === "1" ? "Speed" : ""}${opt("level", "1") === "1" ? " II" : ""}${opt("duration", "1") === "1" ? "  1:30" : ""}`,
         `${opt("name", "1") === "1" ? "Night Vision" : ""}${opt("duration", "1") === "1" ? "  6:12" : ""}`,
       ];
     case "toggles":
-      return ["Sprinting (toggled)"];
+      return ["Sprinting"];
     case "speed":
       return [fill(opt("format", "{speed} m/s"), { speed: opt("decimals", "1") === "1" ? "4.32" : "4" })];
     case "totems":
@@ -314,10 +357,10 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
     case "day":
       return [opt("time", "1") === "1" ? "12  14:30" : "12"];
     case "armorWarn":
-      return ["! 12%"];
+      return ["⚠ 12%"];
     case "totemWarn": {
       const own = opt("text", "").trim();
-      return [own ? fill(own, TEXT_SAMPLE) : "! Totem"];
+      return ["⚠ " + (own ? fill(own, TEXT_SAMPLE) : "Totem")];
     }
     case "packs":
       return ["Faithful 32x"];
@@ -334,7 +377,7 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
     case "light":
       return [opt("sky", "0") === "1" ? "12  15" : "12"];
     case "blockInfo":
-      return opt("state", "0") === "1" ? ["Diamond Ore", "Hardness 3.0"] : ["Diamond Ore"];
+      return opt("state", "0") === "1" ? ["Diamond Ore", "0.75 s"] : ["Diamond Ore"];
     case "fpsGraph":
       return opt("value", "1") === "1"
         ? [opt("low", "0") === "1" ? "144 FPS  1% 97" : "144 FPS", "▁▃▅▇▆▅▇█"]

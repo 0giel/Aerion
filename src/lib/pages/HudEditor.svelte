@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { typeable } from "../actions/typeable";
   import Skeleton from "../components/Skeleton.svelte";
   import { tick } from "svelte";
   // HUD modules and game features of the Aerion mod. The preview stands for the game screen:
@@ -451,7 +452,13 @@
         top: `inset 0 ${px}px 0 ${barColor}`,
         bottom: `inset 0 ${-px}px 0 ${barColor}`,
       }[s.bar ?? "none"] ?? "none";
-    const edge = `${kk}px 0 0 #000, ${-kk}px 0 0 #000, 0 ${kk}px 0 #000, 0 ${-kk}px 0 #000`;
+    const oc =
+      s.outlineColor === "accent"
+        ? "var(--c-accent)"
+        : s.outlineColor?.startsWith("#")
+          ? s.outlineColor
+          : "#000";
+    const edge = `${kk}px 0 0 ${oc}, ${-kk}px 0 0 ${oc}, 0 ${kk}px 0 ${oc}, 0 ${-kk}px 0 ${oc}`;
     const column = leaderOf(id) ? stacked[id] : undefined;
     return [
       ...(column
@@ -709,6 +716,7 @@
               ><span class="small muted">{t("hudEditor.scale")}: {m.scale}%</span>
               <input
                 type="range"
+                use:typeable={m.scale}
                 min="25"
                 max="400"
                 step="5"
@@ -740,11 +748,12 @@
               {:else if f.type === "select"}
                 <div class="field">
                   <span class="label">{t(`hudEditor.options.${selected}.${f.key}`)}</span>
-                  <div class="segmented" role="group">
-                    {#each f.choices as ch (ch)}
+                  <div class="segmented wrap" role="group">
+                    {#each f.choices as ch, i (ch)}
                       <button
                         aria-pressed={opt(m, f.key, f.def) === ch}
-                        onclick={() => setOption(selected, f.key, ch)}>{t(`hudEditor.choices.${ch}`)}</button
+                        onclick={() => setOption(selected, f.key, ch)}
+                        >{f.labels?.[i] ?? t(`hudEditor.choices.${ch}`)}</button
                       >
                     {/each}
                   </div>
@@ -783,6 +792,7 @@
                   >
                   <input
                     type="range"
+                    use:typeable={Number(opt(m, f.key, f.def))}
                     min={f.min}
                     max={f.max}
                     value={Number(opt(m, f.key, f.def))}
@@ -827,6 +837,7 @@
                     >
                     <input
                       type="range"
+                      use:typeable={Number(opt(m, f.key, String(f.def)))}
                       min="0"
                       max={f.max}
                       step={f.step}
@@ -839,6 +850,7 @@
                   ><span class="small muted">{t("hudEditor.behavior.fade")}: {opt(m, "fade", "170")} ms</span>
                   <input
                     type="range"
+                    use:typeable={Number(opt(m, "fade", "170"))}
                     min="50"
                     max="1500"
                     step="50"
@@ -891,6 +903,7 @@
                     ><span class="small muted">{t("hudEditor.behavior.gap")}: {opt(m, "gap", "2")}</span>
                     <input
                       type="range"
+                      use:typeable={Number(opt(m, "gap", "2"))}
                       min="0"
                       max="20"
                       value={Number(opt(m, "gap", "2"))}
@@ -921,6 +934,7 @@
                     >
                     <input
                       type="range"
+                      use:typeable={Number(opt(m, "margin", "4"))}
                       min="0"
                       max="40"
                       value={Number(opt(m, "margin", "4"))}
@@ -962,6 +976,7 @@
               >
               <input
                 type="range"
+                use:typeable={cfg.features.zoom.factor}
                 min="2"
                 max="10"
                 value={cfg.features.zoom.factor}

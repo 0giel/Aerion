@@ -39,7 +39,7 @@ public final class Features {
 	};
 
 	private static KeyMapping[] keys;
-	private static KeyMapping editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels, blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, packSet, menuShot;
+	private static KeyMapping editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels, blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot;
 	private static final Map<String, KeyMapping> MODULE_KEYS = new LinkedHashMap<>();
 
 	/** Created on first use, while the game's options are being built (see OptionsMixin). */
@@ -76,10 +76,11 @@ public final class Features {
 			wheel = new KeyMapping("key.aerion.wheel", InputConstants.KEY_GRAVE, cat);
 			shulkerPeek = new KeyMapping("key.aerion.shulkerPreview", InputConstants.KEY_LSHIFT, cat);
 			stopwatch = new KeyMapping("key.aerion.stopwatch", InputConstants.UNKNOWN.getValue(), cat);
+			stopwatchMode = new KeyMapping("key.aerion.stopwatchMode", InputConstants.UNKNOWN.getValue(), cat);
 			packSet = new KeyMapping("key.aerion.packSet", InputConstants.UNKNOWN.getValue(), cat);
 			menuShot = new KeyMapping("key.aerion.menuShot", InputConstants.UNKNOWN.getValue(), cat);
 			List<KeyMapping> all = new ArrayList<>(List.of(editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels,
-					blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, packSet, menuShot));
+					blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot));
 			for (String id : MODULE_IDS) {
 				KeyMapping k = new KeyMapping("key.aerion.module." + id, InputConstants.UNKNOWN.getValue(), cat);
 				MODULE_KEYS.put(id, k);
@@ -156,6 +157,7 @@ public final class Features {
 			case "wheel" -> wheel;
 			case "shulkerPreview" -> shulkerPeek;
 			case "stopwatchStart" -> stopwatch;
+			case "stopwatchMode" -> stopwatchMode;
 			case "packSets" -> packSet;
 			case "menuShot" -> menuShot;
 			case "mirrors" -> pl.aerion.screens.client.ScreensClient.key("mirrors");
@@ -570,6 +572,7 @@ public final class Features {
 		Effects.sync();
 		pl.aerion.mod.hud.MapMemory.tick(mc);
 		while (stopwatch.consumeClick()) Stopwatch.press();
+		while (stopwatchMode.consumeClick()) Stopwatch.switchMode();
 		// Windows in the world tick in Aerion Screens itself.
 		Combat.tick(mc);
 		toggleOnKey(lightLevels, "lightLevels", false);
@@ -636,7 +639,7 @@ public final class Features {
 	// --- The quick wheel ----------------------------------------------------------------------
 	/** What a wheel slot can do, in the order offered in the menu ("none" leaves a slot out). */
 	public static final List<String> WHEEL_ACTIONS = List.of("none", "fullbright", "hitboxes", "chunkBorders", "lightLevels", "perspective", "waypoint", "map",
-			"profile", "mirrors", "streamer", "stopwatch", "packSet", "menuShot");
+			"profile", "mirrors", "streamer", "stopwatch", "stopwatchMode", "packSet", "menuShot");
 	private static final String[] WHEEL_DEFAULTS = {"fullbright", "hitboxes", "waypoint", "map", "perspective", "streamer"};
 
 	public static boolean isWheelKey(InputConstants.Key key) {
@@ -683,6 +686,7 @@ public final class Features {
 			case "map" -> "minimap";
 			case "profile" -> "layout";
 			case "packSet" -> "packs";
+			case "stopwatchMode" -> "stopwatch";
 			case "menuShot" -> "screenshots";
 			default -> id;
 		};
@@ -711,6 +715,7 @@ public final class Features {
 			case "mirrors" -> pl.aerion.screens.client.ScreensClient.openPicker();
 			case "streamer" -> Streamer.toggle();
 			case "stopwatch" -> Stopwatch.press();
+			case "stopwatchMode" -> Stopwatch.switchMode();
 			case "packSet" -> PackSets.next();
 			case "menuShot" -> pl.aerion.mod.MenuShots.ask();
 			default -> {
