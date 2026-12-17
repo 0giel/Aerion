@@ -3406,12 +3406,12 @@ public final class AerionMenu implements Page {
 		int[][] parts = {
 				{8, 8, 8, 8, 4, 0}, {20, 20, 8, 12, 4, 8}, {44, 20, arm, 12, 4 - arm, 8},
 				{modern ? 36 : 44, modern ? 52 : 20, arm, 12, 12, 8}, {4, 20, 4, 12, 4, 20}, {modern ? 20 : 4, modern ? 52 : 20, 4, 12, 8, 20}};
-		for (int[] p : parts) g.region(tex, (p[4] + 4) * f, p[5] * f, p[2] * f, p[3] * f, p[0] * f, p[1] * f, w, h, 0xFFFFFFFF);
+		for (int[] p : parts) g.region(tex, p[4] * f, p[5] * f, p[2] * f, p[3] * f, p[0] * f, p[1] * f, w, h, 0xFFFFFFFF);
 		// The outer layer: hat on every skin, the rest only on 64 x 64 ones.
 		int[][] outer = modern ? new int[][] {
 				{40, 8, 8, 8, 4, 0}, {20, 36, 8, 12, 4, 8}, {44, 36, arm, 12, 4 - arm, 8},
 				{52, 52, arm, 12, 12, 8}, {4, 36, 4, 12, 4, 20}, {4, 52, 4, 12, 8, 20}} : new int[][] {{40, 8, 8, 8, 4, 0}};
-		for (int[] p : outer) g.region(tex, (p[4] + 4) * f, p[5] * f, p[2] * f, p[3] * f, p[0] * f, p[1] * f, w, h, 0xFFFFFFFF);
+		for (int[] p : outer) g.region(tex, p[4] * f, p[5] * f, p[2] * f, p[3] * f, p[0] * f, p[1] * f, w, h, 0xFFFFFFFF);
 		g.pop();
 	}
 
