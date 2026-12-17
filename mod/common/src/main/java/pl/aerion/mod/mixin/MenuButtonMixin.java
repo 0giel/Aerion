@@ -122,11 +122,20 @@ abstract class MenuButtonMixin extends Screen {
 		}
 		int[] card = self instanceof TitleScreen && MenuLook.player() ? TitleCard.place(width, height, own) : null;
 		if (card != null) {
-			int[] b = TitleCard.button(card);
 			// Beside "Host a world": the skin and cape window (with a launcher that can change them).
+			// It goes outside the card, so the host button keeps its width; the card moves left a
+			// little when the screen's edge is near. Without the room: in the card's top corner, by
+			// the player's head (free there, the head is narrower than the arms).
 			boolean skins = pl.aerion.mod.features.GameSkins.available();
+			int[] b = TitleCard.button(card);
+			int over = b[0] + b[2] + 24 - (width - 4);
+			if (skins && over > 0 && card[0] - over >= width / 2 + 106) {
+				card[0] -= over;
+				b = TitleCard.button(card);
+			}
+			boolean outside = b[0] + b[2] + 24 <= width - 4;
 			Button host = Button.builder(Component.literal(Lang.tr("aerion.host.button")), x -> Host.start(self))
-					.bounds(b[0], b[1], b[2] - (skins ? 24 : 0), b[3])
+					.bounds(b[0], b[1], b[2], b[3])
 					.build();
 			if (skins) {
 				var skin = net.minecraft.client.gui.components.SpriteIconButton.builder(Component.literal(Lang.tr("aerion.nav.skins")),
@@ -134,7 +143,8 @@ abstract class MenuButtonMixin extends Screen {
 						.width(20)
 						.sprite(net.minecraft.resources.Identifier.fromNamespaceAndPath("aerion", "icon/skin"), 15, 15)
 						.build();
-				skin.setPosition(b[0] + b[2] - 20, b[1]);
+				if (outside) skin.setPosition(b[0] + b[2] + 4, b[1]);
+				else skin.setPosition(card[0] + card[2] - 20, card[1]);
 				skin.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.nav.skins"))));
 				addRenderableWidget(skin);
 			}
