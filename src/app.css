@@ -1023,3 +1023,23 @@ kbd,
   background: var(--c-surface-2);
   box-shadow: 0 2px 6px rgb(0 0 0 / calc(var(--shadow-a) * 0.7));
 }
+
+/* ---------- A change of look fades in (theme/smooth.ts) ---------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: ease;
+}
+/* Webviews without view transitions: colours ease over instead of jumping. */
+.look-fading,
+.look-fading *,
+.look-fading *::before,
+.look-fading *::after {
+  transition:
+    background-color 0.32s ease,
+    color 0.32s ease,
+    border-color 0.32s ease,
+    box-shadow 0.32s ease,
+    fill 0.32s ease,
+    stroke 0.32s ease !important;
+}

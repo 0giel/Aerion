@@ -1,5 +1,6 @@
 // Applies the active theme: CSS variables on <html>, data attributes for layout switches,
 // the theme's custom CSS, and a live-preview override used by the theme editor.
+import { smoothly } from "./smooth";
 import { commands, events, type ThemeFile } from "../api";
 import { normalizeTheme, themeToCss, type Theme } from "./schema";
 
@@ -115,7 +116,7 @@ class ThemeEngine {
     this.systemReducedMotion = motion.matches;
     dark.addEventListener("change", (e) => {
       this.systemDark = e.matches;
-      this.resolve();
+      void smoothly(() => this.resolve());
     });
     motion.addEventListener("change", (e) => {
       this.systemReducedMotion = e.matches;

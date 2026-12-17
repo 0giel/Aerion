@@ -1,4 +1,5 @@
 // Global application state, kept in sync with the backend through events.
+import { smoothly } from "../theme/smooth";
 import {
   commands,
   errorMessage,
@@ -252,7 +253,13 @@ class AppStore {
 
   async saveSettings(patch: Partial<Settings>) {
     if (!this.settings) return;
-    return this.applySettings(await commands.saveSettings({ ...this.settings, ...patch }));
+    const next = await commands.saveSettings({ ...this.settings, ...patch });
+    // A new theme, menu look, language… fades in instead of jumping.
+    if (changesLook(this.settings, next)) {
+      await smoothly(() => void this.applySettings(next));
+      return next;
+    }
+    return this.applySettings(next);
   }
 
   /** Settings already saved by the backend (e.g. imported from a file). */
@@ -326,3 +333,17 @@ class AppStore {
 }
 
 export const app = new AppStore();
+
+/** Settings whose change the eye sees (themes, the menu, cards, lite mode, language). */
+const LOOK_KEYS = [
+  "theme",
+  "themeFollowSystem",
+  "themeLight",
+  "themeDark",
+  "liteMode",
+  "language",
+  "layout",
+] as const;
+function changesLook(a: Settings, b: Settings) {
+  return LOOK_KEYS.some((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+}

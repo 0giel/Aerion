@@ -1829,8 +1829,10 @@ export type LayoutPrefs_Deserialize = {
 	 */
 	navMode?: string,
 	/**
-	 *  How the menu looks wherever it sits: `classic` (the default) or `clean` (words, few
-	 *  pages and the rest under "More", tools as small icons).
+	 *  How the menu looks wherever it sits: `classic` (the default), or one of the quieter looks
+	 *  with few pages in the open and the rest under "More": `clean` (no panel), `glass`
+	 *  (a floating see-through panel), `neon` (the current page glows) or `float` (a floating
+	 *  solid panel, the current page on an accent block).
 	 */
 	navLook?: string,
 	/**  Menu icon size in pixels; 0 follows the theme. */
@@ -1849,6 +1851,8 @@ export type LayoutPrefs_Deserialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene?: string,
+	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
+	bgParallax?: boolean,
 };
 
 /**
@@ -1874,8 +1878,10 @@ export type LayoutPrefs_Serialize = {
 	 */
 	navMode: string,
 	/**
-	 *  How the menu looks wherever it sits: `classic` (the default) or `clean` (words, few
-	 *  pages and the rest under "More", tools as small icons).
+	 *  How the menu looks wherever it sits: `classic` (the default), or one of the quieter looks
+	 *  with few pages in the open and the rest under "More": `clean` (no panel), `glass`
+	 *  (a floating see-through panel), `neon` (the current page glows) or `float` (a floating
+	 *  solid panel, the current page on an accent block).
 	 */
 	navLook: string,
 	/**  Menu icon size in pixels; 0 follows the theme. */
@@ -1894,6 +1900,8 @@ export type LayoutPrefs_Serialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene: string,
+	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
+	bgParallax: boolean,
 };
 
 export type License = License_Serialize | License_Deserialize;
