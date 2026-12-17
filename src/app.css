@@ -1027,8 +1027,8 @@ kbd,
 /* ---------- A change of look fades in (theme/smooth.ts) ---------- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.32s;
-  animation-timing-function: ease;
+  animation-duration: 0.48s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 /* Webviews without view transitions: colours ease over instead of jumping. */
 .look-fading,
@@ -1036,10 +1036,47 @@ kbd,
 .look-fading *::before,
 .look-fading *::after {
   transition:
-    background-color 0.32s ease,
-    color 0.32s ease,
-    border-color 0.32s ease,
-    box-shadow 0.32s ease,
-    fill 0.32s ease,
-    stroke 0.32s ease !important;
+    background-color 0.48s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.48s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.48s cubic-bezier(0.4, 0, 0.2, 1),
+    border-radius 0.48s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.48s cubic-bezier(0.4, 0, 0.2, 1),
+    fill 0.48s cubic-bezier(0.4, 0, 0.2, 1),
+    stroke 0.48s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+/* After the menu moves or changes look: it glides in from its edge, the page settles in.
+   `translate` (not transform) so it adds to the bars' own centring. */
+:root {
+  --arrive-x: -28px;
+  --arrive-y: 0px;
+}
+:root[data-sidebar="right"] {
+  --arrive-x: 28px;
+}
+:root[data-sidebar="top"] {
+  --arrive-x: 0px;
+  --arrive-y: -24px;
+}
+:root[data-sidebar="bottom"],
+:root[data-sidebar="hotbar"] {
+  --arrive-x: 0px;
+  --arrive-y: 24px;
+}
+:root[data-arrive="on"] .shell > .navslot {
+  animation: nav-arrive 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+:root[data-arrive="on"] .shell > .content {
+  animation: page-arrive 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes nav-arrive {
+  from {
+    opacity: 0;
+    translate: var(--arrive-x) var(--arrive-y);
+  }
+}
+@keyframes page-arrive {
+  from {
+    opacity: 0.35;
+    scale: 0.985;
+  }
 }
