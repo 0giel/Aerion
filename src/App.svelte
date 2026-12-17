@@ -319,8 +319,12 @@
   :global([data-sidebar="hotbar"]) .shell {
     grid-template-columns: 1fr;
   }
-  :global([data-sidebar="hotbar"]) .content {
-    /* Room for the bar floating over the bottom. */
+  /* The bar floats over the bottom: pages scroll on under it (nothing is cut at a hard edge)
+     and end with room for it; the home screen, which doesn't scroll, keeps the room outside. */
+  :global([data-sidebar="hotbar"]) .content :global(.page) {
+    padding-bottom: calc(var(--sp-6) + 4.6rem);
+  }
+  :global([data-sidebar="hotbar"]) .content:has(> :global(.home)) {
     padding-bottom: 4.6rem;
   }
   .content {
