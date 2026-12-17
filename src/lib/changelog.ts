@@ -10,6 +10,38 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.7.1",
+    notes: {
+      pl: [
+        "Okno modów w grze: przycisk Mody na ekranie tytułowym otwiera okno tylko z modami, z opisem z Modrinth, zdjęciami, wersjami i szczegółami, tak jak w launcherze.",
+        "Skin i peleryna z gry: przycisk z koszulką na ekranie tytułowym. Nowy skin widać od razu, a na serwerze jeden przycisk dołącza ponownie, żeby zobaczyli go inni.",
+        "Nowe wyglądy menu: Czysty, Szkło, Neon i Pływający. Działają w każdym położeniu menu, zmieniają też karty i przyciski na stronach, a motyw może mieć swój wygląd.",
+        "Ustawienia są wyśrodkowane, a na szerokim oknie lista sekcji stoi z boku i pokazuje, gdzie jesteś.",
+        "Tło lekko porusza się za myszką (można wyłączyć w Ustawieniach).",
+        "Zmiana motywu, wyglądu i położenia menu przechodzi płynnie zamiast przeskakiwać.",
+        "Strony przewijają się pod dolnym paskiem, zamiast urywać się nad nim.",
+      ],
+      en: [
+        "Mods window in the game: the title screen's Mods button opens a window for mods only, with the Modrinth description, pictures, versions and details, like in the launcher.",
+        "Skin and cape from the game: a shirt button on the title screen. The new skin shows at once, and on a server one button rejoins so others see it too.",
+        "New menu looks: Clean, Glass, Neon and Floating. They work in every menu position, also restyle cards and buttons on the pages, and a theme can bring its own look.",
+        "Settings are centred, and on a wide window the list of sections stays at the side and shows where you are.",
+        "The background moves slightly with the mouse (can be turned off in Settings).",
+        "Changing the theme, the look or the position of the menu fades smoothly instead of jumping.",
+        "Pages scroll on under the bottom bar instead of stopping above it.",
+      ],
+      de: [
+        "Mod-Fenster im Spiel: Der Mods-Knopf auf dem Titelbildschirm öffnet ein Fenster nur für Mods, mit der Modrinth-Beschreibung, Bildern, Versionen und Details wie im Launcher.",
+        "Skin und Umhang aus dem Spiel: ein Hemd-Knopf auf dem Titelbildschirm. Der neue Skin ist sofort zu sehen, und auf einem Server tritt ein Knopf neu bei, damit ihn auch andere sehen.",
+        "Neue Menü-Looks: Schlicht, Glas, Neon und Schwebend. Sie funktionieren in jeder Menüposition, gestalten auch Karten und Knöpfe auf den Seiten, und ein Theme kann seinen eigenen Look mitbringen.",
+        "Die Einstellungen sind zentriert, und in einem breiten Fenster bleibt die Liste der Abschnitte an der Seite und zeigt, wo du bist.",
+        "Der Hintergrund bewegt sich leicht mit der Maus (in den Einstellungen abschaltbar).",
+        "Theme, Look und Position des Menüs wechseln sanft statt zu springen.",
+        "Seiten scrollen unter der unteren Leiste weiter, statt über ihr abzubrechen.",
+      ],
+    },
+  },
+  {
     version: "1.7.0",
     notes: {
       pl: [
