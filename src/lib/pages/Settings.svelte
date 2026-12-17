@@ -952,6 +952,39 @@
     border-radius: var(--r-lg);
     background: var(--c-surface);
   }
+  /* The jump bar in each menu look. It stays over the page as it scrolls, so glass may blur
+     here: one bar, not dozens of cards. */
+  :global(:root[data-look="clean"]) .toc {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--c-text) 4%, var(--c-bg));
+    border-radius: 14px;
+  }
+  :global(:root[data-look="glass"]) .toc {
+    border-color: rgb(255 255 255 / 0.14);
+    border-radius: 16px;
+    background:
+      linear-gradient(155deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 50%),
+      color-mix(in srgb, var(--c-surface) 45%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 10px 28px rgb(0 0 0 / 0.25);
+  }
+  :global(:root[data-lite="on"][data-look="glass"]) .toc {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--c-surface);
+  }
+  :global(:root[data-look="neon"]) .toc {
+    border-color: color-mix(in srgb, var(--c-accent) 22%, transparent);
+    background: color-mix(in srgb, var(--c-bg) 80%, var(--c-surface));
+  }
+  :global(:root[data-look="float"]) .toc {
+    border-color: transparent;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgb(0 0 0 / calc(var(--shadow-a) * 1.1));
+  }
   .body {
     max-width: 52rem;
     padding-bottom: 3rem;
