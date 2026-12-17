@@ -59,6 +59,23 @@ public final class Reconnect {
 		return s <= 0 || autoTries >= MAX_AUTO ? 0 : Math.min(60, Math.max(3, s));
 	}
 
+	/** Whether the player is on a server (not in their own world). */
+	public static boolean onServer() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.level != null && mc.getCurrentServer() != null && !mc.isLocalServer();
+	}
+
+	/** Leaves the server and joins it again at once (others then get the player's new look). */
+	public static void rejoin() {
+		Minecraft mc = Minecraft.getInstance();
+		if (!onServer()) return;
+		ServerData server = mc.getCurrentServer();
+		mc.level.disconnect(net.minecraft.network.chat.Component.translatable("multiplayer.status.quitting"));
+		Screen parent = new net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen(new net.minecraft.client.gui.screens.TitleScreen());
+		mc.disconnect(parent, false);
+		ConnectScreen.startConnecting(parent, mc, ServerAddress.parseString(server.ip), server, false, null);
+	}
+
 	public static void connect(Screen parent, boolean byItself) {
 		if (last == null) return;
 		if (byItself) autoTries++;

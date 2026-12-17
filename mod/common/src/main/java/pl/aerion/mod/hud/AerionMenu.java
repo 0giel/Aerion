@@ -3287,7 +3287,8 @@ public final class AerionMenu implements Page {
 			y += ROW + 2;
 		}
 		String err = pl.aerion.mod.features.GameSkins.error;
-		boolean restart = pl.aerion.mod.features.GameSkins.changed;
+		// Here the new look shows at once; only others on a server need the player to join again.
+		boolean restart = pl.aerion.mod.features.GameSkins.changed && pl.aerion.mod.features.Reconnect.onServer();
 		int bar = err != null || restart ? 30 : 0, bottom = viewBottom;
 		if (bar > 0) {
 			viewBottom = bottom - bar - 3;
@@ -3313,8 +3314,15 @@ public final class AerionMenu implements Page {
 			Icons.draw(g, "armorWarn", x + 7, top + 10.5f, 9, WARN);
 			Txt.draw(g, ellipsize(Lang.tr(err), colW - 30, SMALL), x + 20, top + 15, SMALL, text);
 		} else {
+			String label = Lang.tr("aerion.skins.rejoin");
+			int w = Math.round(Txt.width(label, TEXT)) + 20;
 			Icons.draw(g, "check", x + 7, top + 10.5f, 9, accent);
-			Txt.draw(g, ellipsize(Lang.tr("aerion.skins.restart"), colW - 30, SMALL), x + 20, top + 15, SMALL, text);
+			Txt.draw(g, ellipsize(Lang.tr("aerion.skins.restart"), colW - w - 32, SMALL), x + 20, top + 15, SMALL, text);
+			button(x + colW - w - 6, top + 7, w, 16, label, true, () -> {
+				close();
+				pl.aerion.mod.features.GameSkins.changed = false;
+				pl.aerion.mod.features.Reconnect.rejoin();
+			});
 		}
 		y += bar + 3;
 	}
