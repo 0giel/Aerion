@@ -86,6 +86,11 @@ public final class Game {
 		return code > 0 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(code);
 	}
 
+	/** Opens a web page in the system's browser. */
+	public static void openUri(java.net.URI uri) {
+		com.mojang.blaze3d.Blaze3D.openUri(uri);
+	}
+
 	/** Opens a file or folder with the system's program for it. */
 	public static void openPath(java.nio.file.Path path) {
 		com.mojang.blaze3d.Blaze3D.openPath(path);

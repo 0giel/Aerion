@@ -59,6 +59,69 @@ public final class GameMods {
 		public boolean installed;
 	}
 
+	/** A project's page: what it says about itself. `lines` come from Modrinth, `head` marks headings. */
+	public static final class Info {
+		public String title = "", description = "", author = "", url, license;
+		public long downloads = -1;
+		public final List<String> lines = new ArrayList<>();
+		public final List<Boolean> head = new ArrayList<>();
+		/** Still asking Modrinth. */
+		public boolean loading;
+	}
+
+	private static final Map<String, Info> INFO = new java.util.HashMap<>();
+
+	/**
+	 * What is known about a Modrinth project (asked once, kept while the game runs); `project` null
+	 * gives an empty one. Its own description and authors come from the mod itself when the game
+	 * has it loaded, so a mod from elsewhere, or a launcher too old to ask, still shows them.
+	 */
+	public static Info info(String project, Item item) {
+		String key = project != null ? project : item != null ? "file:" + item.file : "";
+		Info known = INFO.get(key);
+		if (known != null) return known;
+		Info i = new Info();
+		INFO.put(key, i);
+		if (item != null) local(i, item);
+		if (project == null || !available()) return i;
+		i.loading = true;
+		JsonObject r = op("describe");
+		r.addProperty("project", project);
+		ask(r, a -> {
+			i.loading = false;
+			if (text(a, "error") != null) return;
+			i.title = plain(text(a, "title"));
+			if (text(a, "description") != null) i.description = plain(text(a, "description"));
+			if (text(a, "author") != null) i.author = text(a, "author");
+			if (a.get("downloads") instanceof JsonElement d && !d.isJsonNull()) i.downloads = d.getAsLong();
+			i.url = text(a, "url");
+			i.license = text(a, "license");
+			for (JsonObject l : objects(a, "lines")) {
+				i.lines.add(plain(text(l, "t")));
+				i.head.add(flag(l, "h"));
+			}
+		});
+		return i;
+	}
+
+	/** The description and authors in a loaded mod's own `fabric.mod.json`. */
+	private static void local(Info i, Item item) {
+		i.title = item.title;
+		for (var c : FabricLoader.getInstance().getAllMods()) {
+			boolean same;
+			try {
+				same = c.getOrigin().getPaths().stream().anyMatch(p -> p.getFileName() != null && p.getFileName().toString().equals(item.file));
+			} catch (Exception e) {
+				same = false;
+			}
+			if (!same) continue;
+			var m = c.getMetadata();
+			i.description = plain(m.getDescription());
+			i.author = String.join(", ", m.getAuthors().stream().map(p -> p.getName()).toList());
+			return;
+		}
+	}
+
 	/** A mod that won't work after the next start, and why. */
 	public record Problem(String kind, String name, String other) {}
 

@@ -87,6 +87,11 @@ public final class Game {
 		return code > 0 && com.mojang.blaze3d.platform.InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), code);
 	}
 
+	/** Opens a web page in the system's browser. */
+	public static void openUri(java.net.URI uri) {
+		net.minecraft.util.Util.getPlatform().openUri(uri);
+	}
+
 	/** Opens a file or folder with the system's program for it. */
 	public static void openPath(java.nio.file.Path path) {
 		net.minecraft.util.Util.getPlatform().openPath(path);

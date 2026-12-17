@@ -89,7 +89,7 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
     // Everything but searching reads and writes the list of what is installed: one at a time,
     // or a slow one would save an old list over a newer one.
     let _one = match request {
-        Request::Search { .. } => None,
+        Request::Search { .. } | Request::Describe { .. } => None,
         _ => Some(state.game_mods.lock().await),
     };
     match request {
@@ -103,6 +103,7 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
             query,
             offset,
         } => search(app, id, &content, kind, query, offset).await,
+        Request::Describe { project } => describe(app, &project).await,
         Request::Install { kind, project } => install(app, id, &content, kind, &project).await,
         Request::Switch { file, on, also } => switch(app, id, &content, &file, on, also).await,
         Request::Remove { kind, file, also } => remove(app, id, &content, kind, &file, also).await,
@@ -260,6 +261,27 @@ async fn search(
         })
         .collect();
     Ok(json!({ "hits": hits, "total": page.total, "offset": page.offset }))
+}
+
+/// A Modrinth project's page for the game: who made it, how popular it is, and its description
+/// as plain lines (`h`: a heading).
+async fn describe(app: &AppHandle, project: &str) -> Result<Value> {
+    let state = app.state::<AppState>();
+    let p = state.modrinth().await.project(project).await?;
+    let lines: Vec<Value> = launcher_core::aerion_mod::game_mods::plain_lines(&p.body)
+        .into_iter()
+        .map(|(h, t)| json!({ "h": h, "t": t }))
+        .collect();
+    Ok(json!({
+        "title": p.summary.title,
+        "description": p.summary.description,
+        "author": p.summary.author,
+        "downloads": p.summary.downloads,
+        "follows": p.summary.follows,
+        "license": p.license.as_ref().map(|l| l.name.clone()),
+        "url": p.summary.page_url,
+        "lines": lines,
+    }))
 }
 
 /// Install a project and what it requires. Only new files are written: nothing the game has open

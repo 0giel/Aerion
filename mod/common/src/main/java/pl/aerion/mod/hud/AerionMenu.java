@@ -664,6 +664,8 @@ public final class AerionMenu implements Page {
 				detail = null;
 				expanded = null;
 				scroll = 0;
+			} else if (section == Section.ADD && (infoHit != null || infoItem != null)) {
+				closeInfo();
 			} else if (live() && panelSection()) {
 				closePanelSection();
 			} else if (live() && !panelMode()) {
@@ -3122,6 +3124,7 @@ public final class AerionMenu implements Page {
 		rowKey = "add:kind";
 		segments(x, colW, kinds.toArray(String[]::new), kinds.stream().map(k -> Lang.tr("aerion.add." + k)).toArray(String[]::new), GameMods.kind, v -> {
 			GameMods.kind = v;
+			closeInfo();
 			GameMods.message = null;
 			removing = null;
 			scroll = 0;
@@ -3132,13 +3135,15 @@ public final class AerionMenu implements Page {
 		rowKey = "add:view";
 		segments(x, colW, new String[] {"find", "have"}, new String[] {Lang.tr("aerion.add.find"), Lang.tr("aerion.add.have") + (have > 0 ? " · " + have : "")}, addInstalled ? "have" : "find", v -> {
 			addInstalled = v.equals("have");
+			closeInfo();
 			GameMods.message = null;
 			removing = null;
 			query = "";
 			scroll = 0;
 		});
 		y += ROW + 2;
-		if (addInstalled) addHave();
+		if (infoHit != null || infoItem != null) infoPage();
+		else if (addInstalled) addHave();
 		else addFind();
 		if (bar == 0) return;
 		g.endScissor();
@@ -3177,6 +3182,7 @@ public final class AerionMenu implements Page {
 			String icon = k.equals(GameMods.MOD) ? "addMods" : k.equals(GameMods.PACK) ? "packs" : "worldLook";
 			ny = navEntry(nx, ny, "kind" + k, GameMods.kind.equals(k), icon, Lang.tr("aerion.add." + k), n > 0 ? String.valueOf(n) : "", () -> {
 				GameMods.kind = k;
+				closeInfo();
 				GameMods.message = null;
 				removing = null;
 				query = "";
@@ -3314,6 +3320,8 @@ public final class AerionMenu implements Page {
 		Icons.draw(g, "addMods", x + 31 + tw + 5, y + 5.5f, 6, muted);
 		Txt.draw(g, count, x + 31 + tw + 12, y + 9.5f, SMALL, muted);
 		Txt.draw(g, ellipsize(h.description, room, SMALL), x + 31, y + 20, SMALL, muted);
+		// The rest of the row opens its page (the buttons above come first).
+		hit(x, y, colW, ADD_ROW, f -> openInfo(h, null), false);
 	}
 
 	/** 1234567 as "1.2M", 45300 as "45k". */
@@ -3417,6 +3425,126 @@ public final class AerionMenu implements Page {
 		}
 		String under = state != null ? state : i.update != null ? (i.version == null ? "" : i.version + " ") + "→ " + i.update : i.version != null ? i.version : i.file;
 		Txt.draw(g, ellipsize(under, room, SMALL), x + 31, y + 20, SMALL, state != null ? accent : muted);
+		hit(x, y, colW, ADD_ROW, f -> openInfo(null, i), false);
+	}
+
+	/** The mod (or pack, or shader) whose page is open on the add page, from the search or the list. */
+	private static GameMods.Hit infoHit;
+	private static GameMods.Item infoItem;
+	private int infoBack;
+	private GameMods.Info infoRowsOf;
+	private int infoRowsW, infoRowsN;
+	private final List<String> infoRows = new ArrayList<>();
+
+	private void openInfo(GameMods.Hit h, GameMods.Item i) {
+		removing = null;
+		infoHit = h;
+		infoItem = i;
+		infoBack = scroll;
+		scroll = 0;
+	}
+
+	private void closeInfo() {
+		if (infoHit == null && infoItem == null) return;
+		infoHit = null;
+		infoItem = null;
+		scroll = infoBack;
+	}
+
+	/**
+	 * A project's page: who made it, how many downloaded it, what it says about itself (the whole
+	 * Modrinth description as plain text), and the way to it in the browser.
+	 */
+	private void infoPage() {
+		GameMods.Hit h = infoHit;
+		GameMods.Item it = infoItem;
+		String project = h != null ? h.project : it.project;
+		GameMods.Info in = GameMods.info(project, it);
+		String title = !in.title.isEmpty() ? in.title : h != null ? h.title : it.title;
+		iconButton(x, y + 6, 14, "back", this::closeInfo);
+		var picture = GameMods.icon(h != null ? h.icon : it.icon);
+		if (picture != null) g.texture(picture, x + 20, y, 26, 26, 26, 26, 0xFFFFFFFF);
+		else {
+			Draw.rounded(g, x + 20, y, 26, 26, 3, track);
+			Txt.Display.center(g, title.isEmpty() ? "?" : title.substring(0, title.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT), x + 33, y + 13, HEADING, muted);
+		}
+		// On the right: adding it (from the search) and its page in the browser.
+		int right = x + colW;
+		String url = in.url;
+		if (url != null && url.startsWith("https://modrinth.com/")) {
+			String open = Lang.tr("aerion.add.page");
+			int w = Math.round(Txt.width(open, SMALL)) + 16;
+			right -= w;
+			smallButton(right, y + 6, w, 15, open, false, () -> {
+				try {
+					pl.aerion.mod.platform.Game.openUri(java.net.URI.create(url));
+				} catch (Exception e) {
+					// Nothing to open: the button simply does nothing.
+				}
+			});
+			right -= 5;
+		}
+		if (h != null) {
+			boolean busy = GameMods.busy(h.project);
+			if (h.installed && !busy) {
+				right -= 14;
+				Icons.draw(g, "check", right + 2, y + 9, 10, accent);
+			} else {
+				String label = Lang.tr(busy ? "aerion.add.adding" : "aerion.add.add");
+				int w = Math.round(Txt.width(label, TEXT)) + 20;
+				right -= w;
+				if (busy) Txt.draw(g, label, right + 10, y + 13, SMALL, muted);
+				else button(right, y + 5, w, 17, label, true, () -> GameMods.install(h));
+			}
+			right -= 5;
+		}
+		int room = right - x - 54;
+		Txt.Display.draw(g, ellipsize(title, room), x + 52, y + 8, HEADING, text);
+		List<String> about = new ArrayList<>();
+		if (!in.author.isEmpty()) about.add(Lang.tr("aerion.add.by").replace("{}", in.author));
+		else if (h != null && h.author != null) about.add(Lang.tr("aerion.add.by").replace("{}", h.author));
+		long dl = in.downloads >= 0 ? in.downloads : h != null ? h.downloads : -1;
+		if (dl >= 0) about.add(Lang.tr("aerion.add.downloads").replace("{}", downloads(dl)));
+		if (it != null && it.version != null) about.add(it.version);
+		if (in.license != null && !in.license.isBlank()) about.add(in.license);
+		Txt.draw(g, ellipsize(String.join(" · ", about), room, SMALL), x + 52, y + 20, SMALL, muted);
+		y += 34;
+		String summary = !in.description.isEmpty() ? in.description : h != null && h.description != null ? h.description : "";
+		for (String row : wrap(summary, colW - 6, TEXT)) {
+			Txt.draw(g, row, x, y + 5, TEXT, text);
+			y += 11;
+		}
+		y += 6;
+		if (!in.lines.isEmpty()) {
+			Draw.hline(g, x, y, colW, line);
+			y += 8;
+		}
+		// Wrapped once per page and width, not in every frame.
+		if (infoRowsOf != in || infoRowsW != colW || infoRowsN != in.lines.size()) {
+			infoRowsOf = in;
+			infoRowsW = colW;
+			infoRowsN = in.lines.size();
+			infoRows.clear();
+			for (int n = 0; n < in.lines.size(); n++) {
+				String l = in.lines.get(n);
+				if (l.isEmpty()) infoRows.add(null);
+				else if (in.head.get(n)) infoRows.add("#" + ellipsize(l, colW - 6));
+				else for (String row : wrap(l, colW - 6, SMALL)) infoRows.add(" " + row);
+			}
+		}
+		int body = Colors.mix(muted, text, 0.35f);
+		for (String row : infoRows) {
+			if (row == null) {
+				y += 5;
+				continue;
+			}
+			boolean heading = row.charAt(0) == '#';
+			if (heading) y += 3;
+			if (y + 12 > viewTop && y < viewBottom) Txt.draw(g, row.substring(1), x, y + 5, heading ? TEXT : SMALL, heading ? text : body);
+			y += heading ? 13 : 10;
+		}
+		if (in.loading) note(Lang.tr("aerion.add.loadingInfo"));
+		else if (in.lines.isEmpty() && summary.isEmpty()) note(Lang.tr("aerion.add.noInfo"));
 	}
 
 	/** Other mods need the one being switched off: they go off with it, or nothing happens. */
@@ -5515,13 +5643,24 @@ public final class AerionMenu implements Page {
 	}
 
 	private static List<String> wrap(String s, int width) {
+		return wrap(s, width, SMALL);
+	}
+
+	/** Lines of at most `width` in text of `size`; a word longer than a line is cut where it fits. */
+	private static List<String> wrap(String s, int width, float size) {
 		List<String> rows = new ArrayList<>();
 		StringBuilder row = new StringBuilder();
 		for (String word : s.split(" ")) {
 			String next = row.isEmpty() ? word : row + " " + word;
-			if (Txt.width(next, SMALL) > width && !row.isEmpty()) {
+			if (Txt.width(next, size) > width && !row.isEmpty()) {
 				rows.add(row.toString());
 				row = new StringBuilder(word);
+				while (row.length() > 1 && Txt.width(row.toString(), size) > width) {
+					int cut = row.length() - 1;
+					while (cut > 1 && Txt.width(row.substring(0, cut), size) > width) cut--;
+					rows.add(row.substring(0, cut));
+					row.delete(0, cut);
+				}
 			} else {
 				row = new StringBuilder(next);
 			}
