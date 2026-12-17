@@ -1828,6 +1828,11 @@ export type LayoutPrefs_Deserialize = {
 	 *  or `icons` (icons only).
 	 */
 	navMode?: string,
+	/**
+	 *  How the menu looks wherever it sits: `classic` (the default) or `clean` (words, few
+	 *  pages and the rest under "More", tools as small icons).
+	 */
+	navLook?: string,
 	/**  Menu icon size in pixels; 0 follows the theme. */
 	navIconSize?: number,
 	/**  Ids of menu items that have a divider after them (groups of buttons); none follows the theme. */
@@ -1868,6 +1873,11 @@ export type LayoutPrefs_Serialize = {
 	 *  or `icons` (icons only).
 	 */
 	navMode: string,
+	/**
+	 *  How the menu looks wherever it sits: `classic` (the default) or `clean` (words, few
+	 *  pages and the rest under "More", tools as small icons).
+	 */
+	navLook: string,
 	/**  Menu icon size in pixels; 0 follows the theme. */
 	navIconSize: number,
 	/**  Ids of menu items that have a divider after them (groups of buttons); none follows the theme. */

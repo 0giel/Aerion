@@ -9,6 +9,7 @@
     layout,
     NAV_MODES,
     NAV_SIDES,
+    NAV_LOOKS,
     HOME_SCENES,
     type NavMode,
     type PlayerSide,
@@ -144,6 +145,16 @@
       {/each}
     </ol>
     {#if mode === "nav"}
+      <div class="field">
+        <span class="label">{t("settings.ui.navLook")}</span>
+        <div class="segmented wrap" role="group" aria-label={t("settings.ui.navLook")}>
+          {#each NAV_LOOKS as v (v)}
+            <button type="button" aria-pressed={layout.look === v} onclick={() => void run(layout.setLook(v))}
+              >{t(`settings.ui.looks.${v}`)}</button
+            >
+          {/each}
+        </div>
+      </div>
       <div class="field">
         <span class="label">{t("settings.ui.navSide")}</span>
         <div class="segmented wrap" role="group" aria-label={t("settings.ui.navSide")}>

@@ -212,7 +212,7 @@
 
 <div class="shell">
   {#if router.page !== "onboarding" && app.ready}
-    {#if layout.side === "clean"}
+    {#if layout.look === "clean"}
       <NavClean onpalette={() => (ui.paletteOpen = true)} />
     {:else}
       <Nav onpalette={() => (ui.paletteOpen = true)} />
@@ -309,14 +309,6 @@
   :global([data-sidebar="top"]) .shell {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
-  }
-  :global([data-sidebar="clean"]) .shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-  }
-  :global([data-sidebar="clean"]) .content {
-    grid-column: auto;
-    grid-row: -2;
   }
   :global([data-sidebar="bottom"]) .shell {
     grid-template-columns: 1fr;

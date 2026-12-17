@@ -67,9 +67,12 @@ function merge<T extends { id: string; visible: boolean; locked?: boolean }>(
 }
 
 export type PlayerSide = "right" | "left" | "hidden";
-export type NavSide = "theme" | "left" | "right" | "top" | "bottom" | "hotbar" | "clean";
+export type NavSide = "theme" | "left" | "right" | "top" | "bottom" | "hotbar";
+/** How the menu looks wherever it sits: the usual one, or a quieter "clean" one. */
+export type NavLook = "classic" | "clean";
+export const NAV_LOOKS: NavLook[] = ["classic", "clean"];
 export type NavMode = "fixed" | "hover" | "icons";
-export const NAV_SIDES: NavSide[] = ["theme", "left", "right", "top", "bottom", "hotbar", "clean"];
+export const NAV_SIDES: NavSide[] = ["theme", "left", "right", "top", "bottom", "hotbar"];
 export const NAV_MODES: NavMode[] = ["fixed", "hover", "icons"];
 
 class Layout {
@@ -95,6 +98,9 @@ class Layout {
   /** Where the menu actually sits. */
   get side(): Exclude<NavSide, "theme"> {
     return this.navSide === "theme" ? themes.active.layout.sidebar : this.navSide;
+  }
+  get look(): NavLook {
+    return app.settings?.layout.navLook === "clean" ? "clean" : "classic";
   }
   get navMode(): NavMode | "theme" {
     const v = app.settings?.layout.navMode;
@@ -175,6 +181,9 @@ class Layout {
   }
   setCardStyle(v: "soft" | "block") {
     return this.save({ cardStyle: v });
+  }
+  setLook(v: NavLook) {
+    return this.save({ navLook: v });
   }
   resetNav() {
     return this.save({

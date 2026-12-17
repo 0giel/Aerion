@@ -1,6 +1,7 @@
 <script lang="ts">
-  // "Clean" menu position: one quiet bar on top. A few pages as words in the middle, the rest
-  // under "More", the tools (search, console, settings, account) as small icons on the right.
+  // The "clean" menu look, wherever the menu sits: a few pages in the open (words across a bar,
+  // icon and word down a side), the rest under "More", the tools (search, console, settings,
+  // account) as small icons. No panel, no frame: the current page is a soft pill.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { tick } from "svelte";
   import { DISCORD_URL, REPO_URL } from "../links";
@@ -18,11 +19,15 @@
 
   let { onpalette }: { onpalette: () => void } = $props();
 
-  /** Pages that live as icons on the right instead of words in the middle. */
+  /** Pages that live as icons with the tools instead of among the pages. */
   const TOOLS = new Set<Page>(["settings", "console", "accounts"]);
-  /** Words in the middle before the rest goes under "More": few, so the eye has one place to go. */
+  /** Pages in the open before the rest goes under "More": few, so the eye has one place to go. */
   const SHOWN = 5;
 
+  const side = $derived(layout.side);
+  const vertical = $derived(side === "left" || side === "right");
+  /** A side menu as a slim column of icons (the "icons" and "hover" menu styles). */
+  const slim = $derived(vertical && layout.mode !== "fixed");
   const pages = $derived(layout.nav.filter((i) => i.visible && !TOOLS.has(i.page)));
   const main = $derived(pages.slice(0, SHOWN));
   const rest = $derived(pages.slice(SHOWN));
@@ -39,14 +44,14 @@
   let open = $state(false);
   let moreEl = $state<HTMLElement>();
   let tabsEl = $state<HTMLElement>();
-  let pill = $state<{ x: number; w: number } | null>(null);
+  let pill = $state<{ x: number; y: number; w: number; h: number } | null>(null);
 
   function measure() {
     const el = tabsEl?.querySelector<HTMLElement>('.tab[aria-current="page"]');
-    pill = el ? { x: el.offsetLeft, w: el.offsetWidth } : null;
+    pill = el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null;
   }
   $effect(() => {
-    void [router.page, router.params.id, main.length, rest.length, t("nav.home")];
+    void [router.page, router.params.id, main.length, rest.length, side, slim, t("nav.home")];
     void tick().then(measure);
   });
   $effect(() => {
@@ -73,98 +78,108 @@
 
 <svelte:window onpointerdown={outside} onkeydown={onkey} />
 
-<div class="navslot" data-side="clean">
+<div class="navslot clean" data-side={side} class:vertical class:slim>
   <nav class="bar" aria-label="Main">
-    <button class="brand" onclick={() => router.go("home")} title={t("nav.home")}>
-      <span class="logo"><Logo /></span>
-      <span class="name">Aerion</span>
-    </button>
+    {#if side !== "hotbar"}
+      <button class="brand" onclick={() => router.go("home")} title={t("nav.home")}>
+        <span class="logo"><Logo /></span>
+        <span class="name">Aerion</span>
+      </button>
+    {/if}
 
-    <div class="mid">
-      <div class="tabs" bind:this={tabsEl}>
-        {#if pill}
-          <span
-            class="pill"
-            class:sliding={spring}
-            aria-hidden="true"
-            style:transform="translateX({pill.x}px)"
-            style:width="{pill.w}px"
-          ></span>
-        {/if}
-        {#each main as item (item.page)}
-          <button class="tab" aria-current={active(item.page) ? "page" : undefined} onclick={() => go(item)}
-            >{t(item.key)}</button
+    <div class="tabs" bind:this={tabsEl}>
+      {#if pill}
+        <span
+          class="pill"
+          class:sliding={spring}
+          aria-hidden="true"
+          style:transform="translate({pill.x}px, {pill.y}px)"
+          style:width="{pill.w}px"
+          style:height="{pill.h}px"
+        ></span>
+      {/if}
+      {#each main as item (item.page)}
+        <button
+          class="tab"
+          aria-current={active(item.page) ? "page" : undefined}
+          title={slim ? t(item.key) : undefined}
+          onclick={() => go(item)}
+        >
+          {#if vertical}<Icon name={item.icon} size={18} />{/if}
+          <span class="word">{t(item.key)}</span>
+        </button>
+      {/each}
+      {#if rest.length || dashboards.pages.length}
+        <div class="more" bind:this={moreEl}>
+          <button
+            class="tab"
+            aria-current={restActive ? "page" : undefined}
+            aria-expanded={open}
+            aria-haspopup="menu"
+            title={slim ? t("common.more") : undefined}
+            onclick={() => (open = !open)}
           >
-        {/each}
-        {#if rest.length || dashboards.pages.length}
-          <div class="more" bind:this={moreEl}>
-            <button
-              class="tab"
-              aria-current={restActive ? "page" : undefined}
-              aria-expanded={open}
-              aria-haspopup="menu"
-              onclick={() => (open = !open)}>{t("common.more")}<Icon name="chevronDown" size={13} /></button
-            >
-            {#if open}
-              <div class="menu" role="menu">
-                {#each rest as item (item.page)}
-                  <button
-                    role="menuitem"
-                    class="row"
-                    aria-current={active(item.page) ? "page" : undefined}
-                    onclick={() => go(item)}
-                  >
-                    <Icon name={item.icon} size={17} />
-                    <span>{t(item.key)}</span>
-                  </button>
-                {/each}
-                {#each dashboards.pages as d (d.id)}
-                  <button
-                    role="menuitem"
-                    class="row"
-                    aria-current={router.page === "dashboard" && router.params.id === d.id
-                      ? "page"
-                      : undefined}
-                    onclick={() => {
-                      open = false;
-                      router.go("dashboard", { id: d.id });
-                    }}
-                  >
-                    <Icon name={d.icon} size={17} />
-                    <span>{d.name}</span>
-                  </button>
-                {/each}
-                <span class="line" aria-hidden="true"></span>
+            {#if vertical}<Icon name="more" size={18} />{/if}
+            <span class="word">{t("common.more")}</span>
+            {#if !vertical}<Icon name="chevronDown" size={13} />{/if}
+          </button>
+          {#if open}
+            <div class="menu" role="menu">
+              {#each rest as item (item.page)}
                 <button
                   role="menuitem"
                   class="row"
+                  aria-current={active(item.page) ? "page" : undefined}
+                  onclick={() => go(item)}
+                >
+                  <Icon name={item.icon} size={17} />
+                  <span>{t(item.key)}</span>
+                </button>
+              {/each}
+              {#each dashboards.pages as d (d.id)}
+                <button
+                  role="menuitem"
+                  class="row"
+                  aria-current={router.page === "dashboard" && router.params.id === d.id ? "page" : undefined}
                   onclick={() => {
                     open = false;
-                    ui.customize = "nav";
+                    router.go("dashboard", { id: d.id });
                   }}
                 >
-                  <Icon name="sliders" size={17} />
-                  <span>{t("layout.navTitle")}</span>
+                  <Icon name={d.icon} size={17} />
+                  <span>{d.name}</span>
                 </button>
-                <div class="links">
-                  <button
-                    class="icon"
-                    onclick={() => openUrl(REPO_URL)}
-                    aria-label={t("nav.github")}
-                    title={t("nav.github")}><Icon name="github" size={15} /></button
-                  >
-                  <button
-                    class="icon"
-                    onclick={() => openUrl(DISCORD_URL)}
-                    aria-label={t("nav.discord")}
-                    title={t("nav.discord")}><Icon name="discord" size={15} /></button
-                  >
-                </div>
+              {/each}
+              <span class="line" aria-hidden="true"></span>
+              <button
+                role="menuitem"
+                class="row"
+                onclick={() => {
+                  open = false;
+                  ui.customize = "nav";
+                }}
+              >
+                <Icon name="sliders" size={17} />
+                <span>{t("layout.navTitle")}</span>
+              </button>
+              <div class="links">
+                <button
+                  class="icon"
+                  onclick={() => openUrl(REPO_URL)}
+                  aria-label={t("nav.github")}
+                  title={t("nav.github")}><Icon name="github" size={15} /></button
+                >
+                <button
+                  class="icon"
+                  onclick={() => openUrl(DISCORD_URL)}
+                  aria-label={t("nav.discord")}
+                  title={t("nav.discord")}><Icon name="discord" size={15} /></button
+                >
               </div>
-            {/if}
-          </div>
-        {/if}
-      </div>
+            </div>
+          {/if}
+        </div>
+      {/if}
     </div>
 
     <div class="tools">
@@ -197,7 +212,7 @@
         onclick={() => router.go("accounts")}
         title={account?.username ?? t("nav.accounts")}
       >
-        <SkinFace skinUrl={account ? (account.skinUrl ?? DEFAULT_SKIN) : null} size={26} />
+        <SkinFace skinUrl={account ? (account.skinUrl ?? DEFAULT_SKIN) : null} size={24} />
         <span class="who truncate">{account?.username ?? t("accounts.empty")}</span>
       </button>
     </div>
@@ -205,7 +220,7 @@
 </div>
 
 <style>
-  /* Few sizes, one rhythm: 8 / 12 / 16 / 24 px, text 13–14 px, medium weights. */
+  /* Few sizes, one rhythm: 4 / 8 / 12 / 16 / 24 px, text 13–14 px, medium weights. */
   .bar {
     position: relative;
     z-index: 3;
@@ -235,21 +250,20 @@
     display: grid;
     width: 1.6rem;
     height: 1.6rem;
+    flex: none;
     color: var(--c-accent);
   }
   .logo :global(svg) {
     width: 100%;
     height: 100%;
   }
-  .mid {
-    justify-self: center;
-    min-width: 0;
-  }
   .tabs {
     position: relative;
+    justify-self: center;
     display: flex;
     align-items: center;
     gap: 0.25rem;
+    min-width: 0;
   }
   .tab {
     position: relative;
@@ -277,13 +291,11 @@
     color: var(--c-text);
     font-weight: 600;
   }
-  /* The current page: a soft pill that slides between the words. */
+  /* The current page: a soft pill that slides between the pages. */
   .pill {
     position: absolute;
     left: 0;
-    top: 50%;
-    height: 2.125rem;
-    margin-top: -1.0625rem;
+    top: 0;
     border-radius: 999px;
     background: color-mix(in srgb, var(--c-text) 9%, transparent);
     pointer-events: none;
@@ -291,7 +303,8 @@
   .pill.sliding {
     transition:
       transform var(--dur-slow) var(--spring),
-      width var(--dur-slow) var(--spring);
+      width var(--dur-slow) var(--spring),
+      height var(--dur-slow) var(--spring);
   }
   .more {
     position: relative;
@@ -311,13 +324,6 @@
     border: 1px solid var(--c-border);
     border-radius: var(--r-lg);
     box-shadow: var(--shadow-lg);
-    animation: drop var(--dur) var(--ease);
-  }
-  @keyframes drop {
-    from {
-      opacity: 0;
-      transform: translate(-50%, -0.25rem);
-    }
   }
   .row {
     display: flex;
@@ -332,6 +338,7 @@
     font-size: 0.875rem;
     font-weight: 540;
     text-align: left;
+    white-space: nowrap;
     cursor: pointer;
   }
   .row:hover {
@@ -364,6 +371,7 @@
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
+    flex: none;
     border: 0;
     border-radius: 999px;
     background: transparent;
@@ -397,7 +405,7 @@
     max-width: 11rem;
     height: 2.25rem;
     margin-left: 0.375rem;
-    padding: 0 0.75rem 0 0.3rem;
+    padding: 0 0.75rem 0 0.35rem;
     border: 0;
     border-radius: 999px;
     background: color-mix(in srgb, var(--c-text) 6%, transparent);
@@ -414,14 +422,139 @@
   .account :global(canvas) {
     border-radius: 6px;
   }
-  /* A narrow window keeps the bar on one line: the account's name and the brand's word go first. */
+
+  /* At the bottom: the same bar; "More" opens upwards. */
+  [data-side="bottom"] .menu,
+  [data-side="hotbar"] .menu {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+  }
+
+  /* The bottom bar position: one floating capsule over the page, pages and tools in a row. */
+  [data-side="hotbar"] {
+    position: fixed;
+    left: 50%;
+    bottom: 0.9rem;
+    z-index: 20;
+    transform: translateX(-50%);
+  }
+  [data-side="hotbar"] .bar {
+    display: flex;
+    gap: 0.5rem;
+    height: auto;
+    padding: 0.3rem;
+    background: color-mix(in srgb, var(--c-surface) calc(var(--glass) * 85%), transparent);
+    -webkit-backdrop-filter: blur(var(--blur));
+    backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--c-border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-md);
+  }
+  [data-side="hotbar"] .tools {
+    padding-left: 0.5rem;
+    border-left: 1px solid var(--c-border);
+  }
+  [data-side="hotbar"] .who {
+    display: none;
+  }
+  [data-side="hotbar"] .account {
+    margin-left: 0;
+    padding-right: 0.35rem;
+  }
+
+  /* On a side: a quiet column, icon and word per page, the tools at the foot. */
+  .vertical {
+    height: 100vh;
+  }
+  .vertical .bar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    width: 13rem;
+    height: 100%;
+    padding: 1.25rem 0.75rem 1rem;
+  }
+  .vertical .brand {
+    align-self: flex-start;
+  }
+  .vertical .tabs {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.125rem;
+  }
+  .vertical .tab {
+    justify-content: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    height: 2.375rem;
+    padding: 0 0.8rem;
+    border-radius: var(--r-md);
+  }
+  .vertical .pill {
+    border-radius: var(--r-md);
+  }
+  .vertical .more .tab {
+    width: 100%;
+  }
+  .vertical .menu {
+    top: 0;
+    left: calc(100% + 0.5rem);
+    transform: none;
+  }
+  [data-side="right"] .menu {
+    left: auto;
+    right: calc(100% + 0.5rem);
+  }
+  .vertical .tools {
+    flex-wrap: wrap;
+    margin-top: auto;
+    justify-self: auto;
+  }
+  .vertical .account {
+    flex: 1 1 100%;
+    max-width: none;
+    order: -1;
+    margin: 0 0 0.25rem;
+  }
+
+  /* A side menu in the "icons" or "hover" style: a slim column of icons. */
+  .slim .bar {
+    width: 4rem;
+    align-items: center;
+    padding-inline: 0.5rem;
+  }
+  .slim .name,
+  .slim .word,
+  .slim .who {
+    display: none;
+  }
+  .slim .brand {
+    align-self: center;
+  }
+  .slim .tab {
+    justify-content: center;
+    width: 2.75rem;
+    padding: 0;
+  }
+  .slim .tools {
+    flex-direction: column;
+  }
+  .slim .account {
+    flex: none;
+    width: 2.25rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* A narrow window keeps a bar on one line: the account's name and the brand's word go first. */
   @media (max-width: 860px) {
-    .who,
-    .name {
+    .bar .who,
+    .bar .name {
       display: none;
     }
     .account {
-      padding-right: 0.3rem;
+      padding-right: 0.35rem;
     }
   }
 </style>

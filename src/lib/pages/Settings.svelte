@@ -4,7 +4,7 @@
   import KeybindEditor from "../components/KeybindEditor.svelte";
   import { DISCORD_URL, ISSUES_URL, REPO_URL } from "../links";
   import Icon from "../components/Icon.svelte";
-  import { layout, NAV_MODES, NAV_SIDES, type NavMode } from "../stores/layout.svelte";
+  import { layout, NAV_LOOKS, NAV_MODES, NAV_SIDES, type NavMode } from "../stores/layout.svelte";
   import { dashboards } from "../stores/dashboards.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import Advanced from "../components/Advanced.svelte";
@@ -404,6 +404,16 @@
           </div>
         </div>
         <div class="col gap-3">
+          <div class="field">
+            <span class="label">{t("settings.ui.navLook")}</span>
+            <div class="segmented wrap" role="group" aria-label={t("settings.ui.navLook")}>
+              {#each NAV_LOOKS as v (v)}
+                <button type="button" aria-pressed={layout.look === v} onclick={() => void layout.setLook(v)}
+                  >{t(`settings.ui.looks.${v}`)}</button
+                >
+              {/each}
+            </div>
+          </div>
           <div class="field">
             <span class="label">{t("settings.ui.navSide")}</span>
             <div class="segmented wrap" role="group" aria-label={t("settings.ui.navSide")}>

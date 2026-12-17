@@ -71,6 +71,9 @@ pub struct LayoutPrefs {
     /// `theme` (what the theme says), `fixed`, `hover` (a slim rail that opens under the cursor)
     /// or `icons` (icons only).
     pub nav_mode: String,
+    /// How the menu looks wherever it sits: `classic` (the default) or `clean` (words, few
+    /// pages and the rest under "More", tools as small icons).
+    pub nav_look: String,
     /// Menu icon size in pixels; 0 follows the theme.
     pub nav_icon_size: u8,
     /// Ids of menu items that have a divider after them (groups of buttons); none follows the theme.
@@ -95,6 +98,7 @@ impl Default for LayoutPrefs {
             home_player: "right".into(),
             nav_side: "hotbar".into(),
             nav_mode: "theme".into(),
+            nav_look: "classic".into(),
             nav_icon_size: 0,
             nav_gaps: None,
             effects: "theme".into(),
