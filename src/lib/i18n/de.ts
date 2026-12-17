@@ -777,6 +777,8 @@ const de: Dict = {
       },
       iconSizeTheme: "Vom Thema",
       cardStyle: "Kartenform",
+      parallax: "Hintergrund folgt der Maus",
+      parallaxHint: "Leicht, nur wenn Animationen laufen.",
       cardStyleHint: "Blöcke: eckige Karten und Knöpfe mit harten Schatten, keine durchsichtigen Flächen.",
       cardStyles: {
         soft: "Weich",

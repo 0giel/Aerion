@@ -710,6 +710,8 @@ const en = {
       effects: { theme: "From theme", on: "On", off: "Off" },
       iconSizeTheme: "From theme",
       cardStyle: "Card shape",
+      parallax: "Background follows the mouse",
+      parallaxHint: "Slightly, only while animations run.",
       cardStyleHint: "Blocks: square cards and buttons with hard shadows, no see-through panels.",
       cardStyles: { soft: "Soft", block: "Blocks" },
       springy: "Animations and effects",

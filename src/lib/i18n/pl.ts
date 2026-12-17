@@ -754,6 +754,8 @@ const pl: Dict = {
       effects: { theme: "Z motywu", on: "Wł.", off: "Wył." },
       iconSizeTheme: "Z motywu",
       cardStyle: "Kształt kart",
+      parallax: "Tło porusza się za myszką",
+      parallaxHint: "Lekko, tylko gdy działają animacje.",
       cardStyleHint: "Klocki: kanciaste karty i przyciski z twardym cieniem, bez przezroczystości.",
       cardStyles: { soft: "Miękkie", block: "Klocki" },
       springy: "Animacje i efekty",

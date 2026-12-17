@@ -89,6 +89,8 @@ pub struct LayoutPrefs {
     /// What the home screen's scene shows: `both` (the player on the island; the default),
     /// `player` (the player alone) or `island` (the island alone).
     pub home_scene: String,
+    /// The background follows the mouse a little (only while effects run and lite mode is off).
+    pub bg_parallax: bool,
 }
 
 impl Default for LayoutPrefs {
@@ -106,6 +108,7 @@ impl Default for LayoutPrefs {
             effects: "theme".into(),
             card_style: "soft".into(),
             home_scene: "both".into(),
+            bg_parallax: true,
         }
     }
 }

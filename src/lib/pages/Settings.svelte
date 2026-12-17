@@ -488,6 +488,12 @@
             </div>
           </div>
           <Switch
+            label={t("settings.ui.parallax")}
+            hint={t("settings.ui.parallaxHint")}
+            checked={layout.bgParallax}
+            onchange={(v) => void layout.setBgParallax(v)}
+          />
+          <Switch
             label={t("presence.label")}
             hint={t("presence.hint")}
             checked={s.discordPresence}

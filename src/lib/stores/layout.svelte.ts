@@ -140,6 +140,13 @@ class Layout {
     const v = app.settings?.layout.homeScene;
     return HOME_SCENES.includes(v as HomeScene) ? (v as HomeScene) : "both";
   }
+  /** The background follows the mouse a little. */
+  get bgParallax(): boolean {
+    return app.settings?.layout.bgParallax ?? true;
+  }
+  setBgParallax(on: boolean) {
+    return this.save({ bgParallax: on });
+  }
   get cardStyle(): "soft" | "block" {
     return app.settings?.layout.cardStyle === "block" ? "block" : "soft";
   }
