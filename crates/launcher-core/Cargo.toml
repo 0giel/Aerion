@@ -39,6 +39,7 @@ getrandom = "0.4"
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
 regex = { version = "1", default-features = false, features = ["std", "perf"] }
+pulldown-cmark = { version = "0.13", default-features = false }
 directories = "6"
 keyring = "4.2"
 sysinfo = { version = "0.40.1", default-features = false, features = ["system"] }

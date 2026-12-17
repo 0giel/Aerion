@@ -89,7 +89,7 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
     // Everything but searching reads and writes the list of what is installed: one at a time,
     // or a slow one would save an old list over a newer one.
     let _one = match request {
-        Request::Search { .. } | Request::Describe { .. } => None,
+        Request::Search { .. } | Request::Describe { .. } | Request::Versions { .. } => None,
         _ => Some(state.game_mods.lock().await),
     };
     match request {
@@ -104,6 +104,7 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
             offset,
         } => search(app, id, &content, kind, query, offset).await,
         Request::Describe { project } => describe(app, &project).await,
+        Request::Versions { project } => versions(app, id, &project).await,
         Request::Install { kind, project } => install(app, id, &content, kind, &project).await,
         Request::Switch { file, on, also } => switch(app, id, &content, &file, on, also).await,
         Request::Remove { kind, file, also } => remove(app, id, &content, kind, &file, also).await,
@@ -263,25 +264,165 @@ async fn search(
     Ok(json!({ "hits": hits, "total": page.total, "offset": page.offset }))
 }
 
-/// A Modrinth project's page for the game: who made it, how popular it is, and its description
-/// as plain lines (`h`: a heading).
+/// A Modrinth project's page for the game, as the launcher shows it: who made it, its details
+/// beside the text, the description as blocks (see `aerion_mod::page`) and the gallery. Pictures
+/// come as PNG files the game can load, with their size; one that can't be made is left out (its
+/// words stay).
 async fn describe(app: &AppHandle, project: &str) -> Result<Value> {
+    use launcher_core::aerion_mod::page;
     let state = app.state::<AppState>();
     let p = state.modrinth().await.project(project).await?;
-    let lines: Vec<Value> = launcher_core::aerion_mod::game_mods::plain_lines(&p.body)
-        .into_iter()
-        .map(|(h, t)| json!({ "h": h, "t": t }))
+    let mut blocks = page::blocks(&p.body);
+    let mut wanted = page::pictures(&blocks);
+    let gallery: Vec<_> = p.gallery.iter().take(page::MAX_PICTURES).collect();
+    wanted.extend(gallery.iter().map(|g| g.url.clone()));
+    let made = pictures(app, wanted).await;
+    for block in &mut blocks {
+        block.r.retain_mut(|r| match r.img.take() {
+            None => true,
+            Some(src) => match made.get(&src) {
+                Some((file, w, h)) => {
+                    // The page's own size wins, kept in proportion.
+                    let (pw, ph) = match (r.w, r.h) {
+                        (0, 0) => (*w, *h),
+                        (rw, 0) => (rw, rw * h / (*w).max(1)),
+                        (0, rh) => (rh * w / (*h).max(1), rh),
+                        (rw, rh) => (rw, rh),
+                    };
+                    r.img = Some(file.clone());
+                    r.w = pw;
+                    r.h = ph;
+                    r.t.clear();
+                    true
+                }
+                None => !r.t.trim().is_empty(),
+            },
+        });
+    }
+    blocks.retain(|b| b.k == "hr" || !b.r.is_empty());
+    let gallery: Vec<Value> = gallery
+        .iter()
+        .filter_map(|g| {
+            let (file, w, h) = made.get(&g.url)?;
+            Some(json!({ "img": file, "w": w, "h": h, "title": g.title, "about": g.description }))
+        })
         .collect();
+    let versions = match p.game_versions.as_slice() {
+        [] => None,
+        [one] => Some(one.clone()),
+        [first, .., last] => Some(format!("{last} – {first}")),
+    };
     Ok(json!({
         "title": p.summary.title,
         "description": p.summary.description,
         "author": p.summary.author,
         "downloads": p.summary.downloads,
         "follows": p.summary.follows,
+        "updated": p.summary.updated,
         "license": p.license.as_ref().map(|l| l.name.clone()),
         "url": p.summary.page_url,
-        "lines": lines,
+        "icon": icon(app, p.summary.icon_url.as_deref()),
+        "loaders": p.loaders,
+        "gameVersions": versions,
+        "client": p.client_side,
+        "server": p.server_side,
+        "links": p.links.iter().map(|l| json!({ "kind": l.kind, "url": l.url })).collect::<Vec<_>>(),
+        "blocks": blocks,
+        "gallery": gallery,
     }))
+}
+
+/// The project's versions that fit this instance, newest first.
+async fn versions(app: &AppHandle, id: &str, project: &str) -> Result<Value> {
+    let state = app.state::<AppState>();
+    let inst = state.instances.get(id).await?;
+    let loaders = launcher_core::mods::select::compatible_loaders(inst.loader, &inst.game_version);
+    let list = state
+        .modrinth()
+        .await
+        .versions(project, Some(&inst.game_version), &loaders)
+        .await?;
+    let out: Vec<Value> = list
+        .iter()
+        .take(50)
+        .map(|v| {
+            json!({
+                "name": v.name,
+                "number": v.version_number,
+                "kind": v.kind,
+                "published": v.published,
+                "downloads": v.downloads,
+            })
+        })
+        .collect();
+    Ok(json!({ "versions": out, "game": inst.game_version, "loader": inst.loader.as_str() }))
+}
+
+/// Makes each picture a PNG in the image cache (at most 1000 px wide), several at once; the
+/// answer maps the address to the file and its size. One that takes too long or isn't a
+/// picture the game can draw (SVG) is left out.
+async fn pictures(app: &AppHandle, urls: Vec<String>) -> HashMap<String, (String, u32, u32)> {
+    let dir = app.state::<AppState>().paths.image_cache_dir().join("game");
+    let turns = std::sync::Arc::new(tokio::sync::Semaphore::new(6));
+    let mut jobs = tokio::task::JoinSet::new();
+    for url in urls {
+        let (dir, turns) = (dir.clone(), turns.clone());
+        jobs.spawn(async move {
+            let _turn = turns.acquire_owned().await.ok()?;
+            let path = dir.join(format!(
+                "page-{}.png",
+                launcher_core::util::hash::sha1_hex(url.as_bytes())
+            ));
+            if !path.is_file() {
+                let from = launcher_core::aerion_mod::page::raster(&url);
+                let fetch = crate::protocols::fetch_image(&from);
+                let bytes = tokio::time::timeout(std::time::Duration::from_secs(10), fetch)
+                    .await
+                    .ok()??;
+                let to = path.clone();
+                launcher_core::util::blocking(move || {
+                    page_png(&bytes)
+                        .ok_or(Error::UnsupportedImage)
+                        .and_then(|png| launcher_core::util::fs::atomic_write_sync(&to, &png))
+                })
+                .await
+                .ok()?;
+            }
+            let (w, h) = image::image_dimensions(&path).ok()?;
+            Some((url, (launcher_core::paths::display_path(&path), w, h)))
+        });
+    }
+    let mut out = HashMap::new();
+    while let Some(done) = jobs.join_next().await {
+        if let Ok(Some((url, made))) = done {
+            out.insert(url, made);
+        }
+    }
+    out
+}
+
+/// A picture from a page as a PNG at most 1000 px wide (an animation gives its first frame).
+fn page_png(bytes: &[u8]) -> Option<Vec<u8>> {
+    const WIDE: u32 = 1000;
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(192 * 1024 * 1024);
+    reader.limits(limits);
+    let mut picture = reader.decode().ok()?;
+    if picture.width() > WIDE {
+        let h = (picture.height() as u64 * WIDE as u64 / picture.width() as u64).max(1) as u32;
+        picture = picture.resize_exact(WIDE, h, image::imageops::FilterType::Triangle);
+    }
+    let mut out = std::io::Cursor::new(Vec::new());
+    picture
+        .into_rgba8()
+        .write_to(&mut out, image::ImageFormat::Png)
+        .ok()?;
+    Some(out.into_inner())
 }
 
 /// Install a project and what it requires. Only new files are written: nothing the game has open

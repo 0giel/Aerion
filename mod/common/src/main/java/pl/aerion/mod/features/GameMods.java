@@ -59,14 +59,32 @@ public final class GameMods {
 		public boolean installed;
 	}
 
-	/** A project's page: what it says about itself. `lines` come from Modrinth, `head` marks headings. */
+	/** A piece of a paragraph: text (bold, italic, a link) or a picture (a PNG file, its size in pixels). */
+	public record Run(String text, boolean bold, boolean italic, String link, String picture, int w, int h) {}
+
+	/** A heading (`h`, level `n`), paragraph (`p`), list item (`li`, depth `n`, `mark`), quote (`q`), `code` or rule (`hr`). */
+	public record Block(String kind, int n, String mark, boolean center, List<Run> runs) {}
+
+	public record Picture(String file, int w, int h, String title) {}
+
+	public record Version(String name, String number, String kind, String published, long downloads) {}
+
+	/** A project's page as the launcher shows it. */
 	public static final class Info {
-		public String title = "", description = "", author = "", url, license;
+		public String title = "", description = "", author = "", url, license, icon, gameVersions, client, server;
 		public long downloads = -1;
-		public final List<String> lines = new ArrayList<>();
-		public final List<Boolean> head = new ArrayList<>();
+		public List<String> loaders = List.of();
+		/** Kind (`source`, `issues`, `wiki`, `discord`, `donation`, `website`) and address. */
+		public final List<String[]> links = new ArrayList<>();
+		public final List<Block> blocks = new ArrayList<>();
+		public final List<Picture> gallery = new ArrayList<>();
 		/** Still asking Modrinth. */
 		public boolean loading;
+		/** Versions for this game, asked when their tab opens (null until then). */
+		public List<Version> versions;
+		public boolean versionsLoading;
+		public String versionsFor = "";
+		String project;
 	}
 
 	private static final Map<String, Info> INFO = new java.util.HashMap<>();
@@ -81,6 +99,7 @@ public final class GameMods {
 		Info known = INFO.get(key);
 		if (known != null) return known;
 		Info i = new Info();
+		i.project = project;
 		INFO.put(key, i);
 		if (item != null) local(i, item);
 		if (project == null || !available()) return i;
@@ -96,12 +115,104 @@ public final class GameMods {
 			if (a.get("downloads") instanceof JsonElement d && !d.isJsonNull()) i.downloads = d.getAsLong();
 			i.url = text(a, "url");
 			i.license = text(a, "license");
-			for (JsonObject l : objects(a, "lines")) {
-				i.lines.add(plain(text(l, "t")));
-				i.head.add(flag(l, "h"));
+			i.icon = text(a, "icon");
+			i.gameVersions = text(a, "gameVersions");
+			i.client = text(a, "client");
+			i.server = text(a, "server");
+			List<String> loaders = new ArrayList<>();
+			if (a.get("loaders") instanceof JsonArray l) for (JsonElement e : l) if (!e.isJsonNull()) loaders.add(e.getAsString());
+			i.loaders = loaders;
+			for (JsonObject l : objects(a, "links")) {
+				String url = text(l, "url");
+				if (url != null && url.startsWith("https://")) i.links.add(new String[] {text(l, "kind"), url});
+			}
+			for (JsonObject b : objects(a, "blocks")) {
+				List<Run> runs = new ArrayList<>();
+				for (JsonObject r2 : objects(b, "r")) {
+					String t = text(r2, "t");
+					runs.add(new Run(t == null ? "" : keepBreaks(t), flag(r2, "b"), flag(r2, "i"), text(r2, "l"), text(r2, "img"), number(r2, "w"), number(r2, "h")));
+				}
+				String m = text(b, "m");
+				i.blocks.add(new Block(text(b, "k"), number(b, "n"), m == null ? "" : m, flag(b, "center"), runs));
+			}
+			for (JsonObject p : objects(a, "gallery")) {
+				String title = text(p, "title");
+				i.gallery.add(new Picture(text(p, "img"), number(p, "w"), number(p, "h"), title == null ? "" : plain(title)));
 			}
 		});
 		return i;
+	}
+
+	/** The project's versions for this game, asked once. */
+	public static void versions(Info i) {
+		if (i.versions != null || i.versionsLoading || i.project == null || !available()) return;
+		i.versionsLoading = true;
+		JsonObject r = op("versions");
+		r.addProperty("project", i.project);
+		ask(r, a -> {
+			i.versionsLoading = false;
+			List<Version> out = new ArrayList<>();
+			for (JsonObject v : objects(a, "versions")) {
+				out.add(new Version(plain(text(v, "name")), text(v, "number"), text(v, "kind"), text(v, "published"),
+						v.get("downloads") instanceof JsonElement d && !d.isJsonNull() ? d.getAsLong() : 0));
+			}
+			String game = text(a, "game"), loader = text(a, "loader");
+			if (game != null) i.versionsFor = game + (loader == null ? "" : " · " + Character.toUpperCase(loader.charAt(0)) + loader.substring(1));
+			i.versions = out;
+		});
+	}
+
+	private static int number(JsonObject o, String key) {
+		JsonElement e = o.get(key);
+		return e == null || e.isJsonNull() ? 0 : e.getAsInt();
+	}
+
+	/** As {@link #plain} for each line, the line breaks kept. */
+	private static String keepBreaks(String s) {
+		if (s.isBlank()) return s.contains("\n") ? "\n" : " ";
+		StringBuilder out = new StringBuilder();
+		String[] parts = s.split("\n", -1);
+		for (int k = 0; k < parts.length; k++) {
+			if (k > 0) out.append('\n');
+			String p = parts[k];
+			String clean = plain(p);
+			// Keep the spaces at the edges: the next run may follow without one.
+			if (!p.isEmpty() && Character.isWhitespace(p.charAt(0)) && !clean.isEmpty()) out.append(' ');
+			out.append(clean);
+			if (!p.isEmpty() && Character.isWhitespace(p.charAt(p.length() - 1)) && !clean.isEmpty()) out.append(' ');
+		}
+		return out.toString();
+	}
+
+	private static final Map<String, Identifier> PICTURES = new HashMap<>();
+	private static long pictureAt;
+
+	/**
+	 * A picture of a page as a texture, loaded the first time it shows (one per frame, so a long
+	 * page doesn't stop the game); let go of with {@link #dropPictures}.
+	 */
+	public static Identifier picture(String path) {
+		if (path == null) return null;
+		Identifier have = PICTURES.get(path);
+		if (have != null || PICTURES.containsKey(path)) return have;
+		long now = System.nanoTime();
+		if (now - pictureAt < 8_000_000) return null;
+		pictureAt = now;
+		Identifier id = Identifier.fromNamespaceAndPath("aerion", "mod_page/" + icons++);
+		try (InputStream in = Files.newInputStream(Path.of(path))) {
+			Textures.registerSmooth(id, in);
+			PICTURES.put(path, id);
+			return id;
+		} catch (Exception e) {
+			PICTURES.put(path, null);
+			return null;
+		}
+	}
+
+	/** The pages' pictures are big: they go when the page closes. */
+	public static void dropPictures() {
+		PICTURES.values().stream().filter(java.util.Objects::nonNull).forEach(Textures::release);
+		PICTURES.clear();
 	}
 
 	/** The description and authors in a loaded mod's own `fabric.mod.json`. */

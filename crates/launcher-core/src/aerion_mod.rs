@@ -6,6 +6,7 @@ pub mod badges;
 pub mod game_mods;
 pub mod handover;
 pub mod hud;
+pub mod page;
 pub mod update;
 
 use std::path::{Path, PathBuf};

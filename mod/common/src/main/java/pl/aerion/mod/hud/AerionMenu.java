@@ -3431,15 +3431,15 @@ public final class AerionMenu implements Page {
 	/** The mod (or pack, or shader) whose page is open on the add page, from the search or the list. */
 	private static GameMods.Hit infoHit;
 	private static GameMods.Item infoItem;
+	/** The page's tab: `about`, `gallery` or `versions`. */
+	private static String infoTab = "about";
 	private int infoBack;
-	private GameMods.Info infoRowsOf;
-	private int infoRowsW, infoRowsN;
-	private final List<String> infoRows = new ArrayList<>();
 
 	private void openInfo(GameMods.Hit h, GameMods.Item i) {
 		removing = null;
 		infoHit = h;
 		infoItem = i;
+		infoTab = "about";
 		infoBack = scroll;
 		scroll = 0;
 	}
@@ -3448,12 +3448,16 @@ public final class AerionMenu implements Page {
 		if (infoHit == null && infoItem == null) return;
 		infoHit = null;
 		infoItem = null;
+		pageLines = null;
+		GameMods.dropPictures();
 		scroll = infoBack;
 	}
 
+	private static final int INFO_SIDE = 112, INFO_GAP = 12;
+
 	/**
-	 * A project's page: who made it, how many downloaded it, what it says about itself (the whole
-	 * Modrinth description as plain text), and the way to it in the browser.
+	 * A project's page, as the launcher shows it: the head (picture, name, author, downloads, what
+	 * it is, the buttons), then Description with the details beside it, Gallery and Versions.
 	 */
 	private void infoPage() {
 		GameMods.Hit h = infoHit;
@@ -3461,90 +3465,369 @@ public final class AerionMenu implements Page {
 		String project = h != null ? h.project : it.project;
 		GameMods.Info in = GameMods.info(project, it);
 		String title = !in.title.isEmpty() ? in.title : h != null ? h.title : it.title;
-		iconButton(x, y + 6, 14, "back", this::closeInfo);
-		var picture = GameMods.icon(h != null ? h.icon : it.icon);
-		if (picture != null) g.texture(picture, x + 20, y, 26, 26, 26, 26, 0xFFFFFFFF);
+		int top = y;
+		iconButton(x, y + 9, 14, "back", this::closeInfo);
+		int px = x + 19, ps = 34;
+		var picture = GameMods.icon(in.icon != null ? in.icon : h != null ? h.icon : it.icon);
+		if (picture != null) g.texture(picture, px, y, ps, ps, ps, ps, 0xFFFFFFFF);
 		else {
-			Draw.rounded(g, x + 20, y, 26, 26, 3, track);
-			Txt.Display.center(g, title.isEmpty() ? "?" : title.substring(0, title.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT), x + 33, y + 13, HEADING, muted);
+			Draw.rounded(g, px, y, ps, ps, 4, track);
+			Txt.Display.center(g, title.isEmpty() ? "?" : title.substring(0, title.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT), px + ps / 2f, y + ps / 2f, HEADING, muted);
 		}
-		// On the right: adding it (from the search) and its page in the browser.
-		int right = x + colW;
-		String url = in.url;
-		if (url != null && url.startsWith("https://modrinth.com/")) {
-			String open = Lang.tr("aerion.add.page");
-			int w = Math.round(Txt.width(open, SMALL)) + 16;
-			right -= w;
-			smallButton(right, y + 6, w, 15, open, false, () -> {
-				try {
-					pl.aerion.mod.platform.Game.openUri(java.net.URI.create(url));
-				} catch (Exception e) {
-					// Nothing to open: the button simply does nothing.
-				}
-			});
-			right -= 5;
-		}
-		if (h != null) {
-			boolean busy = GameMods.busy(h.project);
-			if (h.installed && !busy) {
-				right -= 14;
-				Icons.draw(g, "check", right + 2, y + 9, 10, accent);
-			} else {
-				String label = Lang.tr(busy ? "aerion.add.adding" : "aerion.add.add");
-				int w = Math.round(Txt.width(label, TEXT)) + 20;
-				right -= w;
-				if (busy) Txt.draw(g, label, right + 10, y + 13, SMALL, muted);
-				else button(right, y + 5, w, 17, label, true, () -> GameMods.install(h));
-			}
-			right -= 5;
-		}
-		int room = right - x - 54;
-		Txt.Display.draw(g, ellipsize(title, room), x + 52, y + 8, HEADING, text);
+		int tx = px + ps + 8, room = x + colW - tx;
+		Txt.Display.draw(g, ellipsize(title, room), tx, y + 7, HEADING, text);
 		List<String> about = new ArrayList<>();
-		if (!in.author.isEmpty()) about.add(Lang.tr("aerion.add.by").replace("{}", in.author));
-		else if (h != null && h.author != null) about.add(Lang.tr("aerion.add.by").replace("{}", h.author));
+		String author = !in.author.isEmpty() ? in.author : h != null && h.author != null ? h.author : "";
+		if (!author.isEmpty()) about.add(Lang.tr("aerion.add.by").replace("{}", author));
 		long dl = in.downloads >= 0 ? in.downloads : h != null ? h.downloads : -1;
 		if (dl >= 0) about.add(Lang.tr("aerion.add.downloads").replace("{}", downloads(dl)));
 		if (it != null && it.version != null) about.add(it.version);
-		if (in.license != null && !in.license.isBlank()) about.add(in.license);
-		Txt.draw(g, ellipsize(String.join(" · ", about), room, SMALL), x + 52, y + 20, SMALL, muted);
-		y += 34;
+		Txt.draw(g, ellipsize(String.join(" · ", about), room, SMALL), tx, y + 19, SMALL, muted);
+		y += ps + 6;
 		String summary = !in.description.isEmpty() ? in.description : h != null && h.description != null ? h.description : "";
 		for (String row : wrap(summary, colW - 6, TEXT)) {
-			Txt.draw(g, row, x, y + 5, TEXT, text);
+			Txt.draw(g, row, x, y + 5, TEXT, Colors.mix(muted, text, 0.6f));
 			y += 11;
 		}
+		y += 5;
+		infoButtons(in, h, it);
+		y += 24;
+		// The tabs: Gallery only with pictures, Versions only for Modrinth projects.
+		List<String> tabs = new ArrayList<>(List.of("about"));
+		List<String> names = new ArrayList<>(List.of(Lang.tr("aerion.add.tab.about")));
+		if (!in.gallery.isEmpty()) {
+			tabs.add("gallery");
+			names.add(Lang.tr("aerion.add.tab.gallery") + " · " + in.gallery.size());
+		}
+		if (project != null && GameMods.available()) {
+			tabs.add("versions");
+			names.add(Lang.tr("aerion.add.tab.versions"));
+		}
+		if (!tabs.contains(infoTab)) infoTab = "about";
+		if (tabs.size() > 1) {
+			rowKey = "add:infoTab";
+			segments(x, colW, tabs.toArray(String[]::new), names.toArray(String[]::new), infoTab, v -> {
+				infoTab = v;
+				scroll = Math.min(scroll, y - top);
+			});
+			y += ROW + 4;
+		}
+		switch (infoTab) {
+			case "gallery" -> galleryTab(in);
+			case "versions" -> versionsTab(in);
+			default -> {
+				boolean side = colW >= 330;
+				int bodyW = side ? colW - INFO_SIDE - INFO_GAP : colW, start = y;
+				if (side) {
+					int keep = y;
+					infoSide(in, x + bodyW + INFO_GAP, INFO_SIDE);
+					int sideEnd = y;
+					y = keep;
+					pageBody(in, bodyW);
+					y = Math.max(y, sideEnd);
+				} else {
+					pageBody(in, bodyW);
+					y += 8;
+					infoSide(in, x, colW);
+				}
+				if (y == start) note(Lang.tr(in.loading ? "aerion.add.loadingInfo" : "aerion.add.noInfo"));
+			}
+		}
+	}
+
+	/** Installed (or Add), Update, and the page on Modrinth. */
+	private void infoButtons(GameMods.Info in, GameMods.Hit h, GameMods.Item it) {
+		int bx = x;
+		boolean installed = it != null || h != null && h.installed;
+		String busyKey = h != null ? h.project : it.file;
+		if (GameMods.busy(busyKey)) {
+			Txt.draw(g, Lang.tr("aerion.add.adding"), bx, y + 8, SMALL, muted);
+			bx += Math.round(Txt.width(Lang.tr("aerion.add.adding"), SMALL)) + 10;
+		} else if (installed) {
+			String label = Lang.tr("aerion.add.installed");
+			int w = Math.round(Txt.width(label, SMALL)) + 20;
+			Draw.rounded(g, bx, y + 1, w, 15, 3, Colors.alpha(accent, 0x30));
+			Icons.draw(g, "check", bx + 4, y + 4.5f, 8, accent);
+			Txt.draw(g, label, bx + 15, y + 8.5f, SMALL, accent);
+			bx += w + 6;
+		} else if (h != null) {
+			String label = Lang.tr("aerion.add.add");
+			int w = Math.round(Txt.width(label, TEXT)) + 22;
+			button(bx, y, w, 17, label, true, () -> GameMods.install(h));
+			bx += w + 6;
+		}
+		if (it != null && it.update != null && it.pending == null && !GameMods.busy(it.file)) {
+			String label = Lang.tr("aerion.add.update");
+			int w = Math.round(Txt.width(label, TEXT)) + 20;
+			button(bx, y, w, 17, label, false, () -> GameMods.update(it));
+			bx += w + 6;
+		}
+		String url = in.url;
+		if (url != null && url.startsWith("https://modrinth.com/")) {
+			String open = Lang.tr("aerion.add.page");
+			int w = Math.round(Txt.width(open, TEXT)) + 20;
+			button(bx, y, w, 17, open, false, () -> openLink(url));
+		}
+	}
+
+	private static void openLink(String url) {
+		if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) return;
+		try {
+			pl.aerion.mod.platform.Game.openUri(java.net.URI.create(url));
+		} catch (Exception e) {
+			// Not an address the system can open: nothing happens.
+		}
+	}
+
+	/** Beside the description: licence, loaders, game versions, where it runs, links. */
+	private void infoSide(GameMods.Info in, int sx, int sw) {
+		int keepX = x;
+		x = sx;
+		if (in.license != null && !in.license.isBlank()) sideItem("license", in.license, sw);
+		if (!in.loaders.isEmpty()) {
+			List<String> names = in.loaders.stream().map(l -> l.isEmpty() ? l : Character.toUpperCase(l.charAt(0)) + l.substring(1)).toList();
+			sideItem("loaders", String.join(", ", names), sw);
+		}
+		if (in.gameVersions != null) sideItem("game", in.gameVersions, sw);
+		if (in.client != null || in.server != null) {
+			sideItem("sides", Lang.tr("aerion.add.side." + (in.client == null ? "unknown" : in.client)) + " / " + Lang.tr("aerion.add.side." + (in.server == null ? "unknown" : in.server)), sw);
+		}
+		if (!in.links.isEmpty()) {
+			Txt.draw(g, Lang.tr("aerion.add.side.links").toUpperCase(Locale.ROOT), x, y + 4, 6f, muted);
+			y += 10;
+			for (String[] l : in.links) {
+				String key = "aerion.add.link." + l[0];
+				String label = Lang.get(key) != null ? Lang.tr(key) : l[0];
+				boolean over = inside(x, y, sw, 11);
+				Txt.draw(g, ellipsize(label, sw, SMALL), x, y + 5, SMALL, over ? Colors.mix(accent, 0xFFFFFFFF, 0.3f) : accent);
+				if (over) Draw.hline(g, x, y + 9, Math.round(Math.min(sw, Txt.width(label, SMALL))), accent);
+				String url = l[1];
+				hit(x, y, sw, 11, f -> openLink(url), false);
+				y += 11;
+			}
+			y += 6;
+		}
+		x = keepX;
+	}
+
+	private void sideItem(String key, String value, int sw) {
+		Txt.draw(g, Lang.tr("aerion.add.side." + key).toUpperCase(Locale.ROOT), x, y + 4, 6f, muted);
+		y += 10;
+		for (String row : wrap(value, sw, SMALL)) {
+			Txt.draw(g, row, x, y + 5, SMALL, text);
+			y += 10;
+		}
 		y += 6;
-		if (!in.lines.isEmpty()) {
-			Draw.hline(g, x, y, colW, line);
+	}
+
+	private void galleryTab(GameMods.Info in) {
+		for (GameMods.Picture p : in.gallery) {
+			int w = colW, h = p.w() > 0 ? Math.round((float) p.h() * w / p.w()) : w / 2;
+			drawPicture(p.file(), x, y, w, h, null);
+			y += h + 4;
+			if (!p.title().isEmpty()) {
+				Txt.draw(g, ellipsize(p.title(), colW, SMALL), x, y + 5, SMALL, muted);
+				y += 12;
+			}
 			y += 8;
 		}
-		// Wrapped once per page and width, not in every frame.
-		if (infoRowsOf != in || infoRowsW != colW || infoRowsN != in.lines.size()) {
-			infoRowsOf = in;
-			infoRowsW = colW;
-			infoRowsN = in.lines.size();
-			infoRows.clear();
-			for (int n = 0; n < in.lines.size(); n++) {
-				String l = in.lines.get(n);
-				if (l.isEmpty()) infoRows.add(null);
-				else if (in.head.get(n)) infoRows.add("#" + ellipsize(l, colW - 6));
-				else for (String row : wrap(l, colW - 6, SMALL)) infoRows.add(" " + row);
-			}
+	}
+
+	private void versionsTab(GameMods.Info in) {
+		GameMods.versions(in);
+		if (in.versions == null) {
+			note(Lang.tr("aerion.add.searching"));
+			return;
 		}
-		int body = Colors.mix(muted, text, 0.35f);
-		for (String row : infoRows) {
-			if (row == null) {
-				y += 5;
+		if (!in.versionsFor.isEmpty()) note(Lang.tr("aerion.add.versionsFor").replace("{}", in.versionsFor));
+		if (in.versions.isEmpty()) {
+			note(Lang.tr("aerion.add.noVersions"));
+			return;
+		}
+		String have = infoItem != null ? infoItem.version : null;
+		for (GameMods.Version v : in.versions) {
+			if (y + 24 > viewTop && y < viewBottom) {
+				boolean mine = have != null && have.equals(v.number());
+				Draw.rounded(g, x, y, colW, 24, 4, mine ? Colors.mix(tile, accent, 0.18f) : tile);
+				Txt.draw(g, ellipsize(v.name() != null && !v.name().isEmpty() ? v.name() : v.number(), colW / 2), x + 7, y + 8, TEXT, text);
+				String date = v.published() != null && v.published().length() >= 10 ? v.published().substring(0, 10) : "";
+				Txt.draw(g, ellipsize(v.number() + (date.isEmpty() ? "" : " · " + date), colW / 2, SMALL), x + 7, y + 18, SMALL, muted);
+				String kind = v.kind() == null ? "release" : v.kind();
+				String label = Lang.tr("aerion.add.kind." + kind);
+				int kw = Math.round(Txt.width(label, SMALL)) + 10, kx = x + colW - kw - 6;
+				int kc = kind.equals("release") ? accent : kind.equals("beta") ? WARN : 0xFFE5484D;
+				Draw.rounded(g, kx, y + 5, kw, 14, 3, Colors.alpha(kc, 0x30));
+				Txt.center(g, label, kx + kw / 2f, y + 12, SMALL, kc);
+				String count = downloads(v.downloads());
+				Txt.draw(g, count, kx - 8 - Txt.width(count, SMALL), y + 12, SMALL, muted);
+				if (mine) Icons.draw(g, "check", kx - 22 - Txt.width(count, SMALL), y + 8, 8, accent);
+			}
+			y += 27;
+		}
+	}
+
+	/** A picture of the page, or a tile while it loads; a click follows its link. */
+	private void drawPicture(String file, int px, int py, int w, int h, String link) {
+		if (py + h <= viewTop || py >= viewBottom) return;
+		var tex = GameMods.picture(file);
+		if (tex != null) g.texture(tex, px, py, w, h, w, h, 0xFFFFFFFF);
+		else Draw.rounded(g, px, py, w, h, 3, track);
+		if (link != null) {
+			if (inside(px, py, w, h)) Draw.outline(g, px, py, w, h, Colors.alpha(accent, 0xA0));
+			hit(px, py, w, h, f -> openLink(link), false);
+		}
+	}
+
+	// --- the description: laid out once per page and width ---------------------------------------
+	/** One thing on a line: a word (with what it looks like) or a picture. */
+	private record Piece(int x, int w, String text, float size, int style, String link, String picture, int h) {}
+
+	private record PageLine(int y, int h, List<Piece> pieces, boolean rule, int quote) {}
+
+	private List<PageLine> pageLines;
+	private GameMods.Info pageOf;
+	private int pageW, pageBlocks, pageHeight;
+
+	private static final int BODY = 0, BOLD = 1, LINK = 2, HEAD = 3, CODE = 4;
+
+	private void pageBody(GameMods.Info in, int w) {
+		if (pageLines == null || pageOf != in || pageW != w || pageBlocks != in.blocks.size()) {
+			pageOf = in;
+			pageW = w;
+			pageBlocks = in.blocks.size();
+			pageLines = layoutPage(in.blocks, w);
+		}
+		int top = y, body = Colors.mix(muted, text, 0.55f);
+		for (PageLine l : pageLines) {
+			int ly = top + l.y();
+			if (ly + l.h() <= viewTop || ly >= viewBottom) continue;
+			if (l.rule()) {
+				Draw.hline(g, x, ly + l.h() / 2, w, line);
 				continue;
 			}
-			boolean heading = row.charAt(0) == '#';
-			if (heading) y += 3;
-			if (y + 12 > viewTop && y < viewBottom) Txt.draw(g, row.substring(1), x, y + 5, heading ? TEXT : SMALL, heading ? text : body);
-			y += heading ? 13 : 10;
+			if (l.quote() > 0) g.fill(x, ly, x + 2, ly + l.h(), Colors.alpha(accent, 0x90));
+			for (Piece p : l.pieces()) {
+				int px = x + p.x();
+				if (p.picture() != null) {
+					drawPicture(p.picture(), px, ly + (l.h() - p.h()) / 2, p.w(), p.h(), p.link());
+					continue;
+				}
+				int color = switch (p.style()) {
+					case BOLD, HEAD -> text;
+					case LINK -> accent;
+					case CODE -> Colors.mix(muted, text, 0.8f);
+					default -> body;
+				};
+				float cy = ly + l.h() / 2f;
+				if (p.style() == HEAD && p.size() > TEXT) Txt.Display.draw(g, p.text(), px, cy, p.size(), color);
+				else Txt.draw(g, p.text(), px, cy, p.size(), color);
+				if (p.link() != null) {
+					boolean over = inside(px, ly, p.w(), l.h());
+					if (over) Draw.hline(g, px, Math.round(cy + p.size() / 2f + 1), p.w(), accent);
+					String link = p.link();
+					hit(px, ly, p.w(), l.h(), f -> openLink(link), false);
+				}
+			}
 		}
-		if (in.loading) note(Lang.tr("aerion.add.loadingInfo"));
-		else if (in.lines.isEmpty() && summary.isEmpty()) note(Lang.tr("aerion.add.noInfo"));
+		y = top + pageHeight;
+	}
+
+	/**
+	 * Lines of words and pictures for a column `w` wide. A picture's pixels count as half a menu
+	 * unit (as the launcher shows them), never wider than the column.
+	 */
+	private List<PageLine> layoutPage(List<GameMods.Block> blocks, int w) {
+		List<PageLine> out = new ArrayList<>();
+		int[] at = {0};
+		for (GameMods.Block b : blocks) {
+			switch (b.kind()) {
+				case "hr" -> {
+					out.add(new PageLine(at[0], 10, List.of(), true, 0));
+					at[0] += 10;
+					continue;
+				}
+				case "h" -> at[0] += out.isEmpty() ? 0 : 6;
+				default -> {}
+			}
+			boolean head = b.kind().equals("h");
+			float size = head ? (b.n() <= 1 ? 11f : b.n() == 2 ? 10f : TEXT) : b.kind().equals("code") ? SMALL : TEXT;
+			int lineH = head ? Math.round(size) + 6 : 11;
+			int indent = b.kind().equals("li") ? 10 * Math.max(1, b.n()) : b.kind().equals("q") ? 8 : 0;
+			int quote = b.kind().equals("q") ? 1 : 0;
+			List<Piece> row = new ArrayList<>();
+			int[] cx = {indent};
+			int[] rowH = {lineH};
+			Runnable flush = () -> {
+				if (row.isEmpty()) return;
+				int used = row.get(row.size() - 1).x() + row.get(row.size() - 1).w();
+				List<Piece> placed = new ArrayList<>(row);
+				if (b.center()) {
+					int shift = Math.max(0, (w - used) / 2);
+					placed.replaceAll(p -> new Piece(p.x() + shift, p.w(), p.text(), p.size(), p.style(), p.link(), p.picture(), p.h()));
+				}
+				out.add(new PageLine(at[0], rowH[0], placed, false, quote));
+				at[0] += rowH[0] + (rowH[0] > lineH ? 3 : 0);
+				row.clear();
+				cx[0] = indent;
+				rowH[0] = lineH;
+			};
+			if (b.kind().equals("li")) {
+				String mark = b.mark().isEmpty() ? "•" : b.mark();
+				float mw = Txt.width(mark, size);
+				row.add(new Piece(indent - 3 - Math.round(mw), Math.round(mw), mark, size, BODY, null, null, 0));
+			}
+			for (GameMods.Run r : b.runs()) {
+				if (r.picture() != null) {
+					int pw = Math.max(1, r.w() / 2), ph = Math.max(1, r.h() / 2);
+					if (pw > w - indent) {
+						ph = Math.max(1, ph * (w - indent) / pw);
+						pw = w - indent;
+					}
+					if (cx[0] > indent && cx[0] + pw > w) flush.run();
+					row.add(new Piece(cx[0], pw, null, size, BODY, r.link(), r.picture(), ph));
+					cx[0] += pw + 3;
+					rowH[0] = Math.max(rowH[0], ph);
+					continue;
+				}
+				int style = head ? HEAD : b.kind().equals("code") ? CODE : r.link() != null ? LINK : r.bold() ? BOLD : BODY;
+				String[] parts = r.text().split("\n", -1);
+				for (int k = 0; k < parts.length; k++) {
+					if (k > 0) flush.run();
+					String part = parts[k];
+					int from = 0;
+					// Words with the space after them, so a run may end in the middle of one.
+					while (from < part.length()) {
+						int sp = part.indexOf(' ', from);
+						int to = sp < 0 ? part.length() : sp + 1;
+						String word = part.substring(from, to);
+						from = to;
+						float ww = head && size > TEXT ? Txt.Display.width(word, size) : Txt.width(word, size);
+						String bare = word.stripTrailing();
+						float bw = head && size > TEXT ? Txt.Display.width(bare, size) : Txt.width(bare, size);
+						if (bare.isEmpty()) {
+							if (cx[0] > indent) cx[0] += Math.round(ww);
+							continue;
+						}
+						if (cx[0] > indent && cx[0] + bw > w) flush.run();
+						// A word wider than the column is cut where it fits.
+						while (bw > w - indent && bare.length() > 1) {
+							int cut = bare.length() - 1;
+							while (cut > 1 && Txt.width(bare.substring(0, cut), size) > w - indent) cut--;
+							row.add(new Piece(cx[0], Math.round(Txt.width(bare.substring(0, cut), size)), bare.substring(0, cut), size, style, r.link(), null, 0));
+							flush.run();
+							bare = bare.substring(cut);
+							bw = Txt.width(bare, size);
+						}
+						row.add(new Piece(cx[0], Math.round(bw), bare, size, style, r.link(), null, 0));
+						cx[0] += Math.round(ww);
+					}
+				}
+			}
+			flush.run();
+			at[0] += head ? 2 : 5;
+		}
+		pageHeight = at[0];
+		return out;
 	}
 
 	/** Other mods need the one being switched off: they go off with it, or nothing happens. */

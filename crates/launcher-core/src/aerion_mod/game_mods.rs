@@ -28,8 +28,10 @@ pub enum Request {
         #[serde(default)]
         offset: u32,
     },
-    /// A Modrinth project's page: its description as plain text.
+    /// A Modrinth project's page: its description as blocks, with its pictures and gallery.
     Describe { project: String },
+    /// A Modrinth project's versions for this instance's game version and loader.
+    Versions { project: String },
     /// Install a Modrinth project with what it requires.
     Install { kind: ContentKind, project: String },
     /// Switch a mod on or off; `also` agrees to the mods that have to follow.
@@ -62,101 +64,6 @@ pub enum Request {
         /// `x,y,maximized` of its window, for the new one to appear right there.
         place: Option<String>,
     },
-}
-
-/// A project's page (Markdown or HTML) as lines of plain text for the game, which draws no
-/// pictures, links or tables: `(heading, text)`, at most `MAX_LINES`, with one empty line between
-/// paragraphs.
-pub fn plain_lines(body: &str) -> Vec<(bool, String)> {
-    use regex::Regex;
-    use std::sync::LazyLock;
-    static COMMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<!--.*?-->").unwrap());
-    static BREAK: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?i)<br\s*/?>|</(p|div|h[1-6]|tr|blockquote|pre|center)>|<(li)[^>]*>").unwrap()
-    });
-    static HEAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<h[1-6][^>]*>").unwrap());
-    static TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?s)<[^>]*>").unwrap());
-    static IMAGE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"!\[[^\]]*\]\([^)]*\)|!\[[^\]]*\]\[[^\]]*\]").unwrap());
-    static LINK: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"\[([^\]]*)\]\([^)]*\)|\[([^\]]*)\]\[[^\]]*\]").unwrap());
-    static REFERENCE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\s*\[[^\]]+\]:\s*\S+").unwrap());
-    static RULE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"^\s*([-*_=]\s*){3,}$|^\s*\|?\s*:?-{2,}").unwrap());
-    static MARKS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\*\*|__|~~|`").unwrap());
-    const MAX_LINES: usize = 150;
-
-    let text = COMMENT.replace_all(body, "");
-    let text = HEAD.replace_all(&text, "\n# ");
-    let text = BREAK.replace_all(&text, |c: &regex::Captures| {
-        if c.get(2).is_some() {
-            "\n- ".to_owned()
-        } else {
-            "\n".to_owned()
-        }
-    });
-    let text = TAG.replace_all(&text, "");
-    let mut out: Vec<(bool, String)> = Vec::new();
-    for raw in text.lines() {
-        let line = raw.trim();
-        if line.starts_with("```") || REFERENCE.is_match(line) || RULE.is_match(line) {
-            continue;
-        }
-        let line = IMAGE.replace_all(line, "");
-        let line = LINK.replace_all(&line, |c: &regex::Captures| {
-            c.get(1).or(c.get(2)).map_or("", |m| m.as_str()).to_owned()
-        });
-        let line = MARKS.replace_all(&line, "");
-        let mut line = line
-            .replace("&nbsp;", " ")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#39;", "'")
-            .replace("&amp;", "&");
-        let mut heading = false;
-        if line.starts_with('#') {
-            heading = true;
-            line = line.trim_start_matches('#').to_owned();
-        } else if let Some(rest) = line
-            .strip_prefix("- ")
-            .or(line.strip_prefix("* "))
-            .or(line.strip_prefix("+ "))
-        {
-            line = format!("• {rest}");
-        } else if let Some(rest) = line.strip_prefix('>') {
-            line = rest.to_owned();
-        }
-        if line.contains('|') {
-            line = line
-                .split('|')
-                .map(str::trim)
-                .filter(|c| !c.is_empty())
-                .collect::<Vec<_>>()
-                .join(" · ");
-        }
-        let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
-        let empty = line.is_empty() || line == "•";
-        if empty {
-            if out.last().is_some_and(|(_, l)| !l.is_empty()) {
-                out.push((false, String::new()));
-            }
-            continue;
-        }
-        // A heading stands apart from what came before it.
-        if heading && out.last().is_some_and(|(_, l)| !l.is_empty()) {
-            out.push((false, String::new()));
-        }
-        out.push((heading, line.chars().take(3000).collect()));
-        if out.len() >= MAX_LINES {
-            break;
-        }
-    }
-    while out.last().is_some_and(|(_, l)| l.is_empty()) {
-        out.pop();
-    }
-    out
 }
 
 /// The folder one instance's game and the launcher talk through.
@@ -211,35 +118,6 @@ pub fn reply(dir: &Path, id: &str, body: &impl Serialize) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn pages_become_plain_lines() {
-        let md = "# Sodium\n\n![logo](x.png) [![badge](b.svg)](https://x)\n\n**Fast** rendering, see [the wiki](https://w).\n\n<!-- hidden -->\n## Features\n- one\n* `two`\n\n| a | b |\n|---|---|\n| 1 | 2 |\n---\n[ref]: https://x\n<p align=\"center\">Made &amp; kept<br>by us</p>";
-        let lines = plain_lines(md);
-        let text: Vec<&str> = lines.iter().map(|(_, l)| l.as_str()).collect();
-        assert_eq!(
-            text,
-            [
-                "Sodium",
-                "",
-                "Fast rendering, see the wiki.",
-                "",
-                "Features",
-                "• one",
-                "• two",
-                "",
-                "a · b",
-                "1 · 2",
-                "Made & kept",
-                "by us"
-            ]
-        );
-        assert!(lines[0].0 && lines[4].0 && !lines[2].0);
-        let html = "<h2>Title</h2><p>Text <b>bold</b></p><ul><li>a</li><li>b</li></ul>";
-        let text: Vec<String> = plain_lines(html).into_iter().map(|(_, l)| l).collect();
-        assert_eq!(text, ["Title", "Text bold", "", "• a", "• b"]);
-        assert_eq!(plain_lines(&"x\n".repeat(500)).len(), 150);
-    }
 
     #[test]
     fn requests_are_read_once_and_answered() {
