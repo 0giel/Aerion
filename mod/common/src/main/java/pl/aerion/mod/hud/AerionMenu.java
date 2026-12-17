@@ -1004,7 +1004,10 @@ public final class AerionMenu implements Page {
 		int lit = Colors.mix(surface, text, 0.03f);
 		Draw.roundedGradient(g, left, top, winW, winH, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
 		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, winW - 12, Colors.alpha(text, 0x18));
-		if (!docked) {
+		if (fromTitle) {
+			modsSidebar(left, top, winH);
+			Draw.vline(g, left + SIDE, top + 1, winH - 2, line);
+		} else if (!docked) {
 			sidebar(left, top, winH);
 			Draw.vline(g, left + SIDE, top + 1, winH - 2, line);
 		}
@@ -1213,7 +1216,7 @@ public final class AerionMenu implements Page {
 	}
 
 	private boolean cards() {
-		return !docked && cardsLayout();
+		return !docked && !fromTitle && cardsLayout();
 	}
 
 	/** Which cards the grid shows: everything, the HUD's modules or the game's features. Kept between openings. */
@@ -2831,9 +2834,21 @@ public final class AerionMenu implements Page {
 	private final List<Runnable> navTop = new ArrayList<>();
 
 	private int navItem(int nx, int ny, Section which, String icon, String label) {
+		return navEntry(nx, ny, "nav" + which, section == which, icon, Lang.tr(label), "", () -> {
+			section = which;
+			detail = null;
+			expanded = null;
+			capturing = null;
+			query = "";
+			scroll = 0;
+		});
+	}
+
+	/** One sidebar entry: `count` (may be empty) stands at its right end. */
+	private int navEntry(int nx, int ny, String key, boolean on, String icon, String label, String count, Runnable go) {
 		int w = SIDE - 10, h = 16;
-		boolean on = section == which, over = inside(nx, ny, w, h);
-		float glow = ease("nav" + which, over ? 1 : 0);
+		boolean over = inside(nx, ny, w, h);
+		float glow = ease(key, over ? 1 : 0);
 		// As in the launcher: the open section's icon sits on an accent block (it slides there), its
 		// name turns bright; the others light up under the pointer.
 		boolean slide = animationsOn() && navY >= 0;
@@ -2842,22 +2857,22 @@ public final class AerionMenu implements Page {
 		if (glow > 0) Draw.rounded(g, nx, ny, w, h, 3, Colors.alpha(control, Math.round(255 * glow)));
 		if (on && !slide) block(nx + 2, ny + 1, 14, 14, accent);
 		int iconColor = Colors.mix(over ? text : muted, accentText, cover), nameColor = on || over ? text : muted;
+		float cw = count.isEmpty() ? 0 : Txt.width(count, SMALL) + 6;
 		navTop.add(() -> {
 			Icons.draw(g, icon, nx + 5, ny + 3, 10, iconColor);
-			Txt.draw(g, ellipsize(Lang.tr(label), w - 22), nx + 19, ny + h / 2f, TEXT, nameColor);
+			Txt.draw(g, ellipsize(label, Math.round(w - 22 - cw)), nx + 19, ny + h / 2f, TEXT, nameColor);
+			if (!count.isEmpty()) Txt.draw(g, count, nx + w - cw, ny + h / 2f, SMALL, muted);
 		});
-		hit(nx, ny, w, h, f -> {
-			section = which;
-			detail = null;
-			expanded = null;
-			capturing = null;
-			query = "";
-			scroll = 0;
-		}, false);
+		hit(nx, ny, w, h, f -> go.run(), false);
 		return ny + h + 2;
 	}
 
 	private int listHead(int mx, int my) {
+		if (fromTitle) {
+			Txt.Display.draw(g, Lang.tr("aerion.add." + GameMods.kind), mx, my + 6, HEADING, text);
+			Txt.draw(g, Lang.tr("aerion.add.hint." + GameMods.kind), mx, my + 18, SMALL, muted);
+			return 34;
+		}
 		String key = navKey(section);
 		Txt.Display.draw(g, Lang.tr("aerion.nav." + key), mx, my + 6, HEADING, text);
 		Txt.draw(g, Lang.tr("aerion.hint." + key), mx, my + 18, SMALL, muted);
@@ -3101,8 +3116,9 @@ public final class AerionMenu implements Page {
 			viewBottom = bottom - bar - 3;
 			g.scissor(x - 10, viewTop, x + colW + 10, viewBottom);
 		}
-		List<String> kinds = new ArrayList<>(List.of(GameMods.MOD, GameMods.PACK));
-		if (GameMods.shaders()) kinds.add(GameMods.SHADER);
+		List<String> kinds = addKinds();
+		// From the title screen the sidebar has the kinds.
+		if (!fromTitle) {
 		rowKey = "add:kind";
 		segments(x, colW, kinds.toArray(String[]::new), kinds.stream().map(k -> Lang.tr("aerion.add." + k)).toArray(String[]::new), GameMods.kind, v -> {
 			GameMods.kind = v;
@@ -3111,6 +3127,7 @@ public final class AerionMenu implements Page {
 			scroll = 0;
 		});
 		y += ROW;
+		}
 		int have = GameMods.of(GameMods.kind).size();
 		rowKey = "add:view";
 		segments(x, colW, new String[] {"find", "have"}, new String[] {Lang.tr("aerion.add.find"), Lang.tr("aerion.add.have") + (have > 0 ? " · " + have : "")}, addInstalled ? "have" : "find", v -> {
@@ -3128,6 +3145,53 @@ public final class AerionMenu implements Page {
 		viewBottom = bottom;
 		addBar(says, bottom - bar, bar);
 		y += bar + 3;
+	}
+
+	private static List<String> addKinds() {
+		List<String> kinds = new ArrayList<>(List.of(GameMods.MOD, GameMods.PACK));
+		if (GameMods.shaders()) kinds.add(GameMods.SHADER);
+		return kinds;
+	}
+
+	/**
+	 * The sidebar of the window the title screen's "Mods" button opens: only mods, packs and
+	 * shaders, each with how many the instance has; the rest of Aerion's menu stays out of it.
+	 */
+	private void modsSidebar(int left, int top, int h) {
+		int side = Colors.alpha(sidebar, glass);
+		g.scissor(left, top, left + 6, top + h);
+		Draw.rounded(g, left, top, 12, h, 6, side);
+		g.endScissor();
+		g.fill(left + 6, top, left + SIDE, top + h, side);
+		Logo.draw(g, AerionClient.theme(), left + 9, top + 8, 13);
+		navCompact = false;
+		int nx = left + 5, ny = top + 30;
+		if (animationsOn() && navTargetY >= 0) {
+			navY = navY < 0 ? navTargetY : navY + (navTargetY - navY) * Math.min(1f, dt * 14f);
+			if (Math.abs(navTargetY - navY) < 0.3f) navY = navTargetY;
+		}
+		navTop.clear();
+		ny = navHead(nx, ny, "aerion.navhead.mods");
+		for (String k : addKinds()) {
+			int n = GameMods.of(k).size();
+			String icon = k.equals(GameMods.MOD) ? "addMods" : k.equals(GameMods.PACK) ? "packs" : "worldLook";
+			ny = navEntry(nx, ny, "kind" + k, GameMods.kind.equals(k), icon, Lang.tr("aerion.add." + k), n > 0 ? String.valueOf(n) : "", () -> {
+				GameMods.kind = k;
+				GameMods.message = null;
+				removing = null;
+				query = "";
+				scroll = 0;
+			});
+		}
+		if (animationsOn() && navY >= 0) block(nx + 2, Math.round(navY) + 1, 14, 14, accent);
+		for (Runnable r : navTop) r.run();
+		navTop.clear();
+		if (h < ny - top + FOOT_H) return;
+		int py = top + h - 26;
+		Draw.hline(g, left + 6, py - 4, SIDE - 12, line);
+		g.playerFace(left + 9, py + 2, 16);
+		Txt.draw(g, ellipsize(Minecraft.getInstance().getUser().getName(), SIDE - 36), left + 30, py + 6, TEXT, text);
+		Txt.draw(g, "Aerion " + VERSION, left + 30, py + 15, 6f, muted);
 	}
 
 	/** A line of the bar under the list: its icon, colour and text. */
