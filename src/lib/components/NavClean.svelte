@@ -78,7 +78,7 @@
 
 <svelte:window onpointerdown={outside} onkeydown={onkey} />
 
-<div class="navslot clean" data-side={side} class:vertical class:slim>
+<div class="navslot clean" data-side={side} data-look={layout.look} class:vertical class:slim>
   <nav class="bar" aria-label="Main">
     {#if side !== "hotbar"}
       <button class="brand" onclick={() => router.go("home")} title={t("nav.home")}>
@@ -545,6 +545,116 @@
     width: 2.25rem;
     padding: 0;
     justify-content: center;
+  }
+
+  /* ── Other looks on the same frame ─────────────────────────────────────────────────────── */
+
+  /* Glass and Floating: the menu is a panel of its own, clear of the window's edges. */
+  [data-look="glass"]:not([data-side="hotbar"]) .bar,
+  [data-look="float"]:not([data-side="hotbar"]) .bar {
+    margin: 0.6rem 0.75rem;
+    height: 3.25rem;
+    padding: 0 0.5rem 0 0.75rem;
+    border-radius: 999px;
+  }
+  [data-look="glass"].vertical .bar,
+  [data-look="float"].vertical .bar {
+    height: calc(100% - 1.2rem);
+    margin: 0.6rem;
+    padding: 1.1rem 0.6rem 0.75rem;
+    border-radius: var(--r-xl, 1.25rem);
+  }
+  [data-look="glass"] .bar {
+    background: color-mix(in srgb, var(--c-surface) 42%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid color-mix(in srgb, #fff 13%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
+      0 8px 30px rgb(0 0 0 / 0.28);
+  }
+  [data-look="glass"] .pill {
+    background: color-mix(in srgb, #fff 13%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent);
+  }
+  [data-look="glass"] .menu {
+    background: color-mix(in srgb, var(--c-surface) 62%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border-color: color-mix(in srgb, #fff 13%, transparent);
+  }
+  /* Lite mode: no blur to work out every frame; the glass turns solid. */
+  :global([data-lite="on"]) [data-look="glass"] .bar,
+  :global([data-lite="on"]) [data-look="glass"] .menu {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--c-surface);
+  }
+
+  /* Neon: dark and quiet; the current page and what is under the pointer glow in the accent. */
+  [data-look="neon"] .bar {
+    border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
+  }
+  [data-look="neon"].vertical .bar {
+    border-bottom: 0;
+    border-right: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
+  }
+  [data-look="neon"][data-side="right"] .bar {
+    border-right: 0;
+    border-left: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
+  }
+  [data-look="neon"][data-side="bottom"] .bar {
+    border-bottom: 0;
+    border-top: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
+  }
+  [data-look="neon"] .pill {
+    background: color-mix(in srgb, var(--c-accent) 14%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--c-accent) 45%, transparent),
+      0 0 18px color-mix(in srgb, var(--c-accent) 35%, transparent);
+  }
+  [data-look="neon"] .tab[aria-current="page"],
+  [data-look="neon"] .icon[aria-current="page"] {
+    color: var(--c-accent);
+    text-shadow: 0 0 10px color-mix(in srgb, var(--c-accent) 60%, transparent);
+  }
+  [data-look="neon"] .tab:hover,
+  [data-look="neon"] .icon:hover {
+    color: var(--c-accent);
+  }
+  [data-look="neon"] .icon[aria-current="page"] {
+    background: color-mix(in srgb, var(--c-accent) 14%, transparent);
+  }
+  [data-look="neon"] .logo {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c-accent) 70%, transparent));
+  }
+
+  /* Floating: a solid panel with a shadow; the current page sits on an accent block with a
+     darker lower edge, as the launcher's main buttons do. */
+  [data-look="float"] .bar {
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    box-shadow: var(--shadow-lg);
+  }
+  [data-look="float"] .pill {
+    background: var(--c-accent);
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
+  }
+  [data-look="float"] .tab[aria-current="page"] {
+    color: var(--c-accent-text);
+  }
+  [data-look="float"].vertical .pill {
+    border-radius: var(--r-md);
+  }
+
+  /* The bottom bar position in these looks: its capsule takes the look's surface. */
+  [data-look="float"][data-side="hotbar"] .bar {
+    background: var(--c-surface);
+    box-shadow: var(--shadow-lg);
+  }
+  [data-look="neon"][data-side="hotbar"] .bar {
+    border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
+    box-shadow: 0 0 24px color-mix(in srgb, var(--c-accent) 18%, transparent);
   }
 
   /* A narrow window keeps a bar on one line: the account's name and the brand's word go first. */

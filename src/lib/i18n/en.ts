@@ -703,7 +703,7 @@ const en = {
         hotbar: "Hotbar",
       },
       navLook: "Menu look",
-      looks: { classic: "Classic", clean: "Clean" },
+      looks: { classic: "Classic", clean: "Clean", glass: "Glass", neon: "Neon", float: "Floating" },
       navMode: "Menu style",
       modes: { theme: "From theme", fixed: "Full", hover: "Opens on hover", icons: "Icons only" },
       iconSize: "Menu icon size",

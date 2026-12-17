@@ -69,8 +69,8 @@ function merge<T extends { id: string; visible: boolean; locked?: boolean }>(
 export type PlayerSide = "right" | "left" | "hidden";
 export type NavSide = "theme" | "left" | "right" | "top" | "bottom" | "hotbar";
 /** How the menu looks wherever it sits: the usual one, or a quieter "clean" one. */
-export type NavLook = "classic" | "clean";
-export const NAV_LOOKS: NavLook[] = ["classic", "clean"];
+export type NavLook = "classic" | "clean" | "glass" | "neon" | "float";
+export const NAV_LOOKS: NavLook[] = ["classic", "clean", "glass", "neon", "float"];
 export type NavMode = "fixed" | "hover" | "icons";
 export const NAV_SIDES: NavSide[] = ["theme", "left", "right", "top", "bottom", "hotbar"];
 export const NAV_MODES: NavMode[] = ["fixed", "hover", "icons"];
@@ -100,7 +100,8 @@ class Layout {
     return this.navSide === "theme" ? themes.active.layout.sidebar : this.navSide;
   }
   get look(): NavLook {
-    return app.settings?.layout.navLook === "clean" ? "clean" : "classic";
+    const v = app.settings?.layout.navLook;
+    return NAV_LOOKS.includes(v as NavLook) ? (v as NavLook) : "classic";
   }
   get navMode(): NavMode | "theme" {
     const v = app.settings?.layout.navMode;

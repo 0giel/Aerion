@@ -747,7 +747,7 @@ const pl: Dict = {
         hotbar: "Pasek",
       },
       navLook: "Wygląd menu",
-      looks: { classic: "Klasyczny", clean: "Czysty" },
+      looks: { classic: "Klasyczny", clean: "Czysty", glass: "Szkło", neon: "Neon", float: "Pływający" },
       navMode: "Styl menu",
       modes: { theme: "Z motywu", fixed: "Pełne", hover: "Rozwija się po najechaniu", icons: "Same ikony" },
       iconSize: "Rozmiar ikon w menu",

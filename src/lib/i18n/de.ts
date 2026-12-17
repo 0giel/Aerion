@@ -761,7 +761,7 @@ const de: Dict = {
         hotbar: "Schnellleiste",
       },
       navLook: "Menü-Aussehen",
-      looks: { classic: "Klassisch", clean: "Schlicht" },
+      looks: { classic: "Klassisch", clean: "Schlicht", glass: "Glas", neon: "Neon", float: "Schwebend" },
       navMode: "Menüstil",
       modes: {
         theme: "Vom Thema",

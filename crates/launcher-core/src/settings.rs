@@ -71,8 +71,10 @@ pub struct LayoutPrefs {
     /// `theme` (what the theme says), `fixed`, `hover` (a slim rail that opens under the cursor)
     /// or `icons` (icons only).
     pub nav_mode: String,
-    /// How the menu looks wherever it sits: `classic` (the default) or `clean` (words, few
-    /// pages and the rest under "More", tools as small icons).
+    /// How the menu looks wherever it sits: `classic` (the default), or one of the quieter looks
+    /// with few pages in the open and the rest under "More": `clean` (no panel), `glass`
+    /// (a floating see-through panel), `neon` (the current page glows) or `float` (a floating
+    /// solid panel, the current page on an accent block).
     pub nav_look: String,
     /// Menu icon size in pixels; 0 follows the theme.
     pub nav_icon_size: u8,
