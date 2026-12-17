@@ -26,6 +26,11 @@ public final class Textures {
 		Minecraft.getInstance().getTextureManager().register(id, new SmoothTexture(id::toString, NativeImage.read(png)));
 	}
 
+	/** A PNG kept pixel-sharp (skins). */
+	public static void registerPixels(Identifier id, InputStream png) throws IOException {
+		Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, NativeImage.read(png)));
+	}
+
 	/** A picture given as ARGB pixels, row by row, sampled smoothly. */
 	public static void registerSmooth(Identifier id, int w, int h, int[] argb) {
 		NativeImage image = new NativeImage(w, h, false);

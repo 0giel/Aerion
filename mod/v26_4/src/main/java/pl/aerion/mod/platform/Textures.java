@@ -78,6 +78,11 @@ public final class Textures {
 		put(id, NativeImage.read(png), smooth());
 	}
 
+	/** A PNG kept pixel-sharp (skins). */
+	public static void registerPixels(Identifier id, InputStream png) throws IOException {
+		put(id, NativeImage.read(png), sharp());
+	}
+
 	/** A picture given as ARGB pixels, row by row, sampled smoothly. */
 	public static void registerSmooth(Identifier id, int w, int h, int[] argb) {
 		put(id, image(w, h, argb), smooth());

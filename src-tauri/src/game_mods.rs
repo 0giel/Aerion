@@ -89,7 +89,12 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
     // Everything but searching reads and writes the list of what is installed: one at a time,
     // or a slow one would save an old list over a newer one.
     let _one = match request {
-        Request::Search { .. } | Request::Describe { .. } | Request::Versions { .. } => None,
+        Request::Search { .. }
+        | Request::Describe { .. }
+        | Request::Versions { .. }
+        | Request::Skins { .. }
+        | Request::ApplySkin { .. }
+        | Request::SetCape { .. } => None,
         _ => Some(state.game_mods.lock().await),
     };
     match request {
@@ -105,6 +110,13 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
         } => search(app, id, &content, kind, query, offset).await,
         Request::Describe { project } => describe(app, &project).await,
         Request::Versions { project } => versions(app, id, &project).await,
+        Request::Skins { player } => crate::game_skins::list(app, &player).await,
+        Request::ApplySkin { player, skin } => {
+            crate::game_skins::apply(app, &player, skin.as_deref()).await
+        }
+        Request::SetCape { player, cape } => {
+            crate::game_skins::cape(app, &player, cape.as_deref()).await
+        }
         Request::Install { kind, project } => install(app, id, &content, kind, &project).await,
         Request::Switch { file, on, also } => switch(app, id, &content, &file, on, also).await,
         Request::Remove { kind, file, also } => remove(app, id, &content, kind, &file, also).await,

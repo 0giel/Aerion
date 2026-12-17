@@ -13,7 +13,7 @@ use crate::state::AppState;
 /// Skins are small; anything bigger is rejected by `validate_skin` anyway.
 const MAX_READ: u64 = 1024 * 1024;
 
-async fn token(state: &AppState, account_id: &str) -> launcher_core::Result<String> {
+pub(crate) async fn token(state: &AppState, account_id: &str) -> launcher_core::Result<String> {
     let client_id = state.settings.read().await.effective_client_id();
     let engine = state.engine.read().await;
     state
@@ -27,7 +27,7 @@ async fn token(state: &AppState, account_id: &str) -> launcher_core::Result<Stri
         .await
 }
 
-async fn account(state: &AppState, id: &str) -> launcher_core::Result<Account> {
+pub(crate) async fn account(state: &AppState, id: &str) -> launcher_core::Result<Account> {
     state
         .accounts
         .get(id)

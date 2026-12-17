@@ -189,19 +189,43 @@ LLLLLLGaaabbbbc
 """
 
 
+SKIN = """
+...............
+...WWs...sWW...
+..WWWWsssWWWW..
+.WWWWWWWWWWWWW.
+WWWWWWWWWWWWWWW
+WWWLWWWWWWWLWWs
+LLGsWWWWWWWsGLs
+.ss.WWWWWWW.ss.
+....LWWWWWL....
+....LLWWWLG....
+....LLLLLLG....
+....LLLLLGG....
+....LLLLGGGs...
+....sGGGGGs....
+.....sssss.....
+"""
+
+
 def mods_sprite():
-    """The title screen's "Mods" button: a block with a green plus, drawn like the game's own
-    15 px icons (white, a soft shadow, one small coloured part)."""
+    """The title screen's "Mods" (a block with a green plus) and skin (a shirt) buttons, drawn
+    like the game's own 15 px icons (white, a soft shadow, one small coloured part)."""
     colors = {".": (0, 0, 0, 0), "W": (245, 245, 245, 255), "L": (205, 205, 210, 255), "G": (150, 150, 158, 255),
               "s": (45, 45, 45, 255), "a": (150, 255, 150, 255), "b": (72, 214, 92, 255), "c": (30, 140, 52, 255)}
+    sprite_png(MODS, colors, "mods.png")
+    sprite_png(SKIN, colors, "skin.png")
+
+
+def sprite_png(art, colors, name):
     im = Image.new("RGBA", (15, 15))
-    for y, line in enumerate(MODS.split()):
+    for y, line in enumerate(art.split()):
         for x, c in enumerate(line):
             im.putpixel((x, y), colors[c])
     # In the mod's own pack: without Fabric API the game doesn't read the mod's assets folder.
     out = os.path.join(OUT, "../../aerionpack/assets/aerion/textures/gui/sprites/icon")
     os.makedirs(out, exist_ok=True)
-    im.save(os.path.join(out, "mods.png"), optimize=True)
+    im.save(os.path.join(out, name), optimize=True)
 
 
 def display_font():

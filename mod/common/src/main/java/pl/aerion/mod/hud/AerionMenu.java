@@ -246,7 +246,7 @@ public final class AerionMenu implements Page {
 		}
 	}
 
-	private enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, ADD, GAME, LOOK }
+	private enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, ADD, GAME, LOOK, SKINS }
 
 	private enum Sub { GENERAL, LOOK, KEY }
 
@@ -342,6 +342,17 @@ public final class AerionMenu implements Page {
 	}
 
 	private boolean fromTitle;
+	/** From the title screen's skin button: the window has skins and capes only. */
+	private boolean titleSkins;
+
+	/** The skin and cape window the title screen's button opens. */
+	public static AerionMenu skinsFromTitle() {
+		section = Section.SKINS;
+		AerionMenu m = new AerionMenu();
+		m.fromTitle = true;
+		m.titleSkins = true;
+		return m;
+	}
 
 	/** Opens with the search over all settings, `typed` already in it (from the control panel). */
 	static AerionMenu search(String typed) {
@@ -1007,7 +1018,8 @@ public final class AerionMenu implements Page {
 		Draw.roundedGradient(g, left, top, winW, winH, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
 		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, winW - 12, Colors.alpha(text, 0x18));
 		if (fromTitle) {
-			modsSidebar(left, top, winH);
+			if (titleSkins) skinsSidebar(left, top, winH);
+			else modsSidebar(left, top, winH);
 			Draw.vline(g, left + SIDE, top + 1, winH - 2, line);
 		} else if (!docked) {
 			sidebar(left, top, winH);
@@ -1085,6 +1097,7 @@ public final class AerionMenu implements Page {
 			case ADD -> addPage();
 			case GAME -> gamePage();
 			case LOOK -> lookPage();
+			case SKINS -> skinsPage();
 		}
 		g.pop();
 		contentHeight = y - start + 6;
@@ -1772,7 +1785,7 @@ public final class AerionMenu implements Page {
 					liveAction("freelook", "aerion.menuShot.takePanorama", "aerion.hint.takePanorama", () -> pl.aerion.mod.MenuShots.ask(true));
 				}
 			}
-			default -> liveNav(Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
+			default -> liveNav(Section.PROFILES, Section.ADD, Section.SKINS, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
 		}
 		height = y - start + 6;
 		if (list) listHeight = height;
@@ -1895,6 +1908,7 @@ public final class AerionMenu implements Page {
 			case ADD -> addPage();
 			case GAME -> gamePage();
 			case LOOK -> lookPage();
+			case SKINS -> skinsPage();
 			default -> {}
 		}
 	}
@@ -1909,6 +1923,7 @@ public final class AerionMenu implements Page {
 			case MIRRORS -> "mirrors";
 			case KEYS -> "keys";
 			case ADD -> "addMods";
+			case SKINS -> "skinLayers";
 			default -> "settings";
 		};
 	}
@@ -2213,7 +2228,7 @@ public final class AerionMenu implements Page {
 	/** The look and more tabs: sections that open the full window (Esc comes back here). */
 	private void liveNav(Section... list) {
 		for (Section s : list) {
-			if (s == Section.ADD && !GameMods.available()) continue;
+			if ((s == Section.ADD || s == Section.SKINS) && !GameMods.available()) continue;
 			int rh = 28;
 			boolean over = inside(x - 4, y, colW + 8, rh), open = s == section && panelSection();
 			float glow = ease("liveNav" + s, over ? 1 : 0);
@@ -2621,7 +2636,7 @@ public final class AerionMenu implements Page {
 		g.fill(left + 6, top, left + SIDE, top + h, side);
 		Logo.draw(g, AerionClient.theme(), left + 9, top + 8, 13);
 		// A low window can't hold everything: first the player at the foot goes, then the headings.
-		int need = NAV_H + (newLayout() && !live() ? 18 : 0) + (GameMods.available() ? 18 : 0);
+		int need = NAV_H + (newLayout() && !live() ? 18 : 0) + (GameMods.available() ? 36 : 0);
 		boolean foot = h >= need + FOOT_H;
 		navCompact = h < need;
 		int gap = navCompact ? 0 : 5;
@@ -2647,7 +2662,8 @@ public final class AerionMenu implements Page {
 		ny += gap;
 		ny = navHead(nx, ny, "aerion.navhead.look");
 		ny = navItem(nx, ny, Section.GAME, "inventory", "aerion.nav.game");
-		navItem(nx, ny, Section.LOOK, "look", "aerion.nav.look");
+		ny = navItem(nx, ny, Section.LOOK, "look", "aerion.nav.look");
+		if (GameMods.available()) navItem(nx, ny, Section.SKINS, "skinLayers", "aerion.nav.skins");
 		if (animationsOn() && navY >= 0) block(nx + 2, Math.round(navY) + 1, 14, 14, accent);
 		for (Runnable r : navTop) r.run();
 		navTop.clear();
@@ -2661,8 +2677,17 @@ public final class AerionMenu implements Page {
 			hit(bx, by, bw, bh, f -> toLayout(), false);
 			return;
 		}
-		// The player at the foot, as in the launcher's sidebar.
+		// The player at the foot, as in the launcher's sidebar: a click opens skins and capes.
 		int py = top + h - 26;
+		if (pl.aerion.mod.features.GameSkins.available()) {
+			boolean over = inside(left + 5, py - 2, SIDE - 10, 22);
+			if (over) Draw.rounded(g, left + 5, py - 2, SIDE - 10, 22, 3, control);
+			hit(left + 5, py - 2, SIDE - 10, 22, f -> {
+				section = Section.SKINS;
+				detail = null;
+				scroll = 0;
+			}, false);
+		}
 		Draw.hline(g, left + 6, py - 4, SIDE - 12, line);
 		g.playerFace(left + 9, py + 2, 16);
 		String name = Minecraft.getInstance().getUser().getName();
@@ -2737,7 +2762,7 @@ public final class AerionMenu implements Page {
 		java.util.function.Predicate<String> hit = s -> s != null && plain(s).contains(q);
 		if (hit.test(Lang.tr("aerion.nav.layout"))) out.add(new Result(Lang.tr("aerion.nav.layout"), "", this::toLayout, null));
 		for (Section s : Section.values()) {
-			if (s == Section.ADD && !GameMods.available()) continue;
+			if ((s == Section.ADD || s == Section.SKINS) && !GameMods.available()) continue;
 			String label = Lang.tr("aerion.nav." + navKey(s));
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null), null));
 		}
@@ -2870,6 +2895,11 @@ public final class AerionMenu implements Page {
 	}
 
 	private int listHead(int mx, int my) {
+		if (titleSkins) {
+			Txt.Display.draw(g, Lang.tr("aerion.skins." + skinTab), mx, my + 6, HEADING, text);
+			Txt.draw(g, Lang.tr("aerion.skins.hint." + skinTab), mx, my + 18, SMALL, muted);
+			return 34;
+		}
 		if (fromTitle) {
 			Txt.Display.draw(g, Lang.tr("aerion.add." + GameMods.kind), mx, my + 6, HEADING, text);
 			Txt.draw(g, Lang.tr("aerion.add.hint." + GameMods.kind), mx, my + 18, SMALL, muted);
@@ -2894,6 +2924,7 @@ public final class AerionMenu implements Page {
 			case ADD -> "addMods";
 			case GAME -> "game";
 			case LOOK -> "look";
+			case SKINS -> "skins";
 		};
 	}
 
@@ -3198,6 +3229,190 @@ public final class AerionMenu implements Page {
 		g.playerFace(left + 9, py + 2, 16);
 		Txt.draw(g, ellipsize(Minecraft.getInstance().getUser().getName(), SIDE - 36), left + 30, py + 6, TEXT, text);
 		Txt.draw(g, "Aerion " + VERSION, left + 30, py + 15, 6f, muted);
+	}
+
+	/** `skin` or `cape`: the open half of the skins page. */
+	private static String skinTab = "skin";
+
+	/** The title screen's skins window: Skin and Cape in the sidebar. */
+	private void skinsSidebar(int left, int top, int h) {
+		int side = Colors.alpha(sidebar, glass);
+		g.scissor(left, top, left + 6, top + h);
+		Draw.rounded(g, left, top, 12, h, 6, side);
+		g.endScissor();
+		g.fill(left + 6, top, left + SIDE, top + h, side);
+		Logo.draw(g, AerionClient.theme(), left + 9, top + 8, 13);
+		navCompact = false;
+		int nx = left + 5, ny = top + 30;
+		if (animationsOn() && navTargetY >= 0) {
+			navY = navY < 0 ? navTargetY : navY + (navTargetY - navY) * Math.min(1f, dt * 14f);
+			if (Math.abs(navTargetY - navY) < 0.3f) navY = navTargetY;
+		}
+		navTop.clear();
+		ny = navHead(nx, ny, "aerion.nav.skins");
+		var gs = pl.aerion.mod.features.GameSkins.skins;
+		ny = navEntry(nx, ny, "skinTab", skinTab.equals("skin"), "skinLayers", Lang.tr("aerion.skins.skin"), gs.isEmpty() ? "" : String.valueOf(gs.size()), () -> {
+			skinTab = "skin";
+			scroll = 0;
+		});
+		var gc = pl.aerion.mod.features.GameSkins.capes;
+		navEntry(nx, ny, "capeTab", skinTab.equals("cape"), "look", Lang.tr("aerion.skins.cape"), gc.isEmpty() ? "" : String.valueOf(gc.size()), () -> {
+			skinTab = "cape";
+			scroll = 0;
+		});
+		if (animationsOn() && navY >= 0) block(nx + 2, Math.round(navY) + 1, 14, 14, accent);
+		for (Runnable r : navTop) r.run();
+		navTop.clear();
+		int py = top + h - 26;
+		Draw.hline(g, left + 6, py - 4, SIDE - 12, line);
+		g.playerFace(left + 9, py + 2, 16);
+		Txt.draw(g, ellipsize(Minecraft.getInstance().getUser().getName(), SIDE - 36), left + 30, py + 6, TEXT, text);
+		Txt.draw(g, "Aerion " + VERSION, left + 30, py + 15, 6f, muted);
+	}
+
+	private static final int SKIN_W = 66, SKIN_H = 100, SKIN_GAP = 6;
+
+	/**
+	 * Skins from the launcher's library and the account's capes, as cards with the look from the
+	 * front; a click puts one on the account. The game itself shows it after a restart.
+	 */
+	private void skinsPage() {
+		pl.aerion.mod.features.GameSkins.opened();
+		if (!titleSkins) {
+			rowKey = "skins:tab";
+			segments(x, colW, new String[] {"skin", "cape"}, new String[] {Lang.tr("aerion.skins.skin"), Lang.tr("aerion.skins.cape")}, skinTab, v -> {
+				skinTab = v;
+				scroll = 0;
+			});
+			y += ROW + 2;
+		}
+		String err = pl.aerion.mod.features.GameSkins.error;
+		boolean restart = pl.aerion.mod.features.GameSkins.changed;
+		int bar = err != null || restart ? 30 : 0, bottom = viewBottom;
+		if (bar > 0) {
+			viewBottom = bottom - bar - 3;
+			g.scissor(x - 10, viewTop, x + colW + 10, viewBottom);
+		}
+		if (!pl.aerion.mod.features.GameSkins.listed) {
+			if (err == null) note(Lang.tr("aerion.skins.loading"));
+		} else if (!pl.aerion.mod.features.GameSkins.microsoft) {
+			// The library still shows; only a Microsoft account can wear one.
+			note(Lang.tr("aerion.skins.offline"));
+			if (skinTab.equals("skin")) skinCards();
+		} else if (skinTab.equals("cape")) {
+			capeCards();
+		} else {
+			skinCards();
+		}
+		if (bar == 0) return;
+		g.endScissor();
+		viewBottom = bottom;
+		int top = bottom - bar;
+		Draw.rounded(g, x, top, colW, bar, 5, Colors.mix(surface, control, 0.6f) | 0xFF000000);
+		if (err != null) {
+			Icons.draw(g, "armorWarn", x + 7, top + 10.5f, 9, WARN);
+			Txt.draw(g, ellipsize(Lang.tr(err), colW - 30, SMALL), x + 20, top + 15, SMALL, text);
+		} else {
+			String label = Lang.tr("aerion.hint.restartNow");
+			int w = AerionClient.canRelaunch() ? Math.round(Txt.width(label, TEXT)) + 20 : 0;
+			Txt.draw(g, ellipsize(Lang.tr("aerion.skins.restart"), colW - w - 20, SMALL), x + 8, top + 15, SMALL, muted);
+			if (w > 0) button(x + colW - w - 6, top + 7, w, 16, label, true, () -> {
+				close();
+				AerionClient.restartAndReturn();
+			});
+		}
+		y += bar + 3;
+	}
+
+	private void skinCards() {
+		var list = pl.aerion.mod.features.GameSkins.skins;
+		var current = pl.aerion.mod.features.GameSkins.current;
+		boolean known = list.stream().anyMatch(pl.aerion.mod.features.GameSkins.Look::on);
+		List<Runnable> cards = new ArrayList<>();
+		int cols = Math.max(1, (colW + SKIN_GAP) / (SKIN_W + SKIN_GAP));
+		int[] n = {0};
+		// What the account wears now, when it isn't one of the library's.
+		if (current != null && !known) cards.add(() -> skinCard(n[0]++, cols, "current", Lang.tr("aerion.skins.yours"), current.file(), current.w(), current.h(), current.variant().equals("slim"), true, null));
+		boolean wear = pl.aerion.mod.features.GameSkins.microsoft;
+		cards.add(() -> skinCard(n[0]++, cols, "default", Lang.tr("aerion.skins.default"), null, 0, 0, false, false, wear ? () -> pl.aerion.mod.features.GameSkins.applySkin(null) : null));
+		for (var s : list) cards.add(() -> skinCard(n[0]++, cols, s.id(), s.name(), s.file(), s.w(), s.h(), "slim".equals(s.variant()), s.on(), wear ? () -> pl.aerion.mod.features.GameSkins.applySkin(s.id()) : null));
+		int top = y;
+		for (Runnable c : cards) c.run();
+		y = top + ((cards.size() + cols - 1) / cols) * (SKIN_H + SKIN_GAP);
+		note(Lang.tr("aerion.skins.addHint"));
+	}
+
+	private void capeCards() {
+		var list = pl.aerion.mod.features.GameSkins.capes;
+		int cols = Math.max(1, (colW + SKIN_GAP) / (SKIN_W + SKIN_GAP));
+		int top = y, n = 0;
+		boolean any = pl.aerion.mod.features.GameSkins.capeOn();
+		capeCard(n++, cols, "none", Lang.tr("aerion.skins.none"), null, 0, 0, !any, () -> pl.aerion.mod.features.GameSkins.setCape(null));
+		for (var c : list) capeCard(n++, cols, c.id(), c.name() == null || c.name().isEmpty() ? Lang.tr("aerion.skins.cape") : c.name(), c.file(), c.w(), c.h(), c.on(), () -> pl.aerion.mod.features.GameSkins.setCape(c.id()));
+		y = top + ((n + cols - 1) / cols) * (SKIN_H + SKIN_GAP);
+		if (list.isEmpty()) note(Lang.tr("aerion.skins.noCapes"));
+	}
+
+	/** The frame of a card: where it is (x, y), lit under the pointer, marked when worn. */
+	private int[] cardFrame(int index, int cols, String key, String name, boolean on, Runnable pick) {
+		int cx = x + (index % cols) * (SKIN_W + SKIN_GAP), cy = y + (index / cols) * (SKIN_H + SKIN_GAP);
+		boolean over = inside(cx, cy, SKIN_W, SKIN_H);
+		String busy = pl.aerion.mod.features.GameSkins.busy;
+		Draw.rounded(g, cx, cy, SKIN_W, SKIN_H, 5, Colors.mix(tile, control, ease("skin" + key, over && pick != null ? 1 : 0)));
+		if (on) Draw.outline(g, cx, cy, SKIN_W, SKIN_H, accent);
+		Txt.center(g, ellipsize(name == null ? "" : name, SKIN_W - 8, SMALL), cx + SKIN_W / 2f, cy + SKIN_H - 9, SMALL, on ? text : muted);
+		if (on) Icons.draw(g, "check", cx + SKIN_W - 13, cy + 4, 9, accent);
+		if (key.equals(busy)) Txt.center(g, "…", cx + SKIN_W / 2f, cy + SKIN_H - 20, TEXT, accent);
+		if (pick != null && !on && busy == null) hit(cx, cy, SKIN_W, SKIN_H, f -> pick.run(), false);
+		return new int[] {cx, cy};
+	}
+
+	private void skinCard(int index, int cols, String key, String name, String file, int w, int h, boolean slim, boolean on, Runnable pick) {
+		int[] at = cardFrame(index, cols, key, name, on, pick);
+		var tex = pl.aerion.mod.features.GameSkins.texture(file);
+		if (tex == null) {
+			// The default skin: a plain figure.
+			Icons.draw(g, "skinLayers", at[0] + SKIN_W / 2f - 12, at[1] + 24, 24, muted);
+			return;
+		}
+		// 16 x 32 skin pixels, twice as big.
+		skinFront(tex, w, h, slim, at[0] + SKIN_W / 2 - 16, at[1] + 8, 2);
+	}
+
+	private void capeCard(int index, int cols, String key, String name, String file, int w, int h, boolean on, Runnable pick) {
+		int[] at = cardFrame(index, cols, key, name, on, pick);
+		var tex = pl.aerion.mod.features.GameSkins.texture(file);
+		if (tex == null) {
+			Icons.draw(g, "close", at[0] + SKIN_W / 2f - 10, at[1] + 28, 20, muted);
+			return;
+		}
+		// The cape's outside: 10 x 16 of its 64 x 32 (bigger for HD capes).
+		int f = Math.max(1, w / 64);
+		g.push();
+		g.translate(at[0] + SKIN_W / 2f - 15, at[1] + 12);
+		g.scale(3f / f);
+		g.region(tex, 0, 0, 10 * f, 16 * f, f, f, w, h, 0xFFFFFFFF);
+		g.pop();
+	}
+
+	/** A skin from the front: head, body, arms and legs with their outer layer, `scale` times its pixels. */
+	private void skinFront(net.minecraft.resources.Identifier tex, int w, int h, boolean slim, int sx, int sy, float scale) {
+		int f = Math.max(1, w / 64);
+		boolean modern = h >= w;
+		int arm = slim ? 3 : 4;
+		g.push();
+		g.translate(sx, sy);
+		g.scale(scale / f);
+		int[][] parts = {
+				{8, 8, 8, 8, 4, 0}, {20, 20, 8, 12, 4, 8}, {44, 20, arm, 12, 4 - arm, 8},
+				{modern ? 36 : 44, modern ? 52 : 20, arm, 12, 12, 8}, {4, 20, 4, 12, 4, 20}, {modern ? 20 : 4, modern ? 52 : 20, 4, 12, 8, 20}};
+		for (int[] p : parts) g.region(tex, (p[4] + 4) * f, p[5] * f, p[2] * f, p[3] * f, p[0] * f, p[1] * f, w, h, 0xFFFFFFFF);
+		// The outer layer: hat on every skin, the rest only on 64 x 64 ones.
+		int[][] outer = modern ? new int[][] {
+				{40, 8, 8, 8, 4, 0}, {20, 36, 8, 12, 4, 8}, {44, 36, arm, 12, 4 - arm, 8},
+				{52, 52, arm, 12, 12, 8}, {4, 36, 4, 12, 4, 20}, {4, 52, 4, 12, 8, 20}} : new int[][] {{40, 8, 8, 8, 4, 0}};
+		for (int[] p : outer) g.region(tex, (p[4] + 4) * f, p[5] * f, p[2] * f, p[3] * f, p[0] * f, p[1] * f, w, h, 0xFFFFFFFF);
+		g.pop();
 	}
 
 	/** A line of the bar under the list: its icon, colour and text. */

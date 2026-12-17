@@ -32,6 +32,19 @@ pub enum Request {
     Describe { project: String },
     /// A Modrinth project's versions for this instance's game version and loader.
     Versions { project: String },
+    /// The playing account's skin and capes, and the launcher's skin library (`player`: the
+    /// profile's UUID, which names the account).
+    Skins { player: String },
+    /// Put a skin from the library on the account; without `skin`, the default one.
+    ApplySkin {
+        player: String,
+        skin: Option<String>,
+    },
+    /// Show one of the account's capes; without `cape`, none.
+    SetCape {
+        player: String,
+        cape: Option<String>,
+    },
     /// Install a Modrinth project with what it requires.
     Install { kind: ContentKind, project: String },
     /// Switch a mod on or off; `also` agrees to the mods that have to follow.

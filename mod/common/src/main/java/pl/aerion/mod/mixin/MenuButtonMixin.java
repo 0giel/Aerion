@@ -123,9 +123,21 @@ abstract class MenuButtonMixin extends Screen {
 		int[] card = self instanceof TitleScreen && MenuLook.player() ? TitleCard.place(width, height, own) : null;
 		if (card != null) {
 			int[] b = TitleCard.button(card);
+			// Beside "Host a world": the skin and cape window (with a launcher that can change them).
+			boolean skins = pl.aerion.mod.features.GameSkins.available();
 			Button host = Button.builder(Component.literal(Lang.tr("aerion.host.button")), x -> Host.start(self))
-					.bounds(b[0], b[1], b[2], b[3])
+					.bounds(b[0], b[1], b[2] - (skins ? 24 : 0), b[3])
 					.build();
+			if (skins) {
+				var skin = net.minecraft.client.gui.components.SpriteIconButton.builder(Component.literal(Lang.tr("aerion.nav.skins")),
+								x -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.skinsFromTitle(), self)), true)
+						.width(20)
+						.sprite(net.minecraft.resources.Identifier.fromNamespaceAndPath("aerion", "icon/skin"), 15, 15)
+						.build();
+				skin.setPosition(b[0] + b[2] - 20, b[1]);
+				skin.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.nav.skins"))));
+				addRenderableWidget(skin);
+			}
 			int[] m = TitleCard.model(card);
 			Minecraft mc = Minecraft.getInstance();
 			PlayerSkinWidget model = new PlayerSkinWidget(m[2], m[3], mc.getEntityModels(), mc.getSkinManager().createLookup(mc.getGameProfile(), false));

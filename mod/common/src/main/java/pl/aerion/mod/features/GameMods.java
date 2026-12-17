@@ -162,7 +162,7 @@ public final class GameMods {
 		});
 	}
 
-	private static int number(JsonObject o, String key) {
+	static int number(JsonObject o, String key) {
 		JsonElement e = o.get(key);
 		return e == null || e.isJsonNull() ? 0 : e.getAsInt();
 	}
@@ -393,7 +393,7 @@ public final class GameMods {
 		return e != null && !e.isJsonNull() && e.getAsBoolean();
 	}
 
-	private static List<JsonObject> objects(JsonObject o, String key) {
+	static List<JsonObject> objects(JsonObject o, String key) {
 		List<JsonObject> out = new ArrayList<>();
 		if (o.get(key) instanceof JsonArray a) for (JsonElement e : a) if (e instanceof JsonObject x) out.add(x);
 		return out;
