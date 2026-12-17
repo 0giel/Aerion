@@ -701,6 +701,7 @@ const en = {
         top: "Top",
         bottom: "Bottom",
         hotbar: "Hotbar",
+        clean: "Clean",
       },
       navMode: "Menu style",
       modes: { theme: "From theme", fixed: "Full", hover: "Opens on hover", icons: "Icons only" },

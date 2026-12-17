@@ -4,6 +4,7 @@
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import Background from "./lib/components/Background.svelte";
   import Nav from "./lib/components/Nav.svelte";
+  import NavClean from "./lib/components/NavClean.svelte";
   import TaskPanel from "./lib/components/TaskPanel.svelte";
   import Toasts from "./lib/components/Toasts.svelte";
   import Dialogs from "./lib/components/Dialogs.svelte";
@@ -211,7 +212,11 @@
 
 <div class="shell">
   {#if router.page !== "onboarding" && app.ready}
-    <Nav onpalette={() => (ui.paletteOpen = true)} />
+    {#if layout.side === "clean"}
+      <NavClean onpalette={() => (ui.paletteOpen = true)} />
+    {:else}
+      <Nav onpalette={() => (ui.paletteOpen = true)} />
+    {/if}
   {/if}
   <main class="content" id="main">
     {#if app.fatal}
@@ -304,6 +309,14 @@
   :global([data-sidebar="top"]) .shell {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
+  }
+  :global([data-sidebar="clean"]) .shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  :global([data-sidebar="clean"]) .content {
+    grid-column: auto;
+    grid-row: -2;
   }
   :global([data-sidebar="bottom"]) .shell {
     grid-template-columns: 1fr;
