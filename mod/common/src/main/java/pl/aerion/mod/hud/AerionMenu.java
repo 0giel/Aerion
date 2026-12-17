@@ -3313,13 +3313,8 @@ public final class AerionMenu implements Page {
 			Icons.draw(g, "armorWarn", x + 7, top + 10.5f, 9, WARN);
 			Txt.draw(g, ellipsize(Lang.tr(err), colW - 30, SMALL), x + 20, top + 15, SMALL, text);
 		} else {
-			String label = Lang.tr("aerion.hint.restartNow");
-			int w = AerionClient.canRelaunch() ? Math.round(Txt.width(label, TEXT)) + 20 : 0;
-			Txt.draw(g, ellipsize(Lang.tr("aerion.skins.restart"), colW - w - 20, SMALL), x + 8, top + 15, SMALL, muted);
-			if (w > 0) button(x + colW - w - 6, top + 7, w, 16, label, true, () -> {
-				close();
-				AerionClient.restartAndReturn();
-			});
+			Icons.draw(g, "check", x + 7, top + 10.5f, 9, accent);
+			Txt.draw(g, ellipsize(Lang.tr("aerion.skins.restart"), colW - 30, SMALL), x + 20, top + 15, SMALL, text);
 		}
 		y += bar + 3;
 	}

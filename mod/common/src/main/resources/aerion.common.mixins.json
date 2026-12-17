@@ -35,6 +35,7 @@
 		"ScreenRectangleMixin",
 		"ParticleEngineMixin",
 		"MenuButtonMixin",
+		"SkinLookupMixin",
 		"MinecraftMixin",
 		"MouseHandlerMixin",
 		"MultiPlayerGameModeMixin",

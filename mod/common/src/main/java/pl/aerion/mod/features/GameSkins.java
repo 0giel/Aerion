@@ -15,8 +15,8 @@ import pl.aerion.mod.platform.Textures;
 /**
  * Skins and capes from the game's menu. The launcher that started the game does the work (its
  * skin library, the account on Minecraft services), asked through the same files as for mods
- * ({@link GameMods}). The player's own look changes in this game after a restart; others see it
- * when they meet the player again.
+ * ({@link GameMods}). The player's own look changes in this game at once ({@link #look}); others
+ * on a server see it after the player joins it again.
  */
 public final class GameSkins {
 	private GameSkins() {}
@@ -34,8 +34,12 @@ public final class GameSkins {
 	public static String busy;
 	/** A text key for what went wrong, or null. */
 	public static String error;
-	/** Something was changed while this game runs: it shows here after a restart. */
+	/** Something was changed while this game runs. */
 	public static boolean changed;
+	/** What this game shows on the player since a change: the skin, and whether the cape is ours. */
+	private static volatile Look wornSkin;
+	private static volatile boolean capeSet;
+	private static volatile Look wornCape;
 
 	public static boolean available() {
 		return GameMods.available();
@@ -69,7 +73,10 @@ public final class GameSkins {
 		if (id != null) r.addProperty("skin", id);
 		GameMods.ask(r, a -> {
 			busy = null;
-			if (take(a)) changed = true;
+			if (take(a)) {
+				changed = true;
+				wornSkin = current;
+			}
 		});
 	}
 
@@ -81,8 +88,40 @@ public final class GameSkins {
 		if (id != null) r.addProperty("cape", id);
 		GameMods.ask(r, a -> {
 			busy = null;
-			if (take(a)) changed = true;
+			if (take(a)) {
+				changed = true;
+				capeSet = true;
+				wornCape = capes.stream().filter(Look::on).findFirst().orElse(null);
+			}
 		});
+	}
+
+	/** Whether a skin lookup is the player's own. */
+	public static boolean own(java.util.UUID id) {
+		return id != null && id.equals(Minecraft.getInstance().getUser().getProfileId());
+	}
+
+	/** The player's look with what was changed from the menu put on it. */
+	public static net.minecraft.world.entity.player.PlayerSkin look(net.minecraft.world.entity.player.PlayerSkin base) {
+		Look s = wornSkin, c = wornCape;
+		boolean cape = capeSet;
+		if (s == null && !cape) return base;
+		var body = base.body();
+		var model = base.model();
+		// An old 64 x 32 skin would need the game's conversion: it keeps the look it had.
+		Identifier skin = s != null && s.h() == s.w() ? texture(s.file()) : null;
+		if (skin != null) {
+			body = new net.minecraft.core.ClientAsset.ResourceTexture(skin, skin);
+			model = "slim".equals(s.variant()) ? net.minecraft.world.entity.player.PlayerModelType.SLIM : net.minecraft.world.entity.player.PlayerModelType.WIDE;
+		}
+		var capeTex = base.cape();
+		var elytra = base.elytra();
+		if (cape) {
+			Identifier t = c == null ? null : texture(c.file());
+			capeTex = t == null ? null : new net.minecraft.core.ClientAsset.ResourceTexture(t, t);
+			elytra = null;
+		}
+		return new net.minecraft.world.entity.player.PlayerSkin(body, capeTex, elytra, model, base.secure());
 	}
 
 	private static boolean take(JsonObject a) {

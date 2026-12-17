@@ -536,7 +536,7 @@
  "aerion.skins.offline": "Skins und Umhänge wechseln nur mit einem Microsoft-Konto.",
  "aerion.skins.addHint": "Neue Skins fügst du im Launcher hinzu, auf der Seite Skins.",
  "aerion.skins.noCapes": "Dieses Konto hat keine Umhänge.",
- "aerion.skins.restart": "Geändert. In diesem Spiel nach einem Neustart sichtbar.",
+ "aerion.skins.restart": "Geändert. Auf einem Server sehen es andere, wenn du neu beitrittst.",
  "aerion.skins.error.account": "Melde dich im Launcher neu an.",
  "aerion.skins.error.other": "Das hat nicht geklappt. Versuch es noch einmal.",
  "aerion.add.installed": "Installiert",
