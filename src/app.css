@@ -1047,36 +1047,35 @@ kbd,
 /* After the menu moves or changes look: it glides in from its edge, the page settles in.
    `translate` (not transform) so it adds to the bars' own centring. */
 :root {
-  --arrive-x: -28px;
+  --arrive-x: -10px;
   --arrive-y: 0px;
 }
 :root[data-sidebar="right"] {
-  --arrive-x: 28px;
+  --arrive-x: 10px;
 }
 :root[data-sidebar="top"] {
   --arrive-x: 0px;
-  --arrive-y: -24px;
+  --arrive-y: -8px;
 }
 :root[data-sidebar="bottom"],
 :root[data-sidebar="hotbar"] {
   --arrive-x: 0px;
-  --arrive-y: 24px;
+  --arrive-y: 8px;
 }
 :root[data-arrive="on"] .shell > .navslot {
-  animation: nav-arrive 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: nav-arrive 0.5s cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
 :root[data-arrive="on"] .shell > .content {
-  animation: page-arrive 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-arrive 0.5s cubic-bezier(0.25, 0.1, 0.25, 1) both;
 }
 @keyframes nav-arrive {
   from {
-    opacity: 0;
+    opacity: 0.4;
     translate: var(--arrive-x) var(--arrive-y);
   }
 }
 @keyframes page-arrive {
   from {
-    opacity: 0.35;
-    scale: 0.985;
+    opacity: 0.8;
   }
 }

@@ -99,9 +99,14 @@ class Layout {
   get side(): Exclude<NavSide, "theme"> {
     return this.navSide === "theme" ? themes.active.layout.sidebar : this.navSide;
   }
-  get look(): NavLook {
+  /** The player's menu look, or "theme" to use the theme's. */
+  get navLook(): NavLook | "theme" {
     const v = app.settings?.layout.navLook;
-    return NAV_LOOKS.includes(v as NavLook) ? (v as NavLook) : "classic";
+    return NAV_LOOKS.includes(v as NavLook) ? (v as NavLook) : "theme";
+  }
+  /** How the menu actually looks. */
+  get look(): NavLook {
+    return this.navLook === "theme" ? (themes.active.layout.navLook ?? "classic") : this.navLook;
   }
   get navMode(): NavMode | "theme" {
     const v = app.settings?.layout.navMode;
@@ -190,7 +195,7 @@ class Layout {
   setCardStyle(v: "soft" | "block") {
     return this.save({ cardStyle: v });
   }
-  setLook(v: NavLook) {
+  setLook(v: NavLook | "theme") {
     return this.save({ navLook: v });
   }
   resetNav() {
@@ -199,6 +204,7 @@ class Layout {
       navFavorites: true,
       navSide: "hotbar",
       navMode: "theme",
+      navLook: "theme",
       navIconSize: 0,
       navGaps: undefined,
       effects: "theme",

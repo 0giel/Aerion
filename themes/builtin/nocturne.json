@@ -37,6 +37,7 @@
     "sidebar": "left",
     "scale": 1,
     "navMode": "fixed",
+    "navLook": "classic",
     "navIconSize": 19,
     "navGaps": []
   },

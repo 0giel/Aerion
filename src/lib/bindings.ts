@@ -1829,8 +1829,8 @@ export type LayoutPrefs_Deserialize = {
 	 */
 	navMode?: string,
 	/**
-	 *  How the menu looks wherever it sits: `classic` (the default), or one of the quieter looks
-	 *  with few pages in the open and the rest under "More": `clean` (no panel), `glass`
+	 *  How the menu looks wherever it sits: `theme` (the theme's look; the default), `classic`,
+	 *  or a quieter look, few pages in the open and the rest under "More": `clean` (no panel), `glass`
 	 *  (a floating see-through panel), `neon` (the current page glows) or `float` (a floating
 	 *  solid panel, the current page on an accent block).
 	 */
@@ -1878,8 +1878,8 @@ export type LayoutPrefs_Serialize = {
 	 */
 	navMode: string,
 	/**
-	 *  How the menu looks wherever it sits: `classic` (the default), or one of the quieter looks
-	 *  with few pages in the open and the rest under "More": `clean` (no panel), `glass`
+	 *  How the menu looks wherever it sits: `theme` (the theme's look; the default), `classic`,
+	 *  or a quieter look, few pages in the open and the rest under "More": `clean` (no panel), `glass`
 	 *  (a floating see-through panel), `neon` (the current page glows) or `float` (a floating
 	 *  solid panel, the current page on an accent block).
 	 */

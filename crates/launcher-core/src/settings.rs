@@ -71,8 +71,8 @@ pub struct LayoutPrefs {
     /// `theme` (what the theme says), `fixed`, `hover` (a slim rail that opens under the cursor)
     /// or `icons` (icons only).
     pub nav_mode: String,
-    /// How the menu looks wherever it sits: `classic` (the default), or one of the quieter looks
-    /// with few pages in the open and the rest under "More": `clean` (no panel), `glass`
+    /// How the menu looks wherever it sits: `theme` (the theme's look; the default), `classic`,
+    /// or a quieter look, few pages in the open and the rest under "More": `clean` (no panel), `glass`
     /// (a floating see-through panel), `neon` (the current page glows) or `float` (a floating
     /// solid panel, the current page on an accent block).
     pub nav_look: String,
@@ -102,7 +102,7 @@ impl Default for LayoutPrefs {
             home_player: "right".into(),
             nav_side: "hotbar".into(),
             nav_mode: "theme".into(),
-            nav_look: "classic".into(),
+            nav_look: "theme".into(),
             nav_icon_size: 0,
             nav_gaps: None,
             effects: "theme".into(),

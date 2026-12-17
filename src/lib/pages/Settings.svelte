@@ -426,10 +426,10 @@
             <div class="field">
               <span class="label">{t("settings.ui.navLook")}</span>
               <div class="segmented wrap" role="group" aria-label={t("settings.ui.navLook")}>
-                {#each NAV_LOOKS as v (v)}
+                {#each ["theme", ...NAV_LOOKS] as const as v (v)}
                   <button
                     type="button"
-                    aria-pressed={layout.look === v}
+                    aria-pressed={layout.navLook === v}
                     onclick={() => void layout.setLook(v)}>{t(`settings.ui.looks.${v}`)}</button
                   >
                 {/each}

@@ -325,6 +325,16 @@
           </div>
         </div>
         <div class="field">
+          <span class="label">{t("settings.ui.navLook")}</span>
+          <div class="segmented wrap" role="group">
+            {#each ["classic", "clean", "glass", "neon", "float"] as const as m (m)}
+              <button aria-pressed={draft.layout.navLook === m} onclick={() => (draft.layout.navLook = m)}
+                >{t(`settings.ui.looks.${m}`)}</button
+              >
+            {/each}
+          </div>
+        </div>
+        <div class="field">
           <label for="navicon">{t("settings.ui.iconSize")}: {draft.layout.navIconSize}px</label><input
             id="navicon"
             type="range"

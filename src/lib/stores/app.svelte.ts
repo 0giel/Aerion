@@ -256,7 +256,10 @@ class AppStore {
     const next = await commands.saveSettings({ ...this.settings, ...patch });
     // A new theme, menu look, language… fades in instead of jumping.
     if (changesLook(this.settings, next)) {
-      const moved = JSON.stringify(this.settings.layout) !== JSON.stringify(next.layout);
+      // Only where the menu sits, how it looks or opens: not every layout setting.
+      const a = this.settings.layout,
+        b = next.layout;
+      const moved = a.navSide !== b.navSide || a.navLook !== b.navLook || a.navMode !== b.navMode;
       await smoothly(() => void this.applySettings(next), { arrive: moved });
       return next;
     }

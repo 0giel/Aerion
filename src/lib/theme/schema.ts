@@ -36,6 +36,8 @@ export interface Theme {
     scale: number;
     /** `fixed`, `hover` (a slim rail that opens under the cursor) or `icons` (icons only). */
     navMode: "fixed" | "hover" | "icons";
+    /** How the menu looks (Settings → Menu look), unless the player picked one themselves. */
+    navLook: "classic" | "clean" | "glass" | "neon" | "float";
     navIconSize: number;
     /** Ids of menu items with a divider after them. */
     navGaps: string[];
@@ -142,6 +144,9 @@ export function normalizeTheme(raw: unknown, fallback: Theme): Theme {
       navMode: ["fixed", "hover", "icons"].includes(layout.navMode as string)
         ? (layout.navMode as Theme["layout"]["navMode"])
         : fallback.layout.navMode,
+      navLook: ["classic", "clean", "glass", "neon", "float"].includes(layout.navLook as string)
+        ? (layout.navLook as Theme["layout"]["navLook"])
+        : (fallback.layout.navLook ?? "classic"),
       navIconSize: clamp(layout.navIconSize, 15, 26, fallback.layout.navIconSize),
       navGaps: Array.isArray(layout.navGaps)
         ? layout.navGaps
