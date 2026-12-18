@@ -313,7 +313,7 @@ public final class Lang {
 			Map.entry("aerion.choice.panorama", new String[] {"Vanilla", "Vanilla"}),
 			Map.entry("aerion.choice.world", new String[] {"Your world", "Twój świat"}),
 			Map.entry("aerion.opt.menus.look", new String[] {"Aerion menu look", "Wygląd menu Aeriona"}),
-			Map.entry("aerion.choice.lookTheme", new String[] {"From the theme", "Z motywu"}),
+			Map.entry("aerion.choice.lookTheme", new String[] {"Theme", "Motyw"}),
 			Map.entry("aerion.choice.lookGlass", new String[] {"Glass", "Szkło"}),
 			Map.entry("aerion.choice.lookSolid", new String[] {"Solid", "Pełny"}),
 			Map.entry("aerion.choice.lookBlocky", new String[] {"Blocky", "Klockowy"}),

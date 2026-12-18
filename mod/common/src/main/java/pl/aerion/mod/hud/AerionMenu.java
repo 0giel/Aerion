@@ -4746,7 +4746,9 @@ public final class AerionMenu implements Page {
 				labels = new String[o.choices.length];
 				for (int i = 0; i < labels.length; i++) labels[i] = Lang.tr("aerion.choice." + o.choices[i]);
 			}
-			choice(label, o.choices, labels, value, v -> setOption(m, o.key, v));
+			// The menu's look sits under its layout and is drawn the same way: name above, choices across.
+			boolean stacked = owner.equals("menus") && (o.key.equals("look") || o.key.equals("layout"));
+			choice(label, o.choices, labels, value, stacked, v -> setOption(m, o.key, v));
 		} else {
 			int n;
 			try {
@@ -6497,11 +6499,16 @@ public final class AerionMenu implements Page {
 
 	/** Mutually exclusive buttons on the label's row, or under it when they don't fit. */
 	private void choice(String label, String[] values, String[] labels, String current, Consumer<String> set) {
+		choice(label, values, labels, current, false, set);
+	}
+
+	/** `stacked`: the name on its own line and the choices across the whole row, even when they would fit beside it. */
+	private void choice(String label, String[] values, String[] labels, String current, boolean stacked, Consumer<String> set) {
 		float widest = 0;
 		for (String l : labels) widest = Math.max(widest, Txt.width(l, SMALL));
 		if (widest + 8 > (float) (colW - reserve) / values.length) {
 			dropdown(label, values, labels, current, set);
-		} else if (widest + 8 > (float) controlW() / values.length) {
+		} else if (stacked || widest + 8 > (float) controlW() / values.length) {
 			beginRow(label);
 			Txt.draw(g, label, x, y + 6, TEXT, text);
 			y += 13;
