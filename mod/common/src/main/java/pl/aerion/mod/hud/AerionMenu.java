@@ -192,7 +192,7 @@ public final class AerionMenu implements Page {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.number("opacity", 30, 0, 100), Option.toggle("split", false), Option.colour("color", "#55aaff"), Option.colour("playerColor", "#ff5555"), Option.colour("monsterColor", "#ffaa33"), Option.colour("otherColor", "#55aaff"))),
-			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.select("look", "lookTheme", "lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"), Option.number("opacity", 85, 50, 100), Option.select("sounds", "soundsSoft", "soundsOff", "soundsSoft", "soundsBlocky"), Option.number("soundVolume", 40, 0, 100), Option.toggle("panel", true), Option.toggle("dragHud", true), Option.toggle("onlyUsed", false), Option.toggle("buttons", true), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.select("look", "lookTheme", "lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"), Option.number("opacity", 85, 50, 100), Option.select("sounds", "soundsSoft", "soundsOff", "soundsSoft", "soundsBlocky"), Option.number("soundVolume", 40, 0, 100), Option.toggle("panel", true), Option.toggle("dragHud", true), Option.toggle("onlyUsed", false), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "picture", "panorama", "world"), Option.toggle("autoShots", false), new Option("shotEvery", "5", null, null, 1, 30, false, 1, " min"), Option.toggle("rotate", false), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.colour("bgTop", "theme"), Option.colour("bgBottom", "theme"),
 					Option.colour("auroraColor", "theme"), Option.percent("aurora", 100, 0, 200, 10), Option.percent("motion", 100, 0, 300, 10), Option.select("bgParticles", "auto", "auto", "none", "sparkles", "dust", "snow"), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
@@ -2537,8 +2537,7 @@ public final class AerionMenu implements Page {
 
 	/** The menu's own look (menus feature, `look`): from the theme, glass, solid, blocky or neon. */
 	static String menuLook() {
-		HudConfig cfg = AerionClient.hud();
-		return cfg == null ? "lookTheme" : HudConfig.opt(cfg.feature("menus"), "look", "lookTheme");
+		return pl.aerion.mod.MenuLook.look();
 	}
 
 	/** The menu's see-through amount this frame (mid-way while the look changes), or -1 before the first frame. */

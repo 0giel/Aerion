@@ -116,14 +116,19 @@ public final class MenuStylePage implements Page {
 
 		// Each part in a card of its own, under its heading: buttons, background, colours, particles,
 		// what the title screen shows, the theme.
-		y = heading(g, Lang.tr("aerion.look.buttons"), x, y);
+		// One look for the game's buttons and the Aerion menu (its "Menu look"); vanilla keeps the
+		// game's own buttons.
+		y = heading(g, Lang.tr("aerion.look.style"), x, y);
 		int c0 = y = cardStart(g, "buttons", x, y, w);
-		y = segments(g, x, y, w, new String[] {"styled", "vanilla"}, "0".equals(opt("buttons", "1")) ? "vanilla" : "styled",
-				mouseX, mouseY, v -> set("buttons", v.equals("styled") ? "1" : "0"));
-		// The look of Aerion's buttons and of the Aerion menu (the same choice as its "Menu look").
-		Txt.draw(g, Lang.tr("aerion.look.style"), x, y + 6, 7f, text);
-		y = segments(g, x, y + 13, w, new String[] {"lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"}, ButtonLook.look(),
-				mouseX, mouseY, v -> set("look", v));
+		String lookNow = MenuLook.look();
+		y = segments(g, x, y, w, new String[] {"lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"}, lookNow,
+				mouseX, mouseY, v -> {
+					set("look", v);
+					if (v.equals("lookBlocky") != lookNow.equals("lookBlocky")) {
+						MenuLook.refresh();
+						relayout();
+					}
+				});
 		y = cardEnd("buttons", c0, y);
 
 		y = heading(g, Lang.tr("aerion.look.background"), x, y);

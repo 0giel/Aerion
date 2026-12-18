@@ -34,8 +34,7 @@ public final class ButtonLook {
 	private static long at;
 
 	public static String look() {
-		HudConfig cfg = AerionClient.hud();
-		return cfg == null ? "lookTheme" : HudConfig.opt(cfg.feature("menus"), "look", "lookTheme");
+		return MenuLook.look();
 	}
 
 	/** This frame's colours for the buttons in theme `t`. */

@@ -24,7 +24,7 @@ public final class MenuLook {
 		HudConfig cfg = AerionClient.hud();
 		if (cfg == null) return;
 		JsonObject f = cfg.feature("menus");
-		buttons = !"0".equals(HudConfig.opt(f, "buttons", "1"));
+		buttons = !"lookBlocky".equals(look(f));
 		background = !"0".equals(HudConfig.opt(f, "background", "1"));
 		player = !"0".equals(HudConfig.opt(f, "player", "1"));
 		java.util.Set<String> on = new java.util.HashSet<>();
@@ -46,6 +46,28 @@ public final class MenuLook {
 		pl.aerion.mod.hud.HudConfig cfg = AerionClient.hud();
 		if (cfg == null) return false;
 		return "0".equals(HudConfig.opt(cfg.feature("menus"), "show." + name, "1"));
+	}
+
+	/**
+	 * The menu look (menus feature, `look`): theme, glass, solid, vanilla (`lookBlocky`) or neon. It
+	 * styles the Aerion menu and the game's buttons alike; with vanilla the buttons are the game's
+	 * own. Before the look was one choice, "buttons" off meant the game's buttons: kept as vanilla
+	 * until a look is picked.
+	 */
+	public static String look() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null ? "lookTheme" : look(cfg.feature("menus"));
+	}
+
+	private static String look(JsonObject f) {
+		String look = HudConfig.opt(f, "look", "");
+		if (!look.isEmpty()) return look;
+		return "0".equals(HudConfig.opt(f, "buttons", "1")) ? "lookBlocky" : "lookTheme";
+	}
+
+	/** Reads the settings again at the next question (right after one was changed). */
+	public static void refresh() {
+		at = 0;
 	}
 
 	public static boolean buttons() {
