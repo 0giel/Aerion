@@ -116,6 +116,12 @@ abstract class MenuButtonMixin extends Screen {
 		// The menu's look: background, which buttons show, theme - in a panel over this screen.
 		iconButton("brush", "brush", Lang.tr("aerion.menu.look"), Lang.tr("aerion.menu.look") + " - " + Lang.tr("aerion.menu.lookHint"), right - 20, 4,
 				() -> Game.setScreen(new EditorScreen(new pl.aerion.mod.MenuStylePage(), self)));
+		right -= 24;
+		// The skin and cape window (with a launcher that can change them), left of the brush.
+		if (pl.aerion.mod.features.GameSkins.available()) {
+			iconButton("skin", "shirt", Lang.tr("aerion.nav.skins"), Lang.tr("aerion.nav.skins"), right - 20, 4,
+					() -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.skinsFromTitle(), self)));
+		}
 	}
 
 	/**
@@ -168,26 +174,11 @@ abstract class MenuButtonMixin extends Screen {
 		}
 		int[] card = self instanceof TitleScreen && MenuLook.player() ? TitleCard.place(width, height, own) : null;
 		if (card != null) {
-			// Beside "Host a world": the skin and cape window (with a launcher that can change them).
-			// It goes outside the card, so the host button keeps its width; the card moves left a
-			// little when the screen's edge is near. Without the room: in the card's top corner, by
-			// the player's head (free there, the head is narrower than the arms).
-			boolean skins = pl.aerion.mod.features.GameSkins.available();
+			// The skin and cape button is in the top right corner (titleCorner).
 			int[] b = TitleCard.button(card);
-			int over = b[0] + b[2] + 24 - (width - 4);
-			if (skins && over > 0 && card[0] - over >= width / 2 + 106) {
-				card[0] -= over;
-				b = TitleCard.button(card);
-			}
-			boolean outside = b[0] + b[2] + 24 <= width - 4;
 			Button host = Button.builder(Component.literal(Lang.tr("aerion.host.button")), x -> Host.start(self))
 					.bounds(b[0], b[1], b[2], b[3])
 					.build();
-			if (skins) {
-				int sx = outside ? b[0] + b[2] + 4 : card[0] + card[2] - 20, sy = outside ? b[1] : card[1];
-				iconButton("skin", "shirt", Lang.tr("aerion.nav.skins"), Lang.tr("aerion.nav.skins"), sx, sy,
-						() -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.skinsFromTitle(), self)));
-			}
 			int[] m = TitleCard.model(card);
 			Minecraft mc = Minecraft.getInstance();
 			PlayerSkinWidget model = new PlayerSkinWidget(m[2], m[3], mc.getEntityModels(), mc.getSkinManager().createLookup(mc.getGameProfile(), false));
