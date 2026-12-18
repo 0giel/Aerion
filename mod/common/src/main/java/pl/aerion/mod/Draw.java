@@ -343,4 +343,42 @@ public final class Draw {
 		int bottom = Colors.alpha(behindText(t, MenuScene.bottom(t)), alpha);
 		g.gradient(0, 0, g.width(), g.height(), top, bottom);
 	}
+
+	/** The game's hotbar greys: the frame's light top-left edge, its middle and its dark bottom-right edge. */
+	public static final int V_LIGHT = 0xFF939393, V_MID = 0xFF7E7E7E, V_DARK = 0xFF5D5D5D;
+
+	/**
+	 * The edge of the game's hotbar, 2 px: a black line, then grey, light at the top and left and
+	 * dark at the bottom and right. `k` fades it (0..1).
+	 */
+	public static void vanillaEdge(Gfx g, int x, int y, int w, int h, float k) {
+		int black = faded(0xFF000000, k), light = faded(V_LIGHT, k), dark = faded(V_DARK, k);
+		g.fill(x, y, x + w, y + 1, black);
+		g.fill(x, y + h - 1, x + w, y + h, black);
+		g.fill(x, y + 1, x + 1, y + h - 1, black);
+		g.fill(x + w - 1, y + 1, x + w, y + h - 1, black);
+		g.fill(x + 1, y + 1, x + w - 1, y + 2, light);
+		g.fill(x + 1, y + 2, x + 2, y + h - 1, light);
+		g.fill(x + 2, y + h - 2, x + w - 1, y + h - 1, dark);
+		g.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, dark);
+	}
+
+	/** A hotbar slot's inside: see-through dark, a little darker along the top and left. */
+	public static void vanillaCell(Gfx g, int x, int y, int w, int h, float k) {
+		g.fill(x, y, x + w, y + h, faded(0x78000000, k));
+		g.fill(x, y, x + w, y + 1, faded(0x50000000, k));
+		g.fill(x, y + 1, x + 1, y + h, faded(0x50000000, k));
+	}
+
+	/** A box like the game's hotbar: its edge, a grey line, then a see-through dark inside. */
+	public static void vanillaBox(Gfx g, int x, int y, int w, int h, float k) {
+		if (w < 6 || h < 6) return;
+		vanillaEdge(g, x, y, w, h, k);
+		int mid = faded(V_MID, k);
+		g.fill(x + 2, y + 2, x + w - 2, y + 3, mid);
+		g.fill(x + 2, y + h - 3, x + w - 2, y + h - 2, mid);
+		g.fill(x + 2, y + 3, x + 3, y + h - 3, mid);
+		g.fill(x + w - 3, y + 3, x + w - 2, y + h - 3, mid);
+		vanillaCell(g, x + 3, y + 3, w - 6, h - 6, k);
+	}
 }

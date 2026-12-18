@@ -5031,7 +5031,7 @@ public final class AerionMenu implements Page {
 		lookFields(new Look(cfg.style(), null));
 	}
 
-	private static final String[] PRESETS = {"default", "minimal", "glass", "neon", "retro"};
+	private static final String[] PRESETS = {"default", "minimal", "glass", "neon", "retro", "vanilla"};
 
 	/** What an unset look value means. */
 	private static final Map<String, String> LOOK_DEFAULTS = Map.ofEntries(
@@ -5046,6 +5046,7 @@ public final class AerionMenu implements Page {
 			case "minimal" -> Map.of("background", "none", "border", "none", "outline", "true", "shadow", "false", "padding", "2");
 			case "glass" -> Map.of("background", "theme", "opacity", "40", "gradient", "#000000", "radius", "4", "padding", "4", "border", "#ffffff", "shadow", "true");
 			case "neon" -> Map.of("background", "theme", "opacity", "75", "border", "accent", "radius", "2", "bar", "left");
+			case "vanilla" -> Map.of("font", "game", "background", "vanilla", "shadow", "true", "padding", "5");
 			case "retro" -> Map.of("font", "game", "background", "#000000", "opacity", "60", "border", "#ffffff", "shadow", "true", "padding", "3");
 			default -> Map.of();
 		};
@@ -5145,7 +5146,7 @@ public final class AerionMenu implements Page {
 		endCard();
 		beginCard(Lang.tr("aerion.sec.background"));
 		top = y;
-		color("background", Lang.tr("aerion.style.background"), new String[] {"theme", "none"}, new String[] {theme, none}, HudConfig.str(l.read("background"), "background", "theme"), v -> l.write().addProperty("background", v));
+		color("background", Lang.tr("aerion.style.background"), new String[] {"theme", "none", "vanilla"}, new String[] {theme, none, Lang.tr("aerion.preset.vanilla")}, HudConfig.str(l.read("background"), "background", "theme"), v -> l.write().addProperty("background", v));
 		l.mark("background", top);
 		if (usesChroma(l)) {
 			top = y;
@@ -6802,6 +6803,8 @@ public final class AerionMenu implements Page {
 			for (int i = 0; i < w; i++) g.fill(sx + i, sy, sx + i + 1, sy + h, Chroma.color(-i / 6f, Chroma.DEFAULT_SPEED));
 		} else if ("accent".equals(value)) {
 			Draw.rounded(g, sx, sy, w, h, 2, accent);
+		} else if ("vanilla".equals(value)) {
+			Draw.vanillaBox(g, sx, sy, w, h, 1f);
 		} else if ("theme".equals(value)) {
 			// Follows the launcher's theme: its palette mark in the theme's accent.
 			Icons.draw(g, "look", sx - 0.5f, sy - 0.5f, Math.max(w, h) + 1, accent);

@@ -82,4 +82,29 @@ public final class ButtonLook {
 			default -> new Palette(Colors.mix(s, acc, 0.12f), Colors.mix(s, acc, 0.35f), Colors.mix(s, acc, 0.4f), acc, 0.92f, 1f, t.radius);
 		};
 	}
+
+	/** How much the buttons are Aerion's now (1) or the game's (0); eased while that changes. */
+	private static Boolean styledOn;
+	private static float styledFrom, styledNow;
+	private static long styledAt;
+
+	public static float styled() {
+		boolean on = AerionClient.colors() != null && MenuLook.buttons();
+		long now = System.nanoTime();
+		if (styledOn == null) {
+			styledOn = on;
+			styledNow = on ? 1f : 0f;
+			return styledNow;
+		}
+		if (on != styledOn) {
+			styledOn = on;
+			styledFrom = styledNow;
+			styledAt = now;
+		}
+		float target = on ? 1f : 0f;
+		if (styledNow == target) return target;
+		float p = Motion.on() ? Math.min(1f, (now - styledAt) / 1e9f / FADE_S) : 1f;
+		styledNow = p >= 1f ? target : styledFrom + (target - styledFrom) * Motion.smooth(p);
+		return styledNow;
+	}
 }

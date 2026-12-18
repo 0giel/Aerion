@@ -247,6 +247,7 @@ public final class Lang {
 			Map.entry("aerion.preset.glass", new String[] {"Glass", "Szkło"}),
 			Map.entry("aerion.preset.neon", new String[] {"Neon", "Neon"}),
 			Map.entry("aerion.preset.retro", new String[] {"Retro", "Retro"}),
+			Map.entry("aerion.preset.vanilla", new String[] {"Vanilla", "Vanilla"}),
 			Map.entry("aerion.choice.horizontal", new String[] {"Horizontal", "Poziomo"}),
 			Map.entry("aerion.choice.percent", new String[] {"Percent", "Procent"}),
 			Map.entry("aerion.choice.value", new String[] {"Value", "Wartość"}),

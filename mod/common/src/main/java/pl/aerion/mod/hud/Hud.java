@@ -53,12 +53,12 @@ public final class Hud {
 
 	/** Resolved look of one module. */
 	public record Style(int text, int background, int border, int borderWidth, int radius, int padding, boolean shadow, String align, boolean smooth, boolean wave, int chromaSpeed,
-			boolean outline, int gradient, String bar, int barColor, int outlineColor) {
+			boolean outline, int gradient, String bar, int barColor, int outlineColor, boolean vanilla) {
 		/** The same look with every colour made `k` times as opaque (fading in and out). */
 		Style faded(float k) {
 			if (k >= 0.999f) return this;
 			return new Style(fade(text, k), fade(background, k), fade(border, k), borderWidth, radius, padding, shadow, align, smooth, wave, chromaSpeed, outline,
-					fade(gradient, k), bar, fade(barColor, k), outlineColor);
+					fade(gradient, k), bar, fade(barColor, k), outlineColor, vanilla);
 		}
 	}
 
@@ -1150,6 +1150,47 @@ public final class Hud {
 			return "vanilla".equals(c.opt("look", "plain"));
 		}
 
+		/** With the game's look the hotbar's frame (3 px) is the padding. */
+		private static int pad(Ctx c) {
+			return slots(c) ? 3 : c.style().padding();
+		}
+
+		/** The game's look draws its own hotbar frame instead of the style's box. */
+		@Override
+		public boolean boxed(Ctx c) {
+			return !slots(c);
+		}
+
+		/** How opaque the module is now (it fades in and out with the HUD). */
+		private static float shown(Ctx c) {
+			return ((c.style().text() >>> 24) & 0xFF) / 255f;
+		}
+
+		/**
+		 * The hotbar's frame around the slots: its edge, then grey everywhere but the slots, which
+		 * stay see-through like the game's.
+		 */
+		private void frame(Ctx c, Gfx g, List<int[]> cells) {
+			int[] s = size(c);
+			int w = s[0], h = s[1];
+			float k = shown(c);
+			Draw.vanillaEdge(g, 0, 0, w, h, k);
+			int mid = Colors.alpha(Draw.V_MID, Math.round(255 * k));
+			// Grey row by row: in each pixel row, between the slots crossing it.
+			for (int y = 2; y < h - 2; y++) {
+				int from = 2;
+				List<int[]> row = new ArrayList<>();
+				for (int[] r : cells) if (y >= r[1] && y < r[1] + 18) row.add(r);
+				row.sort((u, v) -> Integer.compare(u[0], v[0]));
+				for (int[] r : row) {
+					if (r[0] > from) g.fill(from, y, r[0], y + 1, mid);
+					from = Math.max(from, r[0] + 18);
+				}
+				if (from < w - 2) g.fill(from, y, w - 2, y + 1, mid);
+			}
+			for (int[] r : cells) Draw.vanillaCell(g, r[0], r[1], 18, 18, k);
+		}
+
 		/** Room between the armour and the held items. */
 		private static int split(Ctx c, Worn w) {
 			return c.flag("split", true) && w.armor > 0 && w.items.size() > w.armor ? 5 : 0;
@@ -1161,7 +1202,7 @@ public final class Hud {
 			List<ItemStack> list = w.items;
 			int n = list.isEmpty() && c.preview() ? 4 : list.size();
 			if (n == 0) return new int[] {0, 0};
-			int p = c.style().padding(), cell = slots(c) ? 18 : 16, step = slots(c) ? 19 : 17;
+			int p = pad(c), cell = slots(c) ? 18 : 16, step = slots(c) ? 19 : 17;
 			int text = 0;
 			for (ItemStack i : list) text = Math.max(text, Hud.width(c, label(c, i)));
 			if (list.isEmpty()) text = Hud.width(c, "100%");
@@ -1169,16 +1210,6 @@ public final class Hud {
 			return vertical(c)
 					? new int[] {cell + (text > 0 ? text + 3 : 0) + 2 * p, n * step - 1 + gap + 2 * p}
 					: new int[] {n * Math.max(cell + 2, text + 2) + gap + 2 * p, cell + (text > 0 ? LINE : 0) + 2 * p};
-		}
-
-		/** An inventory slot: dark top-left edge, light bottom-right, grey inside; a held item's in the accent. */
-		private static void slot(Ctx c, Gfx g, int x, int y, boolean held) {
-			int edge = held && c.flag("split", true) ? (c.theme() != null ? c.theme().accent : 0xFFFFE25A) : 0xFF373737;
-			g.fill(x, y, x + 18, y + 18, 0xFF8B8B8B);
-			g.fill(x, y, x + 17, y + 1, edge);
-			g.fill(x, y, x + 1, y + 17, edge);
-			g.fill(x + 1, y + 17, x + 18, y + 18, held && c.flag("split", true) ? edge : 0xFFFFFFFF);
-			g.fill(x + 17, y + 1, x + 18, y + 18, held && c.flag("split", true) ? edge : 0xFFFFFFFF);
 		}
 
 		/** The game's own durability colour: green when whole, through yellow, red when nearly broken. */
@@ -1190,13 +1221,22 @@ public final class Hud {
 		public void draw(Ctx c, Gfx g) {
 			Worn w = worn(c);
 			List<ItemStack> list = w.items;
-			int p = c.style().padding();
+			int p = pad(c);
 			boolean slots = slots(c);
 			int cell = slots ? 18 : 16, step = slots ? 19 : 17, inset = slots ? 1 : 0;
 			int text = 0;
 			for (ItemStack i : list) text = Math.max(text, Hud.width(c, label(c, i)));
 			int across = Math.max(cell + 2, text + 2);
 			int gap = split(c, w);
+			if (slots) {
+				List<int[]> cells = new ArrayList<>();
+				int n = list.isEmpty() && c.preview() ? 4 : list.size();
+				for (int k = 0; k < n; k++) {
+					int shift = k >= w.armor && !list.isEmpty() ? gap : 0;
+					cells.add(vertical(c) ? new int[] {p, p + k * step + shift} : new int[] {p + k * across + shift + (across - cell) / 2, p});
+				}
+				frame(c, g, cells);
+			}
 			for (int k = 0; k < list.size(); k++) {
 				ItemStack i = list.get(k);
 				boolean held = k >= w.armor;
@@ -1206,20 +1246,17 @@ public final class Hud {
 				if (i.isDamageableItem() && c.flag("colored", true)) color = wear(i);
 				if (vertical(c)) {
 					int y = p + k * step + shift;
-					if (slots) slot(c, g, p, y, held);
 					g.item(i, p + inset, y + inset);
 					Hud.text(c, g, l, p + cell + 3, y + (cell - 8) / 2, color, c.style().shadow());
 				} else {
 					int x = p + k * across + shift;
-					if (slots) slot(c, g, x + (across - cell) / 2, p, held);
 					g.item(i, x + (across - 16) / 2, p + inset);
 					Hud.text(c, g, l, x + (across - Hud.width(c, l)) / 2, p + cell + 1, color, c.style().shadow());
 				}
 			}
 			if (list.isEmpty() && c.preview()) {
 				for (int k = 0; k < 4; k++) {
-					if (slots) slot(c, g, p, p + k * step, false);
-					else g.fill(p + 2, p + 2 + k * 17, p + 14, p + 14 + k * 17, 0x55FFFFFF);
+					if (!slots) g.fill(p + 2, p + 2 + k * 17, p + 14, p + 14 + k * 17, 0x55FFFFFF);
 				}
 			}
 		}
@@ -1459,15 +1496,18 @@ public final class Hud {
 		int opacity = Math.max(0, Math.min(100, HudConfig.num(own.has("opacity") ? own : base, "opacity", 55)));
 		int surface = t != null ? t.surface : 0xFF000000;
 		int speed = HudConfig.num(own.has("chromaSpeed") ? own : base, "chromaSpeed", Chroma.DEFAULT_SPEED);
+		// "vanilla": a box like the game's hotbar (see `paintBox`); its colour only says it is there.
+		boolean vanilla = "vanilla".equals(bg);
 		int background = switch (bg) {
 			case "none" -> 0;
+			case "vanilla" -> 0x78000000;
 			case "theme" -> Colors.alpha(surface, opacity * 255 / 100);
 			case Chroma.VALUE -> Colors.alpha(Chroma.color(0, speed), opacity * 255 / 100);
 			default -> Colors.alpha(Theme.color(bg, surface), opacity * 255 / 100);
 		};
 		// Theme text on the theme surface; plain white over the world without a background.
 		int text = switch (txt) {
-			case "theme" -> background != 0 && t != null ? t.text : 0xFFFFFFFF;
+			case "theme" -> background != 0 && t != null && !vanilla ? t.text : 0xFFFFFFFF;
 			case Chroma.VALUE -> Chroma.color(0, speed);
 			default -> Theme.color(txt, 0xFFFFFFFF);
 		};
@@ -1500,7 +1540,7 @@ public final class Hud {
 		int barColor = borderColor != 0 ? borderColor : t != null ? t.accent : 0xFF7AA2FF;
 		return new Style(text, background, borderColor, Math.max(1, Math.min(4, borderWidth)), Math.max(0, Math.min(8, radius)), Math.max(0, Math.min(10, padding)), shadow, align, smooth,
 				txt.equals(Chroma.VALUE) && HudConfig.bool(own.has("chromaWave") ? own : base, "chromaWave", false), speed,
-				outline, background == 0 ? 0 : gradient, bar, barColor, outlineColor);
+				outline, background == 0 || vanilla ? 0 : gradient, bar, barColor, outlineColor, vanilla);
 	}
 
 	private static String pick(JsonObject own, JsonObject base, String key, String fallback) {
@@ -1910,6 +1950,10 @@ public final class Hud {
 
 	/** Background (flat or shaded), border and accent bar of a module box. */
 	private static void paintBox(Gfx g, Style st, int w, int h) {
+		if (st.vanilla()) {
+			Draw.vanillaBox(g, 0, 0, w, h, ((st.text() >>> 24) & 0xFF) / 255f);
+			return;
+		}
 		if (st.gradient() != 0) {
 			Draw.roundedGradient(g, 0, 0, w, h, st.radius(), st.background(), st.gradient());
 			if (st.border() != 0) Draw.control(g, 0, 0, w, h, st.radius(), st.border(), 0, st.borderWidth());

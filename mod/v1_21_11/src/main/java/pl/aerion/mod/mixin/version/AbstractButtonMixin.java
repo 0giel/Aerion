@@ -36,8 +36,10 @@ abstract class AbstractButtonMixin {
 	@Inject(method = "renderDefaultSprite", at = @At("HEAD"), cancellable = true)
 	private void aerion$button(GuiGraphics g, CallbackInfo ci) {
 		Draw.current = new Gfx(g);
-		Theme t = AerionClient.buttons();
-		if (t == null) return;
+		// While the buttons change between Aerion's and the game's, Aerion's fade over the game's.
+		float styled = pl.aerion.mod.ButtonLook.styled();
+		Theme t = AerionClient.colors();
+		if (t == null || styled <= 0f) return;
 		AbstractButton b = (AbstractButton) (Object) this;
 		boolean motion = Motion.on();
 		long now = System.nanoTime();
@@ -49,7 +51,7 @@ abstract class AbstractButtonMixin {
 		float k = Motion.smooth(aerion$hover);
 		float shown = motion ? aerion$enter(b, now) : 1f;
 
-		int a = Math.round(b.getAlpha() * shown * 255);
+		int a = Math.round(b.getAlpha() * shown * styled * 255);
 		int body;
 		int edge;
 		pl.aerion.mod.ButtonLook.Palette look = pl.aerion.mod.ButtonLook.of(t);
@@ -61,15 +63,33 @@ abstract class AbstractButtonMixin {
 			body = look.body(k, a);
 			edge = look.edge(k, a);
 		}
+		int fillWith = body, edgeWith = edge;
+		Runnable paint = () -> {
 		Gfx gfx = new Gfx(g);
-		Draw.control(gfx, b.getX(), b.getY(), b.getWidth(), b.getHeight(), look.corners(), edge, body);
+		Draw.control(gfx, b.getX(), b.getY(), b.getWidth(), b.getHeight(), look.corners(), edgeWith, fillWith);
 		// A bar of the accent grows from the middle of the left edge (not on the small icon buttons).
 		if (motion && k > 0.02f && b.getWidth() >= 60) {
 			int half = Math.round((b.getHeight() / 2f - 4f) * k);
 			int cy = b.getY() + b.getHeight() / 2;
 			gfx.fill(b.getX() + 3, cy - half, b.getX() + 4, cy + half, Colors.alpha(t.accent, Math.round(a * k)));
 		}
+		};
+		if (styled < 1f) {
+			// Over the game's own sprite, drawn after it (`aerion$over`).
+			aerion$after = paint;
+			return;
+		}
+		paint.run();
 		ci.cancel();
+	}
+
+	@Unique private Runnable aerion$after;
+
+	@Inject(method = "renderDefaultSprite", at = @At("TAIL"))
+	private void aerion$over(GuiGraphics g, CallbackInfo ci) {
+		Runnable r = aerion$after;
+		aerion$after = null;
+		if (r != null) r.run();
 	}
 
 	/**
