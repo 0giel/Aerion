@@ -133,7 +133,9 @@ ICONS = {
 FROM_LAUNCHER = {"packSets": "layers", "armor": "shield", "clock": "clock", "memory": "cpu", "zoom": "search", "freelook": "eye", "fullbright": "sun", "back": "arrowLeft", "close": "x", "look": "palette", "undo": "undo", "keys": "key", "reset": "refresh", "settings": "sliders", "hide": "eyeOff", "play": "play", "search": "search", "items": "package", "day": "moon", "perspective": "user", "screens": "monitor", "scoreboard": "list", "packs": "layers", "armorWarn": "alert", "features": "sparkles", "fovLock": "lock", "inventory": "grid", "invSearch": "search", "check": "check", "redo": "redo", "copy": "copy", "worldColor": "palette", "chevronDown": "chevronDown", "chevronUp": "chevronUp", "addMods": "download", "trash": "trash", "brush": "brush", "shirt": "shirt", "navMods": "navMods"}
 
 
-THIN = {"brush", "shirt", "navMods"}
+# How many pixels (of 64) come off every edge of these: the title screen's icon buttons draw them
+# large, and thinner lines look as light on screen as the menu's smaller icons.
+THIN = {"brush": 1, "shirt": 1, "navMods": 0.5}
 
 
 def launcher_icons():
@@ -161,13 +163,13 @@ def icon_atlas():
         with tempfile.NamedTemporaryFile(suffix=".svg", mode="w") as f:
             f.write(svg)
             f.flush()
-            pix = GdkPixbuf.Pixbuf.new_from_file_at_size(f.name, cell, cell)
+            # Thinned ones are drawn larger first, so half a pixel can come off.
+            k = 2 if name in THIN else 1
+            pix = GdkPixbuf.Pixbuf.new_from_file_at_size(f.name, cell * k, cell * k)
         png = Image.open(io.BytesIO(pix.save_to_bufferv("png", [], [])[1])).convert("RGBA")
         alpha = png.getchannel("A")
         if name in THIN:
-            # The title screen's icon buttons draw these large: one pixel off every edge (of 64) makes
-            # the bold lines as light on screen as the menu's smaller icons.
-            alpha = alpha.filter(ImageFilter.MinFilter(3))
+            alpha = alpha.filter(ImageFilter.MinFilter(round(THIN[name] * k) * 2 + 1)).resize((cell, cell), Image.LANCZOS)
         tile = Image.new("RGBA", (cell, cell), (255, 255, 255, 0))
         tile.putalpha(alpha)
         atlas.paste(tile, ((i % cols) * cell, (i // cols) * cell))
