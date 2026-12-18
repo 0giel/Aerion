@@ -110,6 +110,61 @@ public final class HudEditor implements Page {
 		return Game.keyDown(InputConstants.KEY_LSHIFT) || Game.keyDown(InputConstants.KEY_RSHIFT);
 	}
 
+	/** Alt held: a module moves freely, without snapping to lines. */
+	private static boolean alt() {
+		return Game.keyDown(InputConstants.KEY_LALT) || Game.keyDown(InputConstants.KEY_RALT);
+	}
+
+	/** The game's own HUD (hotbar, hearts, food, experience) drawn as outlines, so modules stay off it. */
+	private static boolean showVanilla = true;
+
+	private static void vanillaOutlines(Gfx g, int w, int h) {
+		int c = 0x70FFD27A, cx = w / 2;
+		int[][] boxes = {{cx - 91, h - 22, 182, 22}, {cx - 91, h - 29, 182, 5}, {cx - 91, h - 39, 81, 9}, {cx + 10, h - 39, 81, 9}};
+		for (int[] b : boxes) {
+			g.fill(b[0], b[1], b[0] + b[2], b[1] + b[3], 0x18FFD27A);
+			Draw.outline(g, b[0], b[1], b[2], b[3], c);
+		}
+	}
+
+	/** While a module is dragged: the gap in pixels to the nearest module on each side. */
+	private void gaps(Gfx g, int accent, String id) {
+		int[] b = Hud.BOUNDS.get(id);
+		if (b == null) return;
+		int left = -1, right = -1, up = -1, down = -1;
+		int[] lo = null, ro = null, uo = null, dno = null;
+		for (var e : Hud.BOUNDS.entrySet()) {
+			if (e.getKey().equals(id)) continue;
+			int[] o = e.getValue();
+			boolean rows = o[1] < b[1] + b[3] && b[1] < o[1] + o[3], cols = o[0] < b[0] + b[2] && b[0] < o[0] + o[2];
+			if (rows) {
+				int dl = b[0] - (o[0] + o[2]), dr = o[0] - (b[0] + b[2]);
+				if (dl >= 0 && (left < 0 || dl < left)) { left = dl; lo = o; }
+				if (dr >= 0 && (right < 0 || dr < right)) { right = dr; ro = o; }
+			}
+			if (cols) {
+				int du = b[1] - (o[1] + o[3]), dd = o[1] - (b[1] + b[3]);
+				if (du >= 0 && (up < 0 || du < up)) { up = du; uo = o; }
+				if (dd >= 0 && (down < 0 || dd < down)) { down = dd; dno = o; }
+			}
+		}
+		int my = b[1] + b[3] / 2, mx = b[0] + b[2] / 2;
+		if (lo != null && left > 0) gap(g, accent, b[0] - left, my, b[0], my, left);
+		if (ro != null && right > 0) gap(g, accent, b[0] + b[2], my, b[0] + b[2] + right, my, right);
+		if (uo != null && up > 0) gap(g, accent, mx, b[1] - up, mx, b[1], up);
+		if (dno != null && down > 0) gap(g, accent, mx, b[1] + b[3], mx, b[1] + b[3] + down, down);
+	}
+
+	private static void gap(Gfx g, int accent, int x0, int y0, int x1, int y1, int px) {
+		if (y0 == y1) Draw.hline(g, x0, y0, x1 - x0, accent);
+		else Draw.vline(g, x0, y0, y1 - y0, accent);
+		String label = String.valueOf(px);
+		float tw = Txt.width(label, 6f);
+		int lx = Math.round((x0 + x1) / 2f - tw / 2f) - 2, ly = (y0 + y1) / 2 - 5;
+		Draw.rounded(g, lx, ly, Math.round(tw) + 4, 9, 2, 0xE0101010);
+		Txt.draw(g, label, lx + 2, ly + 4.5f, 6f, 0xFFFFFFFF);
+	}
+
 	private static boolean ctrl() {
 		return Game.keyDown(InputConstants.KEY_LCONTROL) || Game.keyDown(InputConstants.KEY_RCONTROL);
 	}
@@ -154,6 +209,7 @@ public final class HudEditor implements Page {
 			Draw.background(g, t, 0xFF);
 			Particles.draw(g, t);
 		}
+		if (showVanilla && Minecraft.getInstance().level != null) vanillaOutlines(g, screenW, screenH);
 		Hud.render(g, true);
 		tip = null;
 		if (selected != null && !Hud.BOUNDS.containsKey(selected)) selected = null;
@@ -182,6 +238,7 @@ public final class HudEditor implements Page {
 				}
 			}
 		}
+		if (dragging != null && corner < 0) gaps(g, accent, dragging);
 		if (guideX >= 0) Draw.vline(g, guideX, 0, screenH, accent);
 		if (guideY >= 0) Draw.hline(g, 0, guideY, screenW, accent);
 		if (attachTo != null && Hud.BOUNDS.get(attachTo) != null) attachHint(g, accent, Hud.BOUNDS.get(attachTo));
@@ -308,10 +365,11 @@ public final class HudEditor implements Page {
 
 	/** Help, undo and reset under the Mods button, where they can't cover a module in a corner. */
 	private void tools(Gfx g, Theme t, int accent, int mouseX, int mouseY) {
-		int size = 14, count = 2 + (undo.isEmpty() ? 0 : 1) + (redo.isEmpty() ? 0 : 1);
+		int size = 14, count = 3 + (undo.isEmpty() ? 0 : 1) + (redo.isEmpty() ? 0 : 1);
 		int chipW = profileChipWidth();
 		int y = screenH / 2 + 20, x = (screenW - count * size - (count - 1) * 3 - 3 - chipW) / 2;
 		x = tool(g, t, accent, x, y, size, "help", help, mouseX, mouseY, () -> help = !help);
+		x = tool(g, t, accent, x, y, size, "items", showVanilla, mouseX, mouseY, () -> showVanilla = !showVanilla);
 		if (!undo.isEmpty()) x = tool(g, t, accent, x, y, size, "undo", false, mouseX, mouseY, this::undo);
 		if (!redo.isEmpty()) x = tool(g, t, accent, x, y, size, "redo", false, mouseX, mouseY, this::redo);
 		x = tool(g, t, accent, x, y, size, "reset", false, mouseX, mouseY, this::resetLayout);
@@ -791,7 +849,7 @@ public final class HudEditor implements Page {
 			xs.addAll(List.of(o[0], o[0] + o[2] / 2, o[0] + o[2]));
 			ys.addAll(List.of(o[1], o[1] + o[3] / 2, o[1] + o[3]));
 		}
-		double[] sx = snap(left, w, xs), sy = snap(top, h, ys);
+		double[] sx = alt() ? new double[] {left, -1} : snap(left, w, xs), sy = alt() ? new double[] {top, -1} : snap(top, h, ys);
 		guideX = (int) sx[1];
 		guideY = (int) sy[1];
 		double dx = sx[0] - x0, dy = sy[0] - y0;
@@ -909,8 +967,9 @@ public final class HudEditor implements Page {
 			xs.addAll(List.of(o[0], o[0] + o[2] / 2, o[0] + o[2]));
 			ys.addAll(List.of(o[1], o[1] + o[3] / 2, o[1] + o[3]));
 		}
-		double[] sx = snap(left, b[2], xs);
-		double[] sy = snap(top, b[3], ys);
+		boolean free = alt();
+		double[] sx = free ? new double[] {left, -1} : snap(left, b[2], xs);
+		double[] sy = free ? new double[] {top, -1} : snap(top, b[3], ys);
 		placeAt(dragging, sx[0], sy[0], b[2], b[3], screenW, screenH);
 		return new int[] {(int) sx[1], (int) sy[1]};
 	}
@@ -1012,8 +1071,18 @@ public final class HudEditor implements Page {
 				return true;
 			}
 		}
-		int dx = k == InputConstants.KEY_LEFT ? -1 : k == InputConstants.KEY_RIGHT ? 1 : 0;
-		int dy = k == InputConstants.KEY_UP ? -1 : k == InputConstants.KEY_DOWN ? 1 : 0;
+		if (!ctrl() && k == InputConstants.KEY_H) {
+			help = !help;
+			return true;
+		}
+		if (!ctrl() && k == InputConstants.KEY_V) {
+			showVanilla = !showVanilla;
+			return true;
+		}
+		// Arrows: one pixel, with Shift ten.
+		int step = shift() ? 10 : 1;
+		int dx = (k == InputConstants.KEY_LEFT ? -1 : k == InputConstants.KEY_RIGHT ? 1 : 0) * step;
+		int dy = (k == InputConstants.KEY_UP ? -1 : k == InputConstants.KEY_DOWN ? 1 : 0) * step;
 		if (dx == 0 && dy == 0) return false;
 		List<String> ids = group() ? List.copyOf(picked) : selected == null ? List.of() : List.of(selected);
 		boolean any = false;

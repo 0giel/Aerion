@@ -22,8 +22,8 @@ public final class Lang {
 			Map.entry("key.aerion.toggle_sprint", new String[] {"Toggle sprint", "Przełącz bieg"}),
 			Map.entry("key.aerion.toggle_sneak", new String[] {"Toggle sneak", "Przełącz skradanie"}),
 			Map.entry("aerion.editor.hint", new String[] {
-				"Drag a module to move it, or a corner to resize it. Arrows move it by one step. Right click opens its settings. Shift + click or a frame drawn on empty space picks several; Ctrl+A picks all. Ctrl+Z undoes, Ctrl+Y redoes. Esc or Right Shift saves and closes.",
-				"Przeciągnij moduł, aby go przesunąć, a róg, aby zmienić rozmiar. Strzałki przesuwają o krok. Prawy przycisk otwiera ustawienia. Shift + klik albo ramka na pustym miejscu zaznacza kilka; Ctrl+A wszystkie. Ctrl+Z cofa, Ctrl+Y ponawia. Esc lub prawy Shift zapisuje i zamyka."}),
+				"Drag a module to move it, or a corner to resize it. Arrows move it by 1 pixel, with Shift by 10. Hold Alt to move without snapping. H shows this help, V the game's own HUD. Right click opens its settings. Shift + click or a frame drawn on empty space picks several; Ctrl+A picks all. Ctrl+Z undoes, Ctrl+Y redoes. Esc or Right Shift saves and closes.",
+				"Przeciągnij moduł, aby go przesunąć, a róg, aby zmienić rozmiar. Strzałki przesuwają o 1 piksel, z Shiftem o 10. Z wciśniętym Altem bez przyciągania. H pokazuje tę pomoc, V zwykły HUD gry. Prawy przycisk otwiera ustawienia. Shift + klik albo ramka na pustym miejscu zaznacza kilka; Ctrl+A wszystkie. Ctrl+Z cofa, Ctrl+Y ponawia. Esc lub prawy Shift zapisuje i zamyka."}),
 			Map.entry("aerion.editor.done", new String[] {"Done", "Gotowe"}),
 			Map.entry("aerion.editor.empty", new String[] {
 				"All modules are off. Turn them on in the menu.",
@@ -1307,6 +1307,7 @@ public final class Lang {
 			Map.entry("aerion.hud.mineInstant", new String[] {"Breaks at once", "Od razu"}),
 			Map.entry("aerion.toggle.sprinting", new String[] {"Sprinting", "Bieg"}),
 			Map.entry("aerion.toggle.sneaking", new String[] {"Sneaking", "Skradanie"}),
+			Map.entry("key.aerion.quickSearch", new String[] {"Quick search in settings", "Szybkie szukanie w ustawieniach"}),
 			Map.entry("key.aerion.stopwatchMode", new String[] {"Stopwatch: stopwatch / countdown", "Stoper: stoper / odliczanie"}),
 			Map.entry("aerion.choice.stopwatchMode", new String[] {"Stopwatch ↔ countdown", "Stoper ↔ odliczanie"}),
 			Map.entry("aerion.style.outlineColor", new String[] {"Outline color", "Kolor obrysu"}),

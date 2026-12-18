@@ -39,7 +39,7 @@ public final class Features {
 	};
 
 	private static KeyMapping[] keys;
-	private static KeyMapping editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels, blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot;
+	private static KeyMapping editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels, blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot, quickSearch;
 	private static final Map<String, KeyMapping> MODULE_KEYS = new LinkedHashMap<>();
 
 	/** Created on first use, while the game's options are being built (see OptionsMixin). */
@@ -79,8 +79,9 @@ public final class Features {
 			stopwatchMode = new KeyMapping("key.aerion.stopwatchMode", InputConstants.UNKNOWN.getValue(), cat);
 			packSet = new KeyMapping("key.aerion.packSet", InputConstants.UNKNOWN.getValue(), cat);
 			menuShot = new KeyMapping("key.aerion.menuShot", InputConstants.UNKNOWN.getValue(), cat);
+			quickSearch = new KeyMapping("key.aerion.quickSearch", InputConstants.KEY_H, cat);
 			List<KeyMapping> all = new ArrayList<>(List.of(editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels,
-					blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot));
+					blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot, quickSearch));
 			for (String id : MODULE_IDS) {
 				KeyMapping k = new KeyMapping("key.aerion.module." + id, InputConstants.UNKNOWN.getValue(), cat);
 				MODULE_KEYS.put(id, k);
@@ -160,6 +161,7 @@ public final class Features {
 			case "stopwatchMode" -> stopwatchMode;
 			case "packSets" -> packSet;
 			case "menuShot" -> menuShot;
+			case "quickSearch" -> quickSearch;
 			case "mirrors" -> pl.aerion.screens.client.ScreensClient.key("mirrors");
 			case "mirrorGrab" -> pl.aerion.screens.client.ScreensClient.key("mirrorGrab");
 			case "mirrorType" -> pl.aerion.screens.client.ScreensClient.key("mirrorType");
@@ -564,6 +566,9 @@ public final class Features {
 		while (streamer.consumeClick()) Streamer.toggle();
 		while (packSet.consumeClick()) PackSets.next();
 		while (menuShot.consumeClick()) pl.aerion.mod.MenuShots.ask();
+		while (quickSearch.consumeClick()) {
+			if (Game.screen() == null) Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.quickSearch(), null));
+		}
 		Stopwatch.tick();
 		while (wheel.consumeClick()) {
 			if (Game.screen() == null && mc.player != null && on("wheel")) Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.WheelPage(wheelSlots()), null));

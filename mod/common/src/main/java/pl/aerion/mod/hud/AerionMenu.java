@@ -302,6 +302,14 @@ public final class AerionMenu implements Page {
 	/** The search over all settings in the sidebar: what is typed, and whether typing goes there. */
 	private String find = "";
 	private boolean finding;
+	/** Quick search: only a search bar; picking a hit grows it into the full menu on that setting. */
+	private boolean quick;
+	/** The hit picked with the arrows (Enter opens it). */
+	private int findPick;
+	/** A setting opened from the search glows for a moment and is scrolled into view once. */
+	private String flashRow;
+	private long flashAt;
+	private boolean flashScroll;
 	/** Vertical position within the control being used, 0 at its top. */
 	private double hitY;
 	/** Picker state per colour row, so the hue survives black and white. */
@@ -371,6 +379,14 @@ public final class AerionMenu implements Page {
 		AerionMenu m = new AerionMenu();
 		m.finding = true;
 		m.find = typed;
+		return m;
+	}
+
+	/** Just a search bar in the middle of the screen (its own key). */
+	public static AerionMenu quickSearch() {
+		AerionMenu m = new AerionMenu();
+		m.quick = true;
+		m.finding = true;
 		return m;
 	}
 
@@ -460,7 +476,7 @@ public final class AerionMenu implements Page {
 
 	/** The live panel is shown (the HUD's and the game's switches); other sections open the full window. */
 	private boolean panelMode() {
-		return live() && !liveWide && (section == Section.START || section == Section.HUD || section == Section.FEATURES || panelSection());
+		return !quick && live() && !liveWide && (section == Section.START || section == Section.HUD || section == Section.FEATURES || panelSection());
 	}
 
 	/** A section from the Look or More tab open in the grown panel (not the full window). */
@@ -621,9 +637,17 @@ public final class AerionMenu implements Page {
 			if (k == InputConstants.KEY_BACKSPACE) {
 				if (!find.isEmpty()) find = find.substring(0, find.length() - 1);
 				scroll = 0;
+				findPick = 0;
+			} else if (k == InputConstants.KEY_DOWN || k == InputConstants.KEY_UP) {
+				int n = results().size();
+				if (n > 0) findPick = Math.floorMod(findPick + (k == InputConstants.KEY_DOWN ? 1 : -1), n);
 			} else if (k == InputConstants.KEY_RETURN || k == InputConstants.KEY_NUMPADENTER) {
 				List<Result> r = results();
-				if (!r.isEmpty()) open(r.get(0));
+				if (!r.isEmpty()) open(r.get(Math.min(findPick, r.size() - 1)));
+			} else if (escape && quick && find.isEmpty()) {
+				exit(() -> {
+					if (pl.aerion.mod.platform.Game.screen() instanceof pl.aerion.mod.platform.EditorScreen s) s.onClose();
+				});
 			} else if (escape) {
 				if (find.isEmpty()) finding = false;
 				find = "";
@@ -742,6 +766,7 @@ public final class AerionMenu implements Page {
 			if (find.length() < 40 && Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)) {
 				find += new String(Character.toChars(codepoint));
 				scroll = 0;
+				findPick = 0;
 			}
 			return true;
 		}
@@ -869,6 +894,7 @@ public final class AerionMenu implements Page {
 		control = Colors.mix(surface, text, 0.09f);
 		track = Colors.mix(surface, text, 0.2f);
 		long now = System.nanoTime();
+		if (flashRow != null && now - flashAt > 2_400_000_000L) flashRow = null;
 		if (lastFrame != 0) dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
 		lastFrame = now;
 
@@ -993,6 +1019,10 @@ public final class AerionMenu implements Page {
 	}
 
 	private void window() {
+		if (quick) {
+			quickWindow();
+			return;
+		}
 		// The start page belongs to the new layout.
 		if (section == Section.START && (!newLayout() || docked)) section = Section.HUD;
 		if (panelMode()) {
@@ -2742,7 +2772,11 @@ public final class AerionMenu implements Page {
 	}
 
 	/** A hit of the settings search: what it is, where it lives, and how to get there. */
-	private record Result(String title, String where, Runnable open, String id) {}
+	private record Result(String title, String where, Runnable open, String id, String row) {
+		Result(String title, String where, Runnable open, String id) {
+			this(title, where, open, id, null);
+		}
+	}
 
 	private static String plain(String s) {
 		return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").replace("ł", "l");
@@ -2785,7 +2819,7 @@ public final class AerionMenu implements Page {
 			for (Option o : e.getValue()) {
 				String own = Lang.get("aerion.opt." + owner + "." + o.key);
 				String label = own != null ? own : Lang.tr("aerion.opt." + o.key);
-				if (hit.test(label)) out.add(new Result(label, where(owner), () -> openOwner(owner), null));
+				if (hit.test(label)) out.add(new Result(label, where(owner), () -> openOwner(owner), null, label));
 			}
 		}
 		// Settings every HUD module has (when it shows, how it comes and goes).
@@ -2826,9 +2860,64 @@ public final class AerionMenu implements Page {
 	}
 
 	private void open(Result r) {
+		if (quick) {
+			// The bar grows into the menu.
+			quick = false;
+			if (lastRect != null && animationsOn()) {
+				morphFrom = lastRect;
+				morphAt = System.nanoTime();
+			}
+		}
 		r.open().run();
 		find = "";
 		finding = false;
+		findPick = 0;
+		if (r.row() != null) {
+			flashRow = r.row();
+			flashAt = System.nanoTime();
+			flashScroll = true;
+		}
+	}
+
+	/** The quick search: a bar, and the hits under it as it is typed into. */
+	private void quickWindow() {
+		clipping = false;
+		List<Result> r = results();
+		int w = Math.min(unitsW - 12, 250), barH = 22;
+		int count = Math.min(8, r.size());
+		boolean typed = !find.isBlank();
+		int listH = typed ? Math.max(1, count) * ROW + 8 : 0;
+		int left = (unitsW - w) / 2, top = unitsH / 4;
+		panelX = left;
+		panelY = top;
+		panelW = w;
+		panelH = barH + listH;
+		Draw.shadow(g, left, top, w, panelH, 6);
+		Draw.rounded(g, left, top, w, panelH, 6, Colors.alpha(surface, Math.max(0xD0, glass())));
+		Draw.control(g, left, top, w, panelH, 6, line, 0);
+		Icons.draw(g, "search", left + 8, top + 7, 8, muted);
+		String shown = find + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "");
+		Txt.draw(g, ellipsize(find.isEmpty() ? Lang.tr("aerion.find") : shown, w - 30, TEXT), left + 21, top + barH / 2f, TEXT, find.isEmpty() ? muted : text);
+		if (!typed) return;
+		Draw.hline(g, left + 6, top + barH, w - 12, line);
+		if (r.isEmpty()) {
+			Txt.draw(g, Lang.tr("aerion.find.none"), left + 10, top + barH + 4 + ROW / 2f, SMALL, muted);
+			return;
+		}
+		findPick = Math.min(findPick, count - 1);
+		for (int i = 0; i < count; i++) {
+			Result res = r.get(i);
+			int ry = top + barH + 4 + i * ROW, rx = left + 4, rw = w - 8;
+			boolean over = inside(rx, ry, rw, ROW);
+			if (i == findPick || over) Draw.rounded(g, rx, ry, rw, ROW, 3, i == findPick ? control : Colors.alpha(control, 0x90));
+			if (i == findPick) Draw.rounded(g, rx + 1, ry + 4, 2, ROW - 8, 1, accent);
+			Txt.draw(g, ellipsize(res.title(), rw * 3 / 5), rx + 7, ry + ROW / 2f, TEXT, text);
+			if (!res.where().isEmpty()) {
+				String wh = ellipsize(res.where(), rw * 2 / 5 - 12, SMALL);
+				Txt.draw(g, wh, rx + rw - 6 - Txt.width(wh, SMALL), ry + ROW / 2f, SMALL, muted);
+			}
+			hit(rx, ry, rw, ROW, f -> open(res), false);
+		}
 	}
 
 	/** The hits, one row each: the setting and where it is; a click goes there. */
@@ -2839,10 +2928,13 @@ public final class AerionMenu implements Page {
 			return;
 		}
 		beginCard(null);
+		int index = 0;
 		for (Result res : r) {
+			boolean pickedHit = index++ == Math.min(findPick, r.size() - 1);
 			beginRow("find:" + res.title() + res.where());
 			boolean over = inside(x, y, colW, ROW);
-			if (over) Draw.rounded(g, x - 4, y + 1, colW + 8, ROW - 2, 3, Colors.alpha(control, 0xC0));
+			if (over || pickedHit) Draw.rounded(g, x - 4, y + 1, colW + 8, ROW - 2, 3, Colors.alpha(control, 0xC0));
+			if (pickedHit) openMark(x - 4, y, ROW);
 			Txt.draw(g, ellipsize(res.title(), colW / 2), x, y + ROW / 2f, TEXT, text);
 			int right = x + colW;
 			if (res.id() != null) {
@@ -5575,7 +5667,6 @@ public final class AerionMenu implements Page {
 		// The stopwatch's start key first: it is the one used while playing.
 		if (detail.equals("stopwatch")) {
 			keyRow(Lang.tr("key.aerion.stopwatch"), Features.key("stopwatchStart"));
-		keyRow(Lang.tr("key.aerion.stopwatchMode"), Features.key("stopwatchMode"));
 			keyRow(Lang.tr("key.aerion.stopwatchMode"), Features.key("stopwatchMode"));
 		}
 		keyRow(label, k);
@@ -5599,6 +5690,7 @@ public final class AerionMenu implements Page {
 		}
 		beginCard(null);
 		keyRow(Lang.tr("aerion.key.menu"), Features.key("menu"));
+		keyRow(Lang.tr("key.aerion.quickSearch"), Features.key("quickSearch"));
 		endCard();
 		beginCard(Lang.tr("aerion.key.features"));
 		keyRow(Lang.tr("aerion.feature.zoom"), Features.key("zoom"));
@@ -6098,6 +6190,15 @@ public final class AerionMenu implements Page {
 		for (int n = 2; !rowsDrawn.add(rowKey); n++) rowKey = name + "#" + n;
 		rowTop = y;
 		int h = rows.getOrDefault(rowKey, ROW + 2 * ROW_PAD);
+		if (flashRow != null && (key.equals(flashRow) || key.endsWith(":" + flashRow))) {
+			if (flashScroll) {
+				scroll = Math.max(0, y - (viewTop + 2 - scroll) - 30);
+				flashScroll = false;
+			}
+			float age = (System.nanoTime() - flashAt) / 1e9f, a = age < 1.4f ? 1f : Math.max(0f, 1f - (age - 1.4f) / 0.8f);
+			int fx = inCard ? x - ROW_IN + 1 : x, fw = inCard ? colW + 2 * ROW_IN - 2 : colW;
+			if (a > 0) Draw.control(g, fx, y, fw, h, 3, Colors.alpha(accent, Math.round(0xFF * a)), 0);
+		}
 		if (inCard) {
 			if (cardRows++ > 0) Draw.hline(g, x, y, colW, Colors.mix(tile, text, 0.07f));
 			float glow = ease("row" + rowKey, inside(x - ROW_IN, y, colW + 2 * ROW_IN, h) ? 1 : 0);

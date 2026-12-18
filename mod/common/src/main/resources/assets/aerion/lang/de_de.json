@@ -6,7 +6,7 @@
  "key.aerion.fullbright": "Volle Helligkeit an/aus",
  "key.aerion.toggle_sprint": "Dauersprint",
  "key.aerion.toggle_sneak": "Dauerschleichen",
- "aerion.editor.hint": "Ziehe ein Modul, um es zu verschieben, oder eine Ecke, um die Größe zu ändern. Pfeiltasten verschieben um einen Schritt. Rechtsklick öffnet die Einstellungen. Umschalt + Klick oder ein Rahmen auf freier Fläche wählt mehrere; Strg+A wählt alle. Strg+Z macht rückgängig, Strg+Y wiederholt. Esc oder rechte Umschalttaste speichert und schließt.",
+ "aerion.editor.hint": "Ziehe ein Modul, um es zu verschieben, oder eine Ecke, um die Größe zu ändern. Pfeiltasten verschieben um 1 Pixel, mit Umschalt um 10. Mit gedrückter Alt-Taste ohne Einrasten. H zeigt diese Hilfe, V das normale HUD des Spiels. Rechtsklick öffnet die Einstellungen. Umschalt + Klick oder ein Rahmen auf freier Fläche wählt mehrere; Strg+A wählt alle. Strg+Z macht rückgängig, Strg+Y wiederholt. Esc oder rechte Umschalttaste speichert und schließt.",
  "aerion.editor.done": "Fertig",
  "aerion.editor.empty": "Alle Module sind aus. Schalte sie im Menü ein.",
  "aerion.editor.menu": "Mods",
@@ -1350,6 +1350,7 @@
  "aerion.hud.mineInstant": "Sofort abgebaut",
  "aerion.toggle.sprinting": "Sprinten",
  "aerion.toggle.sneaking": "Schleichen",
+ "key.aerion.quickSearch": "Schnellsuche in den Einstellungen",
  "key.aerion.stopwatchMode": "Stoppuhr: Stoppuhr / Countdown",
  "aerion.choice.stopwatchMode": "Stoppuhr ↔ Countdown",
  "aerion.style.outlineColor": "Umrissfarbe"
