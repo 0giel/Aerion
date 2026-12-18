@@ -4989,15 +4989,21 @@ public final class AerionMenu implements Page {
 		endCard();
 	}
 
-	private static final net.minecraft.world.item.ItemStack[] PREVIEW_ITEMS = {
-		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD),
-		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE),
-		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 12),
-		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 48),
-		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64),
-		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 23),
-		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 3)
-	};
+	/** Made on first use: item stacks cannot be built while the game is still loading. */
+	private static net.minecraft.world.item.ItemStack[] previewItems;
+
+	private static net.minecraft.world.item.ItemStack[] previewItems() {
+		if (previewItems == null) previewItems = new net.minecraft.world.item.ItemStack[] {
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD),
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE),
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 12),
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 48),
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64),
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 23),
+			new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 3)
+		};
+		return previewItems;
+	}
 
 	/**
 	 * A small inventory in the colours set below, drawn like the game's: the panel with its light
@@ -5031,7 +5037,8 @@ public final class AerionMenu implements Page {
 				g.fill(cx + 17, ry + 1, cx + 18, ry + 17, hi);
 				g.fill(cx + 1, ry + 1, cx + 17, ry + 17, slot);
 				// A few items: the hotbar's first ones, two in the rows above.
-				net.minecraft.world.item.ItemStack item = row == 3 && c < 5 ? PREVIEW_ITEMS[c] : row == 0 && c == 2 ? PREVIEW_ITEMS[5] : row == 1 && c == 6 ? PREVIEW_ITEMS[6] : null;
+				net.minecraft.world.item.ItemStack[] items = previewItems();
+				net.minecraft.world.item.ItemStack item = row == 3 && c < 5 ? items[c] : row == 0 && c == 2 ? items[5] : row == 1 && c == 6 ? items[6] : null;
 				if (item != null) g.item(item, cx + 1, ry + 1);
 			}
 		}
