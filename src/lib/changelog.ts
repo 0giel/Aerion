@@ -10,6 +10,31 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.8.0",
+    notes: {
+      pl: [
+        "Zmiana konta w grze: Więcej → Konto i skin → Konto. Gra uruchamia się ponownie na wybranym koncie i wraca do tego samego świata albo serwera.",
+        "Nowy ekran tytułowy: wyjście jako X w rogu, obok pędzel do wyglądu menu i przycisk skina, a „Opcje” to teraz „Ustawienia”.",
+        "Wygląd menu (Motyw, Szkło, Pełny, Vanilla, Neon) zmienia też przyciski w grze i można wybrać ich kolor. Vanilla zostawia zwykłe przyciski gry.",
+        "Panel wyglądu jest podzielony na karty, motywy i wyglądy przechodzą w siebie płynnie, a menu ma dźwięki.",
+        "Nowa zakładka Ekwipunek w Wyglądzie, z podglądem kolorów ekwipunku i skrzyń.",
+        "HUD: styl Vanilla dla modułów, a zbroja może mieć ramkę jak pasek szybkiego dostępu.",
+        "Szybkie wyszukiwanie ustawień klawiszem, a w edytorze HUD odstępy między modułami i przesuwanie z Shift i Alt.",
+        "Zrzuty ekranu w launcherze otwierają się od razu.",
+      ],
+      en: [
+        "Switch accounts in the game: More → Account and skin → Account. The game restarts with that account and comes back to the same world or server.",
+        'New title screen: quit is an X in the corner, next to a brush for the menu look and a skin button, and "Options" is now "Settings".',
+        "The menu look (Theme, Glass, Solid, Vanilla, Neon) also restyles the game's buttons, and you can pick their colour. Vanilla keeps the game's own buttons.",
+        "The look panel is split into cards, themes and looks fade into each other, and the menu has sounds.",
+        "A new Inventory tab under Look, with a preview of inventory and chest colours.",
+        "HUD: a Vanilla style for modules, and the armour module can have a hotbar-like frame.",
+        "Quick settings search on a key, and in the HUD editor gaps between modules and moving with Shift and Alt.",
+        "Screenshots in the launcher open at once.",
+      ],
+    },
+  },
+  {
     version: "1.7.1",
     notes: {
       pl: [
