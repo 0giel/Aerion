@@ -144,6 +144,11 @@ public final class Game {
 		});
 	}
 
+	/** The same at a chosen loudness (0..1). */
+	public static void uiSound(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, float pitch, float volume) {
+		Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, volume));
+	}
+
 	/** A sound in the menus' channel (no position, heard as is) at `pitch`. */
 	public static void uiSound(net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> sound, float pitch) {
 		Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, 0.25f));

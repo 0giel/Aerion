@@ -109,8 +109,12 @@ public final class Draw {
 		}
 	}
 
+	/** How round corners are (1 = as asked, 0 = square); the Aerion menu's blocky look sets 0 while it draws. */
+	public static float corners = 1f;
+
 	public static void rounded(Gfx g, int x, int y, int w, int h, int r, int color) {
 		if (w <= 0 || h <= 0) return;
+		r = Math.round(r * corners);
 		r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
 		if (r == 0) {
 			g.fill(x, y, x + w, y + h, color);
@@ -177,6 +181,7 @@ public final class Draw {
 	/** A rounded box shaded from `top` to `bottom`, row by row in screen pixels. */
 	public static void roundedGradient(Gfx g, int x, int y, int w, int h, int r, int top, int bottom) {
 		if (w <= 0 || h <= 0) return;
+		r = Math.round(r * corners);
 		r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
 		int k = Gfx.guiScale();
 		int X = x * k, Y = y * k, W = w * k, H = h * k, R = r * k;
@@ -211,6 +216,7 @@ public final class Draw {
 	/** The same with a border `width` times the thin one. */
 	public static void control(Gfx g, int x, int y, int w, int h, int r, int edge, int fill, int width) {
 		if (w <= 0 || h <= 0) return;
+		r = Math.round(r * corners);
 		r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
 		int k = Gfx.guiScale();
 		int X = x * k, Y = y * k, W = w * k, H = h * k, R = r * k;

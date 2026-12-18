@@ -710,6 +710,7 @@ public final class HudEditor implements Page {
 		profilesOpen = false;
 		for (Button b : List.copyOf(buttons)) {
 			if (b.contains(x, y)) {
+				MenuSounds.click();
 				b.action.run();
 				gestureSaved = false;
 				return false;

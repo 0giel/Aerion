@@ -192,7 +192,7 @@ public final class AerionMenu implements Page {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.number("opacity", 30, 0, 100), Option.toggle("split", false), Option.colour("color", "#55aaff"), Option.colour("playerColor", "#ff5555"), Option.colour("monsterColor", "#ffaa33"), Option.colour("otherColor", "#55aaff"))),
-			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.number("opacity", 85, 50, 100), Option.toggle("panel", true), Option.toggle("dragHud", true), Option.toggle("onlyUsed", false), Option.toggle("buttons", true), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.select("look", "lookTheme", "lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"), Option.number("opacity", 85, 50, 100), Option.select("sounds", "soundsSoft", "soundsOff", "soundsSoft", "soundsBlocky"), Option.number("soundVolume", 40, 0, 100), Option.toggle("panel", true), Option.toggle("dragHud", true), Option.toggle("onlyUsed", false), Option.toggle("buttons", true), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "picture", "panorama", "world"), Option.toggle("autoShots", false), new Option("shotEvery", "5", null, null, 1, 30, false, 1, " min"), Option.toggle("rotate", false), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.colour("bgTop", "theme"), Option.colour("bgBottom", "theme"),
 					Option.colour("auroraColor", "theme"), Option.percent("aurora", 100, 0, 200, 10), Option.percent("motion", 100, 0, 300, 10), Option.select("bgParticles", "auto", "auto", "none", "sparkles", "dust", "snow"), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
@@ -338,6 +338,8 @@ public final class AerionMenu implements Page {
 	private long pageAt;
 
 	public AerionMenu() {}
+
+	private boolean openSounded;
 
 	/** Opens on the HUD profiles. */
 	static AerionMenu profiles() {
@@ -541,6 +543,7 @@ public final class AerionMenu implements Page {
 
 	private void exit(Runnable after) {
 		if (closingAt != 0) return;
+		MenuSounds.close();
 		if (!animationsOn()) {
 			after.run();
 			return;
@@ -609,6 +612,7 @@ public final class AerionMenu implements Page {
 			if (h.clipped && (py < h.clipTop || py >= h.clipBottom)) continue;
 			if (h.contains(px, py)) {
 				if (h.slider) sliding = h;
+				else MenuSounds.click();
 				hitY = Math.max(0, Math.min(1, (py - h.y) / Math.max(1, h.h - 1)));
 				h.fire(px);
 				break;
@@ -823,6 +827,7 @@ public final class AerionMenu implements Page {
 		if (sliding != null) {
 			hitY = Math.max(0, Math.min(1, (py * toUnits - sliding.y) / Math.max(1, sliding.h - 1)));
 			sliding.fire(px * toUnits);
+			MenuSounds.tick((int) (px * toUnits));
 		}
 	}
 
@@ -893,7 +898,40 @@ public final class AerionMenu implements Page {
 		line = Colors.mix(surface, text, 0.14f);
 		control = Colors.mix(surface, text, 0.09f);
 		track = Colors.mix(surface, text, 0.2f);
+		String look = menuLook();
+		switch (look) {
+			case "lookGlass" -> {
+				tile = Colors.alpha(tile, 0x99);
+				control = Colors.alpha(control, 0xB0);
+				sidebar = Colors.alpha(sidebar, 0x70);
+				line = Colors.alpha(Colors.mix(surface, text, 0.35f), 0x90);
+			}
+			case "lookBlocky" -> {
+				// The game's own grey screens: square, flat, with a black edge.
+				surface = 0xFF2B2B2B;
+				sidebar = 0xFF1E1E1E;
+				tile = 0xFF373737;
+				control = 0xFF474747;
+				line = 0xFF000000;
+				track = 0xFF5A5A5A;
+				text = 0xFFFFFFFF;
+				muted = 0xFFA8A8A8;
+			}
+			case "lookNeon" -> {
+				surface = Colors.mix(surface, 0xFF000000, 0.45f);
+				sidebar = Colors.mix(surface, 0xFF000000, 0.25f);
+				tile = Colors.mix(surface, accent, 0.07f);
+				control = Colors.mix(surface, accent, 0.16f);
+				line = Colors.alpha(accent, 0xB0);
+				track = Colors.mix(surface, accent, 0.3f);
+			}
+			default -> {}
+		}
 		long now = System.nanoTime();
+		if (!openSounded) {
+			openSounded = true;
+			if (!docked) MenuSounds.open();
+		}
 		if (flashRow != null && now - flashAt > 2_400_000_000L) flashRow = null;
 		if (lastFrame != 0) dt = Math.min(0.1f, (now - lastFrame) / 1e9f);
 		lastFrame = now;
@@ -940,6 +978,7 @@ public final class AerionMenu implements Page {
 			// Not while a module is dragged: the panel would jump about under the pointer.
 			if (hudDrag == null) liveSide(focusId, focus);
 		}
+		Draw.corners = look.equals("lookBlocky") ? 0f : 1f;
 		g.push();
 		g.scale(1f / toUnits);
 		Gfx.pixels(p);
@@ -998,6 +1037,7 @@ public final class AerionMenu implements Page {
 			}
 			lastRect = new int[] {panelX, panelY, panelW, panelH};
 		} finally {
+			Draw.corners = 1f;
 			Gfx.pixels(0);
 			g.pop();
 		}
@@ -2447,7 +2487,22 @@ public final class AerionMenu implements Page {
 	/** The window's opacity (alpha 0..255) from the "Menu opacity" setting. */
 	private int glass = 0xFF;
 
+	/** The menu's own look (menus feature, `look`): from the theme, glass, solid, blocky or neon. */
+	static String menuLook() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null ? "lookTheme" : HudConfig.opt(cfg.feature("menus"), "look", "lookTheme");
+	}
+
 	private static int glass() {
+		switch (menuLook()) {
+			case "lookSolid", "lookBlocky" -> {
+				return 0xFF;
+			}
+			case "lookGlass" -> {
+				return 0x8C;
+			}
+			default -> {}
+		}
 		HudConfig cfg = AerionClient.hud();
 		int pct = 85;
 		try {
@@ -4822,6 +4877,8 @@ public final class AerionMenu implements Page {
 			case "dim" -> own && (picture || scene.equals("world") || scene.equals("panorama"));
 			case "auroraColor", "aurora" -> own && aurora;
 			case "motion" -> own && (aurora || picture);
+			case "soundVolume" -> !"soundsOff".equals(HudConfig.opt(menus, "sounds", "soundsSoft"));
+			case "opacity" -> !List.of("lookSolid", "lookBlocky").contains(menuLook());
 			default -> true;
 		};
 	}
