@@ -114,10 +114,16 @@ public final class MenuStylePage implements Page {
 		int y = top + 30 - scroll, x = x0 + PAD, w = W - 2 * PAD;
 		int startY = y;
 
+		// Each part in a card of its own, under its heading: buttons, background, colours, particles,
+		// what the title screen shows, the theme.
 		y = heading(g, Lang.tr("aerion.look.buttons"), x, y);
+		int c0 = y = cardStart(g, "buttons", x, y, w);
 		y = segments(g, x, y, w, new String[] {"styled", "vanilla"}, "0".equals(opt("buttons", "1")) ? "vanilla" : "styled",
-				mouseX, mouseY, v -> set("buttons", v.equals("styled") ? "1" : "0")) + 3;
+				mouseX, mouseY, v -> set("buttons", v.equals("styled") ? "1" : "0"));
+		y = cardEnd("buttons", c0, y);
+
 		y = heading(g, Lang.tr("aerion.look.background"), x, y);
+		c0 = y = cardStart(g, "background", x, y, w);
 		String scene = MenuScene.mode();
 		y = segments(g, x, y, w, new String[] {"aurora", "picture", "panorama", "world"}, scene, mouseX, mouseY, this::scene);
 		boolean file = "picture".equals(scene), turn = "world".equals(scene), flat = !file && !turn && !"panorama".equals(scene);
@@ -128,19 +134,27 @@ public final class MenuStylePage implements Page {
 		}
 		if (file) y = slider(g, Lang.tr("aerion.look.blur"), x, y, w, number("blur", 6), 6, 0, 20, mouseX, mouseY, v -> set("blur", String.valueOf(v)));
 		if (!flat) y = slider(g, Lang.tr("aerion.look.dim"), x, y, w, number("dim", 55), 55, 0, 90, mouseX, mouseY, v -> set("dim", String.valueOf(v)));
+		if (flat || file) y = slider(g, Lang.tr("aerion.look.motion"), x, y, w, number("motion", 100), 100, 0, 300, mouseX, mouseY, v -> set("motion", String.valueOf(v)));
+		y = cardEnd("background", c0, y);
+
+		y = heading(g, Lang.tr("aerion.look.colors"), x, y);
+		c0 = y = cardStart(g, "colors", x, y, w);
 		y = colors(g, Lang.tr(flat ? "aerion.look.top" : "aerion.look.shadeTop"), "bgTop", x, y, w, mouseX, mouseY);
 		y = colors(g, Lang.tr(flat ? "aerion.look.bottom" : "aerion.look.shadeBottom"), "bgBottom", x, y, w, mouseX, mouseY);
 		if (flat) {
 			y = colors(g, Lang.tr("aerion.look.aurora"), "auroraColor", x, y, w, mouseX, mouseY);
 			y = slider(g, Lang.tr("aerion.look.auroraStrength"), x, y, w, number("aurora", 100), 100, 0, 200, mouseX, mouseY, v -> set("aurora", String.valueOf(v)));
 		}
-		if (flat || file) y = slider(g, Lang.tr("aerion.look.motion"), x, y, w, number("motion", 100), 100, 0, 300, mouseX, mouseY, v -> set("motion", String.valueOf(v)));
-		Txt.draw(g, Lang.tr("aerion.look.particles"), x, y + 6, 7f, text);
-		y = segments(g, x, y + 13, w, new String[] {"auto", "none", "sparkles", "dust", "snow"}, opt("bgParticles", "auto"),
-				mouseX, mouseY, v -> set("bgParticles", v));
+		y = cardEnd("colors", c0, y);
 
-		y += 6;
+		y = heading(g, Lang.tr("aerion.look.particles"), x, y);
+		c0 = y = cardStart(g, "particles", x, y, w);
+		y = segments(g, x, y, w, new String[] {"auto", "none", "sparkles", "dust", "snow"}, opt("bgParticles", "auto"),
+				mouseX, mouseY, v -> set("bgParticles", v));
+		y = cardEnd("particles", c0, y);
+
 		y = heading(g, Lang.tr("aerion.look.shown"), x, y);
+		c0 = y = cardStart(g, "shown", x, y, w);
 		y = toggle(g, Lang.tr("aerion.look.realms"), x, y, w, !MenuLook.hidden("realms"), mouseX, mouseY, v -> {
 			set("show.realms", v ? "1" : "0");
 			relayout();
@@ -160,10 +174,10 @@ public final class MenuStylePage implements Page {
 			mc.options.save();
 			relayout();
 		});
+		y = cardEnd("shown", c0, y);
 
 		Theme now = AerionClient.theme();
 		if (now != null && !now.choices.isEmpty()) {
-			y += 6;
 			y = heading(g, Lang.tr("aerion.look.theme"), x, y);
 			int tw = (w - 6) / 3, th = 24, i = 0;
 			for (Theme.Choice c : now.choices) {
@@ -239,10 +253,11 @@ public final class MenuStylePage implements Page {
 				if (asked) {
 					g.fill(tx, ty, tx + tw, ty + th, 0xD0B3261E);
 					Txt.center(g, Lang.tr("aerion.look.deleteAsk"), tx + tw / 2f, ty + th / 2f, 7f, 0xFFFFFFFF);
-				} else if (turn) {
-					boolean bin = inside(mx, my, tx + tw - 14, ty + 2, 12, 12);
-					Draw.rounded(g, tx + tw - 14, ty + 2, 12, 12, 3, bin ? 0xFFB3261E : 0xB0000000);
-					Icons.draw(g, "trash", tx + tw - 12, ty + 4, 8, 0xFFFFFFFF);
+				} else if (turn && inside(mx, my, tx, ty, tw, th)) {
+					// The bin shows on the picture under the pointer only.
+					boolean bin = inside(mx, my, tx + tw - 13, ty + 2, 11, 11);
+					Draw.rounded(g, tx + tw - 13, ty + 2, 11, 11, 3, bin ? 0xFFB3261E : 0xB0000000);
+					Icons.draw(g, "trash", tx + tw - 11, ty + 4, 7, 0xFFFFFFFF);
 				}
 			}
 			if (asked) {
@@ -253,7 +268,7 @@ public final class MenuStylePage implements Page {
 				}));
 				continue;
 			}
-			if (turn) hits.add(new Hit(tx + tw - 14, ty + 2, 12, 12, () -> deleting = p));
+			if (turn) hits.add(new Hit(tx + tw - 13, ty + 2, 11, 11, () -> deleting = p));
 			// The launcher takes a name of at most 260 bytes.
 			if (!on && id.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 260) hits.add(new Hit(tx, ty, tw, th, () -> {
 				set(option, id);
@@ -403,6 +418,20 @@ public final class MenuStylePage implements Page {
 
 	private static boolean inside(int mx, int my, int x, int y, int w, int h) {
 		return mx >= x && my >= y && mx < x + w && my < y + h;
+	}
+
+	/** Each card's height last frame: its background is drawn before what is in it. */
+	private final java.util.Map<String, Integer> cards = new java.util.HashMap<>();
+
+	private int cardStart(Gfx g, String key, int x, int y, int w) {
+		Integer h = cards.get(key);
+		if (h != null) Draw.rounded(g, x - 5, y, w + 10, h, 5, Colors.mix(surface, 0xFF000000, 0.22f));
+		return y + 5;
+	}
+
+	private int cardEnd(String key, int start, int y) {
+		cards.put(key, y - start + 5 + 4);
+		return y + 4 + 8;
 	}
 
 	private int heading(Gfx g, String s, int x, int y) {
