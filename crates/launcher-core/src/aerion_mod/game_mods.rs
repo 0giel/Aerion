@@ -45,6 +45,11 @@ pub enum Request {
         player: String,
         cape: Option<String>,
     },
+    /// The launcher's accounts, to play with another one from the game.
+    Accounts,
+    /// Make this account the one the launcher plays with: the game started next (the handover
+    /// or the restart that follows) uses it.
+    UseAccount { account: String },
     /// Install a Modrinth project with what it requires.
     Install { kind: ContentKind, project: String },
     /// Switch a mod on or off; `also` agrees to the mods that have to follow.

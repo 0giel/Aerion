@@ -284,8 +284,13 @@ public final class AerionClient implements ClientModInitializer {
 	 * next one is ready ({@link pl.aerion.mod.features.Handover}).
 	 */
 	public static void restartAndReturn() {
+		restartAndReturn(false);
+	}
+
+	/** As {@link #restartAndReturn()}; `forAccount`: the game starts again with another account. */
+	public static void restartAndReturn(boolean forAccount) {
 		if (!canRelaunch()) return;
-		if (pl.aerion.mod.features.GameMods.available()) pl.aerion.mod.features.Handover.begin();
+		if (pl.aerion.mod.features.GameMods.available()) pl.aerion.mod.features.Handover.begin(forAccount);
 		else closeAndReturn();
 	}
 

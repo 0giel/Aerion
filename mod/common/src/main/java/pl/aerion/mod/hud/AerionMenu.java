@@ -393,6 +393,13 @@ public final class AerionMenu implements Page {
 	}
 
 	/** Opens on the list of the instance's mods. */
+	/** The accounts page, after a switch failed. */
+	static AerionMenu accounts() {
+		section = Section.SKINS;
+		skinTab = "account";
+		return new AerionMenu();
+	}
+
 	static AerionMenu mods() {
 		section = Section.ADD;
 		addInstalled = true;
@@ -3451,7 +3458,7 @@ public final class AerionMenu implements Page {
 		Txt.draw(g, "Aerion " + VERSION, left + 30, py + 15, 6f, muted);
 	}
 
-	/** `skin` or `cape`: the open half of the skins page. */
+	/** `skin`, `cape` or `account`: the open part of the skins page. */
 	private static String skinTab = "skin";
 
 	/** The title screen's skins window: Skin and Cape in the sidebar. */
@@ -3476,14 +3483,29 @@ public final class AerionMenu implements Page {
 			scroll = 0;
 		});
 		var gc = pl.aerion.mod.features.GameSkins.capes;
-		navEntry(nx, ny, "capeTab", skinTab.equals("cape"), "look", Lang.tr("aerion.skins.cape"), gc.isEmpty() ? "" : String.valueOf(gc.size()), () -> {
+		ny = navEntry(nx, ny, "capeTab", skinTab.equals("cape"), "look", Lang.tr("aerion.skins.cape"), gc.isEmpty() ? "" : String.valueOf(gc.size()), () -> {
 			skinTab = "cape";
 			scroll = 0;
 		});
+		if (pl.aerion.mod.features.GameAccounts.available()) {
+			var ga = pl.aerion.mod.features.GameAccounts.accounts;
+			navEntry(nx, ny, "accountTab", skinTab.equals("account"), "ownName", Lang.tr("aerion.skins.account"), ga.size() < 2 ? "" : String.valueOf(ga.size()), () -> {
+				skinTab = "account";
+				scroll = 0;
+			});
+		}
 		if (animationsOn() && navY >= 0) block(nx + 2, Math.round(navY) + 1, 14, 14, accent);
 		for (Runnable r : navTop) r.run();
 		navTop.clear();
 		int py = top + h - 26;
+		// The player at the foot: a click shows the accounts to play with.
+		if (pl.aerion.mod.features.GameAccounts.available()) {
+			if (inside(left + 5, py - 2, SIDE - 10, 22)) Draw.rounded(g, left + 5, py - 2, SIDE - 10, 22, 3, control);
+			hit(left + 5, py - 2, SIDE - 10, 22, f -> {
+				skinTab = "account";
+				scroll = 0;
+			}, false);
+		}
 		Draw.hline(g, left + 6, py - 4, SIDE - 12, line);
 		g.playerFace(left + 9, py + 2, 16);
 		Txt.draw(g, ellipsize(Minecraft.getInstance().getUser().getName(), SIDE - 36), left + 30, py + 6, TEXT, text);
@@ -3500,11 +3522,18 @@ public final class AerionMenu implements Page {
 		pl.aerion.mod.features.GameSkins.opened();
 		if (!titleSkins) {
 			rowKey = "skins:tab";
-			segments(x, colW, new String[] {"skin", "cape"}, new String[] {Lang.tr("aerion.skins.skin"), Lang.tr("aerion.skins.cape")}, skinTab, v -> {
+			boolean accounts = pl.aerion.mod.features.GameAccounts.available();
+			String[] keys = accounts ? new String[] {"skin", "cape", "account"} : new String[] {"skin", "cape"};
+			String[] names = accounts ? new String[] {Lang.tr("aerion.skins.skin"), Lang.tr("aerion.skins.cape"), Lang.tr("aerion.skins.account")} : new String[] {Lang.tr("aerion.skins.skin"), Lang.tr("aerion.skins.cape")};
+			segments(x, colW, keys, names, skinTab, v -> {
 				skinTab = v;
 				scroll = 0;
 			});
 			y += ROW + 2;
+		}
+		if (skinTab.equals("account")) {
+			accountsPage();
+			return;
 		}
 		String err = pl.aerion.mod.features.GameSkins.error;
 		// Here the new look shows at once; only others on a server need the player to join again.
@@ -3543,6 +3572,64 @@ public final class AerionMenu implements Page {
 				pl.aerion.mod.features.GameSkins.changed = false;
 				pl.aerion.mod.features.Reconnect.rejoin();
 			});
+		}
+		y += bar + 3;
+	}
+
+	/**
+	 * The launcher's accounts as cards with their skin; picking another asks before the game starts
+	 * again with it, back in the same place.
+	 */
+	private void accountsPage() {
+		pl.aerion.mod.features.GameAccounts.opened();
+		String err = pl.aerion.mod.features.GameAccounts.error, picked = pl.aerion.mod.features.GameAccounts.picked;
+		int bar = err != null || picked != null ? 30 : 0, bottom = viewBottom;
+		if (bar > 0) {
+			viewBottom = bottom - bar - 3;
+			g.scissor(x - 10, viewTop, x + colW + 10, viewBottom);
+		}
+		var list = pl.aerion.mod.features.GameAccounts.accounts;
+		String pickedName = null;
+		if (!pl.aerion.mod.features.GameAccounts.listed) {
+			if (err == null) note(Lang.tr("aerion.skins.loading"));
+		} else {
+			int cols = Math.max(1, (colW + SKIN_GAP) / (SKIN_W + SKIN_GAP));
+			int top = y, n = 0;
+			boolean relogin = false;
+			for (var a : list) {
+				boolean on = pl.aerion.mod.features.GameAccounts.playing(a);
+				if (a.id().equals(picked)) pickedName = a.name();
+				relogin |= !a.usable() && !on;
+				Runnable pick = on || !a.usable() ? null : () -> {
+					pl.aerion.mod.features.GameAccounts.picked = a.id();
+					pl.aerion.mod.features.GameAccounts.error = null;
+				};
+				int[] at = cardFrame(n++, cols, "acc" + a.id(), a.name(), on, pick);
+				// Picked, not yet played: an outline without the tick.
+				if (a.id().equals(picked)) Draw.outline(g, at[0], at[1], SKIN_W, SKIN_H, accent);
+				var tex = pl.aerion.mod.features.GameSkins.texture(a.file());
+				if (tex == null || a.h() != a.w()) Icons.draw(g, "skinLayers", at[0] + SKIN_W / 2f - 12, at[1] + 24, 24, a.usable() || on ? muted : Colors.alpha(muted, 0x60));
+				else skinFront(tex, a.w(), a.h(), "slim".equals(a.variant()), at[0] + SKIN_W / 2 - 16, at[1] + 8, 2);
+				if (!a.usable() && !on) Icons.draw(g, "armorWarn", at[0] + 4, at[1] + 4, 9, WARN);
+			}
+			y = top + ((n + cols - 1) / cols) * (SKIN_H + SKIN_GAP);
+			if (relogin) note(Lang.tr("aerion.account.unusable"));
+			note(Lang.tr("aerion.account.addHint"));
+		}
+		if (bar == 0) return;
+		g.endScissor();
+		viewBottom = bottom;
+		int top = bottom - bar;
+		Draw.rounded(g, x, top, colW, bar, 5, Colors.mix(surface, control, 0.6f) | 0xFF000000);
+		if (err != null) {
+			Icons.draw(g, "armorWarn", x + 7, top + 10.5f, 9, WARN);
+			Txt.draw(g, ellipsize(Lang.tr(err), colW - 30, SMALL), x + 20, top + 15, SMALL, text);
+		} else {
+			boolean busy = pl.aerion.mod.features.GameAccounts.switching;
+			String label = Lang.tr(busy ? "aerion.skins.loading" : "aerion.account.switch");
+			int w = Math.round(Txt.width(label, TEXT)) + 20;
+			Txt.draw(g, ellipsize(Lang.tr("aerion.account.ask").replace("{}", pickedName == null ? "" : pickedName), colW - w - 20, SMALL), x + 8, top + 15, SMALL, text);
+			button(x + colW - w - 6, top + 7, w, 16, label, true, () -> pl.aerion.mod.features.GameAccounts.switchNow(this::close));
 		}
 		y += bar + 3;
 	}

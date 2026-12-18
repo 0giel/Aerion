@@ -61,6 +61,9 @@ public final class Handover {
 		return leaving && picture;
 	}
 
+	/** The game starts again for another account, not for other mods: the page says so. */
+	public static boolean account;
+
 	public static State state() {
 		return state;
 	}
@@ -79,7 +82,12 @@ public final class Handover {
 	}
 
 	public static void begin() {
+		begin(false);
+	}
+
+	public static void begin(boolean forAccount) {
 		if (state == State.ASKING || waiting()) return;
+		account = forAccount;
 		state = State.ASKING;
 		mod = null;
 		asked = allowed = false;
@@ -196,7 +204,9 @@ public final class Handover {
 					}
 					case "failed" -> {
 						String name = GameMods.text(o, "name");
-						fail(GameMods.flag(o, "closed") ? "aerion.handover.closed" : name != null ? "aerion.handover.mod" : "aerion.handover.failed", name);
+						boolean closed = GameMods.flag(o, "closed");
+						if (account) fail(closed ? "aerion.handover.accountClosed" : "aerion.handover.accountFailed", null);
+						else fail(closed ? "aerion.handover.closed" : name != null ? "aerion.handover.mod" : "aerion.handover.failed", name);
 					}
 					default -> {}
 				}

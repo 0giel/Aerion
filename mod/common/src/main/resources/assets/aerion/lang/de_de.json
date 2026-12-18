@@ -531,8 +531,8 @@
  "aerion.add.shader": "Shader",
  "aerion.add.find": "Neue suchen",
  "aerion.add.have": "Installiert",
- "aerion.nav.skins": "Skin und Umhang",
- "aerion.hint.skins": "Aus der Bibliothek des Launchers, auf deinem Konto.",
+ "aerion.nav.skins": "Konto und Skin",
+ "aerion.hint.skins": "Konto, Skin und Umhang wechseln.",
  "aerion.skins.skin": "Skin",
  "aerion.skins.cape": "Umhang",
  "aerion.skins.hint.skin": "Wähle einen: er wechselt auf deinem Konto.",
@@ -1372,5 +1372,15 @@
  "key.aerion.quickSearch": "Schnellsuche in den Einstellungen",
  "key.aerion.stopwatchMode": "Stoppuhr: Stoppuhr / Countdown",
  "aerion.choice.stopwatchMode": "Stoppuhr ↔ Countdown",
- "aerion.style.outlineColor": "Umrissfarbe"
+ "aerion.style.outlineColor": "Umrissfarbe",
+ "aerion.skins.account": "Konto",
+ "aerion.skins.hint.account": "Mit einem anderen Konto aus dem Launcher spielen.",
+ "aerion.account.ask": "Als {} spielen? Das Spiel startet hier neu.",
+ "aerion.account.switch": "Wechseln",
+ "aerion.account.unusable": "Markierte Konten müssen sich im Launcher neu anmelden.",
+ "aerion.account.addHint": "Neue Konten fügst du im Launcher auf der Seite Konten hinzu.",
+ "aerion.handover.account": "Konto wird gewechselt",
+ "aerion.handover.accountStayed": "Das Konto wurde nicht gewechselt",
+ "aerion.handover.accountFailed": "Das Spiel ist mit diesem Konto nicht gestartet. Der Grund steht im Protokoll des Launchers.",
+ "aerion.handover.accountClosed": "Der Wechsel wurde abgebrochen."
 }

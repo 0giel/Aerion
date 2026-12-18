@@ -52,7 +52,7 @@ public final class HandoverPage implements Page {
 		boolean failed = failed();
 		if (!failed && Handover.picture() != null) {
 			// The world as it was a moment ago, with only a small note.
-			String note = Lang.tr("aerion.handover.title");
+			String note = Lang.tr(Handover.account ? "aerion.handover.account" : "aerion.handover.title");
 			int w = Math.round(Txt.width(note, 8)) + 56, nx = (unitsW - w) / 2, ny = 10;
 			g.push();
 			g.scale(1f / toUnits);
@@ -67,7 +67,7 @@ public final class HandoverPage implements Page {
 			}
 			return;
 		}
-		String title = Lang.tr(failed ? "aerion.handover.stayed" : "aerion.handover.title");
+		String title = Lang.tr(failed ? Handover.account ? "aerion.handover.accountStayed" : "aerion.handover.stayed" : Handover.account ? "aerion.handover.account" : "aerion.handover.title");
 		String body = Lang.tr(failed ? Handover.reason() : "aerion.handover.wait").replace("{}", Handover.mod() == null ? "" : Handover.mod());
 		List<String> rows = wrap(body, W - 40);
 		int h = 46 + rows.size() * 11 + (failed ? 30 : 18), y0 = (unitsH - h) / 2;
@@ -92,11 +92,11 @@ public final class HandoverPage implements Page {
 			}
 			if (failed) {
 				boolean inWorld = Minecraft.getInstance().level != null;
-				String back = Lang.tr(inWorld ? "aerion.handover.back" : "aerion.handover.menu"), mods = Lang.tr("aerion.handover.mods");
+				String back = Lang.tr(inWorld ? "aerion.handover.back" : "aerion.handover.menu"), mods = Lang.tr(Handover.account ? "aerion.skins.account" : "aerion.handover.mods");
 				int bw = Math.round(Txt.width(back, 8)) + 22, mw = Math.round(Txt.width(mods, 8)) + 22, x = Math.round(cx - (bw + mw + 6) / 2f);
 				y += 8;
 				button(g, x, y, bw, back, mx, my, Colors.mix(surface, text, 0.11f), text, () -> leave(null));
-				button(g, x + bw + 6, y, mw, mods, mx, my, accent, accentText, () -> leave(AerionMenu.mods()));
+				button(g, x + bw + 6, y, mw, mods, mx, my, accent, accentText, () -> leave(Handover.account ? AerionMenu.accounts() : AerionMenu.mods()));
 			} else {
 				blocks(g, Math.round(cx) - 16, y + 8, 8, 12, surface, text, accent);
 			}

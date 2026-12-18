@@ -94,6 +94,8 @@ class AppStore {
       if (p.state === "running") {
         this.running = { ...this.running, [p.instanceId]: Date.now() };
         this.crashes = { ...this.crashes, [p.instanceId]: null };
+        // The game may have switched the account it plays with.
+        void this.refreshAccounts().catch(() => {});
         if (this.settings?.showConsoleOnLaunch) router.go("console", { id: p.instanceId });
       } else {
         const { [p.instanceId]: _, ...rest } = this.running;

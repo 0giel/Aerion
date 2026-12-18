@@ -94,7 +94,9 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
         | Request::Versions { .. }
         | Request::Skins { .. }
         | Request::ApplySkin { .. }
-        | Request::SetCape { .. } => None,
+        | Request::SetCape { .. }
+        | Request::Accounts
+        | Request::UseAccount { .. } => None,
         _ => Some(state.game_mods.lock().await),
     };
     match request {
@@ -117,6 +119,8 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
         Request::SetCape { player, cape } => {
             crate::game_skins::cape(app, &player, cape.as_deref()).await
         }
+        Request::Accounts => crate::game_skins::accounts(app).await,
+        Request::UseAccount { account } => crate::game_skins::use_account(app, &account).await,
         Request::Install { kind, project } => install(app, id, &content, kind, &project).await,
         Request::Switch { file, on, also } => switch(app, id, &content, &file, on, also).await,
         Request::Remove { kind, file, also } => remove(app, id, &content, kind, &file, also).await,

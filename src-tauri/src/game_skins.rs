@@ -111,6 +111,45 @@ pub async fn list(app: &AppHandle, player: &str) -> Result<Value> {
     answer(&state, microsoft, profile.as_ref()).await
 }
 
+/// The launcher's accounts for the game's menu, each with its skin to show and whether it can
+/// play now (a Microsoft one that owns the game and is still signed in, an offline one where the
+/// launcher allows those).
+pub async fn accounts(app: &AppHandle) -> Result<Value> {
+    let state = app.state::<AppState>();
+    let offline = state.accounts.offline_allowed().await;
+    let mut out = Vec::new();
+    for a in state.accounts.state().await.accounts {
+        let microsoft = a.kind == AccountKind::Microsoft;
+        let mut skin = Value::Null;
+        if let Some(url) = &a.skin_url
+            && let Some((file, w, h, _)) = texture(&state, url).await
+        {
+            let variant = a.skin_variant.as_deref().unwrap_or("classic");
+            skin = json!({ "file": file, "w": w, "h": h, "variant": variant });
+        }
+        let usable = if microsoft {
+            a.owns_game && !a.needs_relogin
+        } else {
+            offline
+        };
+        out.push(json!({
+            "id": a.id,
+            "name": a.username,
+            "microsoft": microsoft,
+            "usable": usable,
+            "relogin": a.needs_relogin,
+            "skin": skin,
+        }));
+    }
+    Ok(json!({ "accounts": out }))
+}
+
+/// The game asked to play with another account: the launcher's choice, for the next start.
+pub async fn use_account(app: &AppHandle, account: &str) -> Result<Value> {
+    app.state::<AppState>().accounts.select(account).await?;
+    Ok(json!({}))
+}
+
 async fn answer(state: &AppState, microsoft: bool, profile: Option<&Profile>) -> Result<Value> {
     let mut current = Value::Null;
     let mut current_sha = String::new();
