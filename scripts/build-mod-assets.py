@@ -9,7 +9,7 @@ import io, os, re, sys, tempfile
 import gi
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import GdkPixbuf
-from PIL import Image, ImageDraw, ImageFont
+from PIL import ImageFilter, Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "mod/common/src/main/resources/assets/aerion")
@@ -133,6 +133,9 @@ ICONS = {
 FROM_LAUNCHER = {"packSets": "layers", "armor": "shield", "clock": "clock", "memory": "cpu", "zoom": "search", "freelook": "eye", "fullbright": "sun", "back": "arrowLeft", "close": "x", "look": "palette", "undo": "undo", "keys": "key", "reset": "refresh", "settings": "sliders", "hide": "eyeOff", "play": "play", "search": "search", "items": "package", "day": "moon", "perspective": "user", "screens": "monitor", "scoreboard": "list", "packs": "layers", "armorWarn": "alert", "features": "sparkles", "fovLock": "lock", "inventory": "grid", "invSearch": "search", "check": "check", "redo": "redo", "copy": "copy", "worldColor": "palette", "chevronDown": "chevronDown", "chevronUp": "chevronUp", "addMods": "download", "trash": "trash", "brush": "brush", "shirt": "shirt", "navMods": "navMods"}
 
 
+THIN = {"brush", "shirt", "navMods"}
+
+
 def launcher_icons():
     src = open(os.path.join(ROOT, "src/lib/icons.ts")).read()
     out = {}
@@ -161,6 +164,10 @@ def icon_atlas():
             pix = GdkPixbuf.Pixbuf.new_from_file_at_size(f.name, cell, cell)
         png = Image.open(io.BytesIO(pix.save_to_bufferv("png", [], [])[1])).convert("RGBA")
         alpha = png.getchannel("A")
+        if name in THIN:
+            # The title screen's icon buttons draw these large: one pixel off every edge (of 64) makes
+            # the bold lines as light on screen as the menu's smaller icons.
+            alpha = alpha.filter(ImageFilter.MinFilter(3))
         tile = Image.new("RGBA", (cell, cell), (255, 255, 255, 0))
         tile.putalpha(alpha)
         atlas.paste(tile, ((i % cols) * cell, (i // cols) * cell))

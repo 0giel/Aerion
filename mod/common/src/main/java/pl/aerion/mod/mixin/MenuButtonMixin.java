@@ -139,7 +139,7 @@ abstract class MenuButtonMixin extends Screen {
 		addRenderableWidget(Painter.of(g -> {
 			if (!Game.visible(b)) return;
 			int a = Math.round(b.getAlpha() * 255);
-			if (a > 8) pl.aerion.mod.Icons.draw(g, icon, b.getX() + 3.5f, b.getY() + 3.5f, 13, pl.aerion.mod.Colors.alpha(0xFFFFFFFF, a));
+			if (a > 8) pl.aerion.mod.Icons.draw(g, icon, b.getX() + 4f, b.getY() + 4f, 12, pl.aerion.mod.Colors.alpha(0xFFFFFFFF, a));
 		}));
 	}
 
