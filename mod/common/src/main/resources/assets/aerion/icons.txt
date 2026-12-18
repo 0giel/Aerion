@@ -110,3 +110,4 @@ trash
 brush
 shirt
 navMods
+quit

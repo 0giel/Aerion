@@ -89,8 +89,8 @@ abstract class MenuButtonMixin extends Screen {
 	}
 
 	/**
-	 * The title screen's top right corner: "Quit Game" moved there (short, as wide as its text),
-	 * the menu's look as a brush icon beside it. "Options" says "Settings" and takes the whole row
+	 * The title screen's top right corner: "Quit Game" as an X there, the menu's look as a brush
+	 * icon beside it. "Options" says "Settings" and takes the whole row
 	 * it shared with "Quit Game".
 	 */
 	private void titleCorner() {
@@ -106,10 +106,11 @@ abstract class MenuButtonMixin extends Screen {
 		int right = width - 4;
 		if (quit != null) {
 			if (options != null && options.getY() == quit.getY()) options.setWidth(quit.getX() + quit.getWidth() - options.getX());
-			int w = Math.max(60, font.width(quitText) + 16);
-			quit.setWidth(w);
-			quit.setPosition(right - w, 4);
-			right -= w + 4;
+			// The game's button goes; an X in the corner quits the same way.
+			Game.setVisible(quit, false);
+			quit.active = false;
+			iconButton("quit", "quit", quitText, quitText, right - 20, 4, () -> Minecraft.getInstance().stop());
+			right -= 24;
 		}
 		if (options != null) options.setMessage(Component.literal(Lang.tr("aerion.menu.settings")));
 		// The menu's look: background, which buttons show, theme - in a panel over this screen.

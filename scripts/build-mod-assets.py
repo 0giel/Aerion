@@ -130,12 +130,12 @@ ICONS = {
     "text": '<g transform="scale(0.09375)" fill="currentColor"><path d="M212,56V88a12,12,0,0,1-24,0V68H140V188h20a12,12,0,0,1,0,24H96a12,12,0,0,1,0-24h20V68H68V88a12,12,0,0,1-24,0V56A12,12,0,0,1,56,44H200A12,12,0,0,1,212,56Z"/></g>',
 }
 # Shared with the launcher's own icon set.
-FROM_LAUNCHER = {"packSets": "layers", "armor": "shield", "clock": "clock", "memory": "cpu", "zoom": "search", "freelook": "eye", "fullbright": "sun", "back": "arrowLeft", "close": "x", "look": "palette", "undo": "undo", "keys": "key", "reset": "refresh", "settings": "sliders", "hide": "eyeOff", "play": "play", "search": "search", "items": "package", "day": "moon", "perspective": "user", "screens": "monitor", "scoreboard": "list", "packs": "layers", "armorWarn": "alert", "features": "sparkles", "fovLock": "lock", "inventory": "grid", "invSearch": "search", "check": "check", "redo": "redo", "copy": "copy", "worldColor": "palette", "chevronDown": "chevronDown", "chevronUp": "chevronUp", "addMods": "download", "trash": "trash", "brush": "brush", "shirt": "shirt", "navMods": "navMods"}
+FROM_LAUNCHER = {"packSets": "layers", "armor": "shield", "clock": "clock", "memory": "cpu", "zoom": "search", "freelook": "eye", "fullbright": "sun", "back": "arrowLeft", "close": "x", "look": "palette", "undo": "undo", "keys": "key", "reset": "refresh", "settings": "sliders", "hide": "eyeOff", "play": "play", "search": "search", "items": "package", "day": "moon", "perspective": "user", "screens": "monitor", "scoreboard": "list", "packs": "layers", "armorWarn": "alert", "features": "sparkles", "fovLock": "lock", "inventory": "grid", "invSearch": "search", "check": "check", "redo": "redo", "copy": "copy", "worldColor": "palette", "chevronDown": "chevronDown", "chevronUp": "chevronUp", "addMods": "download", "trash": "trash", "brush": "brush", "shirt": "shirt", "navMods": "navMods", "quit": "x"}
 
 
 # How many pixels (of 64) come off every edge of these: the title screen's icon buttons draw them
 # large, and thinner lines look as light on screen as the menu's smaller icons.
-THIN = {"brush": 1, "shirt": 1, "navMods": 0.5}
+THIN = {"brush": 1, "shirt": 1, "navMods": 0.5, "quit": 1}
 
 
 def launcher_icons():
@@ -217,6 +217,25 @@ LLGsWWWWWWWsGLs
 """
 
 
+QUIT = """
+...............
+...............
+..WWs.....WWs..
+..WWWs...WWWs..
+...WWWs.WWWs...
+....WWWWWWs....
+.....WWWWs.....
+.....WWWWs.....
+....WWWWWWs....
+...WWWs.WWWs...
+..WWWs...WWWs..
+..WWs.....WWs..
+...ss.....ss...
+...............
+...............
+"""
+
+
 BRUSH = """
 ............Ws.
 ...........WWWs
@@ -244,6 +263,7 @@ def mods_sprite():
     sprite_png(MODS, colors, "mods.png")
     sprite_png(SKIN, colors, "skin.png")
     sprite_png(BRUSH, colors, "brush.png")
+    sprite_png(QUIT, colors, "quit.png")
 
 
 def sprite_png(art, colors, name):
