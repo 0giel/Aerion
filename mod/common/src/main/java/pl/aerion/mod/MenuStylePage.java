@@ -120,6 +120,10 @@ public final class MenuStylePage implements Page {
 		int c0 = y = cardStart(g, "buttons", x, y, w);
 		y = segments(g, x, y, w, new String[] {"styled", "vanilla"}, "0".equals(opt("buttons", "1")) ? "vanilla" : "styled",
 				mouseX, mouseY, v -> set("buttons", v.equals("styled") ? "1" : "0"));
+		// The look of Aerion's buttons and of the Aerion menu (the same choice as its "Menu look").
+		Txt.draw(g, Lang.tr("aerion.look.style"), x, y + 6, 7f, text);
+		y = segments(g, x, y + 13, w, new String[] {"lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"}, ButtonLook.look(),
+				mouseX, mouseY, v -> set("look", v));
 		y = cardEnd("buttons", c0, y);
 
 		y = heading(g, Lang.tr("aerion.look.background"), x, y);

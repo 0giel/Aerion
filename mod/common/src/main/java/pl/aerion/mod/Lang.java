@@ -292,6 +292,7 @@ public final class Lang {
 			Map.entry("aerion.menu.look", new String[] {"Look", "Wygląd"}),
 			Map.entry("aerion.menu.settings", new String[] {"Settings", "Ustawienia"}),
 			Map.entry("aerion.menu.lookHint", new String[] {"Background, buttons and theme of this menu.", "Tło, przyciski i motyw tego menu."}),
+			Map.entry("aerion.look.style", new String[] {"Style (buttons and menu)", "Styl (przyciski i menu)"}),
 			Map.entry("aerion.look.colors", new String[] {"Colours", "Kolory"}),
 			Map.entry("aerion.look.title", new String[] {"Menu look", "Wygląd menu"}),
 			Map.entry("aerion.look.background", new String[] {"Background", "Tło"}),

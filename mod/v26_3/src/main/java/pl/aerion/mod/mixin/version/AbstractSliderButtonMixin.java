@@ -33,8 +33,9 @@ abstract class AbstractSliderButtonMixin {
 		}
 		AbstractSliderButton b = (AbstractSliderButton) (Object) this;
 		int a = (c >>> 24) & 0xFF;
-		int edge = b.isHoveredOrFocused() ? t.accent : Colors.mix(t.surface2, t.accent, 0.4f);
-		Draw.control(new Gfx(g), x, y, w, h, t.radius, Colors.alpha(edge, a), Colors.alpha(Colors.forWhiteText(t.surface), a * 92 / 100));
+		pl.aerion.mod.ButtonLook.Palette look = pl.aerion.mod.ButtonLook.of(t);
+		float lit = b.isHoveredOrFocused() ? 1f : 0f;
+		Draw.control(new Gfx(g), x, y, w, h, look.corners(), look.edge(lit, a), look.body(0f, a));
 	}
 
 	@WrapOperation(method = "extractWidgetRenderState", at = @At(value = "INVOKE", target = BLIT, ordinal = 1))
@@ -46,7 +47,7 @@ abstract class AbstractSliderButtonMixin {
 			return;
 		}
 		int a = (c >>> 24) & 0xFF;
-		Draw.rounded(new Gfx(g), x + 1, y + 1, w - 2, h - 2, t.radius, Colors.alpha(t.accent, a));
+		Draw.rounded(new Gfx(g), x + 1, y + 1, w - 2, h - 2, pl.aerion.mod.ButtonLook.of(t).corners(), Colors.alpha(t.accent, a));
 	}
 
 	@WrapOperation(

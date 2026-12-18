@@ -52,18 +52,17 @@ abstract class AbstractButtonMixin {
 		int a = Math.round(b.getAlpha() * shown * 255);
 		int body;
 		int edge;
+		pl.aerion.mod.ButtonLook.Palette look = pl.aerion.mod.ButtonLook.of(t);
 		if (!b.isActive()) {
-			body = Colors.alpha(Colors.forWhiteText(t.surface), a * 6 / 10);
+			body = Colors.alpha(Colors.forWhiteText(t.surface), Math.round(a * 0.6f * look.shown()));
 			edge = Colors.alpha(t.border, Math.min(a, (t.border >>> 24) & 0xFF));
 		} else {
-			// A hint of the accent, so the theme shows even where surfaces are neutral grey; the
-			// hover colours blend in with `k`.
-			int rest = Colors.mix(t.surface2, t.accent, 0.12f), lit = Colors.mix(t.surface2, t.accent, 0.35f);
-			body = Colors.alpha(Colors.forWhiteText(Colors.mix(rest, lit, k)), Math.round(a * (0.92f + 0.08f * k)));
-			edge = Colors.alpha(Colors.mix(Colors.mix(t.surface2, t.accent, 0.4f), t.accent, k), a);
+			// The menu look's colours (see `ButtonLook`); the hover colours blend in with `k`.
+			body = look.body(k, a);
+			edge = look.edge(k, a);
 		}
 		Gfx gfx = new Gfx(g);
-		Draw.control(gfx, b.getX(), b.getY(), b.getWidth(), b.getHeight(), t.radius, edge, body);
+		Draw.control(gfx, b.getX(), b.getY(), b.getWidth(), b.getHeight(), look.corners(), edge, body);
 		// A bar of the accent grows from the middle of the left edge (not on the small icon buttons).
 		if (motion && k > 0.02f && b.getWidth() >= 60) {
 			int half = Math.round((b.getHeight() / 2f - 4f) * k);
