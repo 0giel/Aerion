@@ -71,7 +71,7 @@ abstract class AbstractButtonMixin {
 		if (motion && k > 0.02f && b.getWidth() >= 60) {
 			int half = Math.round((b.getHeight() / 2f - 4f) * k);
 			int cy = b.getY() + b.getHeight() / 2;
-			gfx.fill(b.getX() + 3, cy - half, b.getX() + 4, cy + half, Colors.alpha(t.accent, Math.round(a * k)));
+			gfx.fill(b.getX() + 3, cy - half, b.getX() + 4, cy + half, Colors.alpha(pl.aerion.mod.ButtonLook.accent(t), Math.round(a * k)));
 		}
 		};
 		if (styled < 1f) {

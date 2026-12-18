@@ -47,7 +47,7 @@ abstract class AbstractSliderButtonMixin {
 			return;
 		}
 		int a = (c >>> 24) & 0xFF;
-		Draw.rounded(new Gfx(g), x + 1, y + 1, w - 2, h - 2, pl.aerion.mod.ButtonLook.of(t).corners(), Colors.alpha(t.accent, a));
+		Draw.rounded(new Gfx(g), x + 1, y + 1, w - 2, h - 2, pl.aerion.mod.ButtonLook.of(t).corners(), Colors.alpha(pl.aerion.mod.ButtonLook.accent(t), a));
 	}
 
 	@WrapOperation(

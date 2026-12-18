@@ -30,7 +30,7 @@ public final class ButtonLook {
 
 	private static final float FADE_S = 0.45f;
 	private static String shownLook;
-	private static Palette from;
+	private static Palette from, last;
 	private static long at;
 
 	public static String look() {
@@ -42,19 +42,21 @@ public final class ButtonLook {
 		String look = look();
 		Palette to = palette(look, t);
 		long now = System.nanoTime();
-		if (shownLook == null) shownLook = look;
-		if (!look.equals(shownLook)) {
-			from = from != null && (now - at) / 1e9f < FADE_S ? between(from, palette(shownLook, t), progress(now)) : palette(shownLook, t);
-			shownLook = look;
+		// A new look or colour fades from what was on screen.
+		String key = look + MenuLook.buttonColor();
+		if (shownLook == null) shownLook = key;
+		if (!key.equals(shownLook)) {
+			from = from != null && (now - at) / 1e9f < FADE_S ? between(from, last, progress(now)) : last != null ? last : to;
+			shownLook = key;
 			at = now;
 		}
-		if (from == null || !Motion.on()) return to;
+		if (from == null || !Motion.on()) return last = to;
 		float p = progress(now);
 		if (p >= 1f) {
 			from = null;
-			return to;
+			return last = to;
 		}
-		return between(from, to, p);
+		return last = between(from, to, p);
 	}
 
 	private static float progress(long now) {
@@ -66,11 +68,20 @@ public final class ButtonLook {
 				a.shown + (b.shown - a.shown) * t, a.shownLit + (b.shownLit - a.shownLit) * t, a.radius + (b.radius - a.radius) * t);
 	}
 
+	/** The buttons' colour: the one picked in the Look panel, or the theme's accent. */
+	public static int accent(Theme t) {
+		String c = MenuLook.buttonColor();
+		return "theme".equals(c) ? t.accent : 0xFF000000 | Theme.color(c, t.accent);
+	}
+
 	private static Palette palette(String look, Theme t) {
-		int s = t.surface2, acc = t.accent;
+		int s = t.surface2, acc = accent(t);
+		// A colour of their own shows clearly in the body; the theme's stays a hint.
+		boolean own = !"theme".equals(MenuLook.buttonColor());
+		float tint = own ? 2.6f : 1f, lift = own ? 1.75f : 1f;
 		return switch (look) {
-			case "lookSolid" -> new Palette(Colors.mix(s, acc, 0.12f), Colors.mix(s, acc, 0.35f), Colors.mix(s, acc, 0.4f), acc, 1f, 1f, t.radius);
-			case "lookGlass" -> new Palette(Colors.mix(s, acc, 0.08f), Colors.mix(s, acc, 0.3f),
+			case "lookSolid" -> new Palette(Colors.mix(s, acc, 0.12f * tint), Colors.mix(s, acc, 0.35f * lift), Colors.mix(s, acc, 0.4f), acc, 1f, 1f, t.radius);
+			case "lookGlass" -> new Palette(Colors.mix(s, acc, 0.08f * tint), Colors.mix(s, acc, 0.3f * lift),
 					Colors.alpha(Colors.mix(s, 0xFFFFFFFF, 0.4f), 0x99), acc, 0.42f, 0.62f, t.radius);
 			// The game's own grey: square, with a black edge that turns white under the pointer.
 			case "lookBlocky" -> new Palette(0xFF4A4A4A, Colors.mix(0xFF5C5C5C, acc, 0.2f), 0xFF000000, 0xFFFFFFFF, 1f, 1f, 0f);
@@ -78,7 +89,7 @@ public final class ButtonLook {
 				int dark = Colors.mix(t.surface, 0xFF000000, 0.45f);
 				yield new Palette(Colors.mix(dark, acc, 0.08f), Colors.mix(dark, acc, 0.25f), acc, Colors.mix(acc, 0xFFFFFFFF, 0.4f), 0.9f, 1f, t.radius);
 			}
-			default -> new Palette(Colors.mix(s, acc, 0.12f), Colors.mix(s, acc, 0.35f), Colors.mix(s, acc, 0.4f), acc, 0.92f, 1f, t.radius);
+			default -> new Palette(Colors.mix(s, acc, 0.12f * tint), Colors.mix(s, acc, 0.35f * lift), Colors.mix(s, acc, 0.4f), acc, 0.92f, 1f, t.radius);
 		};
 	}
 

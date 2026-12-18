@@ -129,6 +129,8 @@ public final class MenuStylePage implements Page {
 						relayout();
 					}
 				});
+		// The buttons' colour (not with the game's own buttons).
+		if (!lookNow.equals("lookBlocky")) y = colors(g, Lang.tr("aerion.look.buttonColor"), "buttonColor", x, y + 2, w, mouseX, mouseY);
 		y = cardEnd("buttons", c0, y);
 
 		y = heading(g, Lang.tr("aerion.look.background"), x, y);
@@ -334,6 +336,7 @@ public final class MenuStylePage implements Page {
 		return switch (key) {
 			case "bgTop" -> MenuScene.top(t);
 			case "bgBottom" -> MenuScene.bottom(t);
+			case "buttonColor" -> t.accent;
 			default -> MenuScene.aurora(t);
 		};
 	}

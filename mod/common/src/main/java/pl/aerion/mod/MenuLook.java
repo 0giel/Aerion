@@ -12,6 +12,8 @@ import pl.aerion.mod.hud.HudConfig;
 public final class MenuLook {
 	private MenuLook() {}
 
+	/** The buttons' own colour ("#rrggbb"), or "theme" for the theme's accent. */
+	private static String buttonColor = "theme";
 	private static boolean buttons = true, background = true, player = true;
 	/** The theme beyond the menus (hotbar, tooltips, chat, tabList): off until switched on. */
 	private static java.util.Set<String> parts = java.util.Set.of();
@@ -25,6 +27,7 @@ public final class MenuLook {
 		if (cfg == null) return;
 		JsonObject f = cfg.feature("menus");
 		buttons = !"lookBlocky".equals(look(f));
+		buttonColor = HudConfig.opt(f, "buttonColor", "theme");
 		background = !"0".equals(HudConfig.opt(f, "background", "1"));
 		player = !"0".equals(HudConfig.opt(f, "player", "1"));
 		java.util.Set<String> on = new java.util.HashSet<>();
@@ -68,6 +71,11 @@ public final class MenuLook {
 	/** Reads the settings again at the next question (right after one was changed). */
 	public static void refresh() {
 		at = 0;
+	}
+
+	public static String buttonColor() {
+		read();
+		return buttonColor;
 	}
 
 	public static boolean buttons() {
