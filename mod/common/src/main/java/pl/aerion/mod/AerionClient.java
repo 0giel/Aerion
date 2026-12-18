@@ -75,7 +75,8 @@ public final class AerionClient implements ClientModInitializer {
 		}
 		// Worked out again about every 8 ms, not on each of the many calls in a frame.
 		if (blended == null || now - blendedAt > 8_000_000L) {
-			float e = 1f - (float) Math.pow(1f - Math.max(0f, t), 3);
+			// Slow in, slow out: the change is seen as a move from one look to the other.
+			float c = Math.max(0f, t), e = c * c * c * (c * (c * 6 - 15) + 10);
 			blended = Theme.between(from, to, e);
 			blendedAt = now;
 		}
@@ -86,14 +87,17 @@ public final class AerionClient implements ClientModInitializer {
 	private static volatile Theme themeFrom;
 	private static Theme blended;
 	private static long themeAt, blendedAt;
-	private static final float THEME_FADE_NS = 4.5e8f;
+	private static final float THEME_FADE_NS = 9e8f;
 
 	/**
 	 * Ask the launcher for another theme: it switches to it and writes the theme file again, which
 	 * this mod then reads like any other change. Nothing happens while the launcher is closed.
 	 */
+	private static volatile long fastThemeUntil;
+
 	public static void requestTheme(String id) {
 		if (file == null || id == null || id.isEmpty()) return;
+		fastThemeUntil = System.currentTimeMillis() + 4000;
 		try {
 			Path req = file.resolveSibling("theme-request.json");
 			JsonObject o = new JsonObject();
@@ -227,6 +231,8 @@ public final class AerionClient implements ClientModInitializer {
 		} catch (RuntimeException e) {
 			warnOnce("menu-picture", e);
 		}
+		// Just after a theme was picked in the game the file is watched every tick, so the fade starts at once.
+		if (file != null && System.currentTimeMillis() < fastThemeUntil) reload();
 		if (++ticks % 20 != 0) return;
 		if (file != null) reload();
 		if (hudFile != null) reloadHud();
