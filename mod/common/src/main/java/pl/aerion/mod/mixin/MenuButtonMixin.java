@@ -94,6 +94,41 @@ abstract class MenuButtonMixin extends Screen {
 		addRenderableWidget(mods);
 	}
 
+	/**
+	 * The title screen's top right corner: "Quit Game" moved there (short, as wide as its text),
+	 * the menu's look as a brush icon beside it. "Options" says "Settings" and takes the whole row
+	 * it shared with "Quit Game".
+	 */
+	private void titleCorner() {
+		Screen self = this;
+		String quitText = Component.translatable("menu.quit").getString(), optionsText = Component.translatable("menu.options").getString();
+		net.minecraft.client.gui.components.AbstractWidget quit = null, options = null;
+		for (var child : children()) {
+			if (!(child instanceof net.minecraft.client.gui.components.AbstractWidget wd) || !Game.visible(wd)) continue;
+			String text = wd.getMessage().getString();
+			if (text.equals(quitText)) quit = wd;
+			else if (text.equals(optionsText)) options = wd;
+		}
+		int right = width - 4;
+		if (quit != null) {
+			if (options != null && options.getY() == quit.getY()) options.setWidth(quit.getX() + quit.getWidth() - options.getX());
+			int w = Math.max(60, font.width(quitText) + 16);
+			quit.setWidth(w);
+			quit.setPosition(right - w, 4);
+			right -= w + 4;
+		}
+		if (options != null) options.setMessage(Component.literal(Lang.tr("aerion.menu.settings")));
+		// The menu's look: background, which buttons show, theme - in a panel over this screen.
+		var look = net.minecraft.client.gui.components.SpriteIconButton.builder(Component.literal(Lang.tr("aerion.menu.look")),
+						b -> Game.setScreen(new EditorScreen(new pl.aerion.mod.MenuStylePage(), self)), true)
+				.width(20)
+				.sprite(net.minecraft.resources.Identifier.fromNamespaceAndPath("aerion", "icon/brush"), 15, 15)
+				.build();
+		look.setPosition(right - 20, 4);
+		look.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.menu.look") + " - " + Lang.tr("aerion.menu.lookHint"))));
+		addRenderableWidget(look);
+	}
+
 	@Inject(method = "init", at = @At("TAIL"))
 	private void aerion$menuButton(CallbackInfo ci) {
 		Screen self = this;
@@ -101,17 +136,13 @@ abstract class MenuButtonMixin extends Screen {
 			hideButtons();
 			modsButton();
 		}
-		addRenderableWidget(Button.builder(
-						Component.literal(Lang.tr("aerion.menu.button")),
-						b -> Game.setScreen(new EditorScreen(new HudEditor(), self)))
-				.bounds(width - 64, 4, 60, 20)
-				.build());
 		if (self instanceof TitleScreen) {
-			// The menu's look: background, which buttons show, theme - in a panel over this screen.
-			addRenderableWidget(Button.builder(Component.literal(Lang.tr("aerion.menu.look")),
-							b -> Game.setScreen(new EditorScreen(new pl.aerion.mod.MenuStylePage(), self)))
-					.bounds(width - 64 - 6 - 64, 4, 64, 20)
-					.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.menu.lookHint"))))
+			titleCorner();
+		} else {
+			addRenderableWidget(Button.builder(
+							Component.literal(Lang.tr("aerion.menu.button")),
+							b -> Game.setScreen(new EditorScreen(new HudEditor(), self)))
+					.bounds(width - 64, 4, 60, 20)
 					.build());
 		}
 		java.util.List<int[]> own = new java.util.ArrayList<>();

@@ -290,6 +290,7 @@ public final class Lang {
 			Map.entry("aerion.sec.theme", new String[] {"Theme", "Motyw"}),
 			Map.entry("aerion.hint.theme", new String[] {"Switches the launcher's theme too.", "Zmienia też motyw launchera."}),
 			Map.entry("aerion.menu.look", new String[] {"Look", "Wygląd"}),
+			Map.entry("aerion.menu.settings", new String[] {"Settings", "Ustawienia"}),
 			Map.entry("aerion.menu.lookHint", new String[] {"Background, buttons and theme of this menu.", "Tło, przyciski i motyw tego menu."}),
 			Map.entry("aerion.look.title", new String[] {"Menu look", "Wygląd menu"}),
 			Map.entry("aerion.look.background", new String[] {"Background", "Tło"}),
