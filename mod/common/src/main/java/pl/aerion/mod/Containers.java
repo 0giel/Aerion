@@ -56,6 +56,23 @@ public final class Containers {
 		return Game.screen() instanceof AbstractContainerScreen<?>;
 	}
 
+	private static final int[] VANILLA_RAMP = {0xFF000000, 0xFF373737, 0xFF555555, 0xFF8B8B8B, 0xFFC6C6C6, 0xFFFFFFFF};
+
+	/**
+	 * For the preview in the Aerion menu: the inventory's colours now, darkest to lightest (black
+	 * edge, two dark edges, slot, panel, light edge), the game's greys when its own look is used.
+	 */
+	public static int[] previewRamp() {
+		Look l = look();
+		return l == null ? VANILLA_RAMP : l.ramp;
+	}
+
+	/** The title's colour in the preview. */
+	public static int previewText() {
+		Look l = look();
+		return l == null ? VANILLA_TITLE : l.text;
+	}
+
 	/** The current look, or null for the game's own (theme colours off or the feature off). */
 	private static Look look() {
 		Theme t = AerionClient.colors();

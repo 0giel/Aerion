@@ -258,7 +258,7 @@ public final class AerionMenu implements Page {
 		}
 	}
 
-	private enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, ADD, GAME, LOOK, SKINS }
+	private enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS }
 
 	private enum Sub { GENERAL, LOOK, KEY }
 
@@ -1226,6 +1226,7 @@ public final class AerionMenu implements Page {
 			case KEYS -> keysPage();
 			case ADD -> addPage();
 			case GAME -> gamePage();
+			case INVENTORY -> inventoryPage();
 			case LOOK -> lookPage();
 			case SKINS -> skinsPage();
 		}
@@ -1418,8 +1419,8 @@ public final class AerionMenu implements Page {
 	private void cardsTabs(int left, int top, int winW) {
 		Theme t = AerionClient.theme();
 		Logo.draw(g, t, left + 9, top + 6, 12);
-		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.LOOK};
-		String[] icons = {"features", "sounds", "waypoints", "mirrors", "keys", "addMods", "inventory", "look"};
+		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.INVENTORY, Section.LOOK};
+		String[] icons = {"features", "sounds", "waypoints", "mirrors", "keys", "addMods", "brush", "inventory", "look"};
 		if (!GameMods.available()) {
 			tabs = without(tabs, 5);
 			icons = without(icons, 5);
@@ -1909,7 +1910,7 @@ public final class AerionMenu implements Page {
 			case 0 -> liveList(cfg, hudGroups);
 			case 1 -> liveList(cfg, gameGroups);
 			case 2 -> {
-				liveNav(Section.GAME, Section.LOOK);
+				liveNav(Section.GAME, Section.INVENTORY, Section.LOOK);
 				if (Minecraft.getInstance().level != null) {
 					liveAction("screenshots", "aerion.menuShot.take", "aerion.hint.takePicture", () -> pl.aerion.mod.MenuShots.ask(false));
 					liveAction("freelook", "aerion.menuShot.takePanorama", "aerion.hint.takePanorama", () -> pl.aerion.mod.MenuShots.ask(true));
@@ -2037,6 +2038,7 @@ public final class AerionMenu implements Page {
 			case KEYS -> keysPage();
 			case ADD -> addPage();
 			case GAME -> gamePage();
+			case INVENTORY -> inventoryPage();
 			case LOOK -> lookPage();
 			case SKINS -> skinsPage();
 			default -> {}
@@ -2045,7 +2047,8 @@ public final class AerionMenu implements Page {
 
 	private static String navIcon(Section s) {
 		return switch (s) {
-			case GAME -> "inventory";
+			case GAME -> "brush";
+			case INVENTORY -> "inventory";
 			case LOOK -> "look";
 			case PROFILES -> "packs";
 			case SOUNDS -> "sounds";
@@ -2812,7 +2815,8 @@ public final class AerionMenu implements Page {
 		if (GameMods.available()) ny = navItem(nx, ny, Section.ADD, "addMods", "aerion.nav.addMods");
 		ny += gap;
 		ny = navHead(nx, ny, "aerion.navhead.look");
-		ny = navItem(nx, ny, Section.GAME, "inventory", "aerion.nav.game");
+		ny = navItem(nx, ny, Section.GAME, "brush", "aerion.nav.game");
+		ny = navItem(nx, ny, Section.INVENTORY, "inventory", "aerion.nav.inventory");
 		ny = navItem(nx, ny, Section.LOOK, "look", "aerion.nav.look");
 		if (GameMods.available()) navItem(nx, ny, Section.SKINS, "skinLayers", "aerion.nav.skins");
 		if (animationsOn() && navY >= 0) block(nx + 2, Math.round(navY) + 1, 14, 14, accent);
@@ -2942,7 +2946,8 @@ public final class AerionMenu implements Page {
 	private String where(String owner) {
 		return switch (owner) {
 			case "mirrors" -> Lang.tr("aerion.nav.mirrors");
-			case "menus", "inventory" -> Lang.tr("aerion.nav.game");
+			case "menus" -> Lang.tr("aerion.nav.game");
+			case "inventory" -> Lang.tr("aerion.nav.inventory");
 			default -> name(owner);
 		};
 	}
@@ -2950,7 +2955,8 @@ public final class AerionMenu implements Page {
 	private void openOwner(String owner) {
 		switch (owner) {
 			case "mirrors" -> go(Section.MIRRORS, null);
-			case "menus", "inventory" -> go(Section.GAME, null);
+			case "menus" -> go(Section.GAME, null);
+			case "inventory" -> go(Section.INVENTORY, null);
 			default -> go(List.of(Features.MODULE_IDS).contains(owner) ? Section.HUD : Section.FEATURES, owner);
 		}
 	}
@@ -3136,6 +3142,7 @@ public final class AerionMenu implements Page {
 			case KEYS -> "keys";
 			case ADD -> "addMods";
 			case GAME -> "game";
+			case INVENTORY -> "inventory";
 			case LOOK -> "look";
 			case SKINS -> "skins";
 		};
@@ -3204,7 +3211,7 @@ public final class AerionMenu implements Page {
 	}
 
 	private boolean searchable() {
-		return detail == null && capturing == null && section != Section.KEYS && section != Section.LOOK && section != Section.GAME && section != Section.WAYPOINTS && section != Section.MIRRORS && section != Section.PROFILES;
+		return detail == null && capturing == null && section != Section.KEYS && section != Section.LOOK && section != Section.GAME && section != Section.INVENTORY && section != Section.WAYPOINTS && section != Section.MIRRORS && section != Section.PROFILES;
 	}
 
 	/** Typing goes straight here, so there is nothing to click first. */
@@ -4966,12 +4973,70 @@ public final class AerionMenu implements Page {
 		}
 		note(Lang.tr("aerion.hint.menus"));
 		endCard();
+	}
+
+	/** The inventory's colours, with a preview of an inventory in them on top. */
+	private void inventoryPage() {
+		HudConfig cfg = AerionClient.hud();
 		JsonObject inv = cfg.feature("inventory");
+		beginCard(Lang.tr("aerion.sec.preview"));
+		inventoryPreview();
+		endCard();
 		beginCard(Lang.tr("aerion.feature.inventory"));
 		toggle(Lang.tr("aerion.panel.enabled"), HudConfig.bool(inv, "enabled", true), v -> inv.addProperty("enabled", v));
 		for (Option o : OPTIONS.get("inventory")) option(inv, o, "inventory");
 		note(Lang.tr("aerion.desc.inventory"));
 		endCard();
+	}
+
+	private static final net.minecraft.world.item.ItemStack[] PREVIEW_ITEMS = {
+		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD),
+		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE),
+		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 12),
+		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 48),
+		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64),
+		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 23),
+		new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 3)
+	};
+
+	/**
+	 * A small inventory in the colours set below, drawn like the game's: the panel with its light
+	 * and dark edges, a title, three rows of slots and the hotbar, a few items in them.
+	 */
+	private void inventoryPreview() {
+		beginRow("inventoryPreview");
+		int[] r = pl.aerion.mod.Containers.previewRamp();
+		int out = r[0], d2 = r[1], d1 = r[2], slot = r[3], panel = r[4], hi = r[5];
+		int cell = 18, pw = 9 * cell + 14, ph = 17 + 3 * cell + 4 + cell + 7;
+		int px = x + Math.max(0, (colW - pw) / 2), py = y + 2;
+		// The edge: black outside, light at the top and left, dark at the bottom and right.
+		g.fill(px + 1, py, px + pw - 1, py + 1, out);
+		g.fill(px + 1, py + ph - 1, px + pw - 1, py + ph, out);
+		g.fill(px, py + 1, px + 1, py + ph - 1, out);
+		g.fill(px + pw - 1, py + 1, px + pw, py + ph - 1, out);
+		g.fill(px + 1, py + 1, px + pw - 2, py + 3, hi);
+		g.fill(px + 1, py + 3, px + 3, py + ph - 2, hi);
+		g.fill(px + 3, py + ph - 3, px + pw - 1, py + ph - 1, d1);
+		g.fill(px + pw - 3, py + 2, px + pw - 1, py + ph - 3, d1);
+		g.fill(px + 3, py + 3, px + pw - 3, py + ph - 3, panel);
+		Txt.draw(g, Lang.tr("aerion.nav.inventory"), px + 8, py + 10, SMALL, 0xFF000000 | pl.aerion.mod.Containers.previewText());
+		int sx = px + 7, sy = py + 17, k = 0;
+		for (int row = 0; row < 4; row++) {
+			int ry = sy + row * cell + (row == 3 ? 4 : 0);
+			for (int c = 0; c < 9; c++) {
+				int cx = sx + c * cell;
+				g.fill(cx, ry, cx + 17, ry + 1, d2);
+				g.fill(cx, ry + 1, cx + 1, ry + 17, d2);
+				g.fill(cx + 1, ry + 17, cx + 18, ry + 18, hi);
+				g.fill(cx + 17, ry + 1, cx + 18, ry + 17, hi);
+				g.fill(cx + 1, ry + 1, cx + 17, ry + 17, slot);
+				// A few items: the hotbar's first ones, two in the rows above.
+				net.minecraft.world.item.ItemStack item = row == 3 && c < 5 ? PREVIEW_ITEMS[c] : row == 0 && c == 2 ? PREVIEW_ITEMS[5] : row == 1 && c == 6 ? PREVIEW_ITEMS[6] : null;
+				if (item != null) g.item(item, cx + 1, ry + 1);
+			}
+		}
+		y += ph + 6;
+		endRow();
 	}
 
 	/** The player's themes as tiles; a click asks the launcher to switch to that one. */
