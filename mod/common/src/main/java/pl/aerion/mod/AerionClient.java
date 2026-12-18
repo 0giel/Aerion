@@ -65,8 +65,28 @@ public final class AerionClient implements ClientModInitializer {
 
 	/** The active theme, or null for the game's own look. */
 	public static Theme theme() {
-		return theme;
+		Theme from = themeFrom, to = theme;
+		if (from == null || to == null) return to;
+		long now = System.nanoTime();
+		float t = (now - themeAt) / THEME_FADE_NS;
+		if (t >= 1f) {
+			themeFrom = null;
+			return to;
+		}
+		// Worked out again about every 8 ms, not on each of the many calls in a frame.
+		if (blended == null || now - blendedAt > 8_000_000L) {
+			float e = 1f - (float) Math.pow(1f - Math.max(0f, t), 3);
+			blended = Theme.between(from, to, e);
+			blendedAt = now;
+		}
+		return blended;
 	}
+
+	/** A new theme fades in from the old one instead of jumping (when animations are on). */
+	private static volatile Theme themeFrom;
+	private static Theme blended;
+	private static long themeAt, blendedAt;
+	private static final float THEME_FADE_NS = 4.5e8f;
 
 	/**
 	 * Ask the launcher for another theme: it switches to it and writes the theme file again, which
@@ -363,7 +383,15 @@ public final class AerionClient implements ClientModInitializer {
 			if (m == modified) return;
 			modified = m;
 			JsonObject o = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
-			theme = Theme.parse(o);
+			Theme next = Theme.parse(o), shown = theme();
+			if (shown != null && next.animations) {
+				themeFrom = shown;
+				blended = null;
+				themeAt = System.nanoTime();
+			} else {
+				themeFrom = null;
+			}
+			theme = next;
 			LOG.info("Aerion UI: theme \"{}\"", theme.name);
 		} catch (Exception e) {
 			if (modified != -1) LOG.warn("Aerion UI: can't read {}: {}", file, e.toString());

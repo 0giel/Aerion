@@ -86,6 +86,36 @@ public final class Theme {
 		choices = java.util.List.copyOf(list);
 	}
 
+	/** Halfway between two themes (`t` 0 = `a`, 1 = `b`): colours mixed, everything else from `b`. */
+	private Theme(Theme a, Theme b, float t) {
+		name = b.name;
+		id = b.id;
+		choices = b.choices;
+		light = b.light;
+		bg = Colors.mix(a.bg, b.bg, t);
+		surface = Colors.mix(a.surface, b.surface, t);
+		surface2 = Colors.mix(a.surface2, b.surface2, t);
+		border = Colors.mix(a.border, b.border, t);
+		text = Colors.mix(a.text, b.text, t);
+		textMuted = Colors.mix(a.textMuted, b.textMuted, t);
+		accent = Colors.mix(a.accent, b.accent, t);
+		accentText = Colors.mix(a.accentText, b.accentText, t);
+		int n = Math.max(a.gradient.length, b.gradient.length);
+		gradient = new int[n];
+		for (int i = 0; i < n; i++) gradient[i] = Colors.mix(a.gradient[Math.min(i, a.gradient.length - 1)], b.gradient[Math.min(i, b.gradient.length - 1)], t);
+		radius = b.radius;
+		colors = b.colors;
+		particles = b.particles;
+		logo = b.logo;
+		animations = b.animations;
+		backgroundFile = b.backgroundFile;
+		backgroundDim = b.backgroundDim;
+	}
+
+	public static Theme between(Theme a, Theme b, float t) {
+		return new Theme(a, b, t);
+	}
+
 	public static Theme parse(JsonObject o) {
 		return new Theme(o);
 	}
