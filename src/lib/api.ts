@@ -124,6 +124,11 @@ export function screenshotUrl(id: string, name: string): string {
   return `${LOCAL_IMG}instance/${encodeURIComponent(id)}/screenshots/${encodeURIComponent(name)}`;
 }
 
+/** A screenshot's small copy for galleries (made by the launcher once, then cached). */
+export function screenshotThumbUrl(id: string, name: string): string {
+  return `${screenshotUrl(id, name)}?thumb=1`;
+}
+
 export function worldIconUrl(id: string, folder: string): string {
   return `${LOCAL_IMG}instance/${encodeURIComponent(id)}/world/${encodeURIComponent(folder)}`;
 }

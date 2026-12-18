@@ -7,7 +7,7 @@
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { router } from "../stores/router.svelte";
-  import { commands, errorMessage, screenshotUrl } from "../api";
+  import { commands, errorMessage, screenshotThumbUrl, screenshotUrl } from "../api";
   import type { GalleryShot } from "../bindings";
   import { formatRelative, t } from "../i18n/index.svelte";
 
@@ -91,6 +91,13 @@
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "Delete" && current) void remove(current);
   }
+
+  // The page shows first; the pictures (small copies) start loading a moment later and fade in.
+  let ready = $state(false);
+  $effect(() => {
+    const id = setTimeout(() => (ready = true), 120);
+    return () => clearTimeout(id);
+  });
 </script>
 
 <svelte:window {onkeydown} />
@@ -125,7 +132,13 @@
     <div class="gallery">
       {#each shots as s, i (key(s))}
         <button class="shot" onclick={() => (open = i)} title={s.name}>
-          <img src={url(s)} alt={s.name} loading="lazy" />
+          {#if ready}<img
+              src={screenshotThumbUrl(s.instanceId, s.name)}
+              alt={s.name}
+              loading="lazy"
+              decoding="async"
+              onload={(e) => e.currentTarget.classList.add("in")}
+            />{/if}
           <span class="tiny tag who">{s.instanceName}</span>
           <span class="tiny tag when">{formatRelative(s.taken)}</span>
         </button>
@@ -227,12 +240,18 @@
     aspect-ratio: 16 / 9;
     cursor: zoom-in;
   }
+  .shot img:global(.in) {
+    opacity: 1;
+  }
   .shot img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform var(--dur) var(--ease);
+    opacity: 0;
+    transition:
+      transform var(--dur) var(--ease),
+      opacity 0.25s ease;
   }
   .shot:hover img {
     transform: scale(1.03);

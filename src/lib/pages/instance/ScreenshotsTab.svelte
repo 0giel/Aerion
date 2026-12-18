@@ -4,7 +4,7 @@
   import Modal from "../../components/Modal.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
-  import { commands, errorMessage, screenshotUrl, type Instance } from "../../api";
+  import { commands, errorMessage, screenshotThumbUrl, screenshotUrl, type Instance } from "../../api";
   import type { Screenshot } from "../../bindings";
   import { formatRelative, t } from "../../i18n/index.svelte";
 
@@ -47,6 +47,13 @@
     if (e.key === "ArrowRight") step(1);
     else if (e.key === "ArrowLeft") step(-1);
   }
+
+  // The page shows first; the pictures (small copies) start loading a moment later and fade in.
+  let ready = $state(false);
+  $effect(() => {
+    const id = setTimeout(() => (ready = true), 120);
+    return () => clearTimeout(id);
+  });
 </script>
 
 <svelte:window {onkeydown} />
@@ -69,7 +76,13 @@
     <div class="gallery">
       {#each shots as s, i (s.name)}
         <button class="shot" onclick={() => (open = i)} title={s.name}>
-          <img src={screenshotUrl(instance.id, s.name)} alt={s.name} loading="lazy" />
+          {#if ready}<img
+              src={screenshotThumbUrl(instance.id, s.name)}
+              alt={s.name}
+              loading="lazy"
+              decoding="async"
+              onload={(e) => e.currentTarget.classList.add("in")}
+            />{/if}
           <span class="tiny when">{formatRelative(s.taken)}</span>
         </button>
       {/each}
@@ -121,11 +134,16 @@
     aspect-ratio: 16 / 9;
     cursor: zoom-in;
   }
+  .shot img:global(.in) {
+    opacity: 1;
+  }
   .shot img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
+    opacity: 0;
+    transition: opacity 0.25s ease;
   }
   .when {
     position: absolute;

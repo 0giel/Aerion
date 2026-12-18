@@ -357,6 +357,15 @@ pub fn local_img<R: Runtime>(
     let app = ctx.app_handle().clone();
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>();
+        // `?thumb=1` on a screenshot: a small copy for galleries (made once, kept in the cache).
+        let thumb = request
+            .uri()
+            .query()
+            .is_some_and(|q| q.split('&').any(|p| p == "thumb=1"));
+        let shot = matches!(
+            parse_local_img(request.uri().path()),
+            Some(LocalImg::Screenshot { .. })
+        );
         let file = match parse_local_img(request.uri().path()) {
             Some(LocalImg::InstanceIcon { id, file }) => state.instances.icon_file(&id, &file),
             Some(LocalImg::Skin(id)) => state.skins.file(&id),
@@ -396,6 +405,20 @@ pub fn local_img<R: Runtime>(
         let Ok(path) = file else {
             return responder.respond(empty(StatusCode::BAD_REQUEST));
         };
+        if thumb && shot {
+            return match screenshot_thumb(state.paths.image_cache_dir(), path).await {
+                Some(data) => responder.respond(
+                    Response::builder()
+                        .status(StatusCode::OK)
+                        .header(header::CONTENT_TYPE, "image/jpeg")
+                        .header(header::CACHE_CONTROL, "max-age=31536000, immutable")
+                        .header("X-Content-Type-Options", "nosniff")
+                        .body(data)
+                        .unwrap_or_default(),
+                ),
+                None => responder.respond(empty(StatusCode::NOT_FOUND)),
+            };
+        }
         let Ok(data) = tokio::fs::read(&path).await else {
             return responder.respond(empty(StatusCode::NOT_FOUND));
         };
@@ -410,6 +433,56 @@ pub fn local_img<R: Runtime>(
             .body(data);
         responder.respond(resp.unwrap_or_default());
     });
+}
+
+/// Widest side of a screenshot's gallery copy, in pixels.
+const THUMB: u32 = 480;
+
+/// A screenshot's small JPEG copy, from the image cache or made now (keyed by the file's path,
+/// time and size, so a changed file gets a new one; the cache trimming removes old ones).
+async fn screenshot_thumb(
+    cache_dir: std::path::PathBuf,
+    path: std::path::PathBuf,
+) -> Option<Vec<u8>> {
+    let meta = tokio::fs::metadata(&path).await.ok()?;
+    let stamp = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_millis();
+    let key = format!(
+        "shot-{}",
+        sha1_hex(format!("{}|{stamp}|{}", path.display(), meta.len()).as_bytes())
+    );
+    let cached = cache_dir.join(&key);
+    if let Ok(data) = tokio::fs::read(&cached).await {
+        return Some(data);
+    }
+    let data = tokio::fs::read(&path).await.ok()?;
+    let small = tokio::task::spawn_blocking(move || thumb_jpeg(&data))
+        .await
+        .ok()??;
+    let _ = tokio::fs::create_dir_all(&cache_dir).await;
+    let _ = tokio::fs::write(&cached, &small).await;
+    Some(small)
+}
+
+fn thumb_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(16384);
+    limits.max_image_height = Some(16384);
+    limits.max_alloc = Some(512 * 1024 * 1024);
+    reader.limits(limits);
+    let small = reader.decode().ok()?.thumbnail(THUMB, THUMB).into_rgb8();
+    let mut out = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82)
+        .encode_image(&small)
+        .ok()?;
+    Some(out)
 }
 
 pub(crate) fn percent_decode(s: &str) -> String {
