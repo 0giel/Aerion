@@ -87,7 +87,7 @@ public final class AerionClient implements ClientModInitializer {
 	private static volatile Theme themeFrom;
 	private static Theme blended;
 	private static long themeAt, blendedAt;
-	private static final float THEME_FADE_NS = 9e8f;
+	private static final float THEME_FADE_NS = 6e8f;
 
 	/**
 	 * Ask the launcher for another theme: it switches to it and writes the theme file again, which

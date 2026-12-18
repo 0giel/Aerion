@@ -339,6 +339,51 @@ public final class AerionMenu implements Page {
 
 	public AerionMenu() {}
 
+	/** The look last shown, and the colours it is coming from while it changes (see `lookPalette`). */
+	private static String shownLook;
+	private static int[] lookFrom, lookShown;
+	private static long lookAt;
+	private static float cornersNow = 1f;
+
+	/**
+	 * The menu's colours in a look, from the theme's (`base`: surface, sidebar, tile, control, line,
+	 * track, text, muted), then its see-through amount and corner roundness (per mille).
+	 */
+	private static int[] lookPalette(String look, int[] base, int accent) {
+		int surface = base[0], sidebar = base[1], tile = base[2], control = base[3], line = base[4], track = base[5], text = base[6], muted = base[7];
+		int corners = 1000;
+		switch (look) {
+			case "lookGlass" -> {
+				tile = Colors.alpha(tile, 0x99);
+				control = Colors.alpha(control, 0xB0);
+				sidebar = Colors.alpha(sidebar, 0x70);
+				line = Colors.alpha(Colors.mix(surface, text, 0.35f), 0x90);
+			}
+			case "lookBlocky" -> {
+				// The game's own grey screens: square, flat, with a black edge.
+				surface = 0xFF2B2B2B;
+				sidebar = 0xFF1E1E1E;
+				tile = 0xFF373737;
+				control = 0xFF474747;
+				line = 0xFF000000;
+				track = 0xFF5A5A5A;
+				text = 0xFFFFFFFF;
+				muted = 0xFFA8A8A8;
+				corners = 0;
+			}
+			case "lookNeon" -> {
+				surface = Colors.mix(surface, 0xFF000000, 0.45f);
+				sidebar = Colors.mix(surface, 0xFF000000, 0.25f);
+				tile = Colors.mix(surface, accent, 0.07f);
+				control = Colors.mix(surface, accent, 0.16f);
+				line = Colors.alpha(accent, 0xB0);
+				track = Colors.mix(surface, accent, 0.3f);
+			}
+			default -> {}
+		}
+		return new int[] {surface, sidebar, tile, control, line, track, text, muted, glassFor(look), corners};
+	}
+
 	private boolean openSounded;
 
 	/** Opens on the HUD profiles. */
@@ -899,34 +944,37 @@ public final class AerionMenu implements Page {
 		control = Colors.mix(surface, text, 0.09f);
 		track = Colors.mix(surface, text, 0.2f);
 		String look = menuLook();
-		switch (look) {
-			case "lookGlass" -> {
-				tile = Colors.alpha(tile, 0x99);
-				control = Colors.alpha(control, 0xB0);
-				sidebar = Colors.alpha(sidebar, 0x70);
-				line = Colors.alpha(Colors.mix(surface, text, 0.35f), 0x90);
-			}
-			case "lookBlocky" -> {
-				// The game's own grey screens: square, flat, with a black edge.
-				surface = 0xFF2B2B2B;
-				sidebar = 0xFF1E1E1E;
-				tile = 0xFF373737;
-				control = 0xFF474747;
-				line = 0xFF000000;
-				track = 0xFF5A5A5A;
-				text = 0xFFFFFFFF;
-				muted = 0xFFA8A8A8;
-			}
-			case "lookNeon" -> {
-				surface = Colors.mix(surface, 0xFF000000, 0.45f);
-				sidebar = Colors.mix(surface, 0xFF000000, 0.25f);
-				tile = Colors.mix(surface, accent, 0.07f);
-				control = Colors.mix(surface, accent, 0.16f);
-				line = Colors.alpha(accent, 0xB0);
-				track = Colors.mix(surface, accent, 0.3f);
-			}
-			default -> {}
+		int[] base = {surface, sidebar, tile, control, line, track, text, muted};
+		int[] lookTo = lookPalette(look, base, accent);
+		long lookNow = System.nanoTime();
+		if (shownLook == null) shownLook = look;
+		if (!look.equals(shownLook)) {
+			// From what was on screen (also when it was itself still changing).
+			lookFrom = lookShown != null ? lookShown : lookPalette(shownLook, base, accent);
+			shownLook = look;
+			lookAt = lookNow;
 		}
+		float lt = lookFrom == null || !animationsOn() ? 1f : Math.min(1f, (lookNow - lookAt) / 4.5e8f);
+		int[] pal = lookTo;
+		if (lt < 1f) {
+			float e = lt * lt * lt * (lt * (lt * 6 - 15) + 10);
+			pal = new int[lookTo.length];
+			for (int i = 0; i < 8; i++) pal[i] = Colors.mix(lookFrom[i], lookTo[i], e);
+			for (int i = 8; i < lookTo.length; i++) pal[i] = Math.round(lookFrom[i] + (lookTo[i] - lookFrom[i]) * e);
+		} else {
+			lookFrom = null;
+		}
+		lookShown = pal;
+		surface = pal[0];
+		sidebar = pal[1];
+		tile = pal[2];
+		control = pal[3];
+		line = pal[4];
+		track = pal[5];
+		text = pal[6];
+		muted = pal[7];
+		glassBlend = pal[8];
+		cornersNow = pal[9] / 1000f;
 		long now = System.nanoTime();
 		if (!openSounded) {
 			openSounded = true;
@@ -978,7 +1026,7 @@ public final class AerionMenu implements Page {
 			// Not while a module is dragged: the panel would jump about under the pointer.
 			if (hudDrag == null) liveSide(focusId, focus);
 		}
-		Draw.corners = look.equals("lookBlocky") ? 0f : 1f;
+		Draw.corners = cornersNow;
 		g.push();
 		g.scale(1f / toUnits);
 		Gfx.pixels(p);
@@ -2493,8 +2541,15 @@ public final class AerionMenu implements Page {
 		return cfg == null ? "lookTheme" : HudConfig.opt(cfg.feature("menus"), "look", "lookTheme");
 	}
 
+	/** The menu's see-through amount this frame (mid-way while the look changes), or -1 before the first frame. */
+	private static int glassBlend = -1;
+
 	private static int glass() {
-		switch (menuLook()) {
+		return glassBlend >= 0 ? glassBlend : glassFor(menuLook());
+	}
+
+	private static int glassFor(String look) {
+		switch (look) {
 			case "lookSolid", "lookBlocky" -> {
 				return 0xFF;
 			}
