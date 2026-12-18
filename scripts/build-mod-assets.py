@@ -130,7 +130,7 @@ ICONS = {
     "text": '<g transform="scale(0.09375)" fill="currentColor"><path d="M212,56V88a12,12,0,0,1-24,0V68H140V188h20a12,12,0,0,1,0,24H96a12,12,0,0,1,0-24h20V68H68V88a12,12,0,0,1-24,0V56A12,12,0,0,1,56,44H200A12,12,0,0,1,212,56Z"/></g>',
 }
 # Shared with the launcher's own icon set.
-FROM_LAUNCHER = {"packSets": "layers", "armor": "shield", "clock": "clock", "memory": "cpu", "zoom": "search", "freelook": "eye", "fullbright": "sun", "back": "arrowLeft", "close": "x", "look": "palette", "undo": "undo", "keys": "key", "reset": "refresh", "settings": "sliders", "hide": "eyeOff", "play": "play", "search": "search", "items": "package", "day": "moon", "perspective": "user", "screens": "monitor", "scoreboard": "list", "packs": "layers", "armorWarn": "alert", "features": "sparkles", "fovLock": "lock", "inventory": "grid", "invSearch": "search", "check": "check", "redo": "redo", "copy": "copy", "worldColor": "palette", "chevronDown": "chevronDown", "chevronUp": "chevronUp", "addMods": "download", "trash": "trash"}
+FROM_LAUNCHER = {"packSets": "layers", "armor": "shield", "clock": "clock", "memory": "cpu", "zoom": "search", "freelook": "eye", "fullbright": "sun", "back": "arrowLeft", "close": "x", "look": "palette", "undo": "undo", "keys": "key", "reset": "refresh", "settings": "sliders", "hide": "eyeOff", "play": "play", "search": "search", "items": "package", "day": "moon", "perspective": "user", "screens": "monitor", "scoreboard": "list", "packs": "layers", "armorWarn": "alert", "features": "sparkles", "fovLock": "lock", "inventory": "grid", "invSearch": "search", "check": "check", "redo": "redo", "copy": "copy", "worldColor": "palette", "chevronDown": "chevronDown", "chevronUp": "chevronUp", "addMods": "download", "trash": "trash", "brush": "brush", "shirt": "shirt", "navMods": "navMods"}
 
 
 def launcher_icons():
@@ -208,6 +208,25 @@ LLGsWWWWWWWsGLs
 """
 
 
+BRUSH = """
+............Ws.
+...........WWWs
+..........WWWWs
+.........WWWWs.
+........WWWWs..
+.......WWWWs...
+......LLLLs....
+.....GGGGs.....
+....GGGGs......
+...abbG........
+..abbbc........
+.abbbbc........
+abbbbc.........
+abbc...........
+.cc............
+"""
+
+
 def mods_sprite():
     """The title screen's "Mods" (a block with a green plus) and skin (a shirt) buttons, drawn
     like the game's own 15 px icons (white, a soft shadow, one small coloured part)."""
@@ -215,6 +234,7 @@ def mods_sprite():
               "s": (45, 45, 45, 255), "a": (150, 255, 150, 255), "b": (72, 214, 92, 255), "c": (30, 140, 52, 255)}
     sprite_png(MODS, colors, "mods.png")
     sprite_png(SKIN, colors, "skin.png")
+    sprite_png(BRUSH, colors, "brush.png")
 
 
 def sprite_png(art, colors, name):

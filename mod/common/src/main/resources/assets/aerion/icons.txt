@@ -1,4 +1,4 @@
-64 6 384 1152
+64 6 384 1216
 fps
 coords
 direction
@@ -107,3 +107,6 @@ chevronDown
 chevronUp
 addMods
 trash
+brush
+shirt
+navMods

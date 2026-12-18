@@ -84,14 +84,8 @@ abstract class MenuButtonMixin extends Screen {
 		if (together) for (var wd : row) wd.setX(wd.getX() - 12);
 		int x = row.get(row.size() - 1).getX() + 24;
 		Screen self = this;
-		var mods = net.minecraft.client.gui.components.SpriteIconButton.builder(Component.literal(Lang.tr("aerion.menu.mods")),
-						b -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.modsFromTitle(), self)), true)
-				.width(20)
-				.sprite(net.minecraft.resources.Identifier.fromNamespaceAndPath("aerion", "icon/mods"), 15, 15)
-				.build();
-		mods.setPosition(x, y);
-		mods.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.menu.modsHint"))));
-		addRenderableWidget(mods);
+		iconButton("mods", "navMods", Lang.tr("aerion.menu.mods"), Lang.tr("aerion.menu.modsHint"), x, y,
+				() -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.modsFromTitle(), self)));
 	}
 
 	/**
@@ -119,14 +113,34 @@ abstract class MenuButtonMixin extends Screen {
 		}
 		if (options != null) options.setMessage(Component.literal(Lang.tr("aerion.menu.settings")));
 		// The menu's look: background, which buttons show, theme - in a panel over this screen.
-		var look = net.minecraft.client.gui.components.SpriteIconButton.builder(Component.literal(Lang.tr("aerion.menu.look")),
-						b -> Game.setScreen(new EditorScreen(new pl.aerion.mod.MenuStylePage(), self)), true)
-				.width(20)
-				.sprite(net.minecraft.resources.Identifier.fromNamespaceAndPath("aerion", "icon/brush"), 15, 15)
-				.build();
-		look.setPosition(right - 20, 4);
-		look.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.menu.look") + " - " + Lang.tr("aerion.menu.lookHint"))));
-		addRenderableWidget(look);
+		iconButton("brush", "brush", Lang.tr("aerion.menu.look"), Lang.tr("aerion.menu.look") + " - " + Lang.tr("aerion.menu.lookHint"), right - 20, 4,
+				() -> Game.setScreen(new EditorScreen(new pl.aerion.mod.MenuStylePage(), self)));
+	}
+
+	/**
+	 * A small square button with an icon: with the game's own buttons the pixel sprite
+	 * (`aerion:icon/<sprite>`), with Aerion's themed buttons the smooth icon (`icon` from the
+	 * menu's icon set) drawn over a themed button.
+	 */
+	private void iconButton(String sprite, String icon, String label, String tip, int x, int y, Runnable press) {
+		var tooltip = net.minecraft.client.gui.components.Tooltip.create(Component.literal(tip));
+		if (pl.aerion.mod.AerionClient.buttons() == null) {
+			var b = net.minecraft.client.gui.components.SpriteIconButton.builder(Component.literal(label), x0 -> press.run(), true)
+					.width(20)
+					.sprite(net.minecraft.resources.Identifier.fromNamespaceAndPath("aerion", "icon/" + sprite), 15, 15)
+					.build();
+			b.setPosition(x, y);
+			b.setTooltip(tooltip);
+			addRenderableWidget(b);
+			return;
+		}
+		Button b = Button.builder(Component.empty(), x0 -> press.run()).bounds(x, y, 20, 20).tooltip(tooltip).build();
+		addRenderableWidget(b);
+		addRenderableWidget(Painter.of(g -> {
+			if (!Game.visible(b)) return;
+			int a = Math.round(b.getAlpha() * 255);
+			if (a > 8) pl.aerion.mod.Icons.draw(g, icon, b.getX() + 3.5f, b.getY() + 3.5f, 13, pl.aerion.mod.Colors.alpha(0xFFFFFFFF, a));
+		}));
 	}
 
 	@Inject(method = "init", at = @At("TAIL"))
@@ -169,15 +183,9 @@ abstract class MenuButtonMixin extends Screen {
 					.bounds(b[0], b[1], b[2], b[3])
 					.build();
 			if (skins) {
-				var skin = net.minecraft.client.gui.components.SpriteIconButton.builder(Component.literal(Lang.tr("aerion.nav.skins")),
-								x -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.skinsFromTitle(), self)), true)
-						.width(20)
-						.sprite(net.minecraft.resources.Identifier.fromNamespaceAndPath("aerion", "icon/skin"), 15, 15)
-						.build();
-				if (outside) skin.setPosition(b[0] + b[2] + 4, b[1]);
-				else skin.setPosition(card[0] + card[2] - 20, card[1]);
-				skin.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.nav.skins"))));
-				addRenderableWidget(skin);
+				int sx = outside ? b[0] + b[2] + 4 : card[0] + card[2] - 20, sy = outside ? b[1] : card[1];
+				iconButton("skin", "shirt", Lang.tr("aerion.nav.skins"), Lang.tr("aerion.nav.skins"), sx, sy,
+						() -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.skinsFromTitle(), self)));
 			}
 			int[] m = TitleCard.model(card);
 			Minecraft mc = Minecraft.getInstance();
