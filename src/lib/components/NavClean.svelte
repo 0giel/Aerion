@@ -9,7 +9,7 @@
   import Icon from "./Icon.svelte";
   import SkinFace from "./SkinFace.svelte";
   import Logo from "./Logo.svelte";
-  import { layout, type NavDef, type Tool } from "../stores/layout.svelte";
+  import { layout, type NavDef } from "../stores/layout.svelte";
   import { reorderable } from "../reorder";
   import { themes } from "../theme/engine.svelte";
   import { dashboards } from "../stores/dashboards.svelte";
@@ -20,8 +20,6 @@
 
   let { onpalette }: { onpalette: () => void } = $props();
 
-  /** Pages that live as icons with the tools instead of among the pages. */
-  const TOOLS = new Set<Page>(["settings", "console", "accounts"]);
   /** Pages in the open before the rest goes under "More": few, so the eye has one place to go. */
   const SHOWN = 5;
 
@@ -29,7 +27,9 @@
   const vertical = $derived(side === "left" || side === "right");
   /** A side menu as a slim column of icons (the "icons" and "hover" menu styles). */
   const slim = $derived(vertical && layout.mode !== "fixed");
-  const pages = $derived(layout.nav.filter((i) => i.visible && !TOOLS.has(i.page)));
+  const pages = $derived(
+    layout.nav.filter((i) => i.visible && i.id !== "accounts" && !layout.tools.includes(i.id)),
+  );
   const main = $derived(pages.slice(0, SHOWN));
   const rest = $derived(pages.slice(SHOWN));
   const spring = $derived(layout.springy && themes.active.motion.enabled && !themes.reducedMotion);
@@ -42,25 +42,29 @@
     (p === "settings" && router.page === "themeEditor");
   const restActive = $derived(rest.some((i) => active(i.page)) || router.page === "dashboard");
 
-  // The foot's small buttons can be dragged into another order.
-  const TOOL_ICON: Record<Tool, string> = {
+  // The foot's small buttons: search, "customize menu" and the pages the player put down there.
+  // They can be dragged into another order.
+  const OWN_ICON: Record<string, string> = {
     search: "search",
+    customize: "sliders",
     console: "terminal",
     settings: "settings",
-    customize: "sliders",
   };
-  const TOOL_LABEL: Record<Tool, string> = {
-    search: "common.search",
-    console: "nav.console",
-    settings: "nav.settings",
-    customize: "layout.navTitle",
-  };
-  function useTool(tool: Tool) {
-    if (tool === "search") onpalette();
-    else if (tool === "customize") {
+  const OWN_LABEL: Record<string, string> = { search: "common.search", customize: "layout.navTitle" };
+  const foot = $derived(
+    layout.tools.flatMap((id): { id: string; icon: string; key: string; page: Page | null }[] => {
+      if (id in OWN_LABEL) return [{ id, icon: OWN_ICON[id], key: OWN_LABEL[id], page: null }];
+      const d = layout.nav.find((i) => i.id === id);
+      return d?.visible ? [{ id, icon: OWN_ICON[id] ?? d.icon, key: d.key, page: d.page }] : [];
+    }),
+  );
+  function useTool(id: string, page: Page | null) {
+    if (page) router.go(page);
+    else if (id === "search") onpalette();
+    else {
       open = false;
       ui.customize = "nav";
-    } else router.go(tool);
+    }
   }
   let open = $state(false);
   let moreEl = $state<HTMLElement>();
@@ -211,18 +215,18 @@
       {/if}
     </div>
 
-    <div class="tools" use:reorderable={{ onmove: (a, b) => void layout.moveTool(a as Tool, b as Tool) }}>
-      {#each layout.tools as tool (tool)}
+    <div class="tools" use:reorderable={{ onmove: (a, b) => void layout.moveTool(a, b) }}>
+      {#each foot as tool (tool.id)}
         <button
           class="icon"
-          data-reorder={tool}
-          aria-current={tool !== "search" && tool !== "customize" && active(tool) ? "page" : undefined}
-          onclick={() => useTool(tool)}
-          aria-label={t(TOOL_LABEL[tool])}
-          title="{t(TOOL_LABEL[tool])}{tool === 'search' ? ' · Ctrl K' : ''} · {t('nav.toolsDrag')}"
+          data-reorder={tool.id}
+          aria-current={tool.page && active(tool.page) ? "page" : undefined}
+          onclick={() => useTool(tool.id, tool.page)}
+          aria-label={t(tool.key)}
+          title="{t(tool.key)}{tool.id === 'search' ? ' · Ctrl K' : ''} · {t('nav.toolsDrag')}"
         >
-          <Icon name={TOOL_ICON[tool]} size={17} />
-          {#if tool === "console" && runningCount > 0}<span class="dot" aria-label={t("console.running")}
+          <Icon name={tool.icon} size={17} />
+          {#if tool.page === "console" && runningCount > 0}<span class="dot" aria-label={t("console.running")}
             ></span>{/if}
         </button>
       {/each}

@@ -72,9 +72,13 @@ export type PlayerSide = "right" | "left" | "hidden";
 export type NavSide = "theme" | "left" | "right" | "top" | "bottom" | "hotbar";
 /** How the menu looks wherever it sits: the usual one, or a quieter "clean" one. */
 export type NavLook = "classic" | "clean" | "glass" | "neon" | "float";
-/** The small buttons at the menu's foot, in their first order. */
-export const TOOLS = ["search", "console", "settings", "customize"] as const;
-export type Tool = (typeof TOOLS)[number];
+/** The small buttons at the menu's foot, in their first order: two of their own, the rest menu pages
+ *  (by id) the player put down there instead of in the list. */
+export const TOOLS = ["search", "console", "settings", "customize"];
+/** Foot buttons that aren't pages, so they are always there. */
+export const FOOT_OWN = ["search", "customize"];
+/** Pages that can't go down to the foot (Accounts has the account button there already). */
+const NOT_FOOT = new Set(["accounts"]);
 
 export const NAV_LOOKS: NavLook[] = ["classic", "clean", "glass", "neon", "float"];
 export type NavMode = "fixed" | "hover" | "icons";
@@ -196,7 +200,7 @@ class Layout {
       ),
     );
   }
-  moveTool(from: Tool, to: Tool) {
+  moveTool(from: string, to: string) {
     const tools = this.tools;
     return this.setTools(moved(tools, tools.indexOf(from), tools.indexOf(to)));
   }
@@ -221,13 +225,25 @@ class Layout {
   setNavIconSize(v: number) {
     return this.save({ navIconSize: Math.round(v) });
   }
-  /** The small buttons at the menu's foot, in the player's order. */
-  get tools(): Tool[] {
-    const saved = (app.settings?.layout.tools ?? []).filter((x): x is Tool => TOOLS.includes(x as Tool));
-    return [...new Set([...saved, ...TOOLS])];
+  /** The small buttons at the menu's foot, in the player's order (pages by id, hidden ones too). */
+  get tools(): string[] {
+    const saved = app.settings?.layout.tools ?? [];
+    const ok = (x: string) => FOOT_OWN.includes(x) || (NAV.some((d) => d.id === x) && !NOT_FOOT.has(x));
+    const list = (saved.length ? saved : TOOLS).filter(ok);
+    return [...new Set([...list, ...FOOT_OWN])];
   }
-  setTools(order: Tool[]) {
+  setTools(order: string[]) {
     return this.save({ tools: order });
+  }
+  /** Whether a page can sit at the foot as a small icon. */
+  canFoot(id: string) {
+    return !NOT_FOOT.has(id);
+  }
+  /** Moves a page between the list and the foot's small icons. */
+  setFoot(id: string, foot: boolean) {
+    const tools = this.tools.filter((x) => x !== id);
+    if (foot) tools.splice(Math.max(0, tools.indexOf("customize")), 0, id);
+    return this.setTools(tools);
   }
   setNavGaps(ids: string[] | undefined) {
     return this.save({ navGaps: ids });

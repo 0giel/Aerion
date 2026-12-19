@@ -2035,6 +2035,8 @@ const pl: Dict = {
     show: "Pokaż {name}",
     locked: "Zawsze widoczne",
     gap: "Separator po {name}",
+    toFoot: "{name}: przenieś na dół menu, do małych ikonek",
+    toList: "{name}: przenieś z powrotem do listy",
     dragHint:
       "Przeciągaj wiersze, aby zmienić kolejność, albo użyj strzałek. Ikona linii dodaje separator po pozycji. Możesz też przeciągać ikony prosto w menu, a prawy przycisk na menu otwiera to okno.",
     navFavorites: "Ulubione instancje w menu",

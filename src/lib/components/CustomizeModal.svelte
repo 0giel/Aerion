@@ -114,6 +114,18 @@
               title={t("layout.gap", { name: t(it.key) })}
               onclick={() => toggleGap(it.id)}><Icon name="divider" size={15} /></button
             >
+            {#if layout.look !== "classic"}
+              {@const down = layout.tools.includes(it.id)}
+              <button
+                class="icon-btn sm"
+                aria-pressed={down}
+                class:on={down}
+                disabled={!layout.canFoot(it.id)}
+                aria-label={t(down ? "layout.toList" : "layout.toFoot", { name: t(it.key) })}
+                title={t(down ? "layout.toList" : "layout.toFoot", { name: t(it.key) })}
+                onclick={() => void run(layout.setFoot(it.id, !down))}><Icon name="pin" size={15} /></button
+              >
+            {/if}
           {/if}
           <button
             class="icon-btn sm"

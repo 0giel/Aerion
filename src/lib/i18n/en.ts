@@ -1975,6 +1975,8 @@ const en = {
     show: "Show {name}",
     locked: "Always shown",
     gap: "Divider after {name}",
+    toFoot: "{name}: move to the menu's foot, with the small icons",
+    toList: "{name}: move back into the list",
     dragHint:
       "Drag rows to reorder, or use the arrows. The line icon adds a divider after an item. You can also drag icons right in the menu, and a right click on the menu opens this window.",
     navFavorites: "Favourite instances in the menu",

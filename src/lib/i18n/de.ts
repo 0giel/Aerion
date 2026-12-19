@@ -2101,6 +2101,8 @@ const de: Dict = {
     show: "{name} zeigen",
     locked: "Immer sichtbar",
     gap: "Trennlinie nach {name}",
+    toFoot: "{name}: nach unten zu den kleinen Symbolen verschieben",
+    toList: "{name}: zurück in die Liste verschieben",
     dragHint:
       "Ziehe Zeilen zum Umordnen oder nutze die Pfeile. Das Liniensymbol fügt nach einem Eintrag eine Trennlinie ein. Du kannst Symbole auch direkt im Menü ziehen, und ein Rechtsklick auf das Menü öffnet dieses Fenster.",
     navFavorites: "Lieblingsinstanzen im Menü",
