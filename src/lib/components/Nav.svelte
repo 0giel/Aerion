@@ -123,6 +123,7 @@
 >
   <nav
     class="nav"
+    data-tour="nav"
     class:collapsed={shut}
     class:open={mode === "hover" && !shut}
     class:sliding={spring}
@@ -157,6 +158,7 @@
         <button
           class="item"
           data-reorder={item.id}
+          data-tour={item.page}
           style:--i={n}
           aria-current={active(item.page) ? "page" : undefined}
           title={shut ? t(item.key) : undefined}
@@ -210,13 +212,14 @@
       </div>
     {/if}
     <div class="spacer"></div>
-    <button class="item palette" onclick={onpalette} title={t("palette.placeholder")}>
+    <button class="item palette" data-tour="search" onclick={onpalette} title={t("palette.placeholder")}>
       <Icon name="command" size={17} />
       <span class="label">{t("common.search")}</span>
       <kbd class="label">Ctrl K</kbd>
     </button>
     <button
       class="account"
+      data-tour="account"
       bind:this={accountEl}
       aria-haspopup="menu"
       aria-expanded={profileOpen}
@@ -251,6 +254,7 @@
       >
       <button
         class="icon-btn customize"
+        data-tour="customize"
         onclick={() => (ui.customize = "nav")}
         aria-label={t("layout.navTitle")}
         title={t("layout.navTitle")}><Icon name="sliders" size={16} /></button

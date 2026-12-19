@@ -170,7 +170,7 @@
           onpointerleave={() => (lean = { x: 0, y: 0 })}
           role="presentation"
         >
-          <div class="play-row" style:transform="translate({lean.x}px, {lean.y}px)">
+          <div class="play-row" data-tour="play" style:transform="translate({lean.x}px, {lean.y}px)">
             <button
               class="item play"
               class:running

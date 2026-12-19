@@ -2262,6 +2262,37 @@ const de: Dict = {
     folder: "Ordner öffnen",
     kept: "Beschädigte Dateien bleiben im Ordner, mit der Endung .broken.",
   },
+  tour: {
+    menu: "Rundgang durch den Launcher",
+    skip: "Überspringen",
+    back: "Zurück",
+    next: "Weiter",
+    start: "Zeigen",
+    finish: "Fertig",
+    welcome: {
+      title: "Ein kurzer Rundgang",
+      text: "In einer Minute zeigen wir, wo was ist. Du kannst ihn überspringen.",
+    },
+    play: { title: "Spielen", text: "Startet deine letzte Instanz. Der Pfeil daneben wählt eine andere." },
+    instances: {
+      title: "Instanzen",
+      text: "Eigene Spiel-Setups mit eigenen Mods und Welten. In einer Instanz kopierst du Einstellungen aus einer anderen und findest den Mod, der das Spiel kaputt macht.",
+    },
+    mods: {
+      title: "Mods",
+      text: "Mods, Ressourcenpakete und Shader von Modrinth und CurseForge. Wir warnen vor solchen, die Probleme machen.",
+    },
+    account: {
+      title: "Dein Konto",
+      text: "Klicke, um das Konto zu wechseln. Hier sind auch Statistiken, Leistung und dieser Rundgang.",
+    },
+    search: { title: "Suche", text: "Findet eine Seite, eine Instanz oder eine Aktion. Kürzel: Strg+K." },
+    customize: {
+      title: "Dein Menü",
+      text: "Ziehe Seiten, um die Reihenfolge zu ändern. Rechtsklick aufs Menü zeigt mehr Optionen.",
+    },
+    done: { title: "Das war's", text: "Viel Spaß! Den Rundgang startest du wieder über den Skin-Kopf." },
+  },
   keybinds: {
     title: "Tastenbelegung",
     sharedTitle: "Gemeinsame Tastenbelegung",

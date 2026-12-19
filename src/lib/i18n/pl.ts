@@ -2196,6 +2196,34 @@ const pl: Dict = {
     folder: "Otwórz folder",
     kept: "Uszkodzone pliki zostają w folderze z końcówką .broken.",
   },
+  tour: {
+    menu: "Przewodnik po launcherze",
+    skip: "Pomiń",
+    back: "Wstecz",
+    next: "Dalej",
+    start: "Pokaż",
+    finish: "Gotowe",
+    welcome: { title: "Krótki przewodnik", text: "Pokażemy w minutę, gdzie co jest. Możesz go pominąć." },
+    play: { title: "Graj", text: "Uruchamia ostatnią instancję. Strzałka obok wybiera inną." },
+    instances: {
+      title: "Instancje",
+      text: "Osobne zestawy gry z własnymi modami i światami. W instancji skopiujesz ustawienia z innej i znajdziesz mod, który psuje grę.",
+    },
+    mods: {
+      title: "Mody",
+      text: "Mody, paczki zasobów i shadery z Modrinth i CurseForge. Ostrzeżemy przed takimi, które sprawiają problemy.",
+    },
+    account: {
+      title: "Twoje konto",
+      text: "Kliknij, żeby zmienić konto. Tu są też Statystyki, Wydajność i ten przewodnik.",
+    },
+    search: { title: "Szukaj", text: "Znajdzie stronę, instancję albo akcję. Skrót: Ctrl+K." },
+    customize: {
+      title: "Twoje menu",
+      text: "Przeciągnij strony, żeby zmienić kolejność. Prawy klik na menu otwiera więcej opcji.",
+    },
+    done: { title: "To wszystko", text: "Miłej gry! Przewodnik włączysz znowu pod główką skina." },
+  },
   keybinds: {
     title: "Klawisze",
     sharedTitle: "Wspólne klawisze",

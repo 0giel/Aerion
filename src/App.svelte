@@ -17,6 +17,7 @@
   import UpdateBanner from "./lib/components/UpdateBanner.svelte";
   import CustomizeModal from "./lib/components/CustomizeModal.svelte";
   import WhatsNew from "./lib/components/WhatsNew.svelte";
+  import Tour from "./lib/components/Tour.svelte";
   import { layout } from "./lib/stores/layout.svelte";
   import { dashboards } from "./lib/stores/dashboards.svelte";
   import CommandPalette from "./lib/components/CommandPalette.svelte";
@@ -328,6 +329,7 @@
 <UpdateBanner />
 <CustomizeModal />
 <WhatsNew />
+<Tour />
 
 {#if dragging}
   <div class="drop" aria-hidden="true">

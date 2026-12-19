@@ -2129,6 +2129,34 @@ const en = {
     folder: "Open folder",
     kept: "Damaged files stay in the folder, ending in .broken.",
   },
+  tour: {
+    menu: "Launcher tour",
+    skip: "Skip",
+    back: "Back",
+    next: "Next",
+    start: "Show me",
+    finish: "Done",
+    welcome: { title: "A short tour", text: "A minute to show where things are. You can skip it." },
+    play: { title: "Play", text: "Starts your last instance. The arrow next to it picks another one." },
+    instances: {
+      title: "Instances",
+      text: "Separate game setups with their own mods and worlds. Inside one you can copy settings from another and find the mod that breaks the game.",
+    },
+    mods: {
+      title: "Mods",
+      text: "Mods, resource packs and shaders from Modrinth and CurseForge. We warn you about ones known to cause trouble.",
+    },
+    account: {
+      title: "Your account",
+      text: "Click to switch accounts. Statistics, Performance and this tour are here too.",
+    },
+    search: { title: "Search", text: "Finds a page, an instance or an action. Shortcut: Ctrl+K." },
+    customize: {
+      title: "Your menu",
+      text: "Drag pages to reorder them. Right-click the menu for more options.",
+    },
+    done: { title: "That's it", text: "Have fun! Start the tour again from the skin head." },
+  },
   keybinds: {
     title: "Key bindings",
     sharedTitle: "Shared key bindings",

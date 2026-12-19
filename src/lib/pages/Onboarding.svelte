@@ -6,6 +6,7 @@
   import { DEFAULT_SKIN } from "../api";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
+  import { ui } from "../stores/ui.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { commands, errorMessage } from "../api";
   import { i18n, LOCALES, t } from "../i18n/index.svelte";
@@ -41,6 +42,8 @@
   async function finish(play = false) {
     await app.saveSettings({ onboardingDone: true });
     router.go("home");
+    // New players get the short tour of where things are.
+    ui.tour = true;
     if (play && app.lastInstance) void app.launch(app.lastInstance.id);
   }
 

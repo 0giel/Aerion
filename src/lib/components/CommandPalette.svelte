@@ -3,6 +3,7 @@
   import { router } from "../stores/router.svelte";
   import { layout } from "../stores/layout.svelte";
   import { app } from "../stores/app.svelte";
+  import { ui } from "../stores/ui.svelte";
   import { themes } from "../theme/engine.svelte";
   import { t } from "../i18n/index.svelte";
 
@@ -30,6 +31,7 @@
       run: () => router.go(p.page),
     }));
     list.push({ id: "new", icon: "plus", label: t("palette.newInstance"), hint: "Ctrl N", run: onnew });
+    list.push({ id: "tour", icon: "sparkles", label: t("tour.menu"), run: () => (ui.tour = true) });
     for (const inst of app.instances) {
       list.push({
         id: `play:${inst.id}`,

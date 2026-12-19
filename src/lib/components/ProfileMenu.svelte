@@ -6,6 +6,7 @@
   import { router, type Page } from "../stores/router.svelte";
   import { app } from "../stores/app.svelte";
   import { toasts } from "../stores/toasts.svelte";
+  import { ui } from "../stores/ui.svelte";
   import { commands, DEFAULT_SKIN, errorMessage, type Account } from "../api";
   import { t } from "../i18n/index.svelte";
 
@@ -91,6 +92,13 @@
         onclick={() => go(it.page)}><Icon name={it.icon} size={17} /><span>{t(it.key)}</span></button
       >
     {/each}
+    <button
+      role="menuitem"
+      onclick={() => {
+        open = false;
+        ui.tour = true;
+      }}><Icon name="sparkles" size={17} /><span>{t("tour.menu")}</span></button
+    >
   </div>
 {/if}
 

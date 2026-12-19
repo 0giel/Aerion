@@ -114,7 +114,7 @@
 <svelte:window onpointerdown={outside} onkeydown={onkey} />
 
 <div class="navslot clean" data-side={side} data-look={layout.look} class:vertical class:slim>
-  <nav class="bar" aria-label="Main" oncontextmenu={customize}>
+  <nav class="bar" aria-label="Main" data-tour="nav" oncontextmenu={customize}>
     {#if side !== "hotbar"}
       <button class="brand" onclick={() => router.go("home")} title={t("nav.home")}>
         <span class="logo"><Logo /></span>
@@ -137,6 +137,7 @@
         <button
           class="tab"
           data-reorder={item.id}
+          data-tour={item.page}
           aria-current={active(item.page) ? "page" : undefined}
           title={slim ? t(item.key) : undefined}
           onclick={() => go(item)}
@@ -149,6 +150,7 @@
         <div class="more" bind:this={moreEl}>
           <button
             class="tab"
+            data-tour="more"
             aria-current={restActive ? "page" : undefined}
             aria-expanded={open}
             aria-haspopup="menu"
@@ -223,6 +225,7 @@
         <button
           class="icon"
           data-reorder={tool.id}
+          data-tour={tool.page ?? tool.id}
           aria-current={tool.page && active(tool.page) ? "page" : undefined}
           onclick={() => useTool(tool.id, tool.page)}
           aria-label={t(tool.key)}
@@ -235,6 +238,7 @@
       {/each}
       <button
         class="account"
+        data-tour="account"
         bind:this={accountEl}
         aria-haspopup="menu"
         aria-expanded={profileOpen}
