@@ -38,6 +38,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             app::clear_perf_sessions,
             app::open_folder,
             app::frontend_log,
+            app::startup_issues,
+            app::resolve_startup_issues,
             app::play_stats,
             app::play_history,
             app::perf_snapshot,

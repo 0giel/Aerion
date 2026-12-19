@@ -13,6 +13,7 @@ import {
   type Settings,
   type TaskInfo,
 } from "../api";
+import type { StartupIssue } from "../bindings";
 import { i18n, t } from "../i18n/index.svelte";
 import { themes } from "../theme/engine.svelte";
 import { router } from "./router.svelte";
@@ -37,6 +38,8 @@ export const ACCOUNT_HELP = new Set([
 class AppStore {
   ready = $state(false);
   fatal = $state<string | null>(null);
+  /** Data files that didn't read at startup; the rescue screen shows until they are dealt with. */
+  issues = $state.raw<StartupIssue[]>([]);
   info = $state.raw<AppInfo | null>(null);
   settings = $state.raw<Settings | null>(null);
   accounts = $state.raw<AccountsView | null>(null);
@@ -63,14 +66,16 @@ class AppStore {
 
   async init() {
     try {
-      const [info, settings, accounts, instances, tasks, running] = await Promise.all([
+      const [info, settings, accounts, instances, tasks, running, issues] = await Promise.all([
         commands.appInfo(),
         commands.getSettings(),
         commands.getAccounts(),
         commands.listInstances(),
         commands.listTasks(),
         commands.runningGames(),
+        commands.startupIssues(),
       ]);
+      this.issues = issues;
       this.info = info;
       this.settings = settings;
       this.accounts = accounts;

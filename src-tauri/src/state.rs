@@ -45,6 +45,8 @@ pub fn install_bundled_mod(paths: &Paths) {
 
 pub struct AppState {
     pub paths: Paths,
+    /// Damaged data files found at startup, until the player chooses what to do.
+    pub startup_issues: std::sync::Mutex<Vec<launcher_core::rescue::StartupIssue>>,
     pub settings: RwLock<Settings>,
     pub engine: RwLock<Engine>,
     pub accounts: Accounts,
@@ -87,6 +89,12 @@ impl AppState {
         ] {
             let _ = tokio::fs::create_dir_all(&dir).await;
         }
+        let startup_issues = {
+            let p = paths.clone();
+            tokio::task::spawn_blocking(move || launcher_core::rescue::scan_paths(&p))
+                .await
+                .unwrap_or_default()
+        };
         let engine = Engine::new(paths.clone(), &settings)?;
         let keyring = Arc::new(KeyringStore::new(KEYRING_SERVICE));
         let env_key = std::env::var("CURSEFORGE_API_KEY")
@@ -124,6 +132,7 @@ impl AppState {
             perf: tokio::sync::Mutex::new(None),
             pending_update: tokio::sync::Mutex::new(None),
             downloaded_update: tokio::sync::Mutex::new(None),
+            startup_issues: std::sync::Mutex::new(startup_issues),
             paths,
         })
     }

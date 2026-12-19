@@ -2234,6 +2234,23 @@ const de: Dict = {
     sharedHint:
       "Einige gewählte Instanzen nutzen gemeinsame Spieleinstellungen. Beim Start erhalten sie trotzdem die gemeinsame Steuerung und Grafik.",
   },
+  rescue: {
+    title: "Ein Teil der Launcher-Daten ist beschädigt",
+    text: "Der Launcher konnte diese Dateien nicht lesen. Kehre zur letzten guten Kopie zurück oder beginne diese Teile neu.",
+    settings: "Launcher-Einstellungen",
+    settingsHint:
+      "Aussehen, Menü und Datenordner. Lagen deine Instanzen in einem anderen Ordner, kommen sie nach dem Wiederherstellen zurück.",
+    accounts: "Kontenliste",
+    accountsHint: "Ohne sie müssen Konten neu hinzugefügt werden.",
+    instance: "Instanz {name}",
+    instanceHint: "Sie erscheint nicht in der Liste. Welten und Mods sind unberührt.",
+    copyFrom: "Kopie von: {when}",
+    noCopy: "Keine Kopie",
+    restore: "Letzte Kopie wiederherstellen",
+    reset: "Neu beginnen",
+    folder: "Ordner öffnen",
+    kept: "Beschädigte Dateien bleiben im Ordner, mit der Endung .broken.",
+  },
   keybinds: {
     title: "Tastenbelegung",
     sharedTitle: "Gemeinsame Tastenbelegung",

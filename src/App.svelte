@@ -6,6 +6,7 @@
   import Background from "./lib/components/Background.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import StatusBar from "./lib/components/StatusBar.svelte";
+  import Rescue from "./lib/components/Rescue.svelte";
   import { startUiZoom } from "./lib/uiZoom";
   import Nav from "./lib/components/Nav.svelte";
   import NavClean from "./lib/components/NavClean.svelte";
@@ -242,7 +243,7 @@
 {/if}
 
 <div class="shell">
-  {#if router.page !== "onboarding" && app.ready}
+  {#if router.page !== "onboarding" && app.ready && !app.issues.length}
     {#if layout.look !== "classic"}
       <NavClean onpalette={() => (ui.paletteOpen = true)} />
     {:else}
@@ -250,17 +251,24 @@
     {/if}
   {/if}
   <main class="content" id="main">
-    {#if app.ready && router.page !== "onboarding"}<StatusBar />{/if}
+    {#if app.ready && router.page !== "onboarding" && !app.issues.length}<StatusBar />{/if}
     {#if app.fatal}
       <div class="center fatal">
         <div class="card col" style="max-width: 32rem">
           <h2>{t("errors.title")}</h2>
           <p class="muted selectable">{app.fatal}</p>
-          <button class="btn primary" onclick={() => location.reload()}>{t("common.retry")}</button>
+          <div class="row wrap gap-2">
+            <button class="btn primary" onclick={() => location.reload()}>{t("common.retry")}</button>
+            <button class="btn ghost" onclick={() => commands.openFolder({ kind: "root" }).catch(() => {})}
+              >{t("rescue.folder")}</button
+            >
+          </div>
         </div>
       </div>
     {:else if !app.ready}
       <div class="center splash"><span class="spinner" aria-label={t("common.loading")}></span></div>
+    {:else if app.issues.length}
+      <Rescue />
     {:else if router.page === "home" && !dashboards.homeActive}
       <Home />
     {:else if router.page === "home"}

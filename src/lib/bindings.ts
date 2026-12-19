@@ -41,6 +41,13 @@ export const commands = {
 	 *  visible to users or in release builds).
 	 */
 	frontendLog: (level: string, message: string) => __TAURI_INVOKE<null>("frontend_log", { level, message }),
+	/**  Damaged data files found at startup (settings, accounts, instances). */
+	startupIssues: () => __TAURI_INVOKE<StartupIssue_Serialize[]>("startup_issues"),
+	/**
+	 *  The player's choice for the damaged files. Restoring a copy restarts the launcher so
+	 *  everything reads it; otherwise the issues are just closed.
+	 */
+	resolveStartupIssues: (how: Rescue) => __TAURI_INVOKE<null>("resolve_startup_issues", { how }),
 	/**  Play statistics for the Stats page. */
 	playStats: () => __TAURI_INVOKE<Stats_Serialize>("play_stats"),
 	/**  Every game played (start, length, servers), for the statistics' badges and charts. */
@@ -713,6 +720,8 @@ export type Dashboard_Serialize = {
 	icon: string,
 	widgets: WidgetItem_Serialize[],
 };
+
+export type DataFile = "settings" | "accounts" | "instance";
 
 export type Dependency = Dependency_Serialize | Dependency_Deserialize;
 
@@ -2459,6 +2468,13 @@ export type Replacement_Serialize = {
 	known: boolean,
 };
 
+/**  What the player chose for every open problem. */
+export type Rescue = 
+/**  Put the newest good copy back (where there is one; otherwise as `Reset`). */
+"restore" | 
+/**  Keep the defaults; a damaged instance is set aside and no longer listed. */
+"reset";
+
 /**  A game window size. */
 export type Resolution = {
 	width: number,
@@ -2846,6 +2862,27 @@ export type Skin_Serialize = {
 };
 
 export type SortOrder = "relevance" | "downloads" | "updated" | "newest";
+
+/**  A damaged file found at startup. */
+export type StartupIssue = StartupIssue_Serialize | StartupIssue_Deserialize;
+
+/**  A damaged file found at startup. */
+export type StartupIssue_Deserialize = {
+	file: DataFile,
+	/**  The instance's folder name, for [`DataFile::Instance`]. */
+	id?: string | null,
+	/**  When the newest good copy was made (Unix seconds), if there is one. */
+	backupAt?: number | null,
+};
+
+/**  A damaged file found at startup. */
+export type StartupIssue_Serialize = {
+	file: DataFile,
+	/**  The instance's folder name, for [`DataFile::Instance`]. */
+	id: string | null,
+	/**  When the newest good copy was made (Unix seconds), if there is one. */
+	backupAt: number | null,
+};
 
 export type Stats = Stats_Serialize | Stats_Deserialize;
 

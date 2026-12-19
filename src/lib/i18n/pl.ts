@@ -2168,6 +2168,23 @@ const pl: Dict = {
     sharedHint:
       "Część wybranych instancji ma włączone wspólne ustawienia gry. Przy starcie i tak dostaną wspólne sterowanie i grafikę.",
   },
+  rescue: {
+    title: "Część danych launchera jest uszkodzona",
+    text: "Launcher nie mógł odczytać tych plików. Możesz wrócić do ostatniej dobrej kopii albo zacząć te części od nowa.",
+    settings: "Ustawienia launchera",
+    settingsHint:
+      "Wygląd, menu i folder danych. Jeśli instancje były w innym folderze, wrócą po przywróceniu.",
+    accounts: "Lista kont",
+    accountsHint: "Bez niej konta trzeba dodać od nowa.",
+    instance: "Instancja {name}",
+    instanceHint: "Nie pokazuje się na liście. Światy i mody są nietknięte.",
+    copyFrom: "Kopia z: {when}",
+    noCopy: "Brak kopii",
+    restore: "Przywróć ostatnią kopię",
+    reset: "Zacznij od nowa",
+    folder: "Otwórz folder",
+    kept: "Uszkodzone pliki zostają w folderze z końcówką .broken.",
+  },
   keybinds: {
     title: "Klawisze",
     sharedTitle: "Wspólne klawisze",

@@ -228,6 +228,46 @@ pub async fn open_folder(
     shown.map_err(|e| ErrorInfo::msg("generic", e.to_string()))
 }
 
+/// Damaged data files found at startup (settings, accounts, instances).
+#[tauri::command]
+#[specta::specta]
+pub fn startup_issues(state: State<'_, AppState>) -> Vec<launcher_core::rescue::StartupIssue> {
+    state
+        .startup_issues
+        .lock()
+        .map(|i| i.clone())
+        .unwrap_or_default()
+}
+
+/// The player's choice for the damaged files. Restoring a copy restarts the launcher so
+/// everything reads it; otherwise the issues are just closed.
+#[tauri::command]
+#[specta::specta]
+pub async fn resolve_startup_issues(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    how: launcher_core::rescue::Rescue,
+) -> CmdResult<()> {
+    let issues = state
+        .startup_issues
+        .lock()
+        .map(|i| i.clone())
+        .unwrap_or_default();
+    let (root, inst) = (state.paths.root.clone(), state.paths.instances_dir());
+    let restored = launcher_core::util::blocking(move || {
+        launcher_core::rescue::resolve(&root, &inst, &issues, how)
+    })
+    .await?;
+    if let Ok(mut i) = state.startup_issues.lock() {
+        i.clear();
+    }
+    if restored {
+        tracing::info!("data restored from the last good copy; restarting");
+        app.restart();
+    }
+    Ok(())
+}
+
 /// Frontend errors and lifecycle messages go to the launcher log (WebView consoles are not
 /// visible to users or in release builds).
 #[tauri::command]

@@ -24,6 +24,7 @@ pub mod net;
 pub mod paths;
 pub mod perf;
 pub mod progress;
+pub mod rescue;
 pub mod sessions;
 pub mod settings;
 pub mod skins;

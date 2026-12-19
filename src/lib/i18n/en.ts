@@ -2106,6 +2106,23 @@ const en = {
     sharedHint:
       "Some chosen instances use shared game settings. They will still get the shared controls and video at launch.",
   },
+  rescue: {
+    title: "Some launcher data is damaged",
+    text: "The launcher couldn't read these files. Go back to the last good copy or start these parts over.",
+    settings: "Launcher settings",
+    settingsHint:
+      "Look, menu and data folder. If your instances were in another folder, they come back after restoring.",
+    accounts: "Account list",
+    accountsHint: "Without it, accounts have to be added again.",
+    instance: "Instance {name}",
+    instanceHint: "It doesn't show in the list. Worlds and mods are untouched.",
+    copyFrom: "Copy from: {when}",
+    noCopy: "No copy",
+    restore: "Restore the last copy",
+    reset: "Start over",
+    folder: "Open folder",
+    kept: "Damaged files stay in the folder, ending in .broken.",
+  },
   keybinds: {
     title: "Key bindings",
     sharedTitle: "Shared key bindings",
