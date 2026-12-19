@@ -1865,6 +1865,11 @@ export type LayoutPrefs_Deserialize = {
 	systemTitleBar?: boolean,
 	/**  The interface's size in percent; 0: it grows with the window. */
 	uiScale?: number,
+	/**
+	 *  The order of the small buttons at the menu's foot (`search`, `console`, `settings`);
+	 *  empty: that order.
+	 */
+	tools?: string[],
 };
 
 /**
@@ -1918,6 +1923,11 @@ export type LayoutPrefs_Serialize = {
 	systemTitleBar: boolean,
 	/**  The interface's size in percent; 0: it grows with the window. */
 	uiScale: number,
+	/**
+	 *  The order of the small buttons at the menu's foot (`search`, `console`, `settings`);
+	 *  empty: that order.
+	 */
+	tools: string[],
 };
 
 export type License = License_Serialize | License_Deserialize;

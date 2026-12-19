@@ -8,6 +8,7 @@ const pl: Dict = {
     disclaimer: "Produkt nieoficjalny. Niezatwierdzony przez Mojang ani Microsoft i z nimi niezwiązany.",
   },
   nav: {
+    toolsDrag: "przeciągnij, żeby zmienić kolejność",
     github: "Aerion na GitHubie",
     discord: "Aerion na Discordzie",
     home: "Start",

@@ -95,6 +95,9 @@ pub struct LayoutPrefs {
     pub system_title_bar: bool,
     /// The interface's size in percent; 0: it grows with the window.
     pub ui_scale: u16,
+    /// The order of the small buttons at the menu's foot (`search`, `console`, `settings`);
+    /// empty: that order.
+    pub tools: Vec<String>,
 }
 
 impl Default for LayoutPrefs {
@@ -115,6 +118,7 @@ impl Default for LayoutPrefs {
             bg_parallax: true,
             system_title_bar: false,
             ui_scale: 0,
+            tools: Vec::new(),
         }
     }
 }

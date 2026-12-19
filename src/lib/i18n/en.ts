@@ -8,6 +8,7 @@ const en = {
     disclaimer: "Unofficial product. Not approved by or associated with Mojang or Microsoft.",
   },
   nav: {
+    toolsDrag: "drag to reorder",
     github: "Aerion on GitHub",
     discord: "Aerion on Discord",
     home: "Home",

@@ -9,7 +9,7 @@
   import Icon from "./Icon.svelte";
   import SkinFace from "./SkinFace.svelte";
   import Logo from "./Logo.svelte";
-  import { layout, type NavDef } from "../stores/layout.svelte";
+  import { layout, type NavDef, type Tool } from "../stores/layout.svelte";
   import { themes } from "../theme/engine.svelte";
   import { dashboards } from "../stores/dashboards.svelte";
   import { ui } from "../stores/ui.svelte";
@@ -40,6 +40,50 @@
     (p === "instances" && router.page === "instance") ||
     (p === "settings" && router.page === "themeEditor");
   const restActive = $derived(rest.some((i) => active(i.page)) || router.page === "dashboard");
+
+  // The foot's small buttons can be dragged into another order.
+  const TOOL_ICON: Record<Tool, string> = { search: "search", console: "terminal", settings: "settings" };
+  const TOOL_LABEL: Record<Tool, string> = {
+    search: "common.search",
+    console: "nav.console",
+    settings: "nav.settings",
+  };
+  let dragFrom = $state<number | null>(null);
+  let dropAt = $state<number | null>(null);
+  /** A drag just ended on a button: its click is swallowed. */
+  let dragged = false;
+  // Pointer events, not HTML drag and drop: the window takes drags for dropped files.
+  function toolDown(e: PointerEvent, i: number) {
+    if (e.button !== 0) return;
+    const x0 = e.clientX,
+      y0 = e.clientY;
+    const target = (ev: PointerEvent) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-tool]");
+      return el ? Number(el.dataset.tool) : null;
+    };
+    const move = (ev: PointerEvent) => {
+      if (dragFrom === null && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+      dragFrom = i;
+      dropAt = target(ev);
+    };
+    const up = (ev: PointerEvent) => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      if (dragFrom === null) return;
+      // Only the click that follows this release (if any) belongs to the drag.
+      dragged = true;
+      setTimeout(() => (dragged = false));
+      const to = target(ev);
+      dragFrom = dropAt = null;
+      if (to === null || to === i) return;
+      const order = [...layout.tools];
+      const [moved] = order.splice(i, 1);
+      order.splice(to, 0, moved);
+      void layout.setTools(order);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+  }
 
   let open = $state(false);
   let moreEl = $state<HTMLElement>();
@@ -183,29 +227,28 @@
     </div>
 
     <div class="tools">
-      <button
-        class="icon"
-        onclick={onpalette}
-        aria-label={t("common.search")}
-        title="{t('common.search')} · Ctrl K"><Icon name="search" size={17} /></button
-      >
-      <button
-        class="icon"
-        aria-current={active("console") ? "page" : undefined}
-        onclick={() => router.go("console")}
-        aria-label={t("nav.console")}
-        title={t("nav.console")}
-      >
-        <Icon name="terminal" size={17} />
-        {#if runningCount > 0}<span class="dot" aria-label={t("console.running")}></span>{/if}
-      </button>
-      <button
-        class="icon"
-        aria-current={active("settings") ? "page" : undefined}
-        onclick={() => router.go("settings")}
-        aria-label={t("nav.settings")}
-        title={t("nav.settings")}><Icon name="settings" size={17} /></button
-      >
+      {#each layout.tools as tool, i (tool)}
+        <button
+          class="icon"
+          class:drop={dropAt === i && dragFrom !== null && dragFrom !== i}
+          class:held={dragFrom === i}
+          data-tool={i}
+          onpointerdown={(e) => toolDown(e, i)}
+          aria-current={tool !== "search" && active(tool) ? "page" : undefined}
+          onclick={() => {
+            // The release of a drag is no click.
+            if (dragged) return;
+            if (tool === "search") onpalette();
+            else router.go(tool);
+          }}
+          aria-label={t(TOOL_LABEL[tool])}
+          title="{t(TOOL_LABEL[tool])}{tool === 'search' ? ' · Ctrl K' : ''} · {t('nav.toolsDrag')}"
+        >
+          <Icon name={TOOL_ICON[tool]} size={17} />
+          {#if tool === "console" && runningCount > 0}<span class="dot" aria-label={t("console.running")}
+            ></span>{/if}
+        </button>
+      {/each}
       <button
         class="account"
         aria-current={active("accounts") ? "page" : undefined}
@@ -358,6 +401,12 @@
     display: flex;
     gap: 0.25rem;
     padding: 0.125rem 0.25rem 0;
+  }
+  .icon.held {
+    opacity: 0.4;
+  }
+  .icon.drop {
+    box-shadow: inset 0 0 0 2px var(--c-accent);
   }
   .tools {
     justify-self: end;

@@ -71,6 +71,10 @@ export type PlayerSide = "right" | "left" | "hidden";
 export type NavSide = "theme" | "left" | "right" | "top" | "bottom" | "hotbar";
 /** How the menu looks wherever it sits: the usual one, or a quieter "clean" one. */
 export type NavLook = "classic" | "clean" | "glass" | "neon" | "float";
+/** The small buttons at the menu's foot, in their first order. */
+export const TOOLS = ["search", "console", "settings"] as const;
+export type Tool = (typeof TOOLS)[number];
+
 export const NAV_LOOKS: NavLook[] = ["classic", "clean", "glass", "neon", "float"];
 export type NavMode = "fixed" | "hover" | "icons";
 export const NAV_SIDES: NavSide[] = ["theme", "left", "right", "top", "bottom", "hotbar"];
@@ -201,6 +205,14 @@ class Layout {
   setNavIconSize(v: number) {
     return this.save({ navIconSize: Math.round(v) });
   }
+  /** The small buttons at the menu's foot, in the player's order. */
+  get tools(): Tool[] {
+    const saved = (app.settings?.layout.tools ?? []).filter((x): x is Tool => TOOLS.includes(x as Tool));
+    return [...new Set([...saved, ...TOOLS])];
+  }
+  setTools(order: Tool[]) {
+    return this.save({ tools: order });
+  }
   setNavGaps(ids: string[] | undefined) {
     return this.save({ navGaps: ids });
   }
@@ -226,6 +238,7 @@ class Layout {
       navIconSize: 0,
       navGaps: undefined,
       effects: "theme",
+      tools: [],
     });
   }
   resetHome() {
