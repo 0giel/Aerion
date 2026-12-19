@@ -432,6 +432,8 @@ export type AppInfo_Deserialize = {
 	aerionModVersions: string[],
 	/**  The webview paints on the CPU: big windows keep the background still. */
 	cpuPainting: boolean,
+	/**  The cloud service (OneDrive, Dropbox…) whose folder holds the launcher's data, if any. */
+	syncedBy?: string | null,
 };
 
 export type AppInfo_Serialize = {
@@ -452,6 +454,8 @@ export type AppInfo_Serialize = {
 	aerionModVersions: string[],
 	/**  The webview paints on the CPU: big windows keep the background still. */
 	cpuPainting: boolean,
+	/**  The cloud service (OneDrive, Dropbox…) whose folder holds the launcher's data, if any. */
+	syncedBy: string | null,
 };
 
 export type AppUpdate = AppUpdate_Serialize | AppUpdate_Deserialize;

@@ -236,6 +236,11 @@
     current = id;
     document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  // Opened for one section (e.g. from the status bar's synced-folder warning).
+  $effect(() => {
+    const sec = router.params.section;
+    if (pageEl && s && sec) requestAnimationFrame(() => scrollTo(sec));
+  });
 
   const majors = [8, 17, 21, 25];
   const sysLang = LOCALES.find((l) => l.id === systemLocale())?.name ?? "";
@@ -870,6 +875,13 @@
               >
             </div>
             <span class="hint">{t("settings.dataDirHint")}</span>
+            {#if app.info?.syncedBy}
+              <p class="synced row gap-2">
+                <Icon name="alert" size={16} /><span
+                  >{t("settings.synced", { service: app.info.syncedBy })}</span
+                >
+              </p>
+            {/if}
           </div>
           <div class="field">
             <span class="label">{t("settings.rootDir")}</span>
@@ -1219,5 +1231,17 @@
   }
   .licenses summary {
     cursor: pointer;
+  }
+  .synced {
+    margin: 0.25rem 0 0;
+    padding: 0.5rem 0.7rem;
+    align-items: flex-start;
+    border-radius: var(--r-sm);
+    font-size: 0.85rem;
+    background: color-mix(in srgb, var(--c-warning) 12%, transparent);
+  }
+  .synced :global(.icon) {
+    color: var(--c-warning);
+    margin-top: 0.1rem;
   }
 </style>

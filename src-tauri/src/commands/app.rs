@@ -32,6 +32,8 @@ pub struct AppInfo {
     pub aerion_mod_versions: Vec<String>,
     /// The webview paints on the CPU: big windows keep the background still.
     pub cpu_painting: bool,
+    /// The cloud service (OneDrive, Dropbox…) whose folder holds the launcher's data, if any.
+    pub synced_by: Option<String>,
 }
 
 #[tauri::command]
@@ -57,6 +59,9 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
         user_agent: launcher_core::net::client::user_agent(),
         aerion_mod_versions: launcher_core::aerion_mod::game_versions(&state.paths),
         cpu_painting: crate::platform::cpu_painting(),
+        synced_by: launcher_core::paths::synced_by(&state.paths.data)
+            .or_else(|| launcher_core::paths::synced_by(&state.paths.root))
+            .map(String::from),
     })
 }
 

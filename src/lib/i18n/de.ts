@@ -702,6 +702,8 @@ const de: Dict = {
     },
   },
   status: {
+    synced: "Die Launcher-Daten liegen in {service}: das Spiel kann langsamer laufen",
+    syncedMove: "Ordner ändern",
     offline: "Kein Internet: Anmeldung und Server funktionieren nicht",
     relogin: "Deine Microsoft-Sitzung ist abgelaufen. Melde dich erneut an, um zu spielen",
     login: "Die Anmeldeserver von Minecraft antworten nicht. Das Spiel startet vielleicht nicht",
@@ -947,6 +949,8 @@ const de: Dict = {
     cfKeyRemoved: "CurseForge-Schlüssel entfernt",
     cfConfigured: "Eingerichtet",
     dataDir: "Datenordner",
+    synced:
+      "Der Datenordner liegt in {service}. Es synchronisiert jede Spieldatei, was das Spiel verlangsamt und Dateien beim Spielen sperren kann. Wähle einen Ordner außerhalb von {service} und verschiebe die vorhandenen Dateien dorthin.",
     dataDirHint:
       "Instanzen, Bibliotheken, Assets und Java-Laufzeiten. Eine Änderung verschiebt vorhandene Dateien nicht.",
     rootDir: "Einstellungsordner",

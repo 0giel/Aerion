@@ -177,9 +177,66 @@ pub fn display_path(p: &Path) -> String {
     }
 }
 
+/// The cloud sync service whose folder `path` is in, if any (OneDrive, Dropbox, Google Drive,
+/// iCloud). They upload every changed file: thousands of small game files slow the game and
+/// the sync, and files held open by the game can be locked or replaced under it.
+pub fn synced_by(path: &Path) -> Option<&'static str> {
+    // OneDrive's own folder, wherever it was moved (Windows sets these).
+    for var in ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"] {
+        if let Some(root) = std::env::var_os(var).filter(|v| !v.is_empty())
+            && path.starts_with(Path::new(&root))
+        {
+            return Some("OneDrive");
+        }
+    }
+    synced_by_name(path)
+}
+
+fn synced_by_name(path: &Path) -> Option<&'static str> {
+    let names: Vec<String> = path
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_lowercase())
+        .collect();
+    for n in &names {
+        // "OneDrive", "OneDrive - Firma".
+        if n == "onedrive" || n.starts_with("onedrive - ") {
+            return Some("OneDrive");
+        }
+        if n == "dropbox" || n.starts_with("dropbox (") {
+            return Some("Dropbox");
+        }
+        if n == "google drive" || n == "googledrive" || n == "my drive" || n == "mój dysk" {
+            return Some("Google Drive");
+        }
+        if n == "icloud drive" || n == "com~apple~clouddocs" {
+            return Some("iCloud");
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spots_synced_folders() {
+        let cases = [
+            ("/home/a/.local/share/aerion", None),
+            ("C:/Users/A/OneDrive/Dokumenty/Aerion", Some("OneDrive")),
+            ("C:/Users/A/OneDrive - Firma/Aerion", Some("OneDrive")),
+            ("/Users/a/Dropbox/games/aerion", Some("Dropbox")),
+            ("G:/My Drive/aerion", Some("Google Drive")),
+            (
+                "/Users/a/Library/Mobile Documents/com~apple~CloudDocs/aerion",
+                Some("iCloud"),
+            ),
+            ("/home/a/onedrive-backup-old/aerion", None),
+        ];
+        for (p, want) in cases {
+            assert_eq!(synced_by_name(Path::new(p)), want, "{p}");
+        }
+    }
 
     #[test]
     fn migrates_the_old_data_folder_once() {

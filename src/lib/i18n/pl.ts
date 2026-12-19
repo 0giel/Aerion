@@ -690,6 +690,8 @@ const pl: Dict = {
     },
   },
   status: {
+    synced: "Dane launchera są w {service}: gra może przez to zwalniać",
+    syncedMove: "Zmień folder",
     offline: "Brak internetu: logowanie i serwery nie działają",
     relogin: "Sesja Microsoft wygasła. Zaloguj się ponownie, żeby grać",
     login: "Serwery logowania Minecrafta nie odpowiadają. Gra może się nie uruchomić",
@@ -921,6 +923,8 @@ const pl: Dict = {
     cfKeyRemoved: "Usunięto klucz CurseForge",
     cfConfigured: "Skonfigurowany",
     dataDir: "Folder danych",
+    synced:
+      "Folder danych jest w {service}. Synchronizuje on każdy plik gry, co spowalnia grę i potrafi blokować pliki w trakcie gry. Wybierz folder poza {service} i przenieś tam obecne pliki.",
     dataDirHint: "Instancje, biblioteki, assety i runtime'y Javy. Zmiana nie przenosi istniejących plików.",
     rootDir: "Folder ustawień",
     portable: "Tryb przenośny (plik 'portable' obok programu)",

@@ -646,6 +646,8 @@ const en = {
     },
   },
   status: {
+    synced: "The launcher data is in {service}: the game may run slower",
+    syncedMove: "Change folder",
     offline: "No internet: signing in and servers don't work",
     relogin: "Your Microsoft session has expired. Sign in again to play",
     login: "Minecraft's sign-in servers aren't answering. The game may not start",
@@ -874,6 +876,8 @@ const en = {
     cfKeyRemoved: "CurseForge key removed",
     cfConfigured: "Configured",
     dataDir: "Data folder",
+    synced:
+      "The data folder is in {service}. It syncs every game file, which slows the game and can lock files while you play. Choose a folder outside {service} and move the current files there.",
     dataDirHint: "Instances, libraries, assets and Java runtimes. Changing it does not move existing files.",
     rootDir: "Settings folder",
     portable: "Portable mode (a 'portable' file next to the program)",

@@ -15,6 +15,14 @@
   });
 
   const problem = $derived(status.problem);
+  // The data folder in OneDrive & co.: said once, until closed (per folder).
+  const SYNCED_KEY = "aerion.syncedDismissed";
+  let syncedClosed = $state(localStorage.getItem(SYNCED_KEY) ?? "");
+  const synced = $derived(app.info?.syncedBy && syncedClosed !== app.info.dataDir ? app.info.syncedBy : null);
+  function closeSynced() {
+    syncedClosed = app.info?.dataDir ?? "";
+    localStorage.setItem(SYNCED_KEY, syncedClosed);
+  }
   let checking = $state(false);
 
   async function retry() {
@@ -38,6 +46,17 @@
       >
     {/if}
     <button class="icon-btn sm" aria-label={t("common.close")} onclick={() => (status.dismissed = problem)}
+      ><Icon name="x" size={14} /></button
+    >
+  </div>
+{:else if synced && router.page !== "settings"}
+  <div class="status" role="status">
+    <Icon name="alert" size={15} />
+    <span>{t("status.synced", { service: synced })}</span>
+    <button class="btn sm primary" onclick={() => router.go("settings", { section: "data" })}
+      >{t("status.syncedMove")}</button
+    >
+    <button class="icon-btn sm" aria-label={t("common.close")} onclick={closeSynced}
       ><Icon name="x" size={14} /></button
     >
   </div>
