@@ -93,6 +93,8 @@ pub struct LayoutPrefs {
     pub bg_parallax: bool,
     /// The system's window title bar in place of Aerion's own.
     pub system_title_bar: bool,
+    /// The interface's size in percent; 0: it grows with the window.
+    pub ui_scale: u16,
 }
 
 impl Default for LayoutPrefs {
@@ -112,6 +114,7 @@ impl Default for LayoutPrefs {
             home_scene: "both".into(),
             bg_parallax: true,
             system_title_bar: false,
+            ui_scale: 0,
         }
     }
 }

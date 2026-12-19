@@ -4,6 +4,7 @@
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import Background from "./lib/components/Background.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
+  import { startUiZoom } from "./lib/uiZoom";
   import Nav from "./lib/components/Nav.svelte";
   import NavClean from "./lib/components/NavClean.svelte";
   import TaskPanel from "./lib/components/TaskPanel.svelte";
@@ -56,6 +57,14 @@
   const updateAll = () => import("./lib/components/UpdateAllModal.svelte");
 
   let dragging = $state(false);
+
+  // The interface's size: Settings, or growing with the window.
+  const zoom = startUiZoom(() => layout.uiScale);
+  $effect(() => {
+    void layout.uiScale;
+    zoom.update();
+  });
+  onMount(() => zoom.stop);
 
   // Room for Aerion's own title bar; none with the system's.
   $effect(() => {

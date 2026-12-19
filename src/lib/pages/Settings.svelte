@@ -462,6 +462,20 @@
             </div>
           </div>
           <div class="field">
+            <span class="label">{t("settings.ui.scale")}</span>
+            <span class="small muted">{t("settings.ui.scaleHint")}</span>
+            <div class="segmented wrap" role="group" aria-label={t("settings.ui.scale")}>
+              {#each [0, 90, 100, 110, 125, 150] as v (v)}
+                <button
+                  type="button"
+                  aria-pressed={layout.uiScale === v}
+                  onclick={() => void layout.setUiScale(v)}
+                  >{v === 0 ? t("settings.ui.scaleAuto") : `${v}%`}</button
+                >
+              {/each}
+            </div>
+          </div>
+          <div class="field">
             <span class="label">{t("settings.ui.cardStyle")}</span>
             <span class="small muted">{t("settings.ui.cardStyleHint")}</span>
             <div class="segmented wrap" role="group" aria-label={t("settings.ui.cardStyle")}>

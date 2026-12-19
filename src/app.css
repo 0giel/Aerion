@@ -793,7 +793,9 @@ kbd,
 .page {
   height: 100%;
   overflow: auto;
-  padding: var(--sp-5) var(--sp-6) var(--sp-6);
+  /* On a very wide window the content keeps a readable width in the middle; the scrollbar
+     stays at the edge. */
+  padding: var(--sp-5) max(var(--sp-6), calc((100% - 120rem) / 2)) var(--sp-6);
 }
 .page-header {
   display: flex;

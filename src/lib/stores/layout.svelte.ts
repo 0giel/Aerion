@@ -163,6 +163,13 @@ class Layout {
       .catch(() => {});
     return this.save({ systemTitleBar: on });
   }
+  /** The interface's size in percent; 0: it grows with the window (`uiZoom.ts`). */
+  get uiScale(): number {
+    return app.settings?.layout.uiScale ?? 0;
+  }
+  setUiScale(percent: number) {
+    return this.save({ uiScale: percent });
+  }
   get cardStyle(): "soft" | "block" {
     return app.settings?.layout.cardStyle === "block" ? "block" : "soft";
   }

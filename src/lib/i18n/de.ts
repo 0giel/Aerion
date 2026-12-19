@@ -794,6 +794,9 @@ const de: Dict = {
       parallaxHint: "Leicht, nur wenn Animationen laufen.",
       systemTitleBar: "System-Titelleiste",
       systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",
+      scale: "Größe der Oberfläche",
+      scaleHint: "„Auto“ vergrößert den Launcher mit dem Fenster, z. B. auf einem großen Bildschirm.",
+      scaleAuto: "Auto",
       cardStyleHint: "Blöcke: eckige Karten und Knöpfe mit harten Schatten, keine durchsichtigen Flächen.",
       cardStyles: {
         soft: "Weich",

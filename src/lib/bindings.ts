@@ -1859,6 +1859,8 @@ export type LayoutPrefs_Deserialize = {
 	bgParallax?: boolean,
 	/**  The system's window title bar in place of Aerion's own. */
 	systemTitleBar?: boolean,
+	/**  The interface's size in percent; 0: it grows with the window. */
+	uiScale?: number,
 };
 
 /**
@@ -1910,6 +1912,8 @@ export type LayoutPrefs_Serialize = {
 	bgParallax: boolean,
 	/**  The system's window title bar in place of Aerion's own. */
 	systemTitleBar: boolean,
+	/**  The interface's size in percent; 0: it grows with the window. */
+	uiScale: number,
 };
 
 export type License = License_Serialize | License_Deserialize;
