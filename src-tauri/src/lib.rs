@@ -363,16 +363,15 @@ pub fn run(platform_notes: Vec<String>) {
             let themes_dir = state.paths.themes_dir();
             let cache = state.paths.image_cache_dir();
             let mod_paths = state.paths.clone();
-            // Aerion draws its own title bar unless the player wants the system's (the window
-            // starts without one and hidden, so this never shows as a jump).
+            // Aerion draws its own title bar unless the player wants the system's. The window is
+            // made with the system's and the UI takes it off just before showing the window: a
+            // window made without decorations while hidden keeps the system bar on GNOME (X11),
+            // and GTK ignores setting the same value again.
             let system_bar = state
                 .settings
                 .try_read()
                 .map(|s| s.layout.system_title_bar)
                 .unwrap_or(false);
-            if system_bar && let Some(w) = app.get_webview_window("main") {
-                let _ = w.set_decorations(true);
-            }
             app.manage(state);
             themes::install_schema(&themes_dir);
             themes::watch(app.handle().clone(), themes_dir);
@@ -390,6 +389,7 @@ pub fn run(platform_notes: Vec<String>) {
                 if let Some(w) = handle.get_webview_window("main")
                     && !w.is_visible().unwrap_or(true)
                 {
+                    let _ = w.set_decorations(system_bar);
                     let _ = w.show();
                 }
             });

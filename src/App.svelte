@@ -71,6 +71,10 @@
     void (async () => {
       await app.init();
       void commands.frontendLog("info", `UI ready (${app.fatal ? `failed: ${app.fatal}` : "ok"})`);
+      // The window is made with the system's bar (see `setup` in lib.rs): off before it shows.
+      await getCurrentWindow()
+        .setDecorations(layout.systemTitleBar)
+        .catch(() => {});
       await getCurrentWindow()
         .show()
         .catch(() => {});

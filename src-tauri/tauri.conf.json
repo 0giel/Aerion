@@ -21,7 +21,6 @@
         "minHeight": 600,
         "center": true,
         "visible": false,
-        "decorations": false,
         "dragDropEnabled": true,
         "backgroundColor": "#141519"
       }
