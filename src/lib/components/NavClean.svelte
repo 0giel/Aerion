@@ -43,12 +43,25 @@
   const restActive = $derived(rest.some((i) => active(i.page)) || router.page === "dashboard");
 
   // The foot's small buttons can be dragged into another order.
-  const TOOL_ICON: Record<Tool, string> = { search: "search", console: "terminal", settings: "settings" };
+  const TOOL_ICON: Record<Tool, string> = {
+    search: "search",
+    console: "terminal",
+    settings: "settings",
+    customize: "sliders",
+  };
   const TOOL_LABEL: Record<Tool, string> = {
     search: "common.search",
     console: "nav.console",
     settings: "nav.settings",
+    customize: "layout.navTitle",
   };
+  function useTool(tool: Tool) {
+    if (tool === "search") onpalette();
+    else if (tool === "customize") {
+      open = false;
+      ui.customize = "nav";
+    } else router.go(tool);
+  }
   let open = $state(false);
   let moreEl = $state<HTMLElement>();
   let tabsEl = $state<HTMLElement>();
@@ -203,8 +216,8 @@
         <button
           class="icon"
           data-reorder={tool}
-          aria-current={tool !== "search" && active(tool) ? "page" : undefined}
-          onclick={() => (tool === "search" ? onpalette() : router.go(tool))}
+          aria-current={tool !== "search" && tool !== "customize" && active(tool) ? "page" : undefined}
+          onclick={() => useTool(tool)}
           aria-label={t(TOOL_LABEL[tool])}
           title="{t(TOOL_LABEL[tool])}{tool === 'search' ? ' · Ctrl K' : ''} · {t('nav.toolsDrag')}"
         >

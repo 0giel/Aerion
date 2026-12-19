@@ -73,7 +73,7 @@ export type NavSide = "theme" | "left" | "right" | "top" | "bottom" | "hotbar";
 /** How the menu looks wherever it sits: the usual one, or a quieter "clean" one. */
 export type NavLook = "classic" | "clean" | "glass" | "neon" | "float";
 /** The small buttons at the menu's foot, in their first order. */
-export const TOOLS = ["search", "console", "settings"] as const;
+export const TOOLS = ["search", "console", "settings", "customize"] as const;
 export type Tool = (typeof TOOLS)[number];
 
 export const NAV_LOOKS: NavLook[] = ["classic", "clean", "glass", "neon", "float"];
