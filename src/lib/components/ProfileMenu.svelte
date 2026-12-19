@@ -111,10 +111,10 @@
     padding: 0.3rem;
     display: grid;
     gap: 2px;
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     background: var(--c-surface);
-    border: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent);
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+    border: 1px solid var(--c-border);
+    box-shadow: var(--shadow-lg);
   }
   button {
     display: flex;
@@ -144,7 +144,7 @@
   }
   .acc :global(img),
   .acc :global(canvas) {
-    border-radius: 4px;
+    border-radius: var(--r-sm);
   }
   .who {
     display: grid;
@@ -166,5 +166,14 @@
     margin: 0.25rem 0.3rem;
     border: 0;
     border-top: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent);
+  }
+  /* Same as the menu's own drop-downs in each look. */
+  :global(:root[data-look="glass"]) .menu {
+    background: color-mix(in srgb, var(--c-surface) 62%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+  :global(:root[data-look="neon"]) .menu {
+    background: color-mix(in srgb, var(--c-bg) 70%, var(--c-surface));
   }
 </style>

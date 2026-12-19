@@ -216,18 +216,18 @@
     cursor: pointer;
   }
   .search {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    padding-left: 0.6rem;
-    border-radius: var(--r-sm);
-    background: var(--c-surface-2);
-    color: var(--c-text-muted);
+    color: var(--c-text-faint);
+  }
+  .search :global(.icon) {
+    position: absolute;
+    left: 0.7rem;
+    pointer-events: none;
   }
   .search .input {
-    flex: 1;
-    background: none;
-    border: 0;
+    padding-left: 2.2rem;
   }
   .files {
     height: min(20rem, 34vh);

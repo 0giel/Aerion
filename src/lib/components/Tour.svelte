@@ -183,7 +183,7 @@
   }
   .spot {
     position: fixed;
-    border-radius: 12px;
+    border-radius: calc(var(--r-md) + 4px);
     box-shadow:
       0 0 0 2px var(--c-accent),
       0 0 0 200vmax rgb(0 0 0 / 0.6);
@@ -201,8 +201,8 @@
     padding: 0.9rem 1rem;
     border-radius: var(--r-lg);
     background: var(--c-surface);
-    border: 1px solid color-mix(in srgb, var(--c-text) 12%, transparent);
-    box-shadow: 0 14px 40px rgb(0 0 0 / 0.5);
+    border: 1px solid var(--c-border);
+    box-shadow: var(--shadow-lg);
     transition:
       left 0.25s var(--ease, ease),
       top 0.25s var(--ease, ease);
@@ -214,5 +214,16 @@
   p {
     margin: 0;
     line-height: 1.45;
+  }
+  :global(:root[data-look="glass"]) .bubble {
+    background: color-mix(in srgb, var(--c-surface) 62%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+  :global(:root[data-look="neon"]) .bubble {
+    background: color-mix(in srgb, var(--c-bg) 70%, var(--c-surface));
+    box-shadow:
+      var(--shadow-lg),
+      0 0 22px color-mix(in srgb, var(--c-accent) 18%, transparent);
   }
 </style>
