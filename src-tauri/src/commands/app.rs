@@ -30,6 +30,8 @@ pub struct AppInfo {
     pub user_agent: String,
     /// Game versions the bundled Aerion mod supports (with Fabric).
     pub aerion_mod_versions: Vec<String>,
+    /// The webview paints on the CPU: big windows keep the background still.
+    pub cpu_painting: bool,
 }
 
 #[tauri::command]
@@ -54,6 +56,7 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
         dev_offline: dev_offline_override(),
         user_agent: launcher_core::net::client::user_agent(),
         aerion_mod_versions: launcher_core::aerion_mod::game_versions(&state.paths),
+        cpu_painting: crate::platform::cpu_painting(),
     })
 }
 

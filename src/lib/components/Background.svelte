@@ -5,12 +5,14 @@
   import Particles from "./Particles.svelte";
   import { ambient } from "../stores/ambient.svelte";
   import { layout } from "../stores/layout.svelte";
+  import { app } from "../stores/app.svelte";
 
   const bg = $derived(themes.active.background);
   const motion = $derived(themes.active.motion.enabled && !themes.reducedMotion);
-  // A very big window (1440p and up): moving the whole background, or particles over all of
-  // it, repaints millions of pixels a frame, and the launcher stutters (measured on a 3440×1388
-  // window: ~90 ms a frame with either, 24 ms with neither). There the background stays still.
+  // A very big window (1440p and up) where the webview paints on the CPU: moving the whole
+  // background, or particles over all of it, repaints millions of pixels a frame, and the
+  // launcher stutters (measured on a 3440×1388 window: ~90 ms a frame with either, 24 ms with
+  // neither). There the background stays still. With GPU painting it all runs at 60 fps.
   const BIG_WINDOW = 3_200_000;
   let windowPixels = $state(0);
   $effect(() => {
@@ -19,7 +21,7 @@
     addEventListener("resize", measure);
     return () => removeEventListener("resize", measure);
   });
-  const big = $derived(windowPixels > BIG_WINDOW);
+  const big = $derived(windowPixels > BIG_WINDOW && (app.info?.cpuPainting ?? false));
   // Animate only while someone is using the launcher (see stores/ambient).
   const animate = $derived(motion && ambient.active && !themes.lite && !big);
   const assetUrl = $derived(bg.asset ? themeAssetUrl(bg.asset) : null);

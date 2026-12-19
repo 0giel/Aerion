@@ -1,5 +1,30 @@
 //! Process-wide environment fixes that must run before the webview starts (no threads yet).
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// The webview paints on the CPU (WebKitGTK without its DMA-BUF renderer): every scroll and
+/// animation repaints the window on the CPU, so the UI keeps big windows light.
+static CPU_PAINTING: AtomicBool = AtomicBool::new(false);
+
+pub fn cpu_painting() -> bool {
+    CPU_PAINTING.load(Ordering::Relaxed)
+}
+
+/// NVIDIA drivers from this version show WebKitGTK's DMA-BUF renderer fine (580 with WebKitGTK
+/// 2.52 checked on the owner's machine, 2026-12-19); older ones gave a blank window.
+#[cfg(target_os = "linux")]
+const NVIDIA_DMABUF_OK: u32 = 575;
+
+/// The driver's major version from `/proc/driver/nvidia/version`
+/// ("NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.196.07  …").
+#[cfg(target_os = "linux")]
+fn nvidia_major(text: &str) -> Option<u32> {
+    text.lines().next()?.split_whitespace().find_map(|w| {
+        let (major, rest) = w.split_once('.')?;
+        (rest.chars().next()?.is_ascii_digit()).then(|| major.parse().ok())?
+    })
+}
+
 /// Applies platform workarounds and returns notes to log once tracing is up.
 pub fn prepare_env() -> Vec<String> {
     #[allow(unused_mut)]
@@ -16,14 +41,26 @@ pub fn prepare_env() -> Vec<String> {
     }
     #[cfg(target_os = "linux")]
     {
-        // WebKitGTK's DMA-BUF renderer shows a blank window with the proprietary NVIDIA driver.
-        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none()
-            && std::path::Path::new("/proc/driver/nvidia/version").exists()
-        {
-            // SAFETY: called first thing in `main`, before any other thread exists.
-            unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
-            private.push("WEBKIT_DISABLE_DMABUF_RENDERER".into());
-            notes.push("NVIDIA driver detected: WebKit DMA-BUF renderer disabled".into());
+        // WebKitGTK's DMA-BUF renderer showed a blank window with older proprietary NVIDIA
+        // drivers. Without it WebKit paints everything on the CPU, which made a maximized
+        // launcher stutter (a 3440×1388 scroll: ~73 ms a frame against 16 ms), so it is turned
+        // off only for those drivers.
+        match std::env::var("WEBKIT_DISABLE_DMABUF_RENDERER") {
+            Ok(v) => CPU_PAINTING.store(v != "0", Ordering::Relaxed),
+            Err(_) => {
+                let version = std::fs::read_to_string("/proc/driver/nvidia/version").ok();
+                let major = version.as_deref().and_then(nvidia_major);
+                if version.is_some() && major.is_none_or(|m| m < NVIDIA_DMABUF_OK) {
+                    // SAFETY: called first thing in `main`, before any other thread exists.
+                    unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
+                    private.push("WEBKIT_DISABLE_DMABUF_RENDERER".into());
+                    CPU_PAINTING.store(true, Ordering::Relaxed);
+                    notes.push(format!(
+                        "NVIDIA driver {}: WebKit DMA-BUF renderer disabled",
+                        major.map_or("of unknown version".into(), |m| m.to_string())
+                    ));
+                }
+            }
         }
         if let Some(note) = egl::apply() {
             private.push(egl::VAR.into());
@@ -220,6 +257,19 @@ mod fontconfig {
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
+    #[test]
+    fn reads_the_nvidia_driver_version() {
+        let line = "NVRM version: NVIDIA UNIX x86_64 Kernel Module  580.196.07  Wed Oct  7 19:57:28 UTC 2026\nGCC version: gcc 13";
+        assert_eq!(super::nvidia_major(line), Some(580));
+        assert_eq!(
+            super::nvidia_major(
+                "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  550.54.14  Release Build"
+            ),
+            Some(550)
+        );
+        assert_eq!(super::nvidia_major("nonsense"), None);
+    }
+
     use super::egl::*;
     use super::fontconfig::*;
     use std::os::unix::fs::symlink;

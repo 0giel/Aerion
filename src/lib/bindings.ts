@@ -401,6 +401,8 @@ export type AppInfo_Deserialize = {
 	userAgent: string,
 	/**  Game versions the bundled Aerion mod supports (with Fabric). */
 	aerionModVersions: string[],
+	/**  The webview paints on the CPU: big windows keep the background still. */
+	cpuPainting: boolean,
 };
 
 export type AppInfo_Serialize = {
@@ -419,6 +421,8 @@ export type AppInfo_Serialize = {
 	userAgent: string,
 	/**  Game versions the bundled Aerion mod supports (with Fabric). */
 	aerionModVersions: string[],
+	/**  The webview paints on the CPU: big windows keep the background still. */
+	cpuPainting: boolean,
 };
 
 export type AppUpdate = AppUpdate_Serialize | AppUpdate_Deserialize;
