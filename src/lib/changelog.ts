@@ -10,6 +10,37 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.9.0",
+    notes: {
+      pl: [
+        "Klik w główkę skina przełącza konta jednym kliknięciem. Tam są też Statystyki i Wydajność.",
+        "Kolejność stron w menu zmienisz przeciągając, w każdym wyglądzie. Prawy klik na menu otwiera „Dostosuj menu”, a każdą stronę można przypiąć do listy albo do małych ikonek na dole.",
+        "Szukanie winnego moda: launcher wyłącza po kolei połowę modów, a ty mówisz, czy problem dalej jest. Po kilku rundach wiadomo, który mod psuje grę.",
+        "Ostrzeżenia przed modami, które sprawiają problemy (np. OptiFabric, Indium), z propozycją zamiennika.",
+        "Kopiowanie ustawień między instancjami z wyborem plików: ustawienia gry, konfiguracje modów i serwery, z wyszukiwarką i „Zaznacz wszystko”.",
+        "Ile miejsca zajmuje każda instancja i przycisk do sprzątania (Ustawienia → Dane).",
+        "Pasek stanu mówi, gdy nie ma internetu, serwery Minecrafta nie odpowiadają albo trzeba się zalogować ponownie.",
+        "Statystyki mają wykresy: dni tygodnia, miesiące i serwery.",
+        "Przy pobieraniu widać prędkość i ile zostało.",
+        "Launcher robi kopie swoich ustawień, kont i instancji. Gdy coś się zepsuje, przy starcie możesz przywrócić ostatnią kopię.",
+        "Ostrzeżenie, gdy dane launchera są w OneDrive, Dropboxie albo Google Drive (gra może przez to zwalniać).",
+      ],
+      en: [
+        "Click the skin head to switch accounts in one click. Statistics and Performance live there too.",
+        'Reorder the menu\'s pages by dragging, in every look. Right-click the menu for "Customize menu", where each page can sit in the list or among the small icons at the bottom.',
+        "Find the broken mod: the launcher turns off half of your mods at a time and you say whether the problem is still there. After a few rounds you know which mod breaks the game.",
+        "Warnings for mods known to cause trouble (e.g. OptiFabric, Indium), with a suggested replacement.",
+        'Copy settings between instances and pick the files: game options, mod configs and servers, with search and "Select all".',
+        "How much space each instance takes, and a button to clean up (Settings → Data).",
+        "A status strip tells you when there's no internet, Minecraft's servers don't answer, or you need to sign in again.",
+        "Statistics have charts: days of the week, months and servers.",
+        "Downloads show their speed and the time left.",
+        "The launcher keeps copies of its settings, accounts and instances. If something gets damaged, you can restore the last copy at startup.",
+        "A warning when the launcher's data is in OneDrive, Dropbox or Google Drive (it can slow the game down).",
+      ],
+    },
+  },
+  {
     version: "1.8.0",
     notes: {
       pl: [
