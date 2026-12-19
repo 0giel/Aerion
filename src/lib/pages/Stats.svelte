@@ -22,7 +22,9 @@
       .then((h) => (plays = h))
       .catch(() => (plays = []));
   });
-  const badgeList = $derived(plays ? badges(plays) : []);
+  /** Badges are hidden for now (owner, 2026-12-19); the code stays for later. */
+  const SHOW_BADGES = false;
+  const badgeList = $derived(SHOW_BADGES && plays ? badges(plays) : []);
   const earned = $derived(badgeList.filter((b) => b.earned).length);
   const week = $derived(plays ? weekdays(plays) : []);
   const maxWeek = $derived(Math.max(0, ...week));
@@ -63,7 +65,7 @@
       {/each}
     </div>
 
-    {#if plays}
+    {#if SHOW_BADGES && plays}
       <section class="card col gap-3 badges-card">
         <div class="row between">
           <h3>{t("stats.badges.title")}</h3>
