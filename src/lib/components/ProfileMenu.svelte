@@ -1,14 +1,17 @@
 <script lang="ts">
-  // The account button's menu: the account and the rarely opened pages about the player
-  // (statistics, performance), so they don't need a place in the menu.
+  // The account button's menu: switch accounts in one click, plus the rarely opened pages
+  // about the player (statistics, performance), so they don't need a place in the menu.
   import Icon from "./Icon.svelte";
+  import SkinFace from "./SkinFace.svelte";
   import { router, type Page } from "../stores/router.svelte";
+  import { app } from "../stores/app.svelte";
+  import { toasts } from "../stores/toasts.svelte";
+  import { commands, DEFAULT_SKIN, errorMessage, type Account } from "../api";
   import { t } from "../i18n/index.svelte";
 
   let { anchor, open = $bindable(false) }: { anchor: HTMLElement | undefined; open?: boolean } = $props();
 
   const ITEMS: { page: Page; icon: string; key: string }[] = [
-    { page: "accounts", icon: "navAccount", key: "nav.accountMenu.account" },
     { page: "stats", icon: "navStats", key: "nav.stats" },
     { page: "performance", icon: "navPerf", key: "nav.performance" },
   ];
@@ -46,10 +49,41 @@
     open = false;
     router.go(p);
   }
+
+  async function use(a: Account) {
+    open = false;
+    if (a.id === app.accounts?.selected) return;
+    await commands.selectAccount(a.id).catch((e) => toasts.error(errorMessage(e)));
+    await app.refreshAccounts();
+  }
 </script>
 
 {#if open}
   <div class="menu" role="menu" bind:this={box} style={pos} use:toBody>
+    {#each app.accounts?.accounts ?? [] as a (a.id)}
+      {@const active = a.id === app.accounts?.selected}
+      <button role="menuitemradio" aria-checked={active} class="acc" onclick={() => use(a)}>
+        <SkinFace skinUrl={a.skinUrl ?? DEFAULT_SKIN} size={26} />
+        <span class="who">
+          <span class="truncate">{a.username}</span>
+          <small class:warn={a.needsRelogin}
+            >{a.needsRelogin
+              ? t("accounts.reloginNeeded")
+              : a.kind === "microsoft"
+                ? t("accounts.microsoft")
+                : t("accounts.offline")}</small
+          >
+        </span>
+        {#if active}<span class="tick"><Icon name="check" size={16} /></span>{/if}
+      </button>
+    {/each}
+    <button
+      role="menuitem"
+      aria-current={router.page === "accounts" ? "page" : undefined}
+      onclick={() => go("accounts")}
+      ><Icon name="users" size={17} /><span>{t("nav.accountMenu.manage")}</span></button
+    >
+    <hr />
     {#each ITEMS as it (it.page)}
       <button
         role="menuitem"
@@ -64,7 +98,8 @@
   .menu {
     position: fixed;
     z-index: 500;
-    min-width: 13rem;
+    min-width: 14rem;
+    max-width: 18rem;
     padding: 0.3rem;
     display: grid;
     gap: 2px;
@@ -95,5 +130,33 @@
   }
   button :global(.icon) {
     color: var(--c-text-muted);
+  }
+  .acc {
+    padding: 0.4rem 0.6rem;
+  }
+  .acc :global(img),
+  .acc :global(canvas) {
+    border-radius: 4px;
+  }
+  .who {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    line-height: 1.2;
+  }
+  .who small {
+    color: var(--c-text-muted);
+    font-size: 0.75rem;
+  }
+  .who small.warn {
+    color: var(--c-warning);
+  }
+  .tick :global(.icon) {
+    color: var(--c-accent);
+  }
+  hr {
+    margin: 0.25rem 0.3rem;
+    border: 0;
+    border-top: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent);
   }
 </style>

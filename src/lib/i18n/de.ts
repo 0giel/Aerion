@@ -9,7 +9,7 @@ const de: Dict = {
     disclaimer: "Inoffizielles Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.",
   },
   nav: {
-    accountMenu: { account: "Konto und Skin" },
+    accountMenu: { manage: "Konten hinzufügen oder verwalten" },
     toolsDrag: "zum Umsortieren ziehen",
     github: "Aerion auf GitHub",
     discord: "Aerion auf Discord",

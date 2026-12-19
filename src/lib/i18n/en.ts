@@ -8,7 +8,7 @@ const en = {
     disclaimer: "Unofficial product. Not approved by or associated with Mojang or Microsoft.",
   },
   nav: {
-    accountMenu: { account: "Account and skin" },
+    accountMenu: { manage: "Add or manage accounts" },
     toolsDrag: "drag to reorder",
     github: "Aerion on GitHub",
     discord: "Aerion on Discord",
