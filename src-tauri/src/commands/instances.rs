@@ -383,3 +383,49 @@ pub async fn import_external(
         },
     ))
 }
+
+/// How much space each instance and the shared files take (Settings → Data).
+#[tauri::command]
+#[specta::specta]
+pub async fn storage_report(
+    state: State<'_, AppState>,
+) -> CmdResult<launcher_core::storage::StorageReport> {
+    let mut list = Vec::new();
+    for i in state.instances.list().await {
+        if let (Ok(dir), Ok(game)) = (state.instances.dir(&i.id), state.instances.game_dir_of(&i)) {
+            list.push((i.id.clone(), i.name.clone(), dir, game));
+        }
+    }
+    let paths = state.paths.clone();
+    Ok(
+        launcher_core::util::blocking(move || Ok(launcher_core::storage::report(&paths, &list)))
+            .await?,
+    )
+}
+
+/// Delete an instance's old logs, crash reports and caches; returns the bytes freed.
+#[tauri::command]
+#[specta::specta]
+pub async fn clean_instance(state: State<'_, AppState>, id: String) -> CmdResult<u64> {
+    if state.games.is_running(&id) {
+        return Err(launcher_core::Error::AlreadyRunning.into());
+    }
+    let game = state.instances.game_dir(&id)?;
+    Ok(launcher_core::util::blocking(move || {
+        let junk = launcher_core::storage::instance_junk(&game);
+        Ok(launcher_core::storage::remove(&junk))
+    })
+    .await?)
+}
+
+/// Delete the launcher's own leftovers (pictures, downloads, installers, old logs).
+#[tauri::command]
+#[specta::specta]
+pub async fn clean_launcher(state: State<'_, AppState>) -> CmdResult<u64> {
+    let paths = state.paths.clone();
+    Ok(launcher_core::util::blocking(move || {
+        let junk = launcher_core::storage::launcher_junk(&paths);
+        Ok(launcher_core::storage::remove(&junk))
+    })
+    .await?)
+}

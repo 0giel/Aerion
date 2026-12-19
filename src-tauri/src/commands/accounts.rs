@@ -149,3 +149,28 @@ pub async fn remove_account(state: State<'_, AppState>, id: String) -> CmdResult
 pub async fn select_account(state: State<'_, AppState>, id: String) -> CmdResult<()> {
     Ok(state.accounts.select(&id).await?)
 }
+
+/// For the status bar: services that don't answer, and whether the selected account must sign
+/// in again (checked only when the sign-in services answer).
+#[tauri::command]
+#[specta::specta]
+pub async fn service_status(
+    state: State<'_, AppState>,
+) -> CmdResult<launcher_core::status::ServiceStatus> {
+    let engine = state.engine().await;
+    let mut status = launcher_core::status::probe(engine.http.client()).await;
+    let sign_in_up = ["microsoft", "xbox", "minecraft"]
+        .iter()
+        .all(|s| !status.down.iter().any(|d| d == s));
+    if sign_in_up {
+        let client_id = state.settings.read().await.effective_client_id();
+        status.relogin = matches!(
+            state
+                .accounts
+                .check_session(&engine.http, &state.endpoints, client_id.as_deref())
+                .await,
+            Ok(false)
+        );
+    }
+    Ok(status)
+}

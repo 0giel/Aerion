@@ -402,6 +402,76 @@ impl Accounts {
         self.update(id, |a| a.mirror(profile)).await
     }
 
+    /// A Microsoft account's Minecraft token valid for 10 more minutes, refreshed silently when
+    /// needed (a rejected refresh marks the account for signing in again). Changes nothing else.
+    async fn fresh_token(
+        &self,
+        id: &str,
+        http: &Http,
+        ep: &Endpoints,
+        client_id: Option<&str>,
+    ) -> Result<(String, Option<String>)> {
+        let cached: Option<CachedToken> = self
+            .secrets
+            .get(&token_key(id))?
+            .and_then(|j| serde_json::from_str(&j).ok());
+        Ok(match cached {
+            Some(c) if c.expires_at - now_secs() > 600 => (c.token, c.xuid),
+            _ => {
+                let client_id = client_id.ok_or(AuthError::ClientIdMissing)?;
+                let refresh = self
+                    .secrets
+                    .get(&refresh_key(id))?
+                    .ok_or(AuthError::SessionExpired)?;
+                let ms = match msa::refresh(http, ep, client_id, &refresh).await {
+                    Ok(t) => t,
+                    Err(e @ Error::Auth(AuthError::SessionExpired)) => {
+                        self.update(id, |a| a.needs_relogin = true).await?;
+                        return Err(e);
+                    }
+                    Err(e) => return Err(e),
+                };
+                self.secrets.set(&refresh_key(id), &ms.refresh_token)?;
+                let session = minecraft_session(http, ep, &ms).await?;
+                self.store_token(id, &session)?;
+                self.update(id, |a| {
+                    a.mirror(&session.profile);
+                    a.needs_relogin = false;
+                })
+                .await?;
+                (session.access_token, session.xuid)
+            }
+        })
+    }
+
+    /// For the status bar: whether the selected account can still play (`Ok(false)`: it must
+    /// sign in again). Refreshes the token like starting the game would, nothing more.
+    pub async fn check_session(
+        &self,
+        http: &Http,
+        ep: &Endpoints,
+        client_id: Option<&str>,
+    ) -> Result<bool> {
+        let _g = self.lock.lock().await;
+        let Some(id) = self.state().await.selected else {
+            return Ok(true);
+        };
+        let Some(account) = self.get(&id).await else {
+            return Ok(true);
+        };
+        if account.kind != AccountKind::Microsoft {
+            return Ok(true);
+        }
+        if account.needs_relogin {
+            return Ok(false);
+        }
+        match self.fresh_token(&id, http, ep, client_id).await {
+            Ok(_) => Ok(true),
+            Err(Error::Auth(AuthError::SessionExpired)) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
     /// Credentials for launching: cached token if still valid for 10 minutes, otherwise a
     /// silent refresh through the whole chain (rotating the stored refresh token).
     pub async fn launch_auth(
@@ -432,37 +502,7 @@ impl Accounts {
                 Ok((account, info))
             }
             AccountKind::Microsoft => {
-                let cached: Option<CachedToken> = self
-                    .secrets
-                    .get(&token_key(id))?
-                    .and_then(|j| serde_json::from_str(&j).ok());
-                let (token, xuid) = match cached {
-                    Some(c) if c.expires_at - now_secs() > 600 => (c.token, c.xuid),
-                    _ => {
-                        let client_id = client_id.ok_or(AuthError::ClientIdMissing)?;
-                        let refresh = self
-                            .secrets
-                            .get(&refresh_key(id))?
-                            .ok_or(AuthError::SessionExpired)?;
-                        let ms = match msa::refresh(http, ep, client_id, &refresh).await {
-                            Ok(t) => t,
-                            Err(e @ Error::Auth(AuthError::SessionExpired)) => {
-                                self.update(id, |a| a.needs_relogin = true).await?;
-                                return Err(e);
-                            }
-                            Err(e) => return Err(e),
-                        };
-                        self.secrets.set(&refresh_key(id), &ms.refresh_token)?;
-                        let session = minecraft_session(http, ep, &ms).await?;
-                        self.store_token(id, &session)?;
-                        self.update(id, |a| {
-                            a.mirror(&session.profile);
-                            a.needs_relogin = false;
-                        })
-                        .await?;
-                        (session.access_token, session.xuid)
-                    }
-                };
+                let (token, xuid) = self.fresh_token(id, http, ep, client_id).await?;
                 self.update(id, |a| a.last_used = Some(now_secs())).await?;
                 let account = self.get(id).await.unwrap_or(account);
                 let info = AuthInfo {

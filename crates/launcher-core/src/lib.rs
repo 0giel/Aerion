@@ -27,6 +27,8 @@ pub mod sessions;
 pub mod settings;
 pub mod skins;
 pub mod stats;
+pub mod status;
+pub mod storage;
 pub mod transfer;
 pub mod util;
 

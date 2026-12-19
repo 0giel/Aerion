@@ -689,6 +689,26 @@ const de: Dict = {
     exited: "Beendet mit Code {code}",
     openReport: "Absturzbericht öffnen",
   },
+  status: {
+    offline: "Kein Internet: Anmeldung und Server funktionieren nicht",
+    relogin: "Deine Microsoft-Sitzung ist abgelaufen. Melde dich erneut an, um zu spielen",
+    login: "Die Anmeldeserver von Minecraft antworten nicht. Das Spiel startet vielleicht nicht",
+    session: "Die Server von Mojang antworten nicht: Server betreten geht vielleicht nicht",
+    retry: "Erneut prüfen",
+  },
+  storage: {
+    title: "Speicherplatz",
+    refresh: "Neu berechnen",
+    game: "Spielversionen und Bibliotheken",
+    java: "Java",
+    launcher: "Launcher: Zwischenspeicher und Logs",
+    clean: "{size} aufräumen",
+    instanceHint:
+      "Alte Logs, Absturzberichte und der Fabric-Zwischenspeicher. Welten, Mods und Einstellungen bleiben.",
+    launcherHint: "Geladene Bilder, Download-Reste, Loader-Installer und alte Launcher-Logs.",
+    hint: "Aufräumen löscht nur Dateien, die das Spiel oder der Launcher selbst neu erstellen.",
+    freed: "{size} freigegeben",
+  },
   bisect: {
     start: "Fehlerhafte Mod finden",
     startHint:

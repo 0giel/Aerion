@@ -634,6 +634,25 @@ const en = {
     exited: "Exited with code {code}",
     openReport: "Open crash report",
   },
+  status: {
+    offline: "No internet: signing in and servers don't work",
+    relogin: "Your Microsoft session has expired. Sign in again to play",
+    login: "Minecraft's sign-in servers aren't answering. The game may not start",
+    session: "Mojang's servers aren't answering: joining servers may not work",
+    retry: "Check again",
+  },
+  storage: {
+    title: "Disk space",
+    refresh: "Count again",
+    game: "Game versions and libraries",
+    java: "Java",
+    launcher: "Launcher: caches and logs",
+    clean: "Clean {size}",
+    instanceHint: "Old logs, crash reports and Fabric's cache. Worlds, mods and settings stay.",
+    launcherHint: "Downloaded pictures, download leftovers, loader installers and old launcher logs.",
+    hint: "Cleaning deletes only files the game or the launcher make again by themselves.",
+    freed: "Freed {size}",
+  },
   bisect: {
     start: "Find the broken mod",
     startHint:

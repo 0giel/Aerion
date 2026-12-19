@@ -51,6 +51,11 @@ export const commands = {
 	listJava: () => __TAURI_INVOKE<JavaInstall_Serialize[]>("list_java"),
 	testJvmArgs: (java: string, args: string[]) => __TAURI_INVOKE<null>("test_jvm_args", { java, args }),
 	getAccounts: () => __TAURI_INVOKE<AccountsView_Serialize>("get_accounts"),
+	/**
+	 *  For the status bar: services that don't answer, and whether the selected account must sign
+	 *  in again (checked only when the sign-in services answer).
+	 */
+	serviceStatus: () => __TAURI_INVOKE<ServiceStatus>("service_status"),
 	/**  Sign in with the system browser (authorization code + PKCE on a loopback port). */
 	loginMicrosoft: () => __TAURI_INVOKE<Account_Serialize>("login_microsoft"),
 	cancelLogin: () => __TAURI_INVOKE<null>("cancel_login"),
@@ -65,6 +70,12 @@ export const commands = {
 	createInstance: (spec: NewInstance_Deserialize) => __TAURI_INVOKE<Instance_Serialize>("create_instance", { spec }),
 	updateInstance: (instance: Instance_Deserialize) => __TAURI_INVOKE<Instance_Serialize>("update_instance", { instance }),
 	deleteInstance: (id: string) => __TAURI_INVOKE<null>("delete_instance", { id }),
+	/**  How much space each instance and the shared files take (Settings → Data). */
+	storageReport: () => __TAURI_INVOKE<StorageReport>("storage_report"),
+	/**  Delete an instance's old logs, crash reports and caches; returns the bytes freed. */
+	cleanInstance: (id: string) => __TAURI_INVOKE<number>("clean_instance", { id }),
+	/**  Delete the launcher's own leftovers (pictures, downloads, installers, old logs). */
+	cleanLauncher: () => __TAURI_INVOKE<number>("clean_launcher"),
 	setInstanceFavorite: (id: string, favorite: boolean) => __TAURI_INVOKE<Instance_Serialize>("set_instance_favorite", { id, favorite }),
 	/**  Built-in icon key, or `None` for the default icon. */
 	setInstanceIcon: (id: string, icon: string | null) => __TAURI_INVOKE<Instance_Serialize>("set_instance_icon", { id, icon }),
@@ -1666,6 +1677,14 @@ export type InstanceUpdates_Serialize = {
 	updates: UpdateInfo_Serialize[],
 };
 
+export type InstanceUsage = {
+	id: string,
+	name: string,
+	bytes: number,
+	/**  Of which can be cleaned. */
+	cleanable: number,
+};
+
 export type Instance_Deserialize = {
 	/**  Folder name; always taken from the directory, never trusted from the file. */
 	id?: string,
@@ -2523,6 +2542,15 @@ export type ServerStatus_Serialize = {
 	pingMs: number,
 };
 
+export type ServiceStatus = {
+	/**  Some service answered (else: no internet, or all down at once). */
+	online: boolean,
+	/**  Services that didn't answer or answered with a server error. */
+	down: string[],
+	/**  The selected account must sign in again. */
+	relogin: boolean,
+};
+
 export type SessionSummary = SessionSummary_Serialize | SessionSummary_Deserialize;
 
 export type SessionSummary_Deserialize = {
@@ -2804,6 +2832,18 @@ export type Stats_Serialize = {
 	loaders: GroupStat[],
 	/**  Installed in the most instances first (top 12). */
 	mods: ModStat_Serialize[],
+};
+
+export type StorageReport = {
+	/**  Biggest first. */
+	instances: InstanceUsage[],
+	/**  Minecraft versions, libraries and assets shared by the instances. */
+	game: number,
+	/**  Java runtimes the launcher downloaded. */
+	java: number,
+	/**  The launcher's own caches and logs. */
+	launcher: number,
+	launcherCleanable: number,
 };
 
 export type TaskEvent = TaskEvent_Serialize | TaskEvent_Deserialize;

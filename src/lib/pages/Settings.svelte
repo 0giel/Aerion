@@ -3,6 +3,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import KeybindEditor from "../components/KeybindEditor.svelte";
   import { DISCORD_URL, ISSUES_URL, REPO_URL } from "../links";
+  import StorageCard from "../components/StorageCard.svelte";
   import Icon from "../components/Icon.svelte";
   import { layout, NAV_LOOKS, NAV_MODES, NAV_SIDES, type NavMode } from "../stores/layout.svelte";
   import { dashboards } from "../stores/dashboards.svelte";
@@ -892,6 +893,7 @@
             </div>
             <span class="hint">{t("settings.transfer.hint")}</span>
           </div>
+          <StorageCard />
           <div class="row">
             <button class="btn sm" onclick={() => commands.openFolder({ kind: "logs" })}
               ><Icon name="terminal" size={15} />{t("settings.openLogs")}</button

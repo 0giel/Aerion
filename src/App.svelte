@@ -4,6 +4,7 @@
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import Background from "./lib/components/Background.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
+  import StatusBar from "./lib/components/StatusBar.svelte";
   import { startUiZoom } from "./lib/uiZoom";
   import Nav from "./lib/components/Nav.svelte";
   import NavClean from "./lib/components/NavClean.svelte";
@@ -243,6 +244,7 @@
     {/if}
   {/if}
   <main class="content" id="main">
+    {#if app.ready && router.page !== "onboarding"}<StatusBar />{/if}
     {#if app.fatal}
       <div class="center fatal">
         <div class="card col" style="max-width: 32rem">
