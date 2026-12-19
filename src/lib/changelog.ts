@@ -10,6 +10,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.10.0",
+    notes: {
+      pl: [
+        "Kopie światów na Twoim Dysku Google, wbudowane w launcher. Połącz Dysk w Ustawieniach → Dane i kliknij chmurkę przy świecie w instancji albo w grze, na liście światów.",
+        "Po wyjściu z gry wybrane światy same trafiają na Dysk. Odzyskasz je na każdym komputerze, a świat z innej instancji pobierzesz jednym kliknięciem, także w grze.",
+        "Launcher widzi na Dysku tylko pliki, które sam utworzył. Na Dysku zostaje 5 ostatnich kopii każdego świata.",
+        "Krótki przewodnik po launcherze po pierwszym uruchomieniu. Włączysz go też z menu pod główką skina albo przez Ctrl+K.",
+        "Menu konta, dymki przewodnika i wyszukiwarka w kopiowaniu ustawień pasują do wybranego wyglądu.",
+        "Biblioteka skinów: skiny z dziwną nazwą pliku pokazują się jako „Skin bez nazwy”, a przycisk „Załóż” nie wystaje już z karty.",
+      ],
+      en: [
+        "World backups on your own Google Drive, built into the launcher. Connect Drive in Settings → Data and click the cloud next to a world, in the instance or in the game's world list.",
+        "When you leave the game, the chosen worlds go to Drive by themselves. Get them back on any computer, and download a world from another instance in one click, in the game too.",
+        "The launcher only sees files on your Drive that it made itself. Drive keeps the last 5 copies of each world.",
+        "A short guided tour of the launcher after the first start. Start it again from the menu under your skin head or with Ctrl+K.",
+        "The account menu, tour bubbles and the copy-settings search follow your chosen look.",
+        'Skin library: skins with odd file names show as "Unnamed skin", and the wear button no longer sticks out of the card.',
+      ],
+    },
+  },
+  {
     version: "1.9.0",
     notes: {
       pl: [

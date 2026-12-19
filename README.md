@@ -40,6 +40,11 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **World backups on your Google Drive (1.10):** click the cloud next to a world, in the launcher or
+  in the game's world list, and a copy goes to your own Google Drive when you leave the game. Get it
+  back on any computer, or download a world from another instance in one click, in the game too.
+  It's built in: no extra mods or programs. The launcher only sees the files it made
+  ([privacy policy](https://0giel.github.io/Aerion/privacy.html)).
 - **Windows in the world (1.3):** hang any window of your computer in the game and click and type
   into it. Share it, and Aerion players near you see it and hear its sound, in a world opened with
   *Host a world* or on a server with the
@@ -151,7 +156,8 @@ The launcher can edit the HUD as well:
 - **Mods, resource packs, shaders and modpacks** from Modrinth (and CurseForge with your own API key).
 - **Mod manager:** a check before launch for duplicates, missing dependencies and conflicts, update
   checks in the background, any older version on demand, replacement suggestions.
-- **Worlds, servers and screenshots:** world backups, a server list with live status, a gallery.
+- **Worlds, servers and screenshots:** world backups (also on your Google Drive), a server list with
+  live status, a gallery.
 - **Crash help:** Aerion explains the crash, points at the mod behind it and can **disable it and
   relaunch in one click**. **Share log** uploads a report to mclo.gs for your Discord, with sign-in
   tokens and your computer's user name removed first.
