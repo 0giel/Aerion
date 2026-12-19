@@ -6,6 +6,7 @@ use launcher_core::accounts::SecretStore;
 use launcher_core::instances::ModpackInfo;
 use launcher_core::loaders::LoaderKind;
 use launcher_core::modpacks::{self, ImportResult};
+use launcher_core::mods::bisect::BisectView;
 use launcher_core::mods::boost::{self, BoostItem, BoostResult};
 use launcher_core::mods::content::{BackupInfo, ContentEntry, ContentRef, UpdateInfo, UpgradePlan};
 use launcher_core::mods::curseforge::CurseForge;
@@ -768,6 +769,66 @@ pub async fn undo_content_update(
         .instances
         .content(&instance_id)?
         .undo_last_update()
+        .await?)
+}
+
+/// The search for the mod that breaks the game, if one is going on in this instance.
+#[tauri::command]
+#[specta::specta]
+pub async fn bisect_status(
+    state: State<'_, AppState>,
+    instance_id: String,
+) -> CmdResult<Option<BisectView>> {
+    Ok(state.instances.content(&instance_id)?.bisect_view().await)
+}
+
+/// Mods are switched on and off between rounds: never while the game runs.
+fn not_running(state: &AppState, instance_id: &str) -> CmdResult<()> {
+    if state.games.is_running(instance_id) {
+        return Err(launcher_core::Error::AlreadyRunning.into());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn bisect_start(
+    state: State<'_, AppState>,
+    instance_id: String,
+) -> CmdResult<Option<BisectView>> {
+    not_running(&state, &instance_id)?;
+    let content = state.instances.content(&instance_id)?;
+    content.bisect_start().await?;
+    Ok(content.bisect_view().await)
+}
+
+/// `still_broken`: the problem was there in the round just played.
+#[tauri::command]
+#[specta::specta]
+pub async fn bisect_answer(
+    state: State<'_, AppState>,
+    instance_id: String,
+    still_broken: bool,
+) -> CmdResult<Option<BisectView>> {
+    not_running(&state, &instance_id)?;
+    let content = state.instances.content(&instance_id)?;
+    content.bisect_answer(still_broken).await?;
+    Ok(content.bisect_view().await)
+}
+
+/// End the search: every mod back as it was, except `keep_off`.
+#[tauri::command]
+#[specta::specta]
+pub async fn bisect_finish(
+    state: State<'_, AppState>,
+    instance_id: String,
+    keep_off: Vec<String>,
+) -> CmdResult<()> {
+    not_running(&state, &instance_id)?;
+    Ok(state
+        .instances
+        .content(&instance_id)?
+        .bisect_finish(&keep_off)
         .await?)
 }
 

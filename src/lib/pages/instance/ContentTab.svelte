@@ -11,6 +11,7 @@
   import { app } from "../../stores/app.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
+  import { bisect } from "../../stores/bisect.svelte";
   import {
     commands,
     errorMessage,
@@ -109,6 +110,10 @@
 
   $effect(() => {
     void load();
+  });
+  // The search for a broken mod switched mods on or off.
+  $effect(() => {
+    if (bisect.changed) void untrack(load);
   });
 
   // Content changes when install/update tasks for this instance finish.
@@ -303,6 +308,14 @@
       {#if updates?.length}
         <button class="btn sm primary" onclick={updateAll}
           ><Icon name="download" size={15} />{t("instance.content.updateAll", { n: updates.length })}</button
+        >
+      {/if}
+      {#if kind === "mod" && !bisect.views[instance.id] && entries.filter((e) => e.kind === "mod" && e.enabled).length > 1}
+        <button
+          class="btn sm"
+          title={t("bisect.startHint")}
+          disabled={!!app.running[instance.id]}
+          onclick={() => bisect.start(instance.id)}><Icon name="bug" size={15} />{t("bisect.start")}</button
         >
       {/if}
       <button

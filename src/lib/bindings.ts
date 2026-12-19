@@ -196,6 +196,13 @@ export const commands = {
 	 */
 	applyAllContentUpdates: (items: InstanceUpdates_Deserialize[]) => __TAURI_INVOKE<string>("apply_all_content_updates", { items }),
 	listContentBackups: (instanceId: string) => __TAURI_INVOKE<BackupInfo[]>("list_content_backups", { instanceId }),
+	/**  The search for the mod that breaks the game, if one is going on in this instance. */
+	bisectStatus: (instanceId: string) => __TAURI_INVOKE<BisectView_Serialize | null>("bisect_status", { instanceId }),
+	bisectStart: (instanceId: string) => __TAURI_INVOKE<BisectView_Serialize | null>("bisect_start", { instanceId }),
+	/**  `still_broken`: the problem was there in the round just played. */
+	bisectAnswer: (instanceId: string, stillBroken: boolean) => __TAURI_INVOKE<BisectView_Serialize | null>("bisect_answer", { instanceId, stillBroken }),
+	/**  End the search: every mod back as it was, except `keep_off`. */
+	bisectFinish: (instanceId: string, keepOff: string[]) => __TAURI_INVOKE<null>("bisect_finish", { instanceId, keepOff }),
 	/**  Copy local files (drag & drop) into the instance. */
 	addContentFiles: (instanceId: string, kind: ContentKind, paths: string[]) => __TAURI_INVOKE<number>("add_content_files", { instanceId, kind, paths }),
 	/**  Install a modpack from Modrinth or CurseForge as a new instance. */
@@ -483,6 +490,38 @@ export type BackupInfo = {
 	id: string,
 	created: number,
 	files: string[],
+};
+
+export type BisectMod = {
+	file: string,
+	name: string,
+};
+
+/**  What the page shows. */
+export type BisectView = BisectView_Serialize | BisectView_Deserialize;
+
+/**  What the page shows. */
+export type BisectView_Deserialize = {
+	round: number,
+	/**  Rounds still to play, about. */
+	roundsLeft: number,
+	suspects: BisectMod[],
+	off: BisectMod[],
+	found?: BisectMod[] | null,
+	/**  This round checks the mods found. */
+	verify: boolean,
+};
+
+/**  What the page shows. */
+export type BisectView_Serialize = {
+	round: number,
+	/**  Rounds still to play, about. */
+	roundsLeft: number,
+	suspects: BisectMod[],
+	off: BisectMod[],
+	found: BisectMod[] | null,
+	/**  This round checks the mods found. */
+	verify: boolean,
 };
 
 export type BodyFormat = "markdown" | "html";

@@ -7,11 +7,46 @@
   import { dialogs } from "../stores/dialogs.svelte";
   import { errorMessage } from "../api";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import { bisect } from "../stores/bisect.svelte";
+  import { router } from "../stores/router.svelte";
+  import { formatRelative } from "../i18n/index.svelte";
 
   let { crash, instanceId, ondetails }: { crash: CrashInfo; instanceId?: string; ondetails?: () => void } =
     $props();
 
   let busy = $state(false);
+  /** The last mod update, if it can still be undone: a crash right after it is likely its doing. */
+  let lastUpdate = $state<number | null>(null);
+  $effect(() => {
+    if (!instanceId) return;
+    void bisect.load(instanceId);
+    commands
+      .listContentBackups(instanceId)
+      .then((b) => (lastUpdate = b[0] ? Number(b[0].created) : null))
+      .catch(() => (lastUpdate = null));
+  });
+  const searching = $derived(!!instanceId && !!bisect.views[instanceId]);
+
+  async function findCulprit() {
+    if (!instanceId) return;
+    if (await bisect.start(instanceId)) router.go("instance", { id: instanceId, tab: "content" });
+  }
+
+  async function undoUpdate() {
+    if (!instanceId) return;
+    busy = true;
+    try {
+      if (await commands.undoContentUpdate(instanceId)) {
+        toasts.success(t("instance.content.undone"));
+        lastUpdate = null;
+        bisect.changed++;
+      }
+    } catch (e) {
+      toasts.error(errorMessage(e));
+    } finally {
+      busy = false;
+    }
+  }
   let shared = $state<string | null>(null);
   const culprit = $derived(crash.modName ?? crash.modFile ?? "");
 
@@ -100,6 +135,20 @@
           class="btn sm primary"
           disabled={busy || !!app.running[instanceId]}
           onclick={disableAndRelaunch}><Icon name="power" size={15} />{t("crash.disableAndRelaunch")}</button
+        >
+      </div>
+    {/if}
+    {#if instanceId && !searching}
+      <div class="row wrap gap-2">
+        {#if lastUpdate}
+          <button class="btn sm" disabled={busy || !!app.running[instanceId]} onclick={undoUpdate}
+            ><Icon name="undo" size={15} />{t("crash.undoUpdate", {
+              when: formatRelative(lastUpdate),
+            })}</button
+          >
+        {/if}
+        <button class="btn sm" disabled={busy || !!app.running[instanceId]} onclick={findCulprit}
+          ><Icon name="search" size={15} />{t("bisect.start")}</button
         >
       </div>
     {/if}

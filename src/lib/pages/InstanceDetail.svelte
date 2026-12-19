@@ -3,6 +3,7 @@
   import InstanceIcon from "../components/InstanceIcon.svelte";
   import ProgressBar from "../components/ProgressBar.svelte";
   import CrashCard from "../components/CrashCard.svelte";
+  import BisectCard from "../components/BisectCard.svelte";
   import LogView from "../components/LogView.svelte";
   import ContentTab from "./instance/ContentTab.svelte";
   import SettingsTab from "./instance/SettingsTab.svelte";
@@ -229,6 +230,7 @@
       </div>
     {/if}
     {#if crash}<CrashCard {crash} instanceId={id} ondetails={() => (tab = "logs")} />{/if}
+    <BisectCard instanceId={id} />
 
     <div class="tabs" role="tablist">
       {#each [["content", "instance.tabContent", "layers"], ["worlds", "instance.tabWorlds", "globe"], ["screenshots", "instance.tabScreenshots", "image"], ["servers", "instance.tabServers", "monitor"], ["settings", "instance.tabSettings", "sliders"], ["logs", "instance.tabLogs", "terminal"]] as [key, label, icon] (key)}
