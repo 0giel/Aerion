@@ -15,6 +15,7 @@
   import Modal from "../components/Modal.svelte";
   import IconPicker from "../components/IconPicker.svelte";
   import { app } from "../stores/app.svelte";
+  import { speeds } from "../stores/speeds.svelte";
   import { router } from "../stores/router.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
@@ -224,7 +225,7 @@
         <span class="small muted"
           >{t(`tasks.stages.${launchTask.progress.stage.replace(/^stage\./, "")}`, {
             detail: launchTask.progress.detail ?? "",
-          })}</span
+          })}{#if speeds.label(launchTask)}<span class="faint"> · {speeds.label(launchTask)}</span>{/if}</span
         >
         <ProgressBar value={progress()} />
       </div>

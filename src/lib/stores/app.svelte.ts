@@ -20,6 +20,7 @@ import { router } from "./router.svelte";
 import { ui } from "./ui.svelte";
 import { dialogs } from "./dialogs.svelte";
 import { toasts } from "./toasts.svelte";
+import { speeds } from "./speeds.svelte";
 
 const MAX_LOG_LINES = 20_000;
 
@@ -131,6 +132,7 @@ class AppStore {
   }
 
   private onTask(task: TaskInfo) {
+    speeds.record(task);
     const prev = this.tasks.find((x) => x.id === task.id);
     this.tasks = prev ? this.tasks.map((x) => (x.id === task.id ? task : x)) : [...this.tasks, task];
     if (prev?.status === task.status || task.status === "running") return;

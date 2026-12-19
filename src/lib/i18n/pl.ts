@@ -1052,6 +1052,13 @@ const pl: Dict = {
     language: "Język",
   },
   tasks: {
+    speed: "{v}/s",
+    left: {
+      moment: "jeszcze chwila",
+      secs: "zostało ~{n} s",
+      mins: "zostało ~{n} min",
+      hours: "zostało ~{h} godz. {m} min",
+    },
     title: "Aktywność",
     empty: "Nic nie jest wykonywane",
     cancel: "Anuluj",

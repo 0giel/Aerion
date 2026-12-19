@@ -2,6 +2,7 @@
   import Icon from "./Icon.svelte";
   import ProgressBar from "./ProgressBar.svelte";
   import { app } from "../stores/app.svelte";
+  import { speeds } from "../stores/speeds.svelte";
   import { commands, errorMessage, type TaskInfo } from "../api";
   import { formatBytes, t } from "../i18n/index.svelte";
 
@@ -79,7 +80,7 @@
             {#if task.status === "running"}<ProgressBar
                 value={value(task)}
                 label={t(`tasks.titles.${task.kind}`)}
-              />{/if}
+              />{#if speeds.label(task)}<div class="speed tiny muted">{speeds.label(task)}</div>{/if}{/if}
           </li>
         {/each}
       </ul>
@@ -152,5 +153,10 @@
     border: 2px solid var(--c-accent-soft);
     border-top-color: var(--c-accent);
     animation: spin 0.8s linear infinite;
+  }
+  .speed {
+    margin-top: 0.3rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 </style>

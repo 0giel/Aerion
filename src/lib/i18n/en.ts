@@ -1003,6 +1003,8 @@ const en = {
     language: "Language",
   },
   tasks: {
+    speed: "{v}/s",
+    left: { moment: "almost done", secs: "~{n} s left", mins: "~{n} min left", hours: "~{h} h {m} min left" },
     title: "Activity",
     empty: "Nothing running",
     cancel: "Cancel",

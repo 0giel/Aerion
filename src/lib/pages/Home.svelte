@@ -7,6 +7,7 @@
   import { ambient } from "../stores/ambient.svelte";
   import { themes } from "../theme/engine.svelte";
   import { app } from "../stores/app.svelte";
+  import { speeds } from "../stores/speeds.svelte";
   import { router } from "../stores/router.svelte";
   import { ui } from "../stores/ui.svelte";
   import { DEFAULT_SKIN, instanceTitle, instanceVersionLabel, type Instance } from "../api";
@@ -146,9 +147,11 @@
 
   function stageLabel(): string {
     const key = launchTask?.progress.stage.replace(/^stage\./, "") ?? "";
-    return key
+    const speed = speeds.label(launchTask);
+    const text = key
       ? t(`tasks.stages.${key}`, { detail: launchTask?.progress.detail ?? "" })
       : t("common.loading");
+    return speed ? `${text} · ${speed}` : text;
   }
 </script>
 
