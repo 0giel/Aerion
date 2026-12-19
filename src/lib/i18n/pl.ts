@@ -1189,6 +1189,7 @@ const pl: Dict = {
     saved: "Zapisano skin {name}",
   },
   skins: {
+    unnamed: "Skin bez nazwy",
     title: "Skiny",
     add: "Dodaj skin",
     pngFiles: "Skiny (PNG)",

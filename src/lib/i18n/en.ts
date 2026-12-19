@@ -1130,6 +1130,7 @@ const en = {
     saved: "Saved the skin {name}",
   },
   skins: {
+    unnamed: "Unnamed skin",
     title: "Skins",
     add: "Add skin",
     pngFiles: "Skin images (PNG)",

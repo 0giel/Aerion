@@ -1234,6 +1234,7 @@ const de: Dict = {
     saved: "Skin {name} gespeichert",
   },
   skins: {
+    unnamed: "Skin ohne Namen",
     title: "Skins",
     add: "Skin hinzufügen",
     pngFiles: "Skin-Bilder (PNG)",

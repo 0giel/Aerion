@@ -108,11 +108,15 @@
   }
 
   const stem = (path: string) => (path.split(/[\\/]/).pop() ?? "skin").replace(/\.png$/i, "").slice(0, 64);
+  /** Downloaded skins are often named by their hash ("80c33094872dc9ad.png"): no use as a name. */
+  const isHash = (name: string) => /^[0-9a-f]{12,}$/i.test(name.trim());
+  const fileName = (path: string) => (isHash(stem(path)) ? "" : stem(path));
+  const shown = (s: SavedSkin) => (s.name.trim() && !isHash(s.name) ? s.name : t("skins.unnamed"));
 
   async function addFiles(paths: string[]) {
     let last: SavedSkin | undefined;
     for (const path of paths) {
-      last = (await run("add", () => commands.addSkin(path, stem(path) || "Skin", "classic"))) ?? last;
+      last = (await run("add", () => commands.addSkin(path, fileName(path) || "Skin", "classic"))) ?? last;
     }
     await load();
     // Let the user name it and pick the arm width with a live preview.
@@ -131,7 +135,7 @@
 
   function startEdit(s: SavedSkin) {
     editing = s;
-    editName = s.name;
+    editName = isHash(s.name) ? "" : s.name;
     editVariant = s.variant;
   }
 
@@ -150,7 +154,7 @@
 
   async function remove(s: SavedSkin) {
     const ok = await dialogs.confirm({
-      title: t("skins.deleteTitle", { name: s.name }),
+      title: t("skins.deleteTitle", { name: shown(s) }),
       confirmLabel: t("common.delete"),
       danger: true,
     });
@@ -390,10 +394,10 @@
                 <button
                   class="pick"
                   onclick={() => (selected = s.id)}
-                  aria-label={t("skins.previewOf", { name: s.name })}
+                  aria-label={t("skins.previewOf", { name: shown(s) })}
                 >
                   <SkinFace skinUrl={savedSkinUrl(s.id)} size={44} />
-                  <span class="truncate strong small">{s.name}</span>
+                  <span class="truncate strong small" class:faint={shown(s) !== s.name}>{shown(s)}</span>
                   <span class="tiny faint"
                     >{s.variant === "slim" ? t("skins.slim") : t("skins.classic")} · {formatRelative(
                       s.addedAt,
@@ -415,7 +419,7 @@
                     class="icon-btn sm"
                     aria-label={t("skinEditor.open")}
                     title={t("skinEditor.open")}
-                    onclick={() => draw({ id: s.id }, s.name, s.variant)}
+                    onclick={() => draw({ id: s.id }, isHash(s.name) ? "" : s.name, s.variant)}
                     ><Icon name="brush" size={15} /></button
                   >
                   <button
@@ -513,7 +517,7 @@
   }
   .lib {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
     gap: var(--sp-2);
   }
   .skin {
@@ -546,7 +550,15 @@
     max-width: 100%;
   }
   .actions {
+    min-width: 0;
+  }
+  /* The wear button takes the room left by the icons, never pushing them out of the card. */
+  .actions .primary {
+    flex: 1;
+    min-width: 0;
     justify-content: center;
+    overflow: hidden;
+    white-space: nowrap;
   }
   .empty-lib {
     align-items: center;
