@@ -4,6 +4,7 @@
   import Icon from "./Icon.svelte";
   import { reorderable } from "../reorder";
   import SkinFace from "./SkinFace.svelte";
+  import ProfileMenu from "./ProfileMenu.svelte";
   import { DEFAULT_SKIN } from "../api";
   import Logo from "./Logo.svelte";
   import InstanceIcon from "./InstanceIcon.svelte";
@@ -103,6 +104,8 @@
     router.go(pages[next]);
     e.preventDefault();
   }
+  let profileOpen = $state(false);
+  let accountEl = $state<HTMLElement>();
   const account = $derived(app.selectedAccount);
 </script>
 
@@ -214,12 +217,16 @@
     </button>
     <button
       class="account"
-      onclick={() => router.go("accounts")}
+      bind:this={accountEl}
+      aria-haspopup="menu"
+      aria-expanded={profileOpen}
+      onclick={() => (profileOpen = !profileOpen)}
       title={account?.username ?? t("nav.accounts")}
     >
       <SkinFace skinUrl={account ? (account.skinUrl ?? DEFAULT_SKIN) : null} size={28} />
       <span class="label truncate">{account?.username ?? t("accounts.empty")}</span>
     </button>
+    <ProfileMenu anchor={accountEl} bind:open={profileOpen} />
     <div class="tools">
       <button
         class="icon-btn collapse"

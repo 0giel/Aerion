@@ -98,6 +98,9 @@ pub struct LayoutPrefs {
     /// The order of the small buttons at the menu's foot (`search`, `console`, `settings`);
     /// empty: that order.
     pub tools: Vec<String>,
+    /// One-time changes to a saved menu already made (1: Statistics and Performance left the
+    /// menu for the account button's menu).
+    pub nav_rev: u32,
 }
 
 impl Default for LayoutPrefs {
@@ -119,6 +122,7 @@ impl Default for LayoutPrefs {
             system_title_bar: false,
             ui_scale: 0,
             tools: Vec::new(),
+            nav_rev: 0,
         }
     }
 }

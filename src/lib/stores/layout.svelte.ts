@@ -20,15 +20,18 @@ export interface NavDef {
   locked?: boolean;
 }
 
+/** Rarely opened pages: out of the menu by default, under the account button instead. */
+export const PROFILE_PAGES = ["stats", "performance"];
+
 export const NAV: NavDef[] = [
   { id: "home", page: "home", icon: "navHome", key: "nav.home", visible: true, locked: true },
   { id: "instances", page: "instances", icon: "navInstances", key: "nav.instances", visible: true },
   { id: "mods", page: "mods", icon: "navMods", key: "nav.mods", visible: true },
   { id: "skins", page: "skins", icon: "navSkins", key: "nav.skins", visible: true },
   { id: "friends", page: "friends", icon: "navFriends", key: "nav.friends", visible: true },
-  { id: "stats", page: "stats", icon: "navStats", key: "nav.stats", visible: true },
+  { id: "stats", page: "stats", icon: "navStats", key: "nav.stats", visible: false },
   { id: "screenshots", page: "screenshots", icon: "navShots", key: "nav.screenshots", visible: true },
-  { id: "performance", page: "performance", icon: "navPerf", key: "nav.performance", visible: true },
+  { id: "performance", page: "performance", icon: "navPerf", key: "nav.performance", visible: false },
   // The account button at the bottom of the sidebar opens Accounts too.
   { id: "accounts", page: "accounts", icon: "navAccount", key: "nav.accounts", visible: false },
   { id: "console", page: "console", icon: "navConsole", key: "nav.console", visible: true },
@@ -187,6 +190,17 @@ class Layout {
     const current = app.settings?.layout;
     if (!current) return;
     await app.saveSettings({ layout: { ...current, ...patch } });
+  }
+
+  /** One-time changes to a saved menu (`navRev`): Statistics and Performance moved under the
+   *  account button; they can be put back in "Customize menu". */
+  async migrate() {
+    const l = app.settings?.layout;
+    if (!l || (l.navRev ?? 0) >= 1) return;
+    const nav = l.nav.length
+      ? l.nav.map((i) => (PROFILE_PAGES.includes(i.id) ? { ...i, visible: false } : i))
+      : l.nav;
+    await this.save({ nav, navRev: 1 });
   }
 
   /** The page `from` dragged onto `to` in the menu: it takes `to`'s place. */

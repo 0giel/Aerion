@@ -1934,6 +1934,11 @@ export type LayoutPrefs_Deserialize = {
 	 *  empty: that order.
 	 */
 	tools?: string[],
+	/**
+	 *  One-time changes to a saved menu already made (1: Statistics and Performance left the
+	 *  menu for the account button's menu).
+	 */
+	navRev?: number,
 };
 
 /**
@@ -1992,6 +1997,11 @@ export type LayoutPrefs_Serialize = {
 	 *  empty: that order.
 	 */
 	tools: string[],
+	/**
+	 *  One-time changes to a saved menu already made (1: Statistics and Performance left the
+	 *  menu for the account button's menu).
+	 */
+	navRev: number,
 };
 
 export type License = License_Serialize | License_Deserialize;

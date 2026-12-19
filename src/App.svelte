@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { onMount, type Component } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -149,6 +150,11 @@
     void gameFrames(asset, themeAssetUrl(asset)).then((f) => {
       if (themes.active.background.asset === asset) videoFrames = f;
     });
+  });
+
+  // One-time changes to a saved menu (Statistics and Performance moved under the account button).
+  $effect(() => {
+    if (app.ready && app.settings) void untrack(() => layout.migrate());
   });
 
   $effect(() => {

@@ -8,6 +8,7 @@
   import { DEFAULT_SKIN } from "../api";
   import Icon from "./Icon.svelte";
   import SkinFace from "./SkinFace.svelte";
+  import ProfileMenu from "./ProfileMenu.svelte";
   import Logo from "./Logo.svelte";
   import { layout, type NavDef } from "../stores/layout.svelte";
   import { reorderable } from "../reorder";
@@ -67,6 +68,8 @@
     }
   }
   let open = $state(false);
+  let profileOpen = $state(false);
+  let accountEl = $state<HTMLElement>();
   let moreEl = $state<HTMLElement>();
   let tabsEl = $state<HTMLElement>();
   let pill = $state<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -232,13 +235,17 @@
       {/each}
       <button
         class="account"
-        aria-current={active("accounts") ? "page" : undefined}
-        onclick={() => router.go("accounts")}
+        bind:this={accountEl}
+        aria-haspopup="menu"
+        aria-expanded={profileOpen}
+        aria-current={active("accounts") || active("stats") || active("performance") ? "page" : undefined}
+        onclick={() => (profileOpen = !profileOpen)}
         title={account?.username ?? t("nav.accounts")}
       >
         <SkinFace skinUrl={account ? (account.skinUrl ?? DEFAULT_SKIN) : null} size={24} />
         <span class="who truncate">{account?.username ?? t("accounts.empty")}</span>
       </button>
+      <ProfileMenu anchor={accountEl} bind:open={profileOpen} />
     </div>
   </nav>
 </div>
