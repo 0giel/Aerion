@@ -43,6 +43,8 @@ export const commands = {
 	frontendLog: (level: string, message: string) => __TAURI_INVOKE<null>("frontend_log", { level, message }),
 	/**  Play statistics for the Stats page. */
 	playStats: () => __TAURI_INVOKE<Stats_Serialize>("play_stats"),
+	/**  Every game played (start, length, servers), for the statistics' badges and charts. */
+	playHistory: () => __TAURI_INVOKE<PlayEntry[]>("play_history"),
 	/**  Live resource use of the computer, Aerion and running games (performance page). */
 	perfSnapshot: () => __TAURI_INVOKE<PerfSnapshot_Serialize>("perf_snapshot"),
 	listGameVersions: () => __TAURI_INVOKE<GameVersions>("list_game_versions"),
@@ -2232,6 +2234,15 @@ export type PlannedFile_Serialize = {
 	requiredBy: string | null,
 };
 
+export type PlayEntry = {
+	instanceId: string,
+	/**  Unix seconds. */
+	start: number,
+	secs: number,
+	/**  About how long on each server (until the next server, a single-player world or the end). */
+	servers: ServerTime[],
+};
+
 export type PlayerProfile = PlayerProfile_Serialize | PlayerProfile_Deserialize;
 
 export type PlayerProfile_Deserialize = {
@@ -2540,6 +2551,11 @@ export type ServerStatus_Serialize = {
 	/**  `data:image/png;base64,…` */
 	favicon: string | null,
 	pingMs: number,
+};
+
+export type ServerTime = {
+	host: string,
+	secs: number,
 };
 
 export type ServiceStatus = {

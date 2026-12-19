@@ -249,6 +249,21 @@ pub async fn play_stats(state: State<'_, AppState>) -> CmdResult<launcher_core::
     Ok(launcher_core::stats::compute(&state.instances).await)
 }
 
+/// Every game played (start, length, servers), for the statistics' badges and charts.
+#[tauri::command]
+#[specta::specta]
+pub async fn play_history(
+    state: State<'_, AppState>,
+) -> CmdResult<Vec<launcher_core::history::PlayEntry>> {
+    let mut dirs = Vec::new();
+    for i in state.instances.list().await {
+        if let Ok(g) = state.instances.game_dir_of(&i) {
+            dirs.push((i.id.clone(), g));
+        }
+    }
+    Ok(launcher_core::history::load(&state.paths, &dirs).await)
+}
+
 /// Live resource use of the computer, Aerion and running games (performance page).
 #[tauri::command]
 #[specta::specta]

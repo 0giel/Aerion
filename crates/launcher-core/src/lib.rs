@@ -11,6 +11,7 @@ pub mod engine;
 pub mod error;
 pub mod friends;
 pub mod game;
+pub mod history;
 pub mod horizon;
 pub mod importers;
 pub mod instances;

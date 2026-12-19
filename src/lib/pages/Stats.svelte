@@ -5,17 +5,34 @@
   import { router } from "../stores/router.svelte";
   import { commands, imgUrl, loaderLabel, type LoaderKind } from "../api";
   import type { Stats_Serialize as Stats } from "../bindings";
-  import { formatPlayTime, t } from "../i18n/index.svelte";
+  import { formatPlayTime, i18n, t } from "../i18n/index.svelte";
+  import { badges, months, servers, weekdays, type Play } from "../playBadges";
 
   let stats = $state.raw<Stats | null>(null);
   let failed = $state(false);
+  let plays = $state.raw<Play[] | null>(null);
 
   $effect(() => {
     commands
       .playStats()
       .then((s) => (stats = s))
       .catch(() => (failed = true));
+    commands
+      .playHistory()
+      .then((h) => (plays = h))
+      .catch(() => (plays = []));
   });
+  const badgeList = $derived(plays ? badges(plays) : []);
+  const earned = $derived(badgeList.filter((b) => b.earned).length);
+  const week = $derived(plays ? weekdays(plays) : []);
+  const maxWeek = $derived(Math.max(0, ...week));
+  const year = $derived(plays ? months(plays) : []);
+  const maxMonth = $derived(Math.max(0, ...year.map((m) => m[2])));
+  const topServers = $derived(plays ? servers(plays).slice(0, 8) : []);
+  const maxServer = $derived(topServers[0]?.secs ?? 0);
+  const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const monthName = (y: number, m: number) =>
+    new Date(y, m, 1).toLocaleDateString(i18n.locale, { month: "short" }).replace(".", "");
 
   const hours = (secs: number) => (secs < 3600 ? formatPlayTime(secs) : `${(secs / 3600).toFixed(1)} h`);
   const share = (v: number, max: number) => (max > 0 ? Math.max(2, (v / max) * 100) : 0);
@@ -46,7 +63,81 @@
       {/each}
     </div>
 
+    {#if plays}
+      <section class="card col gap-3 badges-card">
+        <div class="row between">
+          <h3>{t("stats.badges.title")}</h3>
+          <span class="small muted">{t("stats.badges.count", { n: earned, all: badgeList.length })}</span>
+        </div>
+        <div class="badges">
+          {#each badgeList as b (b.id)}
+            <div class="badge-tile" class:earned={b.earned} title={t(`stats.badges.${b.id}.how`)}>
+              <span class="badge-icon"><Icon name={b.icon} size={20} /></span>
+              <span class="col grow" style="min-width:0">
+                <strong>{t(`stats.badges.${b.id}.name`)}</strong>
+                <span class="tiny muted">{t(`stats.badges.${b.id}.how`)}</span>
+                {#if b.earned}
+                  <span class="tiny got"
+                    ><Icon name="check" size={11} />{t(`stats.badges.${b.id}.got`, b.params)}</span
+                  >
+                {:else}
+                  <span class="track small-track"
+                    ><span class="fill" style:width="{Math.round(b.progress * 100)}%"></span></span
+                  >
+                {/if}
+              </span>
+            </div>
+          {/each}
+        </div>
+        <span class="tiny faint">{t("stats.badges.hint")}</span>
+      </section>
+    {/if}
+
     <div class="grid">
+      {#if plays?.length}
+        <section class="card col gap-3">
+          <h3>{t("stats.weekdays")}</h3>
+          <div class="cols">
+            {#each week as secs, i (i)}
+              <div class="col-bar" title="{t(`stats.days.${DAYS[i]}`)}: {hours(secs)}">
+                <span class="col-track"
+                  ><span class="col-fill" style:height="{share(secs, maxWeek)}%"></span></span
+                >
+                <span class="tiny muted">{t(`stats.days.${DAYS[i]}`)}</span>
+              </div>
+            {/each}
+          </div>
+          <h3>{t("stats.months")}</h3>
+          <div class="cols">
+            {#each year as [y, m, secs] (`${y}-${m}`)}
+              <div class="col-bar" title="{monthName(y, m)} {y}: {hours(secs)}">
+                <span class="col-track"
+                  ><span class="col-fill" style:height="{share(secs, maxMonth)}%"></span></span
+                >
+                <span class="tiny muted">{monthName(y, m)}</span>
+              </div>
+            {/each}
+          </div>
+        </section>
+        <section class="card col gap-3">
+          <h3>{t("stats.servers")}</h3>
+          {#if !topServers.length}
+            <p class="small muted">{t("stats.noServers")}</p>
+          {:else}
+            <ol class="bars">
+              {#each topServers as sv (sv.host)}
+                <li class="bar-row static" title="{sv.host}: {hours(sv.secs)}">
+                  <span class="label truncate">{sv.host}</span>
+                  <span class="track"
+                    ><span class="fill" style:width="{share(sv.secs, maxServer)}%"></span></span
+                  >
+                  <span class="num">{hours(sv.secs)}</span>
+                </li>
+              {/each}
+            </ol>
+          {/if}
+        </section>
+      {/if}
       <section class="card col gap-3">
         <h3>{t("stats.mostPlayed")}</h3>
         {#if !topInstances.length}
@@ -229,6 +320,80 @@
     color: var(--c-text-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+  .badges-card {
+    margin-bottom: var(--sp-4);
+  }
+  .badges {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(15rem, 30%), 1fr));
+    gap: var(--sp-2);
+  }
+  .badge-tile {
+    display: flex;
+    gap: var(--sp-3);
+    align-items: flex-start;
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--c-surface-2);
+    opacity: 0.7;
+  }
+  .badge-tile.earned {
+    opacity: 1;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 55%, transparent);
+  }
+  .badge-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-md);
+    color: var(--c-text-muted);
+    background: color-mix(in srgb, var(--c-text) 6%, transparent);
+  }
+  .earned .badge-icon {
+    color: var(--c-accent);
+    background: color-mix(in srgb, var(--c-accent) 16%, transparent);
+  }
+  .got {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--c-accent);
+    margin-top: 0.2rem;
+  }
+  .small-track {
+    height: 5px;
+    margin-top: 0.45rem;
+  }
+  .cols {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0.35rem;
+    align-items: end;
+  }
+  .col-bar {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+  }
+  .col-track {
+    width: 100%;
+    max-width: 2.2rem;
+    height: 5.5rem;
+    display: flex;
+    align-items: flex-end;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--c-text) 7%, transparent);
+    overflow: hidden;
+  }
+  .col-fill {
+    display: block;
+    width: 100%;
+    border-radius: 4px;
+    background: var(--c-accent);
   }
   .mod-icon {
     width: 22px;

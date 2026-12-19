@@ -73,6 +73,8 @@ struct Session {
     /// Cancelled when its requests about mods are no longer answered.
     serving: CancellationToken,
     share_back: bool,
+    /// Servers joined and single-player worlds started (unix seconds), for the play history.
+    marks: Vec<(i64, launcher_core::history::Mark)>,
     /// The game this one replaces (see `aerion_mod::handover`): it waits in a menu until this
     /// one is ready, and takes its place back if this one ends before that.
     older: Option<Box<Session>>,
@@ -438,6 +440,7 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
             ended: ended.clone(),
             serving: serving.clone(),
             share_back: plan.share_back,
+            marks: Vec::new(),
             older: None,
             ready: false,
         },
@@ -496,6 +499,9 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
                         let current = {
                             let mut map = registry.lock();
                             if let Some(s) = find(&mut map, &log_id, serial) {
+                                if let Some(m) = launcher_core::history::mark(&l.text) {
+                                    s.marks.push((launcher_core::util::now_secs(), m));
+                                }
                                 s.push_log(l.clone());
                             }
                             map.get(&log_id).is_some_and(|s| s.serial == serial)
@@ -576,6 +582,7 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
             Ended::Replaced => {
                 // The instance goes on in the game that took its place: only what was played.
                 let _ = state.instances.record_play(&id, started_secs, secs).await;
+                record_history(&state, &id, started_secs, secs, Vec::new()).await;
                 keep_summary(&state, finished, &samples).await;
                 return;
             }
@@ -637,6 +644,11 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
             .unwrap_or_else(|e| e.into_inner())
             .insert(id.clone(), session.logs);
         let _ = state.instances.record_play(&id, started_secs, secs).await;
+        let servers = launcher_core::history::server_times(
+            &session.marks,
+            started_secs + i64::try_from(secs).unwrap_or(0),
+        );
+        record_history(&state, &id, started_secs, secs, servers).await;
         if crash.is_none() {
             keep_summary(&state, finished, &samples).await;
         }
@@ -673,6 +685,34 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
     });
 }
 
+/// Add a finished game to the play history (statistics' badges and charts).
+async fn record_history(
+    state: &AppState,
+    id: &str,
+    start: i64,
+    secs: u64,
+    servers: Vec<launcher_core::history::ServerTime>,
+) {
+    if secs < 60 {
+        return;
+    }
+    let mut dirs = Vec::new();
+    for i in state.instances.list().await {
+        if let Ok(g) = state.instances.game_dir_of(&i) {
+            dirs.push((i.id.clone(), g));
+        }
+    }
+    let entry = launcher_core::history::PlayEntry {
+        instance_id: id.to_owned(),
+        start,
+        secs,
+        servers,
+    };
+    if let Err(e) = launcher_core::history::record(&state.paths, &dirs, entry).await {
+        tracing::warn!(error = %e, "couldn't keep the game in the play history");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -697,6 +737,7 @@ mod tests {
             serving: ended.child_token(),
             ended,
             share_back: false,
+            marks: Vec::new(),
             older: None,
             ready: false,
         }
