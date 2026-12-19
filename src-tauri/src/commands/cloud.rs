@@ -32,11 +32,27 @@ pub struct CloudRuntime {
     login: std::sync::Mutex<Option<CancellationToken>>,
 }
 
+/// Debug builds only: `AERION_DEV_GOOGLE=<base url>` sends every Google call to a local stand-in
+/// (tests of the whole path without a Google account).
+fn dev_endpoints() -> Option<GoogleEndpoints> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    let base = std::env::var("AERION_DEV_GOOGLE").ok()?;
+    Some(GoogleEndpoints {
+        auth: format!("{base}/auth"),
+        token: format!("{base}/token"),
+        revoke: format!("{base}/revoke"),
+        api: format!("{base}/drive/v3"),
+        upload: format!("{base}/upload/drive/v3"),
+    })
+}
+
 impl CloudRuntime {
     pub fn new() -> Self {
         Self {
             app: GoogleApp::detect(),
-            ep: GoogleEndpoints::default(),
+            ep: dev_endpoints().unwrap_or_default(),
             access: tokio::sync::Mutex::new(None),
             config: tokio::sync::Mutex::new(()),
             busy: std::sync::Mutex::new(HashSet::new()),
@@ -109,7 +125,8 @@ async fn token(state: &AppState) -> Result<String> {
     {
         return Ok(t.clone());
     }
-    let Some(refresh) = secret(state, None).await? else {
+    let stored = secret(state, None).await.ok().flatten();
+    let Some(refresh) = stored.or_else(|| dev_endpoints().map(|_| "dev".to_owned())) else {
         return Err(Error::CloudReconnect);
     };
     let http = state.engine().await.http;
@@ -426,22 +443,7 @@ async fn upload(
 #[tauri::command]
 #[specta::specta]
 pub async fn cloud_backups(state: State<'_, AppState>) -> CmdResult<Vec<CloudBackup>> {
-    let list = async {
-        let token = token(&state).await?;
-        let http = state.engine().await.http;
-        let drive = Drive {
-            http: &http,
-            ep: &state.cloud.ep,
-            token: &token,
-        };
-        let parent = aerion_folder(&state, &drive).await?;
-        drive.list(&parent).await
-    }
-    .await;
-    match list {
-        Ok(l) => Ok(l),
-        Err(e) => Err(on_error(&state, e).await.into()),
-    }
+    Ok(list_all(&state).await?)
 }
 
 /// Bring a backup back into an instance (the world's current state is backed up first).
@@ -472,7 +474,7 @@ pub async fn cloud_restore(
         Some(id),
         move |ctx| async move {
             let state = handle.state::<AppState>();
-            let result = restore(&state, &ctx, &instance, &backup).await;
+            let result = restore(&state, &ctx, &instance, &backup, false).await;
             state.cloud.busy().remove(&key);
             match result {
                 Ok(world) => Ok(Some(world)),
@@ -487,8 +489,14 @@ async fn restore(
     ctx: &launcher_core::TaskCtx,
     id: &str,
     backup: &CloudBackup,
+    in_game: bool,
 ) -> Result<String> {
     let (dir, game) = (state.instances.dir(id)?, state.instances.game_dir(id)?);
+    worlds::check_folder(&backup.world)?;
+    // From a running game only a world it doesn't have: nothing there can be in use.
+    if in_game && game.join("saves").join(&backup.world).exists() {
+        return Err(Error::Invalid(format!("world {} exists", backup.world)));
+    }
     let millis = backup.created;
     let path = worlds::backup_path(&dir, &backup.world, millis)?;
     if !path.is_file() {
@@ -504,7 +512,7 @@ async fn restore(
             .download(&backup.id, backup.size_bytes, &path, ctx)
             .await?;
     }
-    if state.games.is_running(id) {
+    if !in_game && state.games.is_running(id) {
         return Err(Error::AlreadyRunning);
     }
     ctx.stage("stage.cloudRestore", Some(backup.world_name.clone()));
@@ -562,6 +570,56 @@ pub async fn after_game(app: &AppHandle, id: &str) {
             tracing::warn!(error = %e, "couldn't start a cloud backup");
         }
     }
+}
+
+async fn list_all(state: &AppState) -> Result<Vec<CloudBackup>> {
+    let result = async {
+        let token = token(state).await?;
+        let http = state.engine().await.http;
+        let drive = Drive {
+            http: &http,
+            ep: &state.cloud.ep,
+            token: &token,
+        };
+        let parent = aerion_folder(state, &drive).await?;
+        drive.list(&parent).await
+    }
+    .await;
+    match result {
+        Ok(l) => Ok(l),
+        Err(e) => Err(on_error(state, e).await),
+    }
+}
+
+/// For the game's world list: the newest backup of each world of each instance.
+pub async fn backups_for_game(app: &AppHandle) -> Result<serde_json::Value> {
+    let state = app.state::<AppState>();
+    let all = list_all(&state).await?;
+    let newest: Vec<&CloudBackup> = {
+        let mut seen = HashSet::new();
+        all.iter()
+            .filter(|b| seen.insert((b.instance_id.clone(), b.world.clone())))
+            .collect()
+    };
+    Ok(serde_json::json!({ "backups": newest }))
+}
+
+/// A world from the Drive into the running game's instance (one it doesn't have yet).
+pub async fn restore_in_game(app: &AppHandle, id: &str, backup: &str) -> Result<serde_json::Value> {
+    let state = app.state::<AppState>();
+    let found = list_all(&state)
+        .await?
+        .into_iter()
+        .find(|b| b.id == backup)
+        .ok_or_else(|| Error::Invalid("backup not found".into()))?;
+    let key = format!("restore:{}", found.id);
+    if !state.cloud.busy().insert(key.clone()) {
+        return Err(Error::Invalid("already restoring".into()));
+    }
+    let done = restore(&state, &launcher_core::TaskCtx::new(), id, &found, true).await;
+    state.cloud.busy().remove(&key);
+    let world = done?;
+    Ok(serde_json::json!({ "world": world }))
 }
 
 /// Wait (up to half an hour) for uploads to finish, e.g. before the launcher closes itself.

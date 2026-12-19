@@ -111,3 +111,5 @@ brush
 shirt
 navMods
 quit
+cloud
+cloudCheck

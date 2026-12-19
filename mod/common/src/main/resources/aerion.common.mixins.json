@@ -5,6 +5,7 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"SelectWorldCloudMixin",
+		"WorldListCloudMixin",
 		"AvatarRenderStateMixin",
 		"AvatarSkinLayersMixin",
 		"SkinLayersRendererMixin",

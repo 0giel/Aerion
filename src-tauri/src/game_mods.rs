@@ -99,7 +99,9 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
         | Request::UseAccount { .. }
         | Request::CloudWorlds
         | Request::CloudSetWorld { .. }
-        | Request::CloudConnect => None,
+        | Request::CloudConnect
+        | Request::CloudBackups
+        | Request::CloudRestore { .. } => None,
         _ => Some(state.game_mods.lock().await),
     };
     match request {
@@ -132,6 +134,10 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
         Request::CloudConnect => {
             crate::commands::cloud::connect(app).await?;
             crate::commands::cloud::for_game(app, id).await
+        }
+        Request::CloudBackups => crate::commands::cloud::backups_for_game(app).await,
+        Request::CloudRestore { backup } => {
+            crate::commands::cloud::restore_in_game(app, id, &backup).await
         }
         Request::Install { kind, project } => install(app, id, &content, kind, &project).await,
         Request::Switch { file, on, also } => switch(app, id, &content, &file, on, also).await,

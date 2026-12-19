@@ -75,6 +75,10 @@ pub enum Request {
     CloudSetWorld { folder: String, on: bool },
     /// Connect Google Drive (the sign-in opens in the browser).
     CloudConnect,
+    /// Backups on the Drive, the newest of each world of each instance.
+    CloudBackups,
+    /// Bring a world from the Drive into this instance (only one it doesn't have).
+    CloudRestore { backup: String },
     /// Whether the game can be replaced by one with the new mods without closing first
     /// (see `aerion_mod::handover`).
     CanHandOver,
@@ -193,6 +197,13 @@ mod tests {
         let read = |t: &str| serde_json::from_str::<Request>(t).unwrap();
         assert_eq!(read(r#"{"op":"cloudWorlds"}"#), Request::CloudWorlds);
         assert_eq!(read(r#"{"op":"cloudConnect"}"#), Request::CloudConnect);
+        assert_eq!(read(r#"{"op":"cloudBackups"}"#), Request::CloudBackups);
+        assert_eq!(
+            read(r#"{"op":"cloudRestore","backup":"abc"}"#),
+            Request::CloudRestore {
+                backup: "abc".into()
+            }
+        );
         assert_eq!(
             read(r#"{"op":"cloudSetWorld","folder":"Nowy świat","on":true}"#),
             Request::CloudSetWorld {
