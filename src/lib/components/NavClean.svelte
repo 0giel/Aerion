@@ -464,7 +464,8 @@
 
   /* On a side: a quiet column, icon and word per page, the tools at the foot. */
   .vertical {
-    height: 100vh;
+    /* The window under Aerion's own title bar. */
+    height: calc(100vh - var(--titlebar-h));
   }
   .vertical .bar {
     display: flex;
