@@ -510,6 +510,8 @@ export type BisectView_Deserialize = {
 	found?: BisectMod[] | null,
 	/**  This round checks the mods found. */
 	verify: boolean,
+	/**  Mods that go off with the ones found (they need them). */
+	with: BisectMod[],
 };
 
 /**  What the page shows. */
@@ -522,6 +524,8 @@ export type BisectView_Serialize = {
 	found: BisectMod[] | null,
 	/**  This round checks the mods found. */
 	verify: boolean,
+	/**  Mods that go off with the ones found (they need them). */
+	with: BisectMod[],
 };
 
 export type BodyFormat = "markdown" | "html";

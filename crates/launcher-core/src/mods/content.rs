@@ -617,6 +617,7 @@ impl ContentManager {
         updates: &[UpdateInfo],
         ctx: &TaskCtx,
     ) -> Result<BackupInfo> {
+        self.bisect_guard()?;
         let id = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
         let dir = self.backups_dir().join(&id);
         tokio::fs::create_dir_all(&dir).await.at(&dir)?;
@@ -715,6 +716,7 @@ impl ContentManager {
 
     /// Restore the files and manifest from the most recent update backup.
     pub async fn undo_last_update(&self) -> Result<bool> {
+        self.bisect_guard()?;
         let Some(latest) = self.backups().await.into_iter().next() else {
             return Ok(false);
         };

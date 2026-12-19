@@ -305,7 +305,7 @@
             : t("instance.content.checkUpdates")}</button
         >
       {/if}
-      {#if updates?.length}
+      {#if updates?.length && !bisect.views[instance.id]}
         <button class="btn sm primary" onclick={updateAll}
           ><Icon name="download" size={15} />{t("instance.content.updateAll", { n: updates.length })}</button
         >
@@ -318,12 +318,14 @@
           onclick={() => bisect.start(instance.id)}><Icon name="bug" size={15} />{t("bisect.start")}</button
         >
       {/if}
-      <button
-        class="icon-btn sm"
-        title={t("instance.content.undo")}
-        aria-label={t("instance.content.undo")}
-        onclick={undo}><Icon name="undo" size={16} /></button
-      >
+      {#if !bisect.views[instance.id]}
+        <button
+          class="icon-btn sm"
+          title={t("instance.content.undo")}
+          aria-label={t("instance.content.undo")}
+          onclick={undo}><Icon name="undo" size={16} /></button
+        >
+      {/if}
       {#if entries.length}
         <button
           class="icon-btn sm"

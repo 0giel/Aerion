@@ -712,13 +712,15 @@ const de: Dict = {
     fixed: "Das Problem ist weg",
     stop: "Abbrechen",
     noneTitle: "Es liegt nicht an den Mods",
-    noneText: "Das Problem war auch ohne sie da. Alle Mods sind wieder an.",
+    noneText:
+      "Das Problem war auch ohne sie da, also eher Java, die Einstellungen oder das Spiel selbst. Alle Mods sind wieder an.",
     done: "Fertig",
     foundOne: "Die Ursache: {name}",
     foundMany: "Diese Mods verursachen es zusammen",
     foundHint: "Die übrigen Mods werden wiederhergestellt.",
     disableIt: "Ausschalten",
     disableThem: "Alle ausschalten",
+    with: "Mods, die sie brauchen, werden mit ausgeschaltet: {names}",
     restoreAll: "Alles zurücksetzen",
   },
   crash: {
@@ -2344,6 +2346,7 @@ const de: Dict = {
     },
     mods: {
       noCompatibleFile: "Keine Version von {project} funktioniert mit Minecraft {gameVersion} + {loader}.",
+      bisectRunning: "Beende zuerst die Suche nach der fehlerhaften Mod (die Karte auf der Instanzseite).",
     },
     loader: {
       unavailable: "{loader} {version} ist für Minecraft {gameVersion} nicht verfügbar.",

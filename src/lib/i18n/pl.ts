@@ -702,13 +702,15 @@ const pl: Dict = {
     fixed: "Problem zniknął",
     stop: "Przerwij",
     noneTitle: "To nie wina modów",
-    noneText: "Problem był nawet bez nich. Wszystkie mody są z powrotem włączone.",
+    noneText:
+      "Problem był nawet bez nich, więc to raczej Java, ustawienia albo sama gra. Wszystkie mody są z powrotem włączone.",
     done: "Zakończ",
     foundOne: "Winny: {name}",
     foundMany: "Problem robią te mody razem",
     foundHint: "Reszta modów wróci do stanu sprzed szukania.",
     disableIt: "Wyłącz go",
     disableThem: "Wyłącz je",
+    with: "Razem z nim wyłączą się mody, które go potrzebują: {names}",
     restoreAll: "Przywróć wszystko",
   },
   crash: {
@@ -2264,7 +2266,10 @@ const pl: Dict = {
       distributionDisabled:
         "Autor {project} wyłączył pobieranie w innych aplikacjach. Pobierz {file} ze strony CurseForge.",
     },
-    mods: { noCompatibleFile: "Żadna wersja {project} nie działa z Minecraftem {gameVersion} + {loader}." },
+    mods: {
+      noCompatibleFile: "Żadna wersja {project} nie działa z Minecraftem {gameVersion} + {loader}.",
+      bisectRunning: "Najpierw zakończ szukanie winnego moda (karta na stronie instancji).",
+    },
     loader: {
       unavailable: "{loader} {version} nie jest dostępny dla Minecrafta {gameVersion}.",
       installFailed: "Instalacja loadera modów nie powiodła się. Szczegóły są w logach.",

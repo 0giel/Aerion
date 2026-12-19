@@ -138,12 +138,34 @@ pub struct BisectView {
     pub found: Option<Vec<BisectMod>>,
     /// This round checks the mods found.
     pub verify: bool,
+    /// Mods that go off with the ones found (they need them).
+    pub with: Vec<BisectMod>,
+}
+
+/// The Aerion mod as a suspect: the launcher adds it at start (not a file in `mods/`), so a
+/// round "without" it just starts the game without it.
+pub const AERION: &str = "@aerion";
+
+/// Whether the round being played leaves the Aerion mod out (read when the game starts).
+pub fn skips_aerion(instance_dir: &Path) -> bool {
+    std::fs::read(instance_dir.join("bisect.json"))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<BisectState>(&b).ok())
+        .is_some_and(|s| s.off.iter().any(|f| f == AERION))
 }
 
 fn nodes(mods_dir: &Path, files: &[String]) -> Vec<Node> {
     files
         .iter()
         .filter_map(|f| {
+            if f == AERION {
+                return Some(Node {
+                    file: f.clone(),
+                    name: "Aerion".into(),
+                    ids: vec!["aerion".into()],
+                    needs: Vec::new(),
+                });
+            }
             let on = mods_dir.join(f);
             let path = if on.is_file() {
                 on
@@ -201,19 +223,32 @@ impl ContentManager {
             suspects: named(&s.suspects),
             off: named(&s.off),
             found: s.found.as_deref().map(named),
+            with: {
+                let found = s.found.clone().unwrap_or_default();
+                let mut with: Vec<String> = switched_off(&found, &all)
+                    .into_iter()
+                    .filter(|f| !found.contains(f))
+                    .collect();
+                with.sort();
+                named(&with)
+            },
             verify: s.verify,
         })
     }
 
     /// Start a search over the mods that are on now and switch off the first half.
-    pub async fn bisect_start(&self) -> Result<()> {
-        let on: Vec<String> = self
+    /// `with_aerion`: the instance loads the Aerion mod, which is a suspect too.
+    pub async fn bisect_start(&self, with_aerion: bool) -> Result<()> {
+        let mut on: Vec<String> = self
             .scan()
             .await?
             .into_iter()
             .filter(|e| e.kind == ContentKind::Mod && e.enabled)
             .map(|e| e.file_name)
             .collect();
+        if with_aerion {
+            on.push(AERION.into());
+        }
         let state = BisectState {
             suspects: on.clone(),
             start_on: on,
@@ -277,7 +312,7 @@ impl ContentManager {
 
     /// Every mod from the start on, except `off`.
     async fn bisect_apply(&self, start_on: &[String], off: &[String]) -> Result<()> {
-        for f in start_on {
+        for f in start_on.iter().filter(|f| *f != AERION) {
             let want = !off.contains(f);
             let dir = self.folder(ContentKind::Mod);
             let is_on = dir.join(f).is_file();
@@ -291,13 +326,25 @@ impl ContentManager {
 
     /// End the search: every mod back on as it was, except `keep_off` (the one found, if the
     /// player chose to switch it off).
-    pub async fn bisect_finish(&self, keep_off: &[String]) -> Result<()> {
+    /// Returns what stays off: `keep_off` and the mods that need them (so the game still starts).
+    pub async fn bisect_finish(&self, keep_off: &[String]) -> Result<Vec<String>> {
         let Some(s) = self.bisect_state().await else {
-            return Ok(());
+            return Ok(Vec::new());
         };
-        self.bisect_apply(&s.start_on, keep_off).await?;
+        let all = nodes(&self.folder(ContentKind::Mod), &s.start_on);
+        let mut off: Vec<String> = switched_off(keep_off, &all).into_iter().collect();
+        off.sort();
+        self.bisect_apply(&s.start_on, &off).await?;
         let path = self.bisect_path();
         tokio::fs::remove_file(&path).await.ok();
+        Ok(off)
+    }
+
+    /// Updates and undoing them rename files the search keeps track of: not while it runs.
+    pub(super) fn bisect_guard(&self) -> Result<()> {
+        if self.bisect_path().is_file() {
+            return Err(crate::Error::BisectRunning);
+        }
         Ok(())
     }
 }
@@ -375,7 +422,7 @@ mod tests {
         }
         std::fs::write(mods.join("old.jar.disabled"), b"x").unwrap();
         let c = ContentManager::new(dir.path().into(), dir.path().join("minecraft"));
-        c.bisect_start().await.unwrap();
+        c.bisect_start(false).await.unwrap();
         loop {
             let s = c.bisect_state().await.unwrap();
             if s.found.is_some() {
@@ -407,7 +454,7 @@ mod tests {
             std::fs::write(mods.join(format!("m{i}.jar")), b"x").unwrap();
         }
         let c = ContentManager::new(dir.path().into(), dir.path().join("minecraft"));
-        c.bisect_start().await.unwrap();
+        c.bisect_start(false).await.unwrap();
         for _ in 0..10 {
             if c.bisect_state().await.unwrap().found.is_some() {
                 break;
@@ -418,6 +465,35 @@ mod tests {
         assert_eq!(s.found, Some(Vec::new()));
         // Every mod back on while the result is shown.
         assert!((0..5).all(|i| mods.join(format!("m{i}.jar")).is_file()));
+    }
+
+    #[tokio::test]
+    async fn aerion_is_a_suspect_and_a_library_takes_its_users_off_at_the_end() {
+        let dir = tempfile::tempdir().unwrap();
+        let mods = dir.path().join("minecraft/mods");
+        std::fs::create_dir_all(&mods).unwrap();
+        std::fs::write(mods.join("a.jar"), b"x").unwrap();
+        let c = ContentManager::new(dir.path().into(), dir.path().join("minecraft"));
+        c.bisect_start(true).await.unwrap();
+        let s = c.bisect_state().await.unwrap();
+        assert!(s.start_on.contains(&AERION.to_string()));
+        assert_eq!(
+            skips_aerion(dir.path()),
+            s.off.contains(&AERION.to_string())
+        );
+        // Aerion found: nothing in mods/ changes for it, and nothing goes off with it.
+        assert!(!mods.join("@aerion").exists() && !mods.join("@aerion.disabled").exists());
+        assert_eq!(
+            c.bisect_finish(&names(&[AERION])).await.unwrap(),
+            names(&[AERION])
+        );
+        assert!(mods.join("a.jar").is_file());
+        assert!(!skips_aerion(dir.path()));
+        assert!(c.bisect_guard().is_ok());
+
+        // switched_off keeps users of a library off with it (what bisect_finish applies).
+        let nodes = vec![node("lib", &[]), node("a", &["lib"])];
+        assert_eq!(switched_off(&names(&["lib"]), &nodes).len(), 2);
     }
 
     #[test]

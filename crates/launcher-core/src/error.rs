@@ -106,6 +106,9 @@ pub enum Error {
     #[error("the game didn't close for the restart")]
     RestartUnanswered,
 
+    #[error("a search for a broken mod is going on in this instance")]
+    BisectRunning,
+
     #[error("unsupported image format")]
     UnsupportedImage,
 
@@ -310,6 +313,7 @@ impl Error {
             Error::LoaderInstall(_) => "loader.installFailed",
             Error::AlreadyRunning => "launch.alreadyRunning",
             Error::RestartUnanswered => "launch.restartUnanswered",
+            Error::BisectRunning => "mods.bisectRunning",
             Error::UnsupportedImage => "image.unsupported",
             Error::FileTooLarge { max_kb } => {
                 put("max", max_kb.to_string());

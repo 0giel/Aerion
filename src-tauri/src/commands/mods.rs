@@ -797,8 +797,9 @@ pub async fn bisect_start(
     instance_id: String,
 ) -> CmdResult<Option<BisectView>> {
     not_running(&state, &instance_id)?;
+    let inst = state.instances.get(&instance_id).await?;
     let content = state.instances.content(&instance_id)?;
-    content.bisect_start().await?;
+    content.bisect_start(inst.aerion_mod).await?;
     Ok(content.bisect_view().await)
 }
 
@@ -825,11 +826,19 @@ pub async fn bisect_finish(
     keep_off: Vec<String>,
 ) -> CmdResult<()> {
     not_running(&state, &instance_id)?;
-    Ok(state
+    let off = state
         .instances
         .content(&instance_id)?
         .bisect_finish(&keep_off)
-        .await?)
+        .await?;
+    // The Aerion mod isn't a file: switching it off is the instance's setting.
+    if off.iter().any(|f| f == launcher_core::mods::bisect::AERION) {
+        state
+            .instances
+            .modify(&instance_id, |i| i.aerion_mod = false)
+            .await?;
+    }
+    Ok(())
 }
 
 #[tauri::command]

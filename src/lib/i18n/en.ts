@@ -657,13 +657,15 @@ const en = {
     fixed: "The problem is gone",
     stop: "Stop",
     noneTitle: "It's not the mods",
-    noneText: "The problem was there even without them. All mods are back on.",
+    noneText:
+      "The problem was there even without them, so it's more likely Java, the settings or the game itself. All mods are back on.",
     done: "Finish",
     foundOne: "The cause: {name}",
     foundMany: "These mods cause it together",
     foundHint: "The other mods go back to how they were.",
     disableIt: "Switch it off",
     disableThem: "Switch them off",
+    with: "The mods that need it go off with it: {names}",
     restoreAll: "Put everything back",
   },
   crash: {
@@ -2200,7 +2202,10 @@ const en = {
       distributionDisabled:
         "The author of {project} disabled downloads in other apps. Download {file} from the CurseForge page.",
     },
-    mods: { noCompatibleFile: "No version of {project} works with Minecraft {gameVersion} + {loader}." },
+    mods: {
+      noCompatibleFile: "No version of {project} works with Minecraft {gameVersion} + {loader}.",
+      bisectRunning: "Finish the search for the broken mod first (the card on the instance page).",
+    },
     loader: {
       unavailable: "{loader} {version} is not available for Minecraft {gameVersion}.",
       installFailed: "Installing the mod loader failed. Details are in the logs.",

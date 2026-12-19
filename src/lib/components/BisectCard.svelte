@@ -88,6 +88,7 @@
             : t("bisect.foundMany")}</strong
         >
         {#if view.found.length > 1}<p>{names(view.found)}</p>{/if}
+        {#if view.with.length}<p class="small">{t("bisect.with", { names: names(view.with) })}</p>{/if}
         <p class="small muted">{t("bisect.foundHint")}</p>
         <div class="row wrap gap-2">
           <button

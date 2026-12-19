@@ -283,7 +283,11 @@ pub async fn plan(
     let java = pick_java(engine, settings, &inst, &prepared.java, ctx).await?;
     let mut jvm_args = merge_args(&settings.jvm_args, &inst.jvm_args);
     probe_args(&java.path, &jvm_args).await?;
-    if inst.aerion_mod {
+    // A search for a broken mod may be playing a round without it.
+    let skip_aerion = instances
+        .dir(&inst.id)
+        .is_ok_and(|d| crate::mods::bisect::skips_aerion(&d));
+    if inst.aerion_mod && !skip_aerion {
         crate::aerion_mod::badges::refresh(engine).await;
         if settings.aerion_mod_updates {
             crate::aerion_mod::update::refresh(engine).await;
