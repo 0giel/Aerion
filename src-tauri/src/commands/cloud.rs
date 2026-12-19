@@ -159,7 +159,12 @@ pub async fn cloud_status(state: State<'_, AppState>) -> CmdResult<CloudStatus> 
 /// Sign in to Google in the browser and keep the refresh token.
 #[tauri::command]
 #[specta::specta]
-pub async fn cloud_connect(app: AppHandle, state: State<'_, AppState>) -> CmdResult<CloudStatus> {
+pub async fn cloud_connect(app: AppHandle) -> CmdResult<CloudStatus> {
+    Ok(connect(&app).await?)
+}
+
+pub async fn connect(app: &AppHandle) -> Result<CloudStatus> {
+    let state = app.state::<AppState>();
     let g = google(&state)?;
     let cancel = CancellationToken::new();
     if let Some(old) = state
@@ -175,7 +180,7 @@ pub async fn cloud_connect(app: AppHandle, state: State<'_, AppState>) -> CmdRes
     let login = GoogleLogin::start(&state.cloud.ep, g).await?;
     app.opener()
         .open_url(login.auth_url.clone(), None::<&str>)
-        .map_err(|e| ErrorInfo::msg("generic", e.to_string()))?;
+        .map_err(|e| Error::Invalid(e.to_string()))?;
     let t = login.finish(&http, &state.cloud.ep, g, &cancel).await?;
     secret(&state, Some(t.refresh_token.clone())).await?;
     *state.cloud.access.lock().await = Some((
@@ -262,9 +267,13 @@ pub async fn cloud_set_world(
     folder: String,
     on: bool,
 ) -> CmdResult<Vec<String>> {
-    worlds::check_folder(&folder)?;
-    let key = cloud::world_key(&id, &folder);
-    let c = change(&state, |c| {
+    Ok(set_world(&state, &id, &folder, on).await?)
+}
+
+pub async fn set_world(state: &AppState, id: &str, folder: &str, on: bool) -> Result<Vec<String>> {
+    worlds::check_folder(folder)?;
+    let key = cloud::world_key(id, folder);
+    let c = change(state, |c| {
         if on {
             c.worlds.insert(key);
         } else {
@@ -272,7 +281,19 @@ pub async fn cloud_set_world(
         }
     })
     .await?;
-    Ok(c.worlds_of(&id))
+    Ok(c.worlds_of(id))
+}
+
+/// What the game's world list shows: whether the cloud is on, and this instance's chosen worlds.
+pub async fn for_game(app: &AppHandle, id: &str) -> Result<serde_json::Value> {
+    let state = app.state::<AppState>();
+    let c = load(&state).await;
+    Ok(serde_json::json!({
+        "available": state.cloud.app.is_some(),
+        "connected": c.connected,
+        "needsReconnect": c.needs_reconnect,
+        "worlds": c.worlds_of(id),
+    }))
 }
 
 /// Send a world now. Returns the task id (`None` when it is already on its way).

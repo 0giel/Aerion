@@ -96,7 +96,10 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
         | Request::ApplySkin { .. }
         | Request::SetCape { .. }
         | Request::Accounts
-        | Request::UseAccount { .. } => None,
+        | Request::UseAccount { .. }
+        | Request::CloudWorlds
+        | Request::CloudSetWorld { .. }
+        | Request::CloudConnect => None,
         _ => Some(state.game_mods.lock().await),
     };
     match request {
@@ -121,6 +124,15 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
         }
         Request::Accounts => crate::game_skins::accounts(app).await,
         Request::UseAccount { account } => crate::game_skins::use_account(app, &account).await,
+        Request::CloudWorlds => crate::commands::cloud::for_game(app, id).await,
+        Request::CloudSetWorld { folder, on } => {
+            crate::commands::cloud::set_world(&app.state::<AppState>(), id, &folder, on).await?;
+            crate::commands::cloud::for_game(app, id).await
+        }
+        Request::CloudConnect => {
+            crate::commands::cloud::connect(app).await?;
+            crate::commands::cloud::for_game(app, id).await
+        }
         Request::Install { kind, project } => install(app, id, &content, kind, &project).await,
         Request::Switch { file, on, also } => switch(app, id, &content, &file, on, also).await,
         Request::Remove { kind, file, also } => remove(app, id, &content, kind, &file, also).await,

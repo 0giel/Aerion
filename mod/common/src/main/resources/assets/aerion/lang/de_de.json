@@ -1382,5 +1382,16 @@
  "aerion.handover.account": "Konto wird gewechselt",
  "aerion.handover.accountStayed": "Das Konto wurde nicht gewechselt",
  "aerion.handover.accountFailed": "Das Spiel ist mit diesem Konto nicht gestartet. Der Grund steht im Protokoll des Launchers.",
- "aerion.handover.accountClosed": "Der Wechsel wurde abgebrochen."
+ "aerion.handover.accountClosed": "Der Wechsel wurde abgebrochen.",
+ "aerion.cloud.button": "Cloud",
+ "aerion.cloud.on": "Cloud: an",
+ "aerion.cloud.off": "Cloud: aus",
+ "aerion.cloud.connect": "Cloud verbinden",
+ "aerion.cloud.reconnect": "Neu verbinden",
+ "aerion.cloud.connecting": "Im Browser…",
+ "aerion.cloud.tipConnecting": "Melde dich im Browser bei Google fertig an.",
+ "aerion.cloud.tipConnect": "Verbinde Google Drive, um Welt-Backups in der Cloud zu behalten. Die Anmeldung öffnet sich im Browser.",
+ "aerion.cloud.tipPick": "Wähle eine Welt, um sie auf Google Drive zu sichern.",
+ "aerion.cloud.tipOff": "Diese Welt auf Google Drive sichern. Sie wird nach dem Spielende hochgeladen.",
+ "aerion.cloud.tipOn": "Diese Welt geht nach dem Spielende auf Google Drive. Klicke zum Abschalten."
 }

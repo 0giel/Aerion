@@ -14,16 +14,27 @@
   <main class="wrap doc">
     <article data-only="pl">
       <h1>Polityka prywatności</h1>
-      <p class="fine">Ostatnia aktualizacja: 8 listopada 2026</p>
+      <p class="fine">Ostatnia aktualizacja: 19 grudnia 2026</p>
       <p>Aerion nie ma kont użytkowników ani własnych serwerów, które zbierałyby dane. Launcher i mod nie zawierają analityki ani śledzenia.</p>
       <h2>Launcher i mod</h2>
       <ul>
-        <li>Ustawienia, instancje i światy zostają na Twoim komputerze.</li>
+        <li>Ustawienia, instancje i światy zostają na Twoim komputerze. Wyjątek: światy, które sam wyślesz na swój Dysk Google (niżej).</li>
         <li>Tokeny logowania przechowuje systemowy magazyn haseł. Trafiają tylko do usług logowania Microsoft, Xbox i Mojang.</li>
         <li>Launcher łączy się z usługami potrzebnymi do działania: Microsoft i Xbox (logowanie), Mojang (gra, skiny, profile), Modrinth i CurseForge (mody), Fabric, Quilt, Forge i NeoForge (loadery), Adoptium (Java) oraz GitHub (aktualizacje, lista odznak, galeria motywów). Każda z tych usług widzi adres IP i ma własne zasady prywatności.</li>
         <li>Gdy hostujesz świat, dołączony mod e4mc łączy się ze swoim serwerem, żeby udostępnić adres znajomym.</li>
         <li>Sam Minecraft wysyła dane telemetryczne do Mojang na zasadach Mojang. Aerion ich nie odbiera.</li>
       </ul>
+      <h2>Kopie światów na Dysku Google</h2>
+      <p>Ta funkcja jest dobrowolna. Działa dopiero wtedy, gdy połączysz Dysk Google w launcherze (Ustawienia → Dane) albo w grze (lista światów → „Połącz chmurę”).</p>
+      <ul>
+        <li><strong>Do czego launcher ma dostęp.</strong> Launcher prosi Google tylko o uprawnienie <code>drive.file</code>. Widzi wyłącznie pliki, które sam utworzył na Twoim Dysku, w folderze „Aerion”. Nie czyta, nie zmienia i nie usuwa żadnych innych plików.</li>
+        <li><strong>Co wysyła.</strong> Wysyła spakowane kopie wybranych przez Ciebie światów. Każda kopia ma opis: nazwę świata, nazwę instancji, wersję gry i datę. Launcher pobiera też adres e-mail konta Google, żeby pokazać Ci, z jakim kontem jest połączony.</li>
+        <li><strong>Gdzie trafiają dane.</strong> Kopie idą prosto z Twojego komputera na Twój Dysk Google i z powrotem. Aerion nie ma własnego serwera, więc twórcy Aeriona nie widzą Twoich kopii ani adresu e-mail i ich nie przechowują.</li>
+        <li><strong>Gdzie launcher przechowuje dane.</strong> Token dostępu do Dysku trzyma systemowy magazyn haseł na Twoim komputerze. Adres e-mail i lista wybranych światów są w pliku ustawień launchera, też tylko na Twoim komputerze.</li>
+        <li><strong>Czego launcher nie robi z danymi.</strong> Dane z Google nie są sprzedawane ani przekazywane nikomu innemu. Nie są używane do reklam ani do trenowania modeli sztucznej inteligencji.</li>
+        <li><strong>Jak odłączyć Dysk.</strong> Kliknij „Odłącz” w Ustawienia → Dane. Launcher wtedy unieważnia token. Dostęp możesz też odebrać na <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Kopie zostają na Twoim Dysku, dopóki sam ich nie usuniesz.</li>
+      </ul>
+      <p>Korzystanie przez Aerion z informacji otrzymanych z interfejsów API Google i przekazywanie ich do innych aplikacji jest zgodne z <a href="https://developers.google.com/terms/api-services-user-data-policy">Zasadami dotyczącymi danych użytkownika usług interfejsu API Google</a>, w tym z wymaganiami dotyczącymi ograniczonego użytkowania.</p>
       <h2>Ta strona</h2>
       <ul>
         <li>Stronę hostuje GitHub Pages. GitHub może przetwarzać adres IP odwiedzających, zgodnie ze swoją <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">polityką prywatności</a>.</li>
@@ -37,16 +48,27 @@
     </article>
     <article data-only="en" hidden>
       <h1>Privacy policy</h1>
-      <p class="fine">Last updated: November 8, 2026</p>
+      <p class="fine">Last updated: December 19, 2026</p>
       <p>Aerion has no user accounts and no servers of its own that collect data. The launcher and the mod contain no analytics or tracking.</p>
       <h2>Launcher and mod</h2>
       <ul>
-        <li>Settings, instances and worlds stay on your computer.</li>
+        <li>Settings, instances and worlds stay on your computer. The exception: worlds you choose to back up to your own Google Drive (below).</li>
         <li>Sign-in tokens are kept in the system's password store. They go only to Microsoft, Xbox and Mojang sign-in services.</li>
         <li>The launcher connects to the services it needs to work: Microsoft and Xbox (sign-in), Mojang (the game, skins, profiles), Modrinth and CurseForge (mods), Fabric, Quilt, Forge and NeoForge (loaders), Adoptium (Java) and GitHub (updates, the badge list, the theme gallery). Each of them sees your IP address and has its own privacy rules.</li>
         <li>When you host a world, the included e4mc mod connects to its server to give your friends an address.</li>
         <li>Minecraft itself sends telemetry to Mojang under Mojang's rules. Aerion does not receive it.</li>
       </ul>
+      <h2>World backups on Google Drive</h2>
+      <p>This feature is optional. It works only after you connect Google Drive in the launcher (Settings → Data) or in the game (world list → "Connect cloud").</p>
+      <ul>
+        <li><strong>What the launcher can access.</strong> The launcher asks Google only for the <code>drive.file</code> permission. It sees only the files it created on your Drive, in an "Aerion" folder. It does not read, change or delete any other files.</li>
+        <li><strong>What it uploads.</strong> It uploads packed copies of the worlds you choose. Each copy is labelled with the world's name, the instance's name, the game version and the date. The launcher also reads your Google account's e-mail address to show you which account is connected.</li>
+        <li><strong>Where the data goes.</strong> Backups go straight from your computer to your Google Drive and back. Aerion has no server of its own, so Aerion's developers never see or store your backups or e-mail address.</li>
+        <li><strong>Where the launcher keeps data.</strong> The access token is kept in your system's password store on your computer. The e-mail address and the list of chosen worlds are in the launcher's settings file, also only on your computer.</li>
+        <li><strong>What the launcher doesn't do with your data.</strong> Data from Google is not sold or shared with anyone else. It is not used for advertising or to train artificial intelligence models.</li>
+        <li><strong>How to disconnect.</strong> Click "Disconnect" in Settings → Data, and the launcher revokes its token. You can also remove access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Backups stay on your Drive until you delete them.</li>
+      </ul>
+      <p>Aerion's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
       <h2>This page</h2>
       <ul>
         <li>The page is hosted on GitHub Pages. GitHub may process visitors' IP addresses under its <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</li>

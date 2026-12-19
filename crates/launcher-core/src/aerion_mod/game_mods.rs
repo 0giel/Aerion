@@ -69,6 +69,12 @@ pub enum Request {
     Update { file: Option<String> },
     /// Take back what waits for a restart for this file.
     Undo { file: String },
+    /// Google Drive backups: whether they are on, and which worlds go up.
+    CloudWorlds,
+    /// Choose a world for the cloud (it goes up when the game closes).
+    CloudSetWorld { folder: String, on: bool },
+    /// Connect Google Drive (the sign-in opens in the browser).
+    CloudConnect,
     /// Whether the game can be replaced by one with the new mods without closing first
     /// (see `aerion_mod::handover`).
     CanHandOver,
@@ -180,5 +186,19 @@ mod tests {
         assert!(d.join("1.reply.json").is_file());
         reset(&d).unwrap();
         assert!(!d.join("1.reply.json").exists());
+    }
+
+    #[test]
+    fn cloud_requests_read_as_the_mod_writes_them() {
+        let read = |t: &str| serde_json::from_str::<Request>(t).unwrap();
+        assert_eq!(read(r#"{"op":"cloudWorlds"}"#), Request::CloudWorlds);
+        assert_eq!(read(r#"{"op":"cloudConnect"}"#), Request::CloudConnect);
+        assert_eq!(
+            read(r#"{"op":"cloudSetWorld","folder":"Nowy świat","on":true}"#),
+            Request::CloudSetWorld {
+                folder: "Nowy świat".into(),
+                on: true
+            }
+        );
     }
 }
