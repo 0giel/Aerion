@@ -385,6 +385,16 @@ const de: Dict = {
       deleteBackupTitle: "Diese Sicherung löschen?",
       deletedWorlds: "Sicherungen gelöschter Welten",
       closeGame: "Schließe zuerst das Spiel",
+      cloudAsk: "Bewahre Welt-Backups auf Google Drive auf.",
+      cloudSend: "Hochladen",
+      cloudSendHint: "Jetzt ein Backup zu Google Drive hochladen",
+      cloudToggle: "Cloud-Backup",
+      cloudOn: "Cloud-Backup: an",
+      cloudOff: "Cloud-Backup: aus",
+      inCloud: "in der Cloud",
+      cloudElsewhere: "Aus der Cloud: andere Instanzen und Computer",
+      cloudElsewhereHint: "Hol eine Welt von Google Drive in diese Instanz.",
+      restoreHere: "Hier wiederherstellen",
     },
     screenshots: {
       count: {
@@ -1093,6 +1103,27 @@ const de: Dict = {
     later: "Mache ich später",
     language: "Sprache",
   },
+  cloud: {
+    title: "Welt-Backups in der Cloud",
+    connect: "Mit Google Drive verbinden",
+    connected: "Mit Google Drive verbunden",
+    connectedAs: "Verbunden: {email}",
+    reconnect: "Erneut verbinden",
+    disconnect: "Trennen",
+    disconnectTitle: "Google Drive trennen?",
+    disconnectText:
+      "Die Backups bleiben im Ordner Aerion auf deinem Drive. Neue werden nicht mehr hochgeladen.",
+    finishInBrowser: "Melde dich im Browser fertig an…",
+    hint: "Ausgewählte Welten landen auf deinem Google Drive im Ordner Aerion. Du holst sie auf jedem Computer zurück. Der Launcher sieht nur seine eigenen Dateien.",
+    ended:
+      "Die Verbindung zu Google Drive ist abgelaufen. Verbinde erneut, damit Backups weiter hochgeladen werden.",
+    autoUpload: "Nach dem Spielende hochladen",
+    autoUploadHint: "Geänderte Welten mit Cloud gehen von selbst hoch.",
+    keep: "Kopien pro Welt",
+    pickHint: "Welten wählst du in einer Instanz → Welten mit dem Wolkensymbol.",
+    deleteTitle: "Backup von Google Drive löschen?",
+    deleteText: "Es lässt sich danach nicht wiederherstellen.",
+  },
   tasks: {
     speed: "{v}/s",
     left: {
@@ -1112,6 +1143,8 @@ const de: Dict = {
       other: "{n} Aufgaben laufen",
     },
     titles: {
+      cloudUpload: "Hochladen zu Google Drive",
+      cloudRestore: "Wiederherstellen von Google Drive",
       upgrade: "Minecraft-Version wird aktualisiert",
       launch: "Start",
       horizonUpdate: "Horizon wird aktualisiert",
@@ -1126,6 +1159,10 @@ const de: Dict = {
       modpack: "Modpack wird installiert",
     },
     stages: {
+      cloudZip: "Welt {detail} wird gepackt",
+      cloudUpload: "{detail} wird hochgeladen",
+      cloudDownload: "{detail} wird heruntergeladen",
+      cloudRestore: "{detail} wird wiederhergestellt",
       horizonFind: "Suche den neuesten Horizon-Build",
       horizonDownload: "Lade Horizon herunter ({detail})",
       horizonPrepare: "Bereite Horizon aus deinen Spieldateien vor: {detail}",
@@ -2378,6 +2415,11 @@ const de: Dict = {
     hint: "Strg K",
   },
   errors: {
+    cloud: {
+      unavailable: "Diese Launcher-Version hat keine Cloud-Backups.",
+      reconnect:
+        "Die Verbindung zu Google Drive ist abgelaufen. Verbinde erneut unter Einstellungen → Daten.",
+    },
     horizon: {
       platform:
         "Horizon hat keinen Build für diesen Computer (unterstützt werden 64-Bit-Windows, macOS und Linux).",

@@ -241,6 +241,26 @@ export const commands = {
 	/**  Restore a backup (the world's current state is backed up first). Returns the world folder. */
 	restoreWorldBackup: (id: string, file: string) => __TAURI_INVOKE<string>("restore_world_backup", { id, file }),
 	deleteWorldBackup: (id: string, file: string) => __TAURI_INVOKE<null>("delete_world_backup", { id, file }),
+	cloudStatus: () => __TAURI_INVOKE<CloudStatus_Serialize>("cloud_status"),
+	/**  Sign in to Google in the browser and keep the refresh token. */
+	cloudConnect: () => __TAURI_INVOKE<CloudStatus_Serialize>("cloud_connect"),
+	cloudCancelConnect: () => __TAURI_INVOKE<null>("cloud_cancel_connect"),
+	/**  Forget the Google account (the backups stay on the Drive). */
+	cloudDisconnect: () => __TAURI_INVOKE<CloudStatus_Serialize>("cloud_disconnect"),
+	cloudSetOptions: (keep: number, autoUpload: boolean) => __TAURI_INVOKE<CloudStatus_Serialize>("cloud_set_options", { keep, autoUpload }),
+	/**  Worlds of an instance that go to the cloud. */
+	cloudWorlds: (id: string) => __TAURI_INVOKE<string[]>("cloud_worlds", { id }),
+	cloudSetWorld: (id: string, folder: string, on: boolean) => __TAURI_INVOKE<string[]>("cloud_set_world", { id, folder, on }),
+	/**  Send a world now. Returns the task id (`None` when it is already on its way). */
+	cloudUpload: (id: string, folder: string) => __TAURI_INVOKE<string | null>("cloud_upload", { id, folder }),
+	/**  Every backup on the Drive, newest first. */
+	cloudBackups: () => __TAURI_INVOKE<CloudBackup[]>("cloud_backups"),
+	/**
+	 *  Bring a backup back into an instance (the world's current state is backed up first).
+	 *  Returns the task id.
+	 */
+	cloudRestore: (id: string, backup: CloudBackup) => __TAURI_INVOKE<string>("cloud_restore", { id, backup }),
+	cloudDelete: (backup: string) => __TAURI_INVOKE<null>("cloud_delete", { backup }),
 	listScreenshots: (id: string) => __TAURI_INVOKE<Screenshot[]>("list_screenshots", { id }),
 	deleteScreenshot: (id: string, name: string) => __TAURI_INVOKE<null>("delete_screenshot", { id, name }),
 	/**  Open a screenshot in the system image viewer. */
@@ -577,6 +597,45 @@ export type Category_Serialize = {
 	name: string,
 	/**  Inline SVG (Modrinth) or icon URL (CurseForge). */
 	icon: string | null,
+};
+
+/**  A world backup on the Drive. */
+export type CloudBackup = {
+	id: string,
+	/**  World folder inside `saves/`. */
+	world: string,
+	worldName: string,
+	/**  Instance it came from (the id only means something on the same computer). */
+	instanceId: string,
+	instanceName: string,
+	gameVersion: string,
+	/**  Unix milliseconds of the backup. */
+	created: number,
+	sizeBytes: number,
+};
+
+export type CloudStatus = CloudStatus_Serialize | CloudStatus_Deserialize;
+
+export type CloudStatus_Deserialize = {
+	/**  This copy of the launcher can talk to Google Drive. */
+	available: boolean,
+	connected: boolean,
+	email?: string | null,
+	keep: number,
+	autoUpload: boolean,
+	/**  The sign-in ended; the player has to connect again. */
+	needsReconnect: boolean,
+};
+
+export type CloudStatus_Serialize = {
+	/**  This copy of the launcher can talk to Google Drive. */
+	available: boolean,
+	connected: boolean,
+	email: string | null,
+	keep: number,
+	autoUpload: boolean,
+	/**  The sign-in ended; the player has to connect again. */
+	needsReconnect: boolean,
 };
 
 export type ContentEntry = ContentEntry_Serialize | ContentEntry_Deserialize;

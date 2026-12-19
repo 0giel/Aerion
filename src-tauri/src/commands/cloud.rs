@@ -1,0 +1,552 @@
+//! World backups on Google Drive: connecting, choosing worlds, uploading (also after a game
+//! closes) and bringing a backup back.
+
+use std::collections::HashSet;
+use std::time::{Duration, Instant};
+
+use launcher_core::accounts::SecretStore;
+use launcher_core::cloud::{
+    self, BackupMeta, CloudBackup, CloudConfig, Drive, GoogleApp, GoogleEndpoints, GoogleLogin,
+};
+use launcher_core::instances::worlds;
+use launcher_core::{Error, ErrorInfo, Result};
+use serde::Serialize;
+use specta::Type;
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_opener::OpenerExt;
+use tokio_util::sync::CancellationToken;
+
+use super::CmdResult;
+use crate::state::AppState;
+
+/// Cloud state that lives as long as the launcher.
+pub struct CloudRuntime {
+    app: Option<GoogleApp>,
+    ep: GoogleEndpoints,
+    /// Access token and when it stops working.
+    access: tokio::sync::Mutex<Option<(String, Instant)>>,
+    /// Held around read-change-write of `cloud.json`.
+    config: tokio::sync::Mutex<()>,
+    /// Worlds being uploaded or restored right now.
+    busy: std::sync::Mutex<HashSet<String>>,
+    login: std::sync::Mutex<Option<CancellationToken>>,
+}
+
+impl CloudRuntime {
+    pub fn new() -> Self {
+        Self {
+            app: GoogleApp::detect(),
+            ep: GoogleEndpoints::default(),
+            access: tokio::sync::Mutex::new(None),
+            config: tokio::sync::Mutex::new(()),
+            busy: std::sync::Mutex::new(HashSet::new()),
+            login: std::sync::Mutex::new(None),
+        }
+    }
+
+    fn busy(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
+        self.busy.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudStatus {
+    /// This copy of the launcher can talk to Google Drive.
+    pub available: bool,
+    pub connected: bool,
+    pub email: Option<String>,
+    pub keep: u32,
+    pub auto_upload: bool,
+    /// The sign-in ended; the player has to connect again.
+    pub needs_reconnect: bool,
+}
+
+fn status_of(state: &AppState, c: &CloudConfig) -> CloudStatus {
+    CloudStatus {
+        available: state.cloud.app.is_some(),
+        connected: c.connected,
+        email: c.email.clone(),
+        keep: c.keep,
+        auto_upload: c.auto_upload,
+        needs_reconnect: c.needs_reconnect,
+    }
+}
+
+async fn load(state: &AppState) -> CloudConfig {
+    CloudConfig::load(&state.paths.root).await
+}
+
+async fn change(state: &AppState, f: impl FnOnce(&mut CloudConfig)) -> Result<CloudConfig> {
+    let _held = state.cloud.config.lock().await;
+    let mut c = load(state).await;
+    f(&mut c);
+    c.save(&state.paths.root).await?;
+    Ok(c)
+}
+
+fn google(state: &AppState) -> Result<&GoogleApp> {
+    state.cloud.app.as_ref().ok_or(Error::CloudUnavailable)
+}
+
+async fn secret(state: &AppState, value: Option<String>) -> Result<Option<String>> {
+    let k = state.keyring.clone();
+    launcher_core::util::blocking(move || match value {
+        Some(v) if v.is_empty() => k.delete(cloud::SECRET_KEY).map(|()| None),
+        Some(v) => k.set(cloud::SECRET_KEY, &v).map(|()| None),
+        None => k.get(cloud::SECRET_KEY),
+    })
+    .await
+}
+
+/// A working access token, refreshed when needed. An ended sign-in is remembered so the UI
+/// asks to connect again instead of failing on every upload.
+async fn token(state: &AppState) -> Result<String> {
+    let app = google(state)?;
+    let mut cached = state.cloud.access.lock().await;
+    if let Some((t, until)) = cached.as_ref()
+        && *until > Instant::now() + Duration::from_secs(60)
+    {
+        return Ok(t.clone());
+    }
+    let Some(refresh) = secret(state, None).await? else {
+        return Err(Error::CloudReconnect);
+    };
+    let http = state.engine().await.http;
+    match cloud::refresh(&http, &state.cloud.ep, app, &refresh).await {
+        Ok(t) => {
+            *cached = Some((
+                t.access_token.clone(),
+                Instant::now() + Duration::from_secs(t.expires_in),
+            ));
+            Ok(t.access_token)
+        }
+        Err(Error::CloudReconnect) => {
+            *cached = None;
+            let _ = secret(state, Some(String::new())).await;
+            let _ = change(state, |c| c.needs_reconnect = true).await;
+            Err(Error::CloudReconnect)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+/// Forget the cached token when Drive refuses it, and mark the sign-in as ended.
+async fn on_error(state: &AppState, e: Error) -> Error {
+    if matches!(e, Error::CloudReconnect) {
+        *state.cloud.access.lock().await = None;
+        let _ = change(state, |c| c.needs_reconnect = true).await;
+    }
+    e
+}
+
+async fn aerion_folder(state: &AppState, drive: &Drive<'_>) -> Result<String> {
+    let known = load(state).await.folder_id;
+    let id = drive.folder(known.as_deref()).await?;
+    if known.as_deref() != Some(id.as_str()) {
+        let keep = id.clone();
+        change(state, move |c| c.folder_id = Some(keep)).await?;
+    }
+    Ok(id)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_status(state: State<'_, AppState>) -> CmdResult<CloudStatus> {
+    Ok(status_of(&state, &load(&state).await))
+}
+
+/// Sign in to Google in the browser and keep the refresh token.
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_connect(app: AppHandle, state: State<'_, AppState>) -> CmdResult<CloudStatus> {
+    let g = google(&state)?;
+    let cancel = CancellationToken::new();
+    if let Some(old) = state
+        .cloud
+        .login
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .replace(cancel.clone())
+    {
+        old.cancel();
+    }
+    let http = state.engine().await.http;
+    let login = GoogleLogin::start(&state.cloud.ep, g).await?;
+    app.opener()
+        .open_url(login.auth_url.clone(), None::<&str>)
+        .map_err(|e| ErrorInfo::msg("generic", e.to_string()))?;
+    let t = login.finish(&http, &state.cloud.ep, g, &cancel).await?;
+    secret(&state, Some(t.refresh_token.clone())).await?;
+    *state.cloud.access.lock().await = Some((
+        t.access_token.clone(),
+        Instant::now() + Duration::from_secs(t.expires_in),
+    ));
+    let drive = Drive {
+        http: &http,
+        ep: &state.cloud.ep,
+        token: &t.access_token,
+    };
+    let email = drive.email().await;
+    let c = change(&state, |c| {
+        c.connected = true;
+        c.needs_reconnect = false;
+        c.email = email;
+    })
+    .await?;
+    Ok(status_of(&state, &c))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_cancel_connect(state: State<'_, AppState>) -> CmdResult<()> {
+    if let Some(t) = state
+        .cloud
+        .login
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take()
+    {
+        t.cancel();
+    }
+    Ok(())
+}
+
+/// Forget the Google account (the backups stay on the Drive).
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_disconnect(state: State<'_, AppState>) -> CmdResult<CloudStatus> {
+    if let Ok(Some(refresh)) = secret(&state, None).await {
+        let http = state.engine().await.http;
+        cloud::revoke(&http, &state.cloud.ep, &refresh).await;
+    }
+    secret(&state, Some(String::new())).await?;
+    *state.cloud.access.lock().await = None;
+    let c = change(&state, |c| {
+        c.connected = false;
+        c.needs_reconnect = false;
+        c.email = None;
+        c.folder_id = None;
+    })
+    .await?;
+    Ok(status_of(&state, &c))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_set_options(
+    state: State<'_, AppState>,
+    keep: u32,
+    auto_upload: bool,
+) -> CmdResult<CloudStatus> {
+    let c = change(&state, |c| {
+        c.keep = keep.clamp(1, 50);
+        c.auto_upload = auto_upload;
+    })
+    .await?;
+    Ok(status_of(&state, &c))
+}
+
+/// Worlds of an instance that go to the cloud.
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_worlds(state: State<'_, AppState>, id: String) -> CmdResult<Vec<String>> {
+    Ok(load(&state).await.worlds_of(&id))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_set_world(
+    state: State<'_, AppState>,
+    id: String,
+    folder: String,
+    on: bool,
+) -> CmdResult<Vec<String>> {
+    worlds::check_folder(&folder)?;
+    let key = cloud::world_key(&id, &folder);
+    let c = change(&state, |c| {
+        if on {
+            c.worlds.insert(key);
+        } else {
+            c.worlds.remove(&key);
+        }
+    })
+    .await?;
+    Ok(c.worlds_of(&id))
+}
+
+/// Send a world now. Returns the task id (`None` when it is already on its way).
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_upload(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    folder: String,
+) -> CmdResult<Option<String>> {
+    google(&state)?;
+    worlds::check_folder(&folder)?;
+    Ok(spawn_upload(&app, &state, &id, &folder).await?)
+}
+
+async fn spawn_upload(
+    app: &AppHandle,
+    state: &AppState,
+    id: &str,
+    folder: &str,
+) -> Result<Option<String>> {
+    let key = cloud::world_key(id, folder);
+    if !state.cloud.busy().insert(key.clone()) {
+        return Ok(None);
+    }
+    let prepared = async {
+        let inst = state.instances.get(id).await?;
+        let game = state.instances.game_dir(id)?;
+        let dir = state.instances.dir(id)?;
+        let g = game.clone();
+        let f = folder.to_owned();
+        let name = launcher_core::util::blocking(move || {
+            Ok(worlds::list_worlds(&g)
+                .into_iter()
+                .find(|w| w.folder == f)
+                .map(|w| w.name))
+        })
+        .await?
+        .ok_or_else(|| Error::Invalid(format!("world {folder} not found")))?;
+        Ok::<_, Error>((inst, game, dir, name))
+    }
+    .await;
+    let (inst, game, dir, name) = match prepared {
+        Ok(p) => p,
+        Err(e) => {
+            state.cloud.busy().remove(&key);
+            return Err(e);
+        }
+    };
+    let handle = app.clone();
+    let folder = folder.to_owned();
+    let task = state.tasks.spawn(
+        app,
+        "cloudUpload",
+        "tasks.titles.cloudUpload",
+        Some(name.clone()),
+        Some(id.to_owned()),
+        move |ctx| async move {
+            let state = handle.state::<AppState>();
+            let result = upload(&state, &ctx, &inst, &game, &dir, &folder, &name).await;
+            state.cloud.busy().remove(&key);
+            match result {
+                Ok(()) => Ok(None),
+                Err(e) => Err(on_error(&state, e).await),
+            }
+        },
+    );
+    Ok(Some(task))
+}
+
+async fn upload(
+    state: &AppState,
+    ctx: &launcher_core::TaskCtx,
+    inst: &launcher_core::instances::Instance,
+    game: &std::path::Path,
+    dir: &std::path::Path,
+    folder: &str,
+    name: &str,
+) -> Result<()> {
+    ctx.stage("stage.cloudZip", Some(name.to_owned()));
+    let changed = worlds::last_change(game, folder).unwrap_or(0);
+    let created = launcher_core::util::now_millis();
+    let zip = dir.join(format!(".cloud-{created}.zip"));
+    let (g, f, z) = (game.to_owned(), folder.to_owned(), zip.clone());
+    launcher_core::util::blocking(move || worlds::zip_world(&g, &f, &z)).await?;
+    let sent = async {
+        ctx.stage("stage.cloudUpload", Some(name.to_owned()));
+        let token = token(state).await?;
+        let http = state.engine().await.http;
+        let drive = Drive {
+            http: &http,
+            ep: &state.cloud.ep,
+            token: &token,
+        };
+        let parent = aerion_folder(state, &drive).await?;
+        let meta = BackupMeta {
+            world: folder.to_owned(),
+            world_name: name.to_owned(),
+            instance_id: inst.id.clone(),
+            instance_name: inst.name.clone(),
+            game_version: inst.game_version.clone(),
+            created_millis: created,
+        };
+        drive.upload(&parent, &zip, &meta, ctx).await?;
+        // Old copies of this world beyond the limit.
+        let keep = load(state).await.keep.max(1) as usize;
+        if let Ok(all) = drive.list(&parent).await {
+            for old in cloud::over_limit(&all, keep)
+                .into_iter()
+                .filter(|b| b.instance_id == inst.id && b.world == folder)
+            {
+                let _ = drive.delete(&old.id).await;
+            }
+        }
+        Ok::<_, Error>(())
+    }
+    .await;
+    let _ = tokio::fs::remove_file(&zip).await;
+    sent?;
+    let key = cloud::world_key(&inst.id, folder);
+    change(state, move |c| {
+        c.uploaded.insert(key, changed);
+    })
+    .await?;
+    Ok(())
+}
+
+/// Every backup on the Drive, newest first.
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_backups(state: State<'_, AppState>) -> CmdResult<Vec<CloudBackup>> {
+    let list = async {
+        let token = token(&state).await?;
+        let http = state.engine().await.http;
+        let drive = Drive {
+            http: &http,
+            ep: &state.cloud.ep,
+            token: &token,
+        };
+        let parent = aerion_folder(&state, &drive).await?;
+        drive.list(&parent).await
+    }
+    .await;
+    match list {
+        Ok(l) => Ok(l),
+        Err(e) => Err(on_error(&state, e).await.into()),
+    }
+}
+
+/// Bring a backup back into an instance (the world's current state is backed up first).
+/// Returns the task id.
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_restore(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    backup: CloudBackup,
+) -> CmdResult<String> {
+    if state.games.is_running(&id) {
+        return Err(Error::AlreadyRunning.into());
+    }
+    worlds::check_folder(&backup.world)?;
+    let key = format!("restore:{}", backup.id);
+    if !state.cloud.busy().insert(key.clone()) {
+        return Err(ErrorInfo::msg("generic", "already restoring".to_owned()));
+    }
+    let handle = app.clone();
+    let instance = id.clone();
+    Ok(state.tasks.spawn(
+        &app,
+        "cloudRestore",
+        "tasks.titles.cloudRestore",
+        Some(backup.world_name.clone()),
+        Some(id),
+        move |ctx| async move {
+            let state = handle.state::<AppState>();
+            let result = restore(&state, &ctx, &instance, &backup).await;
+            state.cloud.busy().remove(&key);
+            match result {
+                Ok(world) => Ok(Some(world)),
+                Err(e) => Err(on_error(&state, e).await),
+            }
+        },
+    ))
+}
+
+async fn restore(
+    state: &AppState,
+    ctx: &launcher_core::TaskCtx,
+    id: &str,
+    backup: &CloudBackup,
+) -> Result<String> {
+    let (dir, game) = (state.instances.dir(id)?, state.instances.game_dir(id)?);
+    let millis = backup.created;
+    let path = worlds::backup_path(&dir, &backup.world, millis)?;
+    if !path.is_file() {
+        ctx.stage("stage.cloudDownload", Some(backup.world_name.clone()));
+        let token = token(state).await?;
+        let http = state.engine().await.http;
+        let drive = Drive {
+            http: &http,
+            ep: &state.cloud.ep,
+            token: &token,
+        };
+        drive
+            .download(&backup.id, backup.size_bytes, &path, ctx)
+            .await?;
+    }
+    if state.games.is_running(id) {
+        return Err(Error::AlreadyRunning);
+    }
+    ctx.stage("stage.cloudRestore", Some(backup.world_name.clone()));
+    let file = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default()
+        .to_owned();
+    launcher_core::util::blocking(move || worlds::restore(&dir, &game, &file)).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_delete(state: State<'_, AppState>, backup: String) -> CmdResult<()> {
+    let done = async {
+        let token = token(&state).await?;
+        let http = state.engine().await.http;
+        Drive {
+            http: &http,
+            ep: &state.cloud.ep,
+            token: &token,
+        }
+        .delete(&backup)
+        .await
+    }
+    .await;
+    match done {
+        Ok(()) => Ok(()),
+        Err(e) => Err(on_error(&state, e).await.into()),
+    }
+}
+
+/// After a game closes: send the chosen worlds of that instance that changed since their
+/// last upload.
+pub async fn after_game(app: &AppHandle, id: &str) {
+    let state = app.state::<AppState>();
+    if state.cloud.app.is_none() {
+        return;
+    }
+    let c = load(&state).await;
+    if !c.connected || c.needs_reconnect || !c.auto_upload {
+        return;
+    }
+    let Ok(game) = state.instances.game_dir(id) else {
+        return;
+    };
+    for folder in c.worlds_of(id) {
+        let Some(changed) = worlds::last_change(&game, &folder) else {
+            continue;
+        };
+        if c.uploaded.get(&cloud::world_key(id, &folder)) == Some(&changed) {
+            continue;
+        }
+        if let Err(e) = spawn_upload(app, &state, id, &folder).await {
+            tracing::warn!(error = %e, "couldn't start a cloud backup");
+        }
+    }
+}
+
+/// Wait (up to half an hour) for uploads to finish, e.g. before the launcher closes itself.
+pub async fn wait_idle(state: &AppState) {
+    let until = Instant::now() + Duration::from_secs(30 * 60);
+    while !state.cloud.busy().is_empty() && Instant::now() < until {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+}

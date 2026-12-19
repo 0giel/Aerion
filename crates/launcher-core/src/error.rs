@@ -127,6 +127,14 @@ pub enum Error {
     #[error("{0}")]
     Invalid(String),
 
+    /// Google Drive isn't built into this copy of the launcher (no client ID).
+    #[error("cloud backups are not available in this build")]
+    CloudUnavailable,
+
+    /// The Google sign-in ended (revoked, expired in testing mode, or never made).
+    #[error("connect Google Drive again")]
+    CloudReconnect,
+
     /// Horizon (the Rust reimplementation): `kind` picks the explanation shown to the player.
     #[error("Horizon: {}: {detail}", kind.as_str())]
     Horizon {
@@ -330,6 +338,8 @@ impl Error {
                 "instance.folderNotEmpty"
             }
             Error::Invalid(_) => "generic",
+            Error::CloudUnavailable => "cloud.unavailable",
+            Error::CloudReconnect => "cloud.reconnect",
             Error::Horizon { kind, detail } => {
                 put("detail", detail.clone());
                 kind.code()

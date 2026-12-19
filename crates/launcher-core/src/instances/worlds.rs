@@ -40,7 +40,7 @@ pub struct WorldBackup {
 }
 
 /// A world folder name from the UI: one plain path segment.
-fn check_folder(folder: &str) -> Result<()> {
+pub fn check_folder(folder: &str) -> Result<()> {
     if folder.is_empty()
         || folder == "."
         || folder == ".."
@@ -156,28 +156,59 @@ pub fn backup_world(
     folder: &str,
     auto: bool,
 ) -> Result<WorldBackup> {
-    check_folder(folder)?;
-    let src = game_dir.join("saves").join(folder);
-    if !src.join("level.dat").is_file() {
-        return Err(Error::Invalid(format!("world {folder} not found")));
-    }
     let dir = backups_dir(instance_dir);
     std::fs::create_dir_all(&dir).at(&dir)?;
     let millis = crate::util::now_millis();
     let name = format!("{folder}__{millis}{}.zip", if auto { "_auto" } else { "" });
     let path = dir.join(&name);
-    let tmp = dir.join(format!("{name}.part"));
+    zip_world(game_dir, folder, &path)?;
+    if auto {
+        prune_auto(instance_dir, folder);
+    }
+    parse_backup(&path).ok_or_else(|| Error::Invalid("backup name".into()))
+}
+
+/// Zip `saves/<folder>` to `dest` (entries under `<folder>/`), through a `.part` file.
+/// Blocking.
+pub fn zip_world(game_dir: &Path, folder: &str, dest: &Path) -> Result<()> {
+    check_folder(folder)?;
+    let src = game_dir.join("saves").join(folder);
+    if !src.join("level.dat").is_file() {
+        return Err(Error::Invalid(format!("world {folder} not found")));
+    }
+    let mut tmp = dest.as_os_str().to_owned();
+    tmp.push(".part");
+    let tmp = PathBuf::from(tmp);
     let mut zip = ZipBuilder::create(&tmp)?;
     // `session.lock` is held open by a running game and isn't needed to restore.
     zip.add_dir(folder, &src, &|p: &Path| {
         p.file_name().is_some_and(|n| n == "session.lock")
     })?;
     zip.finish()?;
-    std::fs::rename(&tmp, &path).at(&path)?;
-    if auto {
-        prune_auto(instance_dir, folder);
-    }
-    parse_backup(&path).ok_or_else(|| Error::Invalid("backup name".into()))
+    std::fs::rename(&tmp, dest).at(dest)
+}
+
+/// Where a backup of `world` made at `millis` lives (for backups brought from elsewhere,
+/// e.g. the cloud). The folder is created.
+pub fn backup_path(instance_dir: &Path, world: &str, millis: i64) -> Result<PathBuf> {
+    check_folder(world)?;
+    let dir = backups_dir(instance_dir);
+    std::fs::create_dir_all(&dir).at(&dir)?;
+    Ok(dir.join(format!("{world}__{millis}.zip")))
+}
+
+/// The newest change inside a world (`level.dat` is rewritten on every save), unix millis.
+pub fn last_change(game_dir: &Path, folder: &str) -> Option<i64> {
+    let m = game_dir
+        .join("saves")
+        .join(folder)
+        .join("level.dat")
+        .metadata()
+        .ok()?
+        .modified()
+        .ok()?;
+    let d = m.duration_since(std::time::UNIX_EPOCH).ok()?;
+    i64::try_from(d.as_millis()).ok()
 }
 
 fn prune_auto(instance_dir: &Path, folder: &str) {

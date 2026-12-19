@@ -104,6 +104,9 @@ jobs:
           AERION_UNINSTALLER: ${{ github.workspace }}\src-tauri\nsis\AerionUninstall.exe
           # An identifier, not a secret: a repository variable or a secret both work.
           LAUNCHER_MSA_CLIENT_ID: ${{ vars.LAUNCHER_MSA_CLIENT_ID || secrets.LAUNCHER_MSA_CLIENT_ID }}
+          # Google Drive world backups; without them the feature is hidden.
+          LAUNCHER_GOOGLE_CLIENT_ID: ${{ vars.LAUNCHER_GOOGLE_CLIENT_ID || secrets.LAUNCHER_GOOGLE_CLIENT_ID }}
+          LAUNCHER_GOOGLE_CLIENT_SECRET: ${{ secrets.LAUNCHER_GOOGLE_CLIENT_SECRET }}
         with:
           releaseId: ${{ needs.check.outputs.release_id }}
           tagName: ${{ github.ref_name }}

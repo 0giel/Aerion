@@ -4,6 +4,7 @@
   import KeybindEditor from "../components/KeybindEditor.svelte";
   import { DISCORD_URL, ISSUES_URL, REPO_URL } from "../links";
   import StorageCard from "../components/StorageCard.svelte";
+  import CloudCard from "../components/CloudCard.svelte";
   import Icon from "../components/Icon.svelte";
   import { layout, NAV_LOOKS, NAV_MODES, NAV_SIDES, type NavMode } from "../stores/layout.svelte";
   import { dashboards } from "../stores/dashboards.svelte";
@@ -905,6 +906,7 @@
             </div>
             <span class="hint">{t("settings.transfer.hint")}</span>
           </div>
+          <CloudCard />
           <StorageCard />
           <div class="row">
             <button class="btn sm" onclick={() => commands.openFolder({ kind: "logs" })}

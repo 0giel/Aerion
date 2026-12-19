@@ -11,6 +11,13 @@ OUT="${1:-$HOME/Desktop/aerion-testy}"
 ID_FILE="$HOME/.config/aerion-signing/msa-client-id"
 if [ -z "${LAUNCHER_MSA_CLIENT_ID:-}" ] && [ -f "$ID_FILE" ]; then LAUNCHER_MSA_CLIENT_ID="$(cat "$ID_FILE")"; fi
 export LAUNCHER_MSA_CLIENT_ID="${LAUNCHER_MSA_CLIENT_ID:-}"
+# Google Drive world backups (optional): the desktop client file from Google Cloud Console.
+GOOGLE_FILE="$HOME/.config/aerion-signing/google-oauth.json"
+if [ -z "${LAUNCHER_GOOGLE_CLIENT_ID:-}" ] && [ -f "$GOOGLE_FILE" ]; then
+  LAUNCHER_GOOGLE_CLIENT_ID="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["installed"]["client_id"])' "$GOOGLE_FILE")"
+  LAUNCHER_GOOGLE_CLIENT_SECRET="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["installed"]["client_secret"])' "$GOOGLE_FILE")"
+fi
+export LAUNCHER_GOOGLE_CLIENT_ID="${LAUNCHER_GOOGLE_CLIENT_ID:-}" LAUNCHER_GOOGLE_CLIENT_SECRET="${LAUNCHER_GOOGLE_CLIENT_SECRET:-}"
 source scripts/env.sh
 CONFIG='{"identifier":"pl.aerion.devtest","bundle":{"createUpdaterArtifacts":false}}'
 OVERRIDE="$HOME/.cache/luncher-devroot/pc-override"

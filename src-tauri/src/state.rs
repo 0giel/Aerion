@@ -57,6 +57,8 @@ pub struct AppState {
     pub games: GameRegistry,
     pub endpoints: Endpoints,
     pub keyring: Arc<KeyringStore>,
+    /// Google Drive backups.
+    pub cloud: crate::commands::cloud::CloudRuntime,
     pub cf_key: RwLock<Option<String>>,
     pub cf_key_from_env: bool,
     pub login: Mutex<Option<CancellationToken>>,
@@ -123,6 +125,7 @@ impl AppState {
             games: GameRegistry::default(),
             endpoints: Endpoints::default(),
             keyring,
+            cloud: crate::commands::cloud::CloudRuntime::new(),
             cf_key: RwLock::new(cf_key),
             cf_key_from_env,
             login: Mutex::new(None),

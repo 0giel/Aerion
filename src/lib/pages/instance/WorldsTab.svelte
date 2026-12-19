@@ -4,8 +4,9 @@
   import { app } from "../../stores/app.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
+  import { cloud } from "../../stores/cloud.svelte";
   import { commands, errorMessage, worldIconUrl, type Instance } from "../../api";
-  import type { WorldBackup, WorldInfo } from "../../bindings";
+  import type { CloudBackup, WorldBackup, WorldInfo } from "../../bindings";
   import { formatRelative, t } from "../../i18n/index.svelte";
 
   let { instance }: { instance: Instance } = $props();
@@ -13,6 +14,8 @@
   let backups = $state.raw<WorldBackup[]>([]);
   let busy = $state<string | null>(null);
   const running = $derived(!!app.running[instance.id]);
+  let cloudOn = $state.raw<string[]>([]);
+  let cloudList = $state.raw<CloudBackup[]>([]);
 
   const size = (b: number) =>
     b > 1 << 30 ? `${(b / (1 << 30)).toFixed(1)} GB` : `${Math.max(0.1, b / (1 << 20)).toFixed(1)} MB`;
@@ -28,6 +31,100 @@
     void instance.id;
     void load();
   });
+
+  async function loadCloud() {
+    const id = instance.id;
+    if (!cloud.ready) {
+      cloudOn = [];
+      cloudList = [];
+      return;
+    }
+    [cloudOn, cloudList] = await Promise.all([commands.cloudWorlds(id).catch(() => []), cloud.backups()]);
+  }
+  $effect(() => {
+    if (!cloud.status) void cloud.load();
+  });
+  $effect(() => {
+    void instance.id;
+    void cloud.ready;
+    void cloud.version;
+    void loadCloud();
+    // A restore from the cloud also adds a local backup.
+    if (cloud.version) void load();
+  });
+
+  const uploading = (name: string) =>
+    app.tasks.some(
+      (x) =>
+        x.kind === "cloudUpload" &&
+        x.status === "running" &&
+        x.instanceId === instance.id &&
+        x.subject === name,
+    );
+
+  async function toggleCloud(w: WorldInfo) {
+    const on = !cloudOn.includes(w.folder);
+    try {
+      cloudOn = await commands.cloudSetWorld(instance.id, w.folder, on);
+      // The first copy goes up right away.
+      if (on) await commands.cloudUpload(instance.id, w.folder);
+    } catch (e) {
+      cloud.fail(e);
+    }
+  }
+
+  async function upload(w: WorldInfo) {
+    try {
+      await commands.cloudUpload(instance.id, w.folder);
+    } catch (e) {
+      cloud.fail(e);
+    }
+  }
+
+  async function restoreCloud(b: CloudBackup) {
+    const ok = await dialogs.confirm({
+      title: t("instance.worlds.restoreTitle", { world: b.worldName }),
+      text: t("instance.worlds.restoreText"),
+      confirmLabel: t("instance.worlds.restore"),
+    });
+    if (!ok) return;
+    try {
+      await commands.cloudRestore(instance.id, b);
+    } catch (e) {
+      cloud.fail(e);
+    }
+  }
+
+  async function removeCloud(b: CloudBackup) {
+    const ok = await dialogs.confirm({
+      title: t("cloud.deleteTitle"),
+      text: t("cloud.deleteText"),
+      confirmLabel: t("common.delete"),
+      danger: true,
+    });
+    if (!ok) return;
+    busy = `c:${b.id}`;
+    try {
+      await commands.cloudDelete(b.id);
+      cloudList = cloudList.filter((x) => x.id !== b.id);
+    } catch (e) {
+      cloud.fail(e);
+    } finally {
+      busy = null;
+    }
+  }
+
+  const cloudOf = (folder: string) =>
+    cloudList.filter((b) => b.instanceId === instance.id && b.world === folder);
+  const fromElsewhere = $derived(
+    cloudList.filter((b) => b.instanceId !== instance.id || !worlds?.some((w) => w.folder === b.world)),
+  );
+  /** Instance it came from, with the game version unless the name already says it. */
+  const from = (b: CloudBackup) => {
+    const name = b.instanceName || "?";
+    return b.gameVersion && !name.includes(b.gameVersion) ? `${name} (${b.gameVersion})` : name;
+  };
+  const when = (ms: number) => formatRelative(Math.floor(ms / 1000));
 
   async function run(key: string, fn: () => Promise<unknown>, ok?: string) {
     busy = key;
@@ -76,9 +173,25 @@
       ><Icon name="folder" size={14} />{t("common.openFolder")}</button
     >
   </div>
+  {#if cloud.status?.available && !cloud.ready}
+    <div class="cloud-ask row gap-2">
+      <Icon name={cloud.status.needsReconnect ? "cloudSlash" : "cloud"} size={18} />
+      <span class="small grow"
+        >{cloud.status.needsReconnect ? t("cloud.ended") : t("instance.worlds.cloudAsk")}</span
+      >
+      {#if cloud.connecting}
+        <span class="spinner"></span>
+        <button class="btn sm ghost" onclick={() => cloud.cancel()}>{t("common.cancel")}</button>
+      {:else}
+        <button class="btn sm" onclick={() => cloud.connect()}
+          >{cloud.status.needsReconnect ? t("cloud.reconnect") : t("cloud.connect")}</button
+        >
+      {/if}
+    </div>
+  {/if}
   {#if worlds === null}
     <div class="empty"><span class="spinner"></span></div>
-  {:else if !worlds.length && !orphaned.length}
+  {:else if !worlds.length && !orphaned.length && !fromElsewhere.length}
     <div class="empty card">
       <Icon name="globe" size={32} />
       <p class="muted">{t("instance.worlds.empty")}</p>
@@ -86,6 +199,8 @@
   {:else}
     {#each worlds as w (w.folder)}
       {@const list = backupsOf(w.folder)}
+      {@const inCloud = cloudOf(w.folder)}
+      {@const on = cloudOn.includes(w.folder)}
       <article class="world card col gap-2">
         <div class="row">
           {#if w.hasIcon}<img class="wicon" src={worldIconUrl(instance.id, w.folder)} alt="" />{:else}<span
@@ -97,6 +212,27 @@
               >{w.folder} · {formatRelative(w.lastPlayed)} · {size(w.sizeBytes)}</span
             >
           </div>
+          {#if cloud.ready}
+            {#if on}
+              <button
+                class="btn sm ghost"
+                disabled={uploading(w.name)}
+                title={t("instance.worlds.cloudSendHint")}
+                onclick={() => upload(w)}
+                >{#if uploading(w.name)}<span class="spinner"></span>{:else}<Icon
+                    name="cloudUp"
+                    size={14}
+                  />{/if}{t("instance.worlds.cloudSend")}</button
+              >
+            {/if}
+            <button
+              class="icon-btn sm cloud-toggle"
+              aria-pressed={on}
+              aria-label={t("instance.worlds.cloudToggle")}
+              title={on ? t("instance.worlds.cloudOn") : t("instance.worlds.cloudOff")}
+              onclick={() => toggleCloud(w)}><Icon name={on ? "cloudCheck" : "cloud"} size={16} /></button
+            >
+          {/if}
           <button
             class="btn sm"
             disabled={!!busy}
@@ -112,8 +248,30 @@
               />{/if}{t("instance.worlds.backup")}</button
           >
         </div>
-        {#if list.length}
+        {#if list.length || inCloud.length}
           <ul class="backups">
+            {#each inCloud as b (b.id)}
+              <li class="row">
+                <Icon name="cloud" size={13} />
+                <span class="small grow"
+                  >{when(b.created)} · {size(b.sizeBytes)}
+                  <span class="badge accent">{t("instance.worlds.inCloud")}</span></span
+                >
+                <button
+                  class="btn sm ghost"
+                  disabled={!!busy || running}
+                  title={running ? t("instance.worlds.closeGame") : ""}
+                  onclick={() => restoreCloud(b)}
+                  ><Icon name="undo" size={13} />{t("instance.worlds.restore")}</button
+                >
+                <button
+                  class="icon-btn sm"
+                  aria-label={t("common.delete")}
+                  disabled={!!busy}
+                  onclick={() => removeCloud(b)}><Icon name="trash" size={14} /></button
+                >
+              </li>
+            {/each}
             {#each list as b (b.file)}
               <li class="row">
                 <Icon name="clock" size={13} />
@@ -140,6 +298,33 @@
         {/if}
       </article>
     {/each}
+    {#if fromElsewhere.length}
+      <details class="world card col gap-2">
+        <summary class="row gap-2"
+          ><Icon name="cloud" size={16} /><strong class="grow">{t("instance.worlds.cloudElsewhere")}</strong
+          ><span class="badge">{fromElsewhere.length}</span></summary
+        >
+        <span class="hint">{t("instance.worlds.cloudElsewhereHint")}</span>
+        <ul class="backups flat">
+          {#each fromElsewhere as b (b.id)}
+            <li class="row">
+              <span class="small grow truncate"
+                ><strong>{b.worldName}</strong> · {from(b)} · {when(b.created)} · {size(b.sizeBytes)}</span
+              >
+              <button class="btn sm ghost" disabled={!!busy || running} onclick={() => restoreCloud(b)}
+                ><Icon name="download" size={13} />{t("instance.worlds.restoreHere")}</button
+              >
+              <button
+                class="icon-btn sm"
+                aria-label={t("common.delete")}
+                disabled={!!busy}
+                onclick={() => removeCloud(b)}><Icon name="trash" size={14} /></button
+              >
+            </li>
+          {/each}
+        </ul>
+      </details>
+    {/if}
     {#if orphaned.length}
       <article class="world card col gap-2">
         <strong>{t("instance.worlds.deletedWorlds")}</strong>
@@ -187,6 +372,28 @@
   }
   .backups li {
     gap: var(--sp-2);
+  }
+  .backups.flat {
+    padding-left: 0;
+  }
+  .cloud-toggle[aria-pressed="true"] {
+    color: var(--c-accent);
+  }
+  .cloud-ask {
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--r-md);
+    border: 1px dashed var(--c-border);
+    color: var(--c-text-muted);
+  }
+  details > summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+  details[open] > summary {
+    margin-bottom: var(--sp-2);
   }
   .empty {
     display: grid;

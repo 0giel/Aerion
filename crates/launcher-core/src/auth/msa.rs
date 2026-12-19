@@ -41,14 +41,14 @@ fn b64url(bytes: &[u8]) -> String {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
 }
 
-fn random_b64(n: usize) -> String {
+pub(crate) fn random_b64(n: usize) -> String {
     let mut buf = vec![0u8; n];
     getrandom::fill(&mut buf).expect("OS random number generator");
     b64url(&buf)
 }
 
 /// PKCE verifier (43 chars, RFC 7636) and its S256 challenge.
-fn pkce_pair() -> (String, String) {
+pub(crate) fn pkce_pair() -> (String, String) {
     let verifier = random_b64(32);
     let challenge = b64url(&sha2::Sha256::digest(verifier.as_bytes()));
     (verifier, challenge)
@@ -194,7 +194,7 @@ impl LoopbackLogin {
 const PAGE_OK: &str = "<!doctype html><meta charset=utf-8><title>Aerion</title><body style=\"font:16px system-ui;background:#16171b;color:#eee;display:grid;place-items:center;height:90vh\"><div><h2>✔ Zalogowano / Signed in</h2><p>Możesz zamknąć tę kartę i wrócić do Aeriona.<br>You can close this tab and return to Aerion.</p></div>";
 const PAGE_ERR: &str = "<!doctype html><meta charset=utf-8><title>Aerion</title><body style=\"font:16px system-ui;background:#16171b;color:#eee;display:grid;place-items:center;height:90vh\"><div><h2>✖ Logowanie przerwane / Sign-in cancelled</h2><p>Wróć do Aeriona, aby spróbować ponownie.<br>Return to Aerion to try again.</p></div>";
 
-async fn accept_code(listeners: &[TcpListener], state: &str) -> Result<String> {
+pub(crate) async fn accept_code(listeners: &[TcpListener], state: &str) -> Result<String> {
     loop {
         let (mut sock, _) = match listeners {
             [a] => a.accept().await,

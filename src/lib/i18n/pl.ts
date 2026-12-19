@@ -381,6 +381,16 @@ const pl: Dict = {
       deleteBackupTitle: "Usunąć tę kopię?",
       deletedWorlds: "Kopie usuniętych światów",
       closeGame: "Najpierw zamknij grę",
+      cloudAsk: "Trzymaj kopie światów na Dysku Google.",
+      cloudSend: "Wyślij",
+      cloudSendHint: "Wyślij teraz kopię na Dysk Google",
+      cloudToggle: "Kopia w chmurze",
+      cloudOn: "Kopia w chmurze: włączona",
+      cloudOff: "Kopia w chmurze: wyłączona",
+      inCloud: "w chmurze",
+      cloudElsewhere: "Z chmury: inne instancje i komputery",
+      cloudElsewhereHint: "Przywróć świat z Dysku Google do tej instancji.",
+      restoreHere: "Przywróć tutaj",
     },
     screenshots: {
       count: {
@@ -1051,6 +1061,25 @@ const pl: Dict = {
     later: "Zrobię to później",
     language: "Język",
   },
+  cloud: {
+    title: "Kopie światów w chmurze",
+    connect: "Połącz z Dyskiem Google",
+    connected: "Połączono z Dyskiem Google",
+    connectedAs: "Połączono: {email}",
+    reconnect: "Połącz ponownie",
+    disconnect: "Odłącz",
+    disconnectTitle: "Odłączyć Dysk Google?",
+    disconnectText: "Kopie zostaną na Twoim Dysku w folderze Aerion. Nowe przestaną się wysyłać.",
+    finishInBrowser: "Dokończ logowanie w przeglądarce…",
+    hint: "Wybrane światy trafiają na Twój Dysk Google, w folder Aerion. Odzyskasz je na każdym komputerze. Launcher widzi tylko swoje pliki.",
+    ended: "Połączenie z Dyskiem Google wygasło. Połącz ponownie, żeby kopie dalej się wysyłały.",
+    autoUpload: "Wysyłaj po zamknięciu gry",
+    autoUploadHint: "Zmienione światy z włączoną chmurą wysyłają się same.",
+    keep: "Kopii na świat",
+    pickHint: "Światy wybierasz w instancji → Światy, ikoną chmury.",
+    deleteTitle: "Usunąć kopię z Dysku Google?",
+    deleteText: "Tej kopii nie da się potem odzyskać.",
+  },
   tasks: {
     speed: "{v}/s",
     left: {
@@ -1072,6 +1101,8 @@ const pl: Dict = {
       other: "{n} zadania w toku",
     },
     titles: {
+      cloudUpload: "Wysyłanie na Dysk Google",
+      cloudRestore: "Przywracanie z Dysku Google",
       upgrade: "Aktualizacja wersji Minecrafta",
       launch: "Uruchamianie",
       horizonUpdate: "Aktualizacja Horizon",
@@ -1086,6 +1117,10 @@ const pl: Dict = {
       modpack: "Instalowanie modpacka",
     },
     stages: {
+      cloudZip: "Pakowanie świata {detail}",
+      cloudUpload: "Wysyłanie {detail}",
+      cloudDownload: "Pobieranie {detail}",
+      cloudRestore: "Przywracanie {detail}",
       horizonFind: "Szukam najnowszego buildu Horizon",
       horizonDownload: "Pobieranie Horizon ({detail})",
       horizonPrepare: "Przygotowywanie Horizon z Twoich plików gry: {detail}",
@@ -2311,6 +2346,10 @@ const pl: Dict = {
     hint: "Ctrl K",
   },
   errors: {
+    cloud: {
+      unavailable: "Ta wersja launchera nie ma kopii w chmurze.",
+      reconnect: "Połączenie z Dyskiem Google wygasło. Połącz ponownie w Ustawienia → Dane.",
+    },
     horizon: {
       platform: "Horizon nie ma buildu na ten komputer (obsługuje 64-bitowe Windows, macOS i Linuxa).",
       noBuild: "Nie znaleziono buildu Horizon na ten komputer. Spróbuj później.",

@@ -3,6 +3,7 @@
 
 pub mod accounts;
 pub mod app;
+pub mod cloud;
 pub mod instances;
 pub mod launch;
 pub mod mods;
