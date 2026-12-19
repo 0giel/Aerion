@@ -8,8 +8,20 @@
 
   const bg = $derived(themes.active.background);
   const motion = $derived(themes.active.motion.enabled && !themes.reducedMotion);
+  // A very big window (1440p and up): moving the whole background, or particles over all of
+  // it, repaints millions of pixels a frame, and the launcher stutters (measured on a 3440×1388
+  // window: ~90 ms a frame with either, 24 ms with neither). There the background stays still.
+  const BIG_WINDOW = 3_200_000;
+  let windowPixels = $state(0);
+  $effect(() => {
+    const measure = () => (windowPixels = innerWidth * innerHeight * (devicePixelRatio || 1) ** 2);
+    measure();
+    addEventListener("resize", measure);
+    return () => removeEventListener("resize", measure);
+  });
+  const big = $derived(windowPixels > BIG_WINDOW);
   // Animate only while someone is using the launcher (see stores/ambient).
-  const animate = $derived(motion && ambient.active && !themes.lite);
+  const animate = $derived(motion && ambient.active && !themes.lite && !big);
   const assetUrl = $derived(bg.asset ? themeAssetUrl(bg.asset) : null);
 
   // Linux and macOS play videos only from a local address the launcher opens on demand.

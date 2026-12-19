@@ -84,7 +84,9 @@
     color = getComputedStyle(document.documentElement).getPropertyValue("--c-text").trim() || "#fff";
     const count = kind === "snow" ? 70 : kind === "dust" ? 55 : 34;
     const resize = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Soft dots need no sharper canvas: on a zoomed or high-DPI window a sharper one would
+      // be several times the pixels to clear and upload every frame for nothing.
+      const dpr = 1;
       w = c.clientWidth;
       h = c.clientHeight;
       c.width = Math.round(w * dpr);
@@ -104,8 +106,14 @@
 
   $effect(() => {
     if (!animate || !canvas) return;
+    // At most 30 frames a second: the drift is slow, and every frame repaints what the canvas
+    // covers (the whole window).
+    let wait = 0;
     return onAmbientFrame((dt) => {
-      const steps = dt / 16.7;
+      wait += dt;
+      if (wait < 32) return;
+      const steps = wait / 16.7;
+      wait = 0;
       t += steps;
       for (const [i, p] of parts.entries()) {
         p.x += p.vx * steps + Math.sin((t + p.phase * 50) * 0.01) * 0.08;
