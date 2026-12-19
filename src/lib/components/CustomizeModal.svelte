@@ -1,6 +1,7 @@
 <script lang="ts">
   // Arrange the sidebar or the home screen: order (↑/↓ buttons, keyboard friendly), visibility,
   // and a few options. Changes apply immediately.
+  import { moved, reorderable } from "../reorder";
   import Modal from "./Modal.svelte";
   import Icon from "./Icon.svelte";
   import Switch from "./Switch.svelte";
@@ -45,18 +46,7 @@
     );
   }
 
-  // Drag a row onto another to reorder (arrows stay for the keyboard).
-  let dragFrom = $state<number | null>(null);
-  let dragOver = $state<number | null>(null);
-  function drop(to: number) {
-    const from = dragFrom;
-    dragFrom = dragOver = null;
-    if (from === null || from === to) return;
-    const next = [...items];
-    const [it] = next.splice(from, 1);
-    next.splice(to, 0, it);
-    void save(next);
-  }
+  // Rows are dragged onto another to reorder (reorder.ts); the arrows stay for the keyboard.
 
   function toggleGap(id: string) {
     const gaps = layout.gaps;
@@ -83,29 +73,21 @@
 >
   <div class="col gap-3">
     <span class="hint">{t("layout.dragHint")}</span>
-    <ol class="list">
+    <ol
+      class="list"
+      use:reorderable={{
+        onmove: (a, b) =>
+          void save(
+            moved(
+              items,
+              items.findIndex((x) => x.id === a),
+              items.findIndex((x) => x.id === b),
+            ),
+          ),
+      }}
+    >
       {#each items as it, i (it.id)}
-        <li
-          class="row"
-          class:hidden={!it.visible}
-          class:over={dragOver === i && dragFrom !== null && dragFrom !== i}
-          class:dragging={dragFrom === i}
-          draggable="true"
-          ondragstart={(e) => {
-            dragFrom = i;
-            e.dataTransfer?.setData("text/plain", it.id);
-            if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
-          }}
-          ondragover={(e) => {
-            e.preventDefault();
-            dragOver = i;
-          }}
-          ondrop={(e) => {
-            e.preventDefault();
-            drop(i);
-          }}
-          ondragend={() => (dragFrom = dragOver = null)}
-        >
+        <li class="row" class:hidden={!it.visible} data-reorder={it.id}>
           <span class="grip" aria-hidden="true"><Icon name="grip" size={15} /></span>
           <Icon name={it.icon} size={16} />
           <span class="grow">{t(it.key)}</span>
@@ -266,10 +248,7 @@
       border-color var(--dur) var(--ease),
       opacity var(--dur) var(--ease);
   }
-  .list li.dragging {
-    opacity: 0.4;
-  }
-  .list li.over {
+  .list li:global(.reorder-over) {
     border-color: var(--c-accent);
     transform: translateY(4px) scale(1.02);
   }

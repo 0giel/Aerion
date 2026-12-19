@@ -1,4 +1,5 @@
 // The user's arrangement of the sidebar and the home screen (saved in settings.layout).
+import { moved } from "../reorder";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Page } from "./router.svelte";
 import { app } from "./app.svelte";
@@ -184,6 +185,21 @@ class Layout {
     await app.saveSettings({ layout: { ...current, ...patch } });
   }
 
+  /** The page `from` dragged onto `to` in the menu: it takes `to`'s place. */
+  moveNav(from: string, to: string) {
+    const items = this.nav;
+    return this.saveNav(
+      moved(
+        items,
+        items.findIndex((i) => i.id === from),
+        items.findIndex((i) => i.id === to),
+      ),
+    );
+  }
+  moveTool(from: Tool, to: Tool) {
+    const tools = this.tools;
+    return this.setTools(moved(tools, tools.indexOf(from), tools.indexOf(to)));
+  }
   saveNav(items: { id: string; visible: boolean }[]) {
     return this.save({ nav: items.map(({ id, visible }) => ({ id, visible })) });
   }

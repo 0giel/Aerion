@@ -2,6 +2,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { DISCORD_URL, REPO_URL } from "../links";
   import Icon from "./Icon.svelte";
+  import { reorderable } from "../reorder";
   import SkinFace from "./SkinFace.svelte";
   import { DEFAULT_SKIN } from "../api";
   import Logo from "./Logo.svelte";
@@ -124,12 +125,22 @@
     class:sliding={spring}
     style:--nav-icon="{layout.iconSize}px"
     aria-label="Main"
+    oncontextmenu={(e) => {
+      // A right click anywhere on the menu: edit it.
+      e.preventDefault();
+      ui.customize = "nav";
+    }}
   >
     <div class="brand">
       <span class="logo"><Logo /></span>
       <span class="name">Aerion</span>
     </div>
-    <div class="items" bind:this={itemsEl} {onwheel}>
+    <div
+      class="items"
+      bind:this={itemsEl}
+      {onwheel}
+      use:reorderable={{ onmove: (a, b) => void layout.moveNav(a, b) }}
+    >
       {#if spring && slide}
         <span
           class="slider"
@@ -142,6 +153,7 @@
       {#each items as item, n (item.page)}
         <button
           class="item"
+          data-reorder={item.id}
           style:--i={n}
           aria-current={active(item.page) ? "page" : undefined}
           title={shut ? t(item.key) : undefined}

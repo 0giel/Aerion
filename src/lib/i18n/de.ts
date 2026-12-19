@@ -2102,7 +2102,7 @@ const de: Dict = {
     locked: "Immer sichtbar",
     gap: "Trennlinie nach {name}",
     dragHint:
-      "Ziehe Zeilen zum Umordnen oder nutze die Pfeile. Das Liniensymbol fügt nach einem Eintrag eine Trennlinie ein.",
+      "Ziehe Zeilen zum Umordnen oder nutze die Pfeile. Das Liniensymbol fügt nach einem Eintrag eine Trennlinie ein. Du kannst Symbole auch direkt im Menü ziehen, und ein Rechtsklick auf das Menü öffnet dieses Fenster.",
     navFavorites: "Lieblingsinstanzen im Menü",
     navFavoritesHint: "Ein Klick zum Öffnen oder Starten.",
     player: "Spielerfigur",

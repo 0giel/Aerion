@@ -2036,7 +2036,7 @@ const pl: Dict = {
     locked: "Zawsze widoczne",
     gap: "Separator po {name}",
     dragHint:
-      "Przeciągaj wiersze, aby zmienić kolejność, albo użyj strzałek. Ikona linii dodaje separator po pozycji.",
+      "Przeciągaj wiersze, aby zmienić kolejność, albo użyj strzałek. Ikona linii dodaje separator po pozycji. Możesz też przeciągać ikony prosto w menu, a prawy przycisk na menu otwiera to okno.",
     navFavorites: "Ulubione instancje w menu",
     navFavoritesHint: "Jednym kliknięciem otworzysz lub uruchomisz instancję.",
     player: "Postać gracza",

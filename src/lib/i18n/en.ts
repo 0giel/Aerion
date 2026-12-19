@@ -1975,7 +1975,8 @@ const en = {
     show: "Show {name}",
     locked: "Always shown",
     gap: "Divider after {name}",
-    dragHint: "Drag rows to reorder, or use the arrows. The line icon adds a divider after an item.",
+    dragHint:
+      "Drag rows to reorder, or use the arrows. The line icon adds a divider after an item. You can also drag icons right in the menu, and a right click on the menu opens this window.",
     navFavorites: "Favourite instances in the menu",
     navFavoritesHint: "One click to open or start them.",
     player: "Player model",

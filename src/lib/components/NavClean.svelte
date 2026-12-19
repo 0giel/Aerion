@@ -10,6 +10,7 @@
   import SkinFace from "./SkinFace.svelte";
   import Logo from "./Logo.svelte";
   import { layout, type NavDef, type Tool } from "../stores/layout.svelte";
+  import { reorderable } from "../reorder";
   import { themes } from "../theme/engine.svelte";
   import { dashboards } from "../stores/dashboards.svelte";
   import { ui } from "../stores/ui.svelte";
@@ -48,43 +49,6 @@
     console: "nav.console",
     settings: "nav.settings",
   };
-  let dragFrom = $state<number | null>(null);
-  let dropAt = $state<number | null>(null);
-  /** A drag just ended on a button: its click is swallowed. */
-  let dragged = false;
-  // Pointer events, not HTML drag and drop: the window takes drags for dropped files.
-  function toolDown(e: PointerEvent, i: number) {
-    if (e.button !== 0) return;
-    const x0 = e.clientX,
-      y0 = e.clientY;
-    const target = (ev: PointerEvent) => {
-      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest<HTMLElement>("[data-tool]");
-      return el ? Number(el.dataset.tool) : null;
-    };
-    const move = (ev: PointerEvent) => {
-      if (dragFrom === null && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
-      dragFrom = i;
-      dropAt = target(ev);
-    };
-    const up = (ev: PointerEvent) => {
-      removeEventListener("pointermove", move);
-      removeEventListener("pointerup", up);
-      if (dragFrom === null) return;
-      // Only the click that follows this release (if any) belongs to the drag.
-      dragged = true;
-      setTimeout(() => (dragged = false));
-      const to = target(ev);
-      dragFrom = dropAt = null;
-      if (to === null || to === i) return;
-      const order = [...layout.tools];
-      const [moved] = order.splice(i, 1);
-      order.splice(to, 0, moved);
-      void layout.setTools(order);
-    };
-    addEventListener("pointermove", move);
-    addEventListener("pointerup", up);
-  }
-
   let open = $state(false);
   let moreEl = $state<HTMLElement>();
   let tabsEl = $state<HTMLElement>();
@@ -105,6 +69,13 @@
     return () => ro.disconnect();
   });
 
+  /** A right click anywhere on the menu: edit it (order, hidden pages, dividers). */
+  function customize(e: MouseEvent) {
+    e.preventDefault();
+    open = false;
+    ui.customize = "nav";
+  }
+
   function go(item: NavDef) {
     open = false;
     router.go(item.page);
@@ -123,7 +94,7 @@
 <svelte:window onpointerdown={outside} onkeydown={onkey} />
 
 <div class="navslot clean" data-side={side} data-look={layout.look} class:vertical class:slim>
-  <nav class="bar" aria-label="Main">
+  <nav class="bar" aria-label="Main" oncontextmenu={customize}>
     {#if side !== "hotbar"}
       <button class="brand" onclick={() => router.go("home")} title={t("nav.home")}>
         <span class="logo"><Logo /></span>
@@ -131,7 +102,7 @@
       </button>
     {/if}
 
-    <div class="tabs" bind:this={tabsEl}>
+    <div class="tabs" bind:this={tabsEl} use:reorderable={{ onmove: (a, b) => void layout.moveNav(a, b) }}>
       {#if pill}
         <span
           class="pill"
@@ -145,6 +116,7 @@
       {#each main as item (item.page)}
         <button
           class="tab"
+          data-reorder={item.id}
           aria-current={active(item.page) ? "page" : undefined}
           title={slim ? t(item.key) : undefined}
           onclick={() => go(item)}
@@ -226,21 +198,13 @@
       {/if}
     </div>
 
-    <div class="tools">
-      {#each layout.tools as tool, i (tool)}
+    <div class="tools" use:reorderable={{ onmove: (a, b) => void layout.moveTool(a as Tool, b as Tool) }}>
+      {#each layout.tools as tool (tool)}
         <button
           class="icon"
-          class:drop={dropAt === i && dragFrom !== null && dragFrom !== i}
-          class:held={dragFrom === i}
-          data-tool={i}
-          onpointerdown={(e) => toolDown(e, i)}
+          data-reorder={tool}
           aria-current={tool !== "search" && active(tool) ? "page" : undefined}
-          onclick={() => {
-            // The release of a drag is no click.
-            if (dragged) return;
-            if (tool === "search") onpalette();
-            else router.go(tool);
-          }}
+          onclick={() => (tool === "search" ? onpalette() : router.go(tool))}
           aria-label={t(TOOL_LABEL[tool])}
           title="{t(TOOL_LABEL[tool])}{tool === 'search' ? ' · Ctrl K' : ''} · {t('nav.toolsDrag')}"
         >
@@ -401,12 +365,6 @@
     display: flex;
     gap: 0.25rem;
     padding: 0.125rem 0.25rem 0;
-  }
-  .icon.held {
-    opacity: 0.4;
-  }
-  .icon.drop {
-    box-shadow: inset 0 0 0 2px var(--c-accent);
   }
   .tools {
     justify-self: end;

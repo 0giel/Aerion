@@ -790,6 +790,18 @@ kbd,
 }
 
 /* Page scaffolding */
+/* A button being dragged into another order (reorder.ts), and where it would go. */
+.reorder-held {
+  opacity: 0.45;
+}
+.reorder-over {
+  box-shadow: inset 0 0 0 2px var(--c-accent) !important;
+}
+body.reordering,
+body.reordering * {
+  cursor: grabbing !important;
+}
+
 .page {
   height: 100%;
   overflow: auto;
