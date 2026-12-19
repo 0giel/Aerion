@@ -634,6 +634,20 @@ const en = {
     exited: "Exited with code {code}",
     openReport: "Open crash report",
   },
+  flagged: {
+    badge: "Better not",
+    title: "{name} causes trouble",
+    instead: "Use instead: {names}.",
+    showAlternative: "Show {name}",
+    skip: "Don't install",
+    installAnyway: "Install anyway",
+    reasons: {
+      optifabric: "OptiFine squeezed into Fabric breaks many mods and waits months for new game versions.",
+      indium: "Since Minecraft 1.21.1 Sodium does this itself, and Indium doesn't work with it.",
+      starlight: "Since Minecraft 1.20 the game lights the world as fast by itself, its author says.",
+      phosphor: "Its author no longer works on it.",
+    },
+  },
   status: {
     offline: "No internet: signing in and servers don't work",
     relogin: "Your Microsoft session has expired. Sign in again to play",

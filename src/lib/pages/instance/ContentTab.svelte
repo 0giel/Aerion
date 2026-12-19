@@ -2,6 +2,8 @@
   import { untrack } from "svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import { flagForInstalled } from "../../flaggedMods";
+  import { flagText } from "../../flaggedInstall";
   import Icon from "../../components/Icon.svelte";
   import VersionsModal from "./VersionsModal.svelte";
   import ReplacementsModal from "./ReplacementsModal.svelte";
@@ -451,6 +453,12 @@
             <div class="row" style="gap:0.4rem">
               <strong class="truncate">{e.title}</strong>
               {#if e.dependency}<span class="badge">{t("instance.content.dependency")}</span>{/if}
+              {#if e.kind === "mod" && flagForInstalled(e, instance.gameVersion)}{@const f = flagForInstalled(
+                  e,
+                  instance.gameVersion,
+                )!}<span class="badge warning" title={flagText(f)}
+                  ><Icon name="alert" size={11} />{t("flagged.badge")}</span
+                >{/if}
               {#if e.pinned}<span class="badge" title={t("modVersions.pinHint")}
                   ><Icon name="pin" size={11} />{t("modVersions.pinned")}</span
                 >{/if}

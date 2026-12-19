@@ -1,5 +1,6 @@
 <script lang="ts">
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import { okToInstall } from "../../flaggedInstall";
   import Icon from "../../components/Icon.svelte";
   import Markdown from "../../components/Markdown.svelte";
   import InstallPlanModal from "./InstallPlanModal.svelte";
@@ -80,6 +81,7 @@
       toasts.info(t("mods.pickInstance"));
       return;
     }
+    if (!(await okToInstall(summary, target))) return;
     planFor = { versionId };
   }
 

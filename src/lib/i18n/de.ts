@@ -689,6 +689,21 @@ const de: Dict = {
     exited: "Beendet mit Code {code}",
     openReport: "Absturzbericht öffnen",
   },
+  flagged: {
+    badge: "Lieber nicht",
+    title: "{name} macht Probleme",
+    instead: "Stattdessen: {names}.",
+    showAlternative: "{name} zeigen",
+    skip: "Nicht installieren",
+    installAnyway: "Trotzdem installieren",
+    reasons: {
+      optifabric:
+        "In Fabric gezwängtes OptiFine macht viele Mods kaputt und wartet monatelang auf neue Spielversionen.",
+      indium: "Seit Minecraft 1.21.1 macht Sodium das selbst, und Indium funktioniert damit nicht.",
+      starlight: "Seit Minecraft 1.20 beleuchtet das Spiel die Welt selbst genauso schnell, sagt der Autor.",
+      phosphor: "Der Autor entwickelt ihn nicht mehr weiter.",
+    },
+  },
   status: {
     offline: "Kein Internet: Anmeldung und Server funktionieren nicht",
     relogin: "Deine Microsoft-Sitzung ist abgelaufen. Melde dich erneut an, um zu spielen",

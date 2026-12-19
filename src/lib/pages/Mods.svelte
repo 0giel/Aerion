@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { flagForProject } from "../flaggedMods";
+  import { flagText, okToInstall } from "../flaggedInstall";
   import Icon from "../components/Icon.svelte";
   import VirtualList from "../components/VirtualList.svelte";
   import ProjectView from "./mods/ProjectView.svelte";
@@ -157,6 +159,7 @@
         toasts.info(t("mods.quickStarted", { name: p.title }));
         return;
       }
+      if (!(await okToInstall(p, target))) return;
       const plan = await commands.planContentInstall(target!.id, p.provider, p.id, null, kind);
       if (plan.optional.length || plan.incompatible.length || plan.unavailable.length) {
         planFor = p;
@@ -347,6 +350,12 @@
                   {#each p.categories.slice(0, 3) as c (c)}<span class="cat">{c}</span>{/each}
                 </span>
               </span>
+              {#if flagForProject(p.slug, target?.gameVersion)}{@const f = flagForProject(
+                  p.slug,
+                  target?.gameVersion,
+                )!}<span class="badge warning" title={flagText(f)}
+                  ><Icon name="alert" size={12} />{t("flagged.badge")}</span
+                >{/if}
               {#if isInstalled}<span class="badge success"
                   ><Icon name="check" size={12} />{t("common.installed")}</span
                 >{/if}

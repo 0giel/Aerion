@@ -678,6 +678,20 @@ const pl: Dict = {
     exited: "Zakończono z kodem {code}",
     openReport: "Otwórz raport awarii",
   },
+  flagged: {
+    badge: "Lepiej nie",
+    title: "{name} sprawia problemy",
+    instead: "Zamiast niego: {names}.",
+    showAlternative: "Pokaż {name}",
+    skip: "Nie instaluj",
+    installAnyway: "Zainstaluj mimo to",
+    reasons: {
+      optifabric: "OptiFine wciśnięty w Fabrica psuje wiele modów i miesiącami czeka na nowe wersje gry.",
+      indium: "Od Minecrafta 1.21.1 Sodium robi to sam, a Indium z nim nie działa.",
+      starlight: "Od Minecrafta 1.20 gra oświetla świat równie szybko sama. Tak pisze autor moda.",
+      phosphor: "Autor już go nie rozwija.",
+    },
+  },
   status: {
     offline: "Brak internetu: logowanie i serwery nie działają",
     relogin: "Sesja Microsoft wygasła. Zaloguj się ponownie, żeby grać",
