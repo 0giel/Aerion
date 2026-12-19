@@ -24,6 +24,8 @@ class Cloud {
       if (task.kind !== "cloudUpload" && task.kind !== "cloudRestore") return;
       if (task.status === "running") return;
       this.version++;
+      if (task.kind === "cloudRestore" && task.status === "done")
+        toasts.success(t("instance.worlds.restored"));
       if (task.error?.code === "cloud.reconnect") void this.load();
     });
   }

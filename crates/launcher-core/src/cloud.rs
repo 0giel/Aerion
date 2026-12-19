@@ -318,8 +318,14 @@ impl BackupMeta {
     }
 
     fn properties(&self) -> serde_json::Value {
+        // A folder name too long for a property travels in the description instead.
+        let world = if self.world.len() <= 100 {
+            self.world.as_str()
+        } else {
+            ""
+        };
         serde_json::json!({
-            "aerionWorld": self.world,
+            "aerionWorld": world,
             "aerionWorldName": cut(&self.world_name),
             "aerionInstance": self.instance_id,
             "aerionInstanceName": cut(&self.instance_name),
@@ -351,12 +357,20 @@ struct DriveFile {
     created_time: Option<String>,
     #[serde(default)]
     app_properties: BTreeMap<String, String>,
+    #[serde(default)]
+    description: Option<String>,
 }
 
 impl DriveFile {
     fn into_backup(self) -> Option<CloudBackup> {
         let p = &self.app_properties;
-        let world = p.get("aerionWorld")?.clone();
+        // Marked as ours by the creation time; a long folder name is in the description.
+        p.get("aerionCreated")?;
+        let world = p
+            .get("aerionWorld")
+            .filter(|w| !w.is_empty())
+            .or(self.description.as_ref())?
+            .clone();
         let created = p
             .get("aerionCreated")
             .and_then(|c| c.parse::<i64>().ok())
@@ -508,7 +522,7 @@ impl Drive<'_> {
                         ("q", q.as_str()),
                         (
                             "fields",
-                            "nextPageToken,files(id,size,createdTime,appProperties)",
+                            "nextPageToken,files(id,size,createdTime,appProperties,description)",
                         ),
                         ("pageSize", "1000"),
                         ("spaces", "drive"),
@@ -541,6 +555,7 @@ impl Drive<'_> {
         let size = tokio::fs::metadata(file).await.at(file)?.len();
         let body = serde_json::json!({
             "name": meta.file_name(),
+            "description": meta.world,
             "parents": [folder],
             "mimeType": "application/zip",
             "appProperties": meta.properties(),
@@ -625,6 +640,7 @@ impl Drive<'_> {
                 size: None,
                 created_time: None,
                 app_properties: BTreeMap::new(),
+                description: None,
             });
             let mut props: BTreeMap<String, String> = BTreeMap::new();
             if let serde_json::Value::Object(m) = meta.properties() {
@@ -637,6 +653,7 @@ impl Drive<'_> {
                 size: Some(size.to_string()),
                 created_time: None,
                 app_properties: props,
+                description: Some(meta.world.clone()),
             }
             .into_backup()
             .ok_or_else(|| Error::parse("upload", "no file"));
@@ -1053,6 +1070,25 @@ mod tests {
         ];
         let gone: Vec<String> = over_limit(&all, 2).into_iter().map(|b| b.id).collect();
         assert_eq!(gone, ["1"]);
+    }
+
+    #[test]
+    fn a_long_world_folder_travels_in_the_description() {
+        let long = "ś".repeat(80);
+        let m = meta(&long, 5);
+        assert_eq!(m.properties()["aerionWorld"], "");
+        let f = DriveFile {
+            id: "x".into(),
+            size: None,
+            created_time: None,
+            app_properties: [
+                ("aerionCreated".to_owned(), "5".to_owned()),
+                ("aerionWorld".to_owned(), String::new()),
+            ]
+            .into(),
+            description: Some(long.clone()),
+        };
+        assert_eq!(f.into_backup().unwrap().world, long);
     }
 
     #[test]

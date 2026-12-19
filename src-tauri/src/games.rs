@@ -649,8 +649,6 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
             started_secs + i64::try_from(secs).unwrap_or(0),
         );
         record_history(&state, &id, started_secs, secs, servers).await;
-        // Chosen worlds that changed go to Google Drive (in the background).
-        crate::commands::cloud::after_game(&app, &id).await;
         if crash.is_none() {
             keep_summary(&state, finished, &samples).await;
         }
@@ -675,6 +673,9 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
                 }
             }
         }
+        // Chosen worlds that changed go to Google Drive (in the background). Not on a restart
+        // asked from the game (it returned above): that game is already writing the world.
+        crate::commands::cloud::after_game(&app, &id).await;
         // Mods switched off, removed or updated from the game's menu, now that nothing holds them.
         crate::game_mods::apply_waiting(&app, &id, &launcher_core::TaskCtx::new()).await;
         if quit_after && crash.is_none() && state.games.running().is_empty() {
