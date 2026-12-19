@@ -3,6 +3,7 @@
 use launcher_core::instances::options::{self, KeyBinding, OptionsTemplate};
 use launcher_core::instances::screenshots::{self, GalleryShot, Screenshot};
 use launcher_core::instances::servers::{self, SavedServer};
+use launcher_core::instances::settings_copy::{self, SettingsFile};
 use launcher_core::instances::worlds::{self, WorldBackup, WorldInfo};
 use launcher_core::net::mcping::{self, ServerStatus};
 use tauri::{AppHandle, State};
@@ -199,13 +200,25 @@ pub async fn server_status(address: String) -> CmdResult<ServerStatus> {
     Ok(mcping::status(&address).await?)
 }
 
-/// Copy game settings (options.txt …) from one instance to others. Returns how many received them.
+/// Settings files (game options, mod configs, servers…) an instance has, for choosing what to copy.
 #[tauri::command]
 #[specta::specta]
-pub async fn copy_game_options(
+pub async fn list_settings_files(
+    state: State<'_, AppState>,
+    id: String,
+) -> CmdResult<Vec<SettingsFile>> {
+    let game = state.instances.game_dir(&id)?;
+    blocking(move || Ok(settings_copy::list(&game))).await
+}
+
+/// Copy the chosen settings files from one instance to others. Returns how many received them.
+#[tauri::command]
+#[specta::specta]
+pub async fn copy_settings_files(
     state: State<'_, AppState>,
     from: String,
     to: Vec<String>,
+    paths: Vec<String>,
 ) -> CmdResult<u32> {
     let src = state.instances.game_dir(&from)?;
     let mut targets = Vec::new();
@@ -216,7 +229,7 @@ pub async fn copy_game_options(
     blocking(move || {
         let mut n = 0;
         for t in &targets {
-            if options::copy(&src, t)? > 0 {
+            if settings_copy::copy(&src, t, &paths)? > 0 {
                 n += 1;
             }
         }

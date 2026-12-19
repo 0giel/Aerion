@@ -243,8 +243,10 @@ export const commands = {
 	removeServer: (id: string, address: string) => __TAURI_INVOKE<null>("remove_server", { id, address }),
 	/**  Live status of a server (players, MOTD, icon, ping). */
 	serverStatus: (address: string) => __TAURI_INVOKE<ServerStatus_Serialize>("server_status", { address }),
-	/**  Copy game settings (options.txt …) from one instance to others. Returns how many received them. */
-	copyGameOptions: (from: string, to: string[]) => __TAURI_INVOKE<number>("copy_game_options", { from, to }),
+	/**  Settings files (game options, mod configs, servers…) an instance has, for choosing what to copy. */
+	listSettingsFiles: (id: string) => __TAURI_INVOKE<SettingsFile[]>("list_settings_files", { id }),
+	/**  Copy the chosen settings files from one instance to others. Returns how many received them. */
+	copySettingsFiles: (from: string, to: string[], paths: string[]) => __TAURI_INVOKE<number>("copy_settings_files", { from, to, paths }),
 	saveOptionsTemplate: (from: string) => __TAURI_INVOKE<OptionsTemplate>("save_options_template", { from }),
 	/**  Screenshots of every instance, newest first (the gallery page). */
 	allScreenshots: () => __TAURI_INVOKE<GalleryShot[]>("all_screenshots"),
@@ -2630,6 +2632,23 @@ export type SessionSummary_Serialize = {
 };
 
 export type Settings = Settings_Serialize | Settings_Deserialize;
+
+export type SettingsFile = {
+	/**  Relative to the game folder, with `/`. */
+	path: string,
+	size: number,
+	group: SettingsGroup,
+};
+
+export type SettingsGroup = 
+/**  Controls, video, sound (options.txt, OptiFine's, shaders'). */
+"game" | 
+/**  Saved servers. */
+"servers" | 
+/**  Aerion's own (map waypoints, mirrors). */
+"aerion" | 
+/**  Files under `config/`. */
+"mods";
 
 export type Settings_Deserialize = {
 	/**  `pl`, `en`, `de`, or `None` to follow the system language. */

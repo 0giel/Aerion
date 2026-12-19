@@ -4,10 +4,10 @@
   import Advanced from "../../components/Advanced.svelte";
   import Switch from "../../components/Switch.svelte";
   import KeybindEditor from "../../components/KeybindEditor.svelte";
+  import CopySettingsModal from "../../components/CopySettingsModal.svelte";
   import Icon from "../../components/Icon.svelte";
   import MemorySlider from "../../components/MemorySlider.svelte";
   import { app } from "../../stores/app.svelte";
-  import { dialogs } from "../../stores/dialogs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import {
     commands,
@@ -135,7 +135,6 @@
   }
 
   // Game settings (options.txt …): copy between instances, or keep as template for new ones.
-  let copyFrom = $state("");
   let template = $state.raw<{ source: string; savedAt: number } | null>(null);
   const others = $derived(app.instances.filter((i) => i.id !== instance.id));
   $effect(() => {
@@ -153,25 +152,11 @@
       toasts.error(errorMessage(e));
     }
   }
-  const copyFromOther = () =>
-    optionsAction(
-      () => commands.copyGameOptions(copyFrom, [instance.id]),
-      t("instance.settings.optionsCopied"),
-    );
-  async function copyToAll() {
-    const ok = await dialogs.confirm({
-      title: t("instance.settings.optionsToAllTitle"),
-      text: t("instance.settings.optionsToAllText", { n: others.length }),
-    });
-    if (ok)
-      await optionsAction(
-        () =>
-          commands.copyGameOptions(
-            instance.id,
-            others.map((i) => i.id),
-          ),
-        t("instance.settings.optionsCopied"),
-      );
+  let copyOpen = $state(false);
+  let copyDir = $state<{ from: string; to: string[] }>({ from: "", to: [] });
+  function openCopy(into: boolean) {
+    copyDir = into ? { from: others[0]?.id ?? "", to: [instance.id] } : { from: instance.id, to: [] };
+    copyOpen = true;
   }
   async function saveTemplate() {
     await optionsAction(
@@ -528,15 +513,11 @@
       >
     </div>
     <div class="row wrap gap-2">
-      <select class="select grow" bind:value={copyFrom} aria-label={t("instance.settings.copyFrom")}>
-        <option value="">{t("instance.settings.copyFrom")}</option>
-        {#each others as o (o.id)}<option value={o.id}>{o.name}</option>{/each}
-      </select>
-      <button class="btn" disabled={!copyFrom} onclick={copyFromOther}
-        ><Icon name="download" size={15} />{t("instance.settings.copy")}</button
+      <button class="btn" disabled={!others.length} onclick={() => openCopy(true)}
+        ><Icon name="download" size={15} />{t("instance.settings.copyInto")}</button
       >
-      <button class="btn ghost" disabled={!others.length} onclick={copyToAll}
-        ><Icon name="upload" size={15} />{t("instance.settings.copyToAll")}</button
+      <button class="btn ghost" disabled={!others.length} onclick={() => openCopy(false)}
+        ><Icon name="upload" size={15} />{t("instance.settings.copyOut")}</button
       >
     </div>
     <div class="row wrap gap-2">
@@ -687,6 +668,8 @@
     </div>
   </section>
 </div>
+
+<CopySettingsModal bind:open={copyOpen} from={copyDir.from} to={copyDir.to} />
 
 <KeybindEditor
   bind:open={keysOpen}
