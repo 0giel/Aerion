@@ -3,6 +3,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import Background from "./lib/components/Background.svelte";
+  import TitleBar from "./lib/components/TitleBar.svelte";
   import Nav from "./lib/components/Nav.svelte";
   import NavClean from "./lib/components/NavClean.svelte";
   import TaskPanel from "./lib/components/TaskPanel.svelte";
@@ -55,6 +56,11 @@
   const updateAll = () => import("./lib/components/UpdateAllModal.svelte");
 
   let dragging = $state(false);
+
+  // Room for Aerion's own title bar; none with the system's.
+  $effect(() => {
+    document.documentElement.style.setProperty("--titlebar-h", layout.systemTitleBar ? "0px" : "32px");
+  });
 
   onMount(() => {
     const stopFx = initFx();
@@ -211,6 +217,9 @@
 <svelte:window {onkeydown} />
 
 <Background />
+{#if !layout.systemTitleBar}
+  <TitleBar />
+{/if}
 
 <div class="shell">
   {#if router.page !== "onboarding" && app.ready}
@@ -303,7 +312,8 @@
     z-index: 1;
     display: grid;
     grid-template-columns: auto 1fr;
-    height: 100vh;
+    height: calc(100vh - var(--titlebar-h));
+    margin-top: var(--titlebar-h);
   }
   :global([data-sidebar="right"]) .shell {
     grid-template-columns: 1fr auto;

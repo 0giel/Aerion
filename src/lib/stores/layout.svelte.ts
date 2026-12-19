@@ -1,4 +1,5 @@
 // The user's arrangement of the sidebar and the home screen (saved in settings.layout).
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Page } from "./router.svelte";
 import { app } from "./app.svelte";
 import { themes } from "../theme/engine.svelte";
@@ -151,6 +152,16 @@ class Layout {
   }
   setBgParallax(on: boolean) {
     return this.save({ bgParallax: on });
+  }
+  /** The system's window title bar in place of Aerion's own. */
+  get systemTitleBar(): boolean {
+    return app.settings?.layout.systemTitleBar ?? false;
+  }
+  setSystemTitleBar(on: boolean) {
+    void getCurrentWindow()
+      .setDecorations(on)
+      .catch(() => {});
+    return this.save({ systemTitleBar: on });
   }
   get cardStyle(): "soft" | "block" {
     return app.settings?.layout.cardStyle === "block" ? "block" : "soft";

@@ -69,6 +69,12 @@ const pl: Dict = {
     reveal: "Pokaż w folderze",
     toInstance: "Przejdź do instancji",
   },
+  titlebar: {
+    minimize: "Zwiń",
+    maximize: "Powiększ",
+    restore: "Przywróć",
+    close: "Zamknij",
+  },
   common: {
     advanced: "Zaawansowane",
     play: "Graj",
@@ -763,6 +769,8 @@ const pl: Dict = {
       cardStyle: "Kształt kart",
       parallax: "Tło porusza się za myszką",
       parallaxHint: "Lekko, tylko gdy działają animacje.",
+      systemTitleBar: "Pasek systemowy okna",
+      systemTitleBarHint: "Zwykły pasek systemu zamiast paska Aerion.",
       cardStyleHint: "Klocki: kanciaste karty i przyciski z twardym cieniem, bez przezroczystości.",
       cardStyles: { soft: "Miękkie", block: "Klocki" },
       springy: "Animacje i efekty",

@@ -1857,6 +1857,8 @@ export type LayoutPrefs_Deserialize = {
 	homeScene?: string,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax?: boolean,
+	/**  The system's window title bar in place of Aerion's own. */
+	systemTitleBar?: boolean,
 };
 
 /**
@@ -1906,6 +1908,8 @@ export type LayoutPrefs_Serialize = {
 	homeScene: string,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax: boolean,
+	/**  The system's window title bar in place of Aerion's own. */
+	systemTitleBar: boolean,
 };
 
 export type License = License_Serialize | License_Deserialize;

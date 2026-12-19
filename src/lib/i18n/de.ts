@@ -71,6 +71,12 @@ const de: Dict = {
     reveal: "Im Ordner zeigen",
     toInstance: "Zur Instanz",
   },
+  titlebar: {
+    minimize: "Minimieren",
+    maximize: "Maximieren",
+    restore: "Wiederherstellen",
+    close: "Schließen",
+  },
   common: {
     advanced: "Erweitert",
     play: "Spielen",
@@ -786,6 +792,8 @@ const de: Dict = {
       cardStyle: "Kartenform",
       parallax: "Hintergrund folgt der Maus",
       parallaxHint: "Leicht, nur wenn Animationen laufen.",
+      systemTitleBar: "System-Titelleiste",
+      systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",
       cardStyleHint: "Blöcke: eckige Karten und Knöpfe mit harten Schatten, keine durchsichtigen Flächen.",
       cardStyles: {
         soft: "Weich",

@@ -91,6 +91,8 @@ pub struct LayoutPrefs {
     pub home_scene: String,
     /// The background follows the mouse a little (only while effects run and lite mode is off).
     pub bg_parallax: bool,
+    /// The system's window title bar in place of Aerion's own.
+    pub system_title_bar: bool,
 }
 
 impl Default for LayoutPrefs {
@@ -109,6 +111,7 @@ impl Default for LayoutPrefs {
             card_style: "soft".into(),
             home_scene: "both".into(),
             bg_parallax: true,
+            system_title_bar: false,
         }
     }
 }

@@ -363,6 +363,16 @@ pub fn run(platform_notes: Vec<String>) {
             let themes_dir = state.paths.themes_dir();
             let cache = state.paths.image_cache_dir();
             let mod_paths = state.paths.clone();
+            // Aerion draws its own title bar unless the player wants the system's (the window
+            // starts without one and hidden, so this never shows as a jump).
+            let system_bar = state
+                .settings
+                .try_read()
+                .map(|s| s.layout.system_title_bar)
+                .unwrap_or(false);
+            if system_bar && let Some(w) = app.get_webview_window("main") {
+                let _ = w.set_decorations(true);
+            }
             app.manage(state);
             themes::install_schema(&themes_dir);
             themes::watch(app.handle().clone(), themes_dir);

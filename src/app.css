@@ -21,6 +21,8 @@
 }
 
 :root {
+  /* Aerion's own window title bar (App.svelte sets 0 with the system's). */
+  --titlebar-h: 32px;
   /* Fallback tokens (Amber, the default theme) until the theme engine runs. */
   --c-bg: #16171b;
   --c-surface: #1f2026;

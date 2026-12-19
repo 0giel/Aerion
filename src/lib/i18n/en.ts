@@ -69,6 +69,12 @@ const en = {
     reveal: "Show in folder",
     toInstance: "Go to instance",
   },
+  titlebar: {
+    minimize: "Minimize",
+    maximize: "Maximize",
+    restore: "Restore",
+    close: "Close",
+  },
   common: {
     advanced: "Advanced",
     play: "Play",
@@ -719,6 +725,8 @@ const en = {
       cardStyle: "Card shape",
       parallax: "Background follows the mouse",
       parallaxHint: "Slightly, only while animations run.",
+      systemTitleBar: "System title bar",
+      systemTitleBarHint: "The system's usual bar instead of Aerion's.",
       cardStyleHint: "Blocks: square cards and buttons with hard shadows, no see-through panels.",
       cardStyles: { soft: "Soft", block: "Blocks" },
       springy: "Animations and effects",

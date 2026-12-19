@@ -297,7 +297,7 @@
 <style>
   .scrim {
     position: fixed;
-    inset: 0;
+    inset: var(--titlebar-h) 0 0 0;
     z-index: 80;
     background: rgb(0 0 0 / 0.35);
     display: flex;

@@ -494,6 +494,12 @@
             onchange={(v) => void layout.setBgParallax(v)}
           />
           <Switch
+            label={t("settings.ui.systemTitleBar")}
+            hint={t("settings.ui.systemTitleBarHint")}
+            checked={layout.systemTitleBar}
+            onchange={(v) => void layout.setSystemTitleBar(v)}
+          />
+          <Switch
             label={t("presence.label")}
             hint={t("presence.hint")}
             checked={s.discordPresence}
