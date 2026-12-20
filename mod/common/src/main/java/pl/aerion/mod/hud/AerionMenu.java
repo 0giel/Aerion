@@ -2267,6 +2267,28 @@ public final class AerionMenu implements Page {
 	private long listAt;
 	private int listRow;
 
+	/** Groups of the module list folded shut (kept between openings of the menu). */
+	private static final java.util.Set<String> FOLDED = new java.util.HashSet<>();
+
+	/** A group's heading: a click folds it shut or opens it; shut, it says how many are on. */
+	private void foldHead(String group, boolean folded, int on, int all) {
+		int hy = y, hh = 14;
+		boolean over = inside(x - 3, hy, colW + 6, hh);
+		if (over) Draw.rounded(g, x - 4, hy, colW + 8, hh, 3, Colors.alpha(control, 0xB0));
+		int color = over ? text : Colors.mix(muted, text, 0.2f);
+		Txt.Display.draw(g, Lang.tr("aerion.live.group." + group).toUpperCase(Locale.ROOT), x + 1, hy + 6, 5.5f, color);
+		int ax = x + colW - 4;
+		dropArrow(ax, hy + 7, !folded);
+		if (folded) {
+			String count = on + "/" + all;
+			Txt.draw(g, count, ax - 10 - Txt.width(count, SMALL), hy + 7, SMALL, on > 0 ? Colors.mix(muted, accent, 0.6f) : muted);
+		}
+		hit(x - 4, hy, colW + 8, hh, f -> {
+			if (!FOLDED.remove(group)) FOLDED.add(group);
+		}, false);
+		y += hh + 1;
+	}
+
 	private void liveList(HudConfig cfg, String[][] groups) {
 		boolean only = "on".equals(listFilter);
 		String key = liveTab + "/" + listFilter;
@@ -2281,9 +2303,12 @@ public final class AerionMenu implements Page {
 			for (int i = 1; i < grp.length; i++) if (!only || enabled(cfg, grp[i]) || grp[i].equals(detail)) ids.add(grp[i]);
 			if (ids.isEmpty()) continue;
 			any = true;
-			startHead("aerion.live.group." + grp[0]);
-			for (String id : ids) liveRow(cfg, id);
-			y += 5;
+			boolean folded = FOLDED.contains(grp[0]);
+			int on = 0;
+			for (String id : ids) if (enabled(cfg, id)) on++;
+			foldHead(grp[0], folded, on, ids.size());
+			if (!folded) for (String id : ids) liveRow(cfg, id);
+			y += folded ? 2 : 5;
 		}
 		if (!any) note(Lang.tr("aerion.live.noneOn"));
 	}
