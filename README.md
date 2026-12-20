@@ -40,6 +40,10 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Copy history and a player preview (1.11):** pick any older copy of a world on Drive and bring
+  it back, over the world or beside it as a new one, in the launcher or in the game's world list.
+  Worlds show whether their copy is up to date. The skin window in the game shows your player, with
+  an elytra to see your cape on it.
 - **World backups on your Google Drive (1.10):** click the cloud next to a world, in the launcher or
   in the game's world list, and a copy goes to your own Google Drive when you leave the game. Get it
   back on any computer, or download a world from another instance in one click, in the game too.

@@ -10,6 +10,29 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.11.0",
+    notes: {
+      pl: [
+        "Historia kopii na Dysku Google: w Ustawieniach → Dane kliknij „Historia” przy świecie i wybierz dowolną starszą kopię. „Przywróć” zastępuje świat (obecny stan zapisze się najpierw), a „Jako nowy świat” dodaje kopię obok, bez ruszania obecnego.",
+        "W grze, na liście światów, zegar obok chmurki otwiera kopie świata z Dysku. Każda wróci obok jako nowy świat.",
+        "Widać, które światy są zapisane: zielona chmurka to aktualna kopia, żółta to nowe zmiany albo świat jeszcze nie wysłany. W launcherze i w grze.",
+        "Świat z innej instancji nigdy nie nadpisze świata o tej samej nazwie, tylko trafi obok.",
+        "W oknie skina w grze stoi podgląd Twojej postaci. Obrócisz ją myszką, a przycisk Elytra pokaże, jak wygląda Twoja peleryna na elytrze.",
+        "Grupy w liście modułów (Informacje, Walka, Świat…) zwiniesz jednym kliknięciem w nagłówek.",
+        "Strona Wygląd gry jest podzielona na trzy przejrzyste części: menu Aeriona, ekran główny i części gry w motywie.",
+      ],
+      en: [
+        "Drive copy history: in Settings → Data click History next to a world and pick any older copy. Restore replaces the world (its current state is saved first), and As a new world puts the copy beside it without touching the current one.",
+        "In the game's world list, a clock next to the cloud opens the world's copies on Drive. Each one comes back beside it as a new world.",
+        "You can see which worlds are saved: a green cloud is an up-to-date copy, a yellow one means new changes or a world not sent yet. In the launcher and in the game.",
+        "A world from another instance never overwrites a world with the same name; it lands beside it.",
+        "The in-game skin window shows a preview of your player. Turn it with the mouse, and the Elytra button shows how your cape looks on an elytra.",
+        "Groups in the module list (Info, Combat, World…) fold away with one click on their heading.",
+        "The Game look page is split into three clear parts: the Aerion menu, the title screen and the game parts in the theme.",
+      ],
+    },
+  },
+  {
     version: "1.10.0",
     notes: {
       pl: [
