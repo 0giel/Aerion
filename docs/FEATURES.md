@@ -82,6 +82,13 @@ text placeholders, game elements, and measuring, placing (`place`, `leader`) and
 `HudModules.java` lists every module in menu order and holds the text modules (FPS, ping,
 coordinates, totem warning…). The bigger modules have a file each: `Armor`, `Effects`, `Counter`
 (totems, items), `Cooldowns`, `Keystrokes`, `BlockInfo`, `FpsGraph`, `PlayerList`, `Minimap`.
+- **Launcher page layout (2026-12-20):** the two biggest pages were split the same way.
+`pages/Settings.svelte` keeps the jump list and places one component per section from
+`pages/settings/` (`GeneralSection` … `AboutSection`, each with its own styles; `save.ts` saves a
+change). `pages/HudEditor.svelte` keeps the presets, the preview with dragging and the module list;
+`hud/ProfileBar.svelte`, `hud/ModulePanel.svelte` (the picked module) and `hud/FeaturePanel.svelte`
+(game features) are the parts on the right. Checked in the launcher: every section and its look,
+licences, selecting a module, and changes saving to hud.json from both panels.
 - **First-run guide** (`hud/GuidePage.java`, mod 1.16.0, owner 2026-12-20): once, on the first
 title screen (or a few seconds into the first world when the game goes straight into one), a card
 with the keys that open everything: the menu key, holding it (when the control panel is on), quick

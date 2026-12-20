@@ -62,7 +62,11 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/stores/` | Global state, router, toasts, dashboards |
 | `lib/components/` | Shared components |
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
-| `lib/pages/HudEditor.svelte`, `lib/hud/` | HUD and game features page |
+| `lib/pages/HudEditor.svelte` | HUD and game features page: presets, the preview with dragging, the module list |
+| `lib/hud/ProfileBar.svelte`, `ModulePanel.svelte`, `FeaturePanel.svelte` | The HUD page's profile bar, the picked module's settings, the game features |
+| `lib/hud/modules.ts`, `StyleFields.svelte` | HUD module data (fields, samples, presets) and the style editor |
+| `lib/pages/Settings.svelte` | Settings page: the jump list and its sections |
+| `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts` |
 | `lib/dashboard/` | Experimental widgets |
 
 ## `mod`

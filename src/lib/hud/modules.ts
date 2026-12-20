@@ -432,3 +432,6 @@ export const PRESETS: Record<string, Preset> = {
   survival: only(["fps", "coords", "direction", "armor", "potions", "minimap", "clock", "toggles"]),
   off: only([]),
 };
+
+/** The game's own elements: they can't be in a column. */
+export const ELEMENTS = ["bossbar", "scoreboard", "chatbox", "title", "actionbar"];
