@@ -15,7 +15,6 @@ import pl.aerion.mod.Host;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.MenuLook;
 import pl.aerion.mod.TitleCard;
-import pl.aerion.mod.hud.HudEditor;
 import pl.aerion.mod.platform.EditorScreen;
 import pl.aerion.mod.platform.Game;
 import pl.aerion.mod.platform.Painter;
@@ -121,7 +120,14 @@ abstract class MenuButtonMixin extends Screen {
 		if (pl.aerion.mod.features.GameSkins.available()) {
 			iconButton("skin", "shirt", Lang.tr("aerion.nav.skins"), Lang.tr("aerion.nav.skins"), right - 20, 4,
 					() -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.skinsFromTitle(), self)));
+			right -= 24;
 		}
+		// Aerion's menu, named as in the pause menu: the settings are found from here too.
+		addRenderableWidget(Button.builder(Component.literal(Lang.tr("aerion.menu.button")),
+						b -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.fromTitleMenu(), self)))
+				.bounds(right - 60, 4, 60, 20)
+				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.menu.titleTip"))))
+				.build());
 	}
 
 	/**
@@ -162,7 +168,7 @@ abstract class MenuButtonMixin extends Screen {
 		} else {
 			addRenderableWidget(Button.builder(
 							Component.literal(Lang.tr("aerion.menu.button")),
-							b -> Game.setScreen(new EditorScreen(new HudEditor(), self)))
+							b -> Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.AerionMenu(), self)))
 					.bounds(width - 64, 4, 60, 20)
 					.build());
 		}

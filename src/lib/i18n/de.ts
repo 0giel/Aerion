@@ -1639,7 +1639,7 @@ const de: Dict = {
     title: "HUD und Spielfunktionen",
     open: "HUD und Spielfunktionen bearbeiten",
     intro:
-      "HUD-Module und Funktionen der Aerion-Mod (Instanzen mit Fabric 26.4, 26.3 und 1.21.11 und eingeschalteter Mod). Änderungen werden sofort gespeichert und gelten auch in einem laufenden Spiel. Im Spiel öffnet die rechte Umschalttaste die HUD-Anordnung, mit einem Mods-Knopf für alle Einstellungen.",
+      "HUD-Module und Funktionen der Aerion-Mod (Instanzen mit Fabric 26.4, 26.3 und 1.21.11 und eingeschalteter Mod). Änderungen werden sofort gespeichert und gelten auch in einem laufenden Spiel. Im Spiel öffnet die rechte Umschalttaste das Aerion-Menü mit allen Einstellungen.",
     enabled: "Aerion-HUD",
     textHint: "Schreib beliebigen Text; \\n beginnt eine neue Zeile. Einsetzbare Werte:",
     pickHint: "Umschalt + Klick wählt mehrere Module; ziehe eines davon, um alle zu verschieben.",
@@ -1737,7 +1737,7 @@ const de: Dict = {
     sharedStyle: "Aussehen aller Module",
     featuresTitle: "Funktionen",
     keysHint:
-      "Tasten (Standard: Zoom C, Freier Blick linke Alt, HUD-Anordnung rechte Umschalttaste, Volle Helligkeit nicht belegt) und eine Taste zum Ein- und Ausschalten jedes Moduls stellst du im Spiel ein: rechte Umschalttaste → Mods → Tastenbelegung.",
+      "Tasten (Standard: Zoom C, Freier Blick linke Alt, Aerion-Menü rechte Umschalttaste, Volle Helligkeit nicht belegt) und eine Taste zum Ein- und Ausschalten jedes Moduls stellst du im Spiel ein: rechte Umschalttaste → Werkzeuge → Tastenbelegung.",
     modules: {
       text: "Eigener Text",
       armorWarn: "Rüstungswarnung",

@@ -296,7 +296,7 @@ public final class HudEditor implements Page {
 		int surface = t != null ? t.surface : 0xFF1A1A1A;
 		Draw.control(g, bx, by, w, h, 3, over ? accent : 0x40FFFFFF, Colors.alpha(over ? Colors.mix(surface, accent, 0.25f) : surface, 0xE6));
 		Txt.center(g, label, screenW / 2f, by + h / 2f, 8.5f, t != null ? t.text : 0xFFFFFFFF);
-		buttons.add(new Button(bx, by, w, h, () -> Page.go(new AerionMenu())));
+		buttons.add(new Button(bx, by, w, h, () -> Page.go(AerionMenu.fromEditor())));
 	}
 
 	private int profileChipWidth() {

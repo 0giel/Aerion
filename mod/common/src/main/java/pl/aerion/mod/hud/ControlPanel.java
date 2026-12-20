@@ -361,7 +361,7 @@ public final class ControlPanel implements Page {
 			else Draw.rounded(g, tx, ty, tw, TILE_H, 6, over ? control : tile);
 			int fg = on && !editing ? accentText : text;
 			Icons.draw(g, id, tx + 7, ty + 10, 11, on && !editing ? accentText : on ? accent : muted);
-			Txt.draw(g, ellipsize(AerionMenu.name(id), tw - 28, TEXT), tx + 23, ty + 11, TEXT, fg);
+			Txt.draw(g, ellipsize(AerionMenu.shortName(id), tw - 28, TEXT), tx + 23, ty + 11, TEXT, fg);
 			Txt.draw(g, Lang.tr(on ? "aerion.state.on" : "aerion.state.off"), tx + 23, ty + 22, SMALL, on && !editing ? Colors.alpha(accentText, 0xB0) : muted);
 			if (editing) {
 				// The minus in the corner takes it off the panel; the rest of the tile moves it.

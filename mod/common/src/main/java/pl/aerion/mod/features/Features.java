@@ -19,7 +19,6 @@ import net.minecraft.world.entity.Entity;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.hud.HudConfig;
-import pl.aerion.mod.hud.HudEditor;
 import pl.aerion.mod.mixin.OptionInstanceAccessor;
 import pl.aerion.mod.platform.EditorScreen;
 import pl.aerion.mod.platform.Game;
@@ -176,6 +175,11 @@ public final class Features {
 	private static JsonObject feature(String id) {
 		HudConfig cfg = AerionClient.hud();
 		return cfg == null ? new JsonObject() : cfg.feature(id);
+	}
+
+	/** Whether a game feature is on (for pages outside this package). */
+	public static boolean featureOn(String id) {
+		return on(id);
 	}
 
 	private static boolean on(String id) {
@@ -523,17 +527,18 @@ public final class Features {
 		if (isMenuKey(key)) menuHeld = false;
 	}
 
-	/** How long the menu key is held before the control panel opens instead of the HUD layout. */
+	/** How long the menu key is held before the control panel opens instead of the menu. */
 	private static final long HOLD_MS = 220;
 
 	/**
-	 * The menu key: a short press opens the HUD layout, as always; held, the control panel drops
-	 * down and stays until a key is pressed (unless turned off in the menu settings).
+	 * The menu key: a short press opens Aerion's menu (the HUD layout is its loud button); held,
+	 * the control panel drops down and stays until a key is pressed (unless turned off in the
+	 * menu settings).
 	 */
 	private static void menuKey() {
 		while (editor.consumeClick()) {
 			if (Game.screen() != null || menuDownAt != 0) continue;
-			if (!pl.aerion.mod.hud.ControlPanel.wanted()) Game.setScreen(new EditorScreen(new HudEditor(), null));
+			if (!pl.aerion.mod.hud.ControlPanel.wanted()) Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.AerionMenu(), null));
 			else menuDownAt = System.currentTimeMillis();
 		}
 		if (Game.screen() == null) menuHeld = false;
@@ -542,7 +547,7 @@ public final class Features {
 			menuDownAt = 0;
 		} else if (!editor.isDown()) {
 			menuDownAt = 0;
-			Game.setScreen(new EditorScreen(new HudEditor(), null));
+			Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.AerionMenu(), null));
 		} else if (System.currentTimeMillis() - menuDownAt >= HOLD_MS) {
 			menuDownAt = 0;
 			menuHeld = true;

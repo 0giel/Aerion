@@ -195,6 +195,11 @@ public final class AerionClient implements ClientModInitializer {
 			warnOnce("features", e);
 		}
 		try {
+			pl.aerion.mod.hud.GuidePage.tick(Minecraft.getInstance());
+		} catch (RuntimeException e) {
+			warnOnce("guide", e);
+		}
+		try {
 			pl.aerion.mod.features.CommandKeys.tick(Minecraft.getInstance());
 		} catch (RuntimeException e) {
 			warnOnce("commands", e);

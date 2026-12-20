@@ -418,6 +418,24 @@ public final class AerionMenu implements Page {
 	private boolean fromTitle;
 	/** From the title screen's skin button: the window has skins and capes only. */
 	private boolean titleSkins;
+	/** The whole menu from the title screen's "Aerion" button: closing goes back there. */
+	private boolean titleMenu;
+	/** Opened from the HUD layout's button: closing goes back to the layout, not to the game. */
+	private boolean fromEditor;
+
+	/** The whole menu, from the title screen. */
+	public static AerionMenu fromTitleMenu() {
+		AerionMenu m = new AerionMenu();
+		m.titleMenu = true;
+		return m;
+	}
+
+	/** From the HUD layout: closing it goes back there. */
+	static AerionMenu fromEditor() {
+		AerionMenu m = new AerionMenu();
+		m.fromEditor = true;
+		return m;
+	}
 
 	/** The skin and cape window the title screen's button opens. */
 	public static AerionMenu skinsFromTitle() {
@@ -506,8 +524,12 @@ public final class AerionMenu implements Page {
 
 	private void leave() {
 		if (docked) onClose.run();
-		else if (fromTitle && pl.aerion.mod.platform.Game.screen() != null) pl.aerion.mod.platform.Game.screen().onClose();
-		else toLayout();
+		else if ((fromTitle || titleMenu) && pl.aerion.mod.platform.Game.screen() != null) pl.aerion.mod.platform.Game.screen().onClose();
+		else if (fromEditor) toLayout();
+		// The menu is the way in now (the HUD layout is its loud button): out goes back to the game.
+		else exit(() -> {
+			if (pl.aerion.mod.platform.Game.screen() instanceof pl.aerion.mod.platform.EditorScreen s) s.onClose();
+		});
 	}
 
 	/** The new layout (live previews, settings beside the list) unless the player chose the classic one. */
@@ -606,6 +628,12 @@ public final class AerionMenu implements Page {
 
 	static String name(String id) {
 		return Lang.tr((isFeature(id) ? "aerion.feature." : "aerion.module.") + id);
+	}
+
+	/** A shorter name for the small switch tiles, where the full one is cut off. */
+	static String shortName(String id) {
+		String s = Lang.get("aerion.short." + id);
+		return s != null ? s : name(id);
 	}
 
 	// --- input -------------------------------------------------------------------------------
@@ -757,7 +785,7 @@ public final class AerionMenu implements Page {
 				return true;
 			}
 		}
-		// Esc steps back: settings to the list, the list to the HUD layout.
+		// Esc steps back: settings to the list, the list out of the menu.
 		if (escape && docked) {
 			onClose.run();
 			return true;
@@ -1924,7 +1952,8 @@ public final class AerionMenu implements Page {
 					liveAction("freelook", "aerion.menuShot.takePanorama", "aerion.hint.takePanorama", () -> pl.aerion.mod.MenuShots.ask(true));
 				}
 			}
-			default -> liveNav(Section.PROFILES, Section.ADD, Section.SKINS, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS);
+			// The account and the keys first: what players look for most.
+			default -> liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS);
 		}
 		height = y - start + 6;
 		if (list) listHeight = height;
@@ -2174,9 +2203,13 @@ public final class AerionMenu implements Page {
 			String label = Lang.tr("aerion.live.tab." + keys[i]);
 			String count = "";
 			if (i < 2) {
-				int n = 0;
-				for (String id : i == 0 ? Features.MODULE_IDS : FEATURES) if (enabled(cfg, id)) n++;
-				count = String.valueOf(n);
+				// How many are on of how many there are ("26" alone read as a count of something else).
+				int n = 0, all = 0;
+				for (String id : i == 0 ? Features.MODULE_IDS : FEATURES) {
+					all++;
+					if (enabled(cfg, id)) n++;
+				}
+				count = n + "/" + all;
 			}
 			float cw = count.isEmpty() ? 0 : Txt.width(count, SMALL) + 3;
 			label = ellipsize(label, Math.round(tw - 6 - cw));
@@ -2494,7 +2527,7 @@ public final class AerionMenu implements Page {
 			boolean over = inside(cx, cy, qw, qh);
 			if (on) block(cx, cy, qw, qh, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
 			else Draw.rounded(g, cx, cy, qw, qh, 3, over ? control : tile);
-			Txt.draw(g, ellipsize(name(id), qw - 12), cx + 7, cy + 10, TEXT, on ? accentText : text);
+			Txt.draw(g, ellipsize(shortName(id), qw - 12), cx + 7, cy + 10, TEXT, on ? accentText : text);
 			Txt.draw(g, Lang.tr(on ? "aerion.state.on" : "aerion.state.off"), cx + 7, cy + 21, SMALL, on ? Colors.alpha(accentText, 0xB0) : muted);
 			hit(cx, cy, qw, qh, f -> {
 				setEnabled(cfg, id, !on);
@@ -4607,7 +4640,6 @@ public final class AerionMenu implements Page {
 				textRow("text.text", Lang.tr("aerion.opt.text.text"), HudConfig.opt(m, "text", Hud.DEFAULT_TEXT), Hud.DEFAULT_TEXT, v -> setOption(m, "text", v));
 				note(Lang.tr("aerion.hint.text") + " " + Hud.PLACEHOLDERS);
 			}
-			if (options.stream().anyMatch(o -> o.key.equals("format"))) note(Lang.tr("aerion.panel.formatHint"));
 			if (List.of("bossbar", "scoreboard", "chatbox", "title", "actionbar").contains(detail)) note(Lang.tr("aerion.hint.element"));
 			endCard();
 		}
