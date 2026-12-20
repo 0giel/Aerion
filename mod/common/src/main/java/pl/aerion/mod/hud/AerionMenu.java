@@ -5110,6 +5110,15 @@ public final class AerionMenu implements Page {
 		};
 	}
 
+	/** Which card of the game menus page an option is on. */
+	private static String menusCard(String key) {
+		return switch (key) {
+			case "layout", "look", "opacity", "sounds", "soundVolume", "panel", "dragHud", "onlyUsed" -> "aerionMenu";
+			case "hotbar", "tooltips", "chat", "tabList" -> "inTheme";
+			default -> "titleScreen";
+		};
+	}
+
 	/** A picture for the menu, taken now or with a key. */
 	private void shotRows() {
 		if (Minecraft.getInstance().level != null) {
@@ -5129,8 +5138,14 @@ public final class AerionMenu implements Page {
 		HudConfig cfg = AerionClient.hud();
 		themePicker();
 		JsonObject menus = cfg.feature("menus");
-		beginCard(Lang.tr("aerion.sec.menus"));
+		// Three cards, each about one thing: Aerion's own menu, the title screen, the game's parts.
+		String card = null;
 		for (Option o : OPTIONS.get("menus")) {
+			String group = menusCard(o.key);
+			if (!group.equals(card)) {
+				card = group;
+				beginCard(Lang.tr("aerion.sec." + group));
+			}
 			if (!backgroundUses(menus, o.key)) continue;
 			option(menus, o, "menus");
 			if (o.key.equals("scene")) shotRows();
