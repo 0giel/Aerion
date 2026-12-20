@@ -2472,17 +2472,7 @@ public final class AerionMenu implements Page {
 	/** Search, the HUD profiles with their layouts, quick switches and what was changed lately. */
 	private void startPage() {
 		HudConfig cfg = AerionClient.hud();
-		int sh = 22;
-		boolean overSearch = inside(x, y, colW, sh);
-		Draw.rounded(g, x, y, colW, sh, 4, finding ? control : overSearch ? control : tile);
-		Icons.draw(g, "search", x + 8, y + 6, 10, muted);
-		Txt.draw(g, Lang.tr("aerion.start.search"), x + 24, y + sh / 2f, TEXT, muted);
-		hit(x, y, colW, sh, f -> {
-			finding = true;
-			query = "";
-		}, false);
-		y += sh + 10;
-
+		// No search bar of its own: the sidebar's is right beside it (two read as two searches).
 		startHead("aerion.start.profiles");
 		List<String> names = Profiles.names(cfg);
 		String active = Profiles.active(cfg);
@@ -2647,11 +2637,17 @@ public final class AerionMenu implements Page {
 		g.fill(sx, gy, sx + sw, gy + Math.min(r, grass), 0xFF6B4A2F);
 		g.fill(sx, gy, sx + sw, gy + grass - dirt, 0xFF5D9A34);
 		g.fill(sx, gy, sx + sw, gy + 1, 0xFF86C653);
-		// Two soft clouds, where the tile is wide enough for them.
+		// Two soft clouds (a flat base with a bump, so they read as clouds and not as lines), right of
+		// the "Preview" tag in the top-left corner.
 		if (sw > 60) {
-			Draw.rounded(g, sx + sw / 7, sy + sh / 6, sw / 6, 3, 1, 0x80FFFFFF);
-			Draw.rounded(g, sx + sw * 3 / 5, sy + sh / 4, sw / 5, 3, 1, 0x66FFFFFF);
+			cloud(sx + sw * 9 / 20, sy + sh / 7, sw / 7, 0x80FFFFFF);
+			cloud(sx + sw * 3 / 4, sy + sh / 4, sw / 6, 0x66FFFFFF);
 		}
+	}
+
+	private void cloud(int x, int y, int w, int color) {
+		Draw.rounded(g, x, y + 2, w, 4, 2, color);
+		Draw.rounded(g, x + w / 4, y, w / 3, 2, 1, color);
 	}
 
 	/** Something was changed: saved on leaving, and the module or feature open goes to the start page's "Recently changed". */
@@ -2943,6 +2939,8 @@ public final class AerionMenu implements Page {
 			query = "";
 		}, false);
 		int lx = nx + w + 2;
+		// The HUD layout needs a world (from the title screen there is none to lay out over).
+		if (Minecraft.getInstance().level == null) return ny + h + 2;
 		boolean overLayout = inside(lx, ny, 16, h);
 		if (overLayout) Draw.rounded(g, lx, ny, 16, h, 3, control);
 		Icons.draw(g, "layout", lx + 3, ny + 3, 10, overLayout ? text : muted);
@@ -2973,11 +2971,32 @@ public final class AerionMenu implements Page {
 	private List<Result> resultsMemo = List.of();
 
 	private List<Result> results() {
-		if (!find.equals(resultsFor)) {
-			resultsMemo = searchAll();
-			resultsFor = find;
+		String key = (quick ? "quick:" : "") + find;
+		if (!key.equals(resultsFor)) {
+			resultsMemo = quick && find.isBlank() ? suggestions() : searchAll();
+			resultsFor = key;
 		}
 		return resultsMemo;
+	}
+
+	/** Whether the empty quick search shows what was changed lately (or, before anything was, popular switches). */
+	private boolean suggestingRecent;
+
+	/** What the empty quick search offers: the last changed modules and features, else popular ones. */
+	private List<Result> suggestions() {
+		List<Result> out = new ArrayList<>();
+		for (Recent.Entry e : Recent.list()) {
+			String id = e.id();
+			boolean feature = isFeature(id);
+			if (!feature && !List.of(Features.MODULE_IDS).contains(id)) continue;
+			out.add(new Result(name(id), ago(e.at()), () -> go(feature ? Section.FEATURES : Section.HUD, id), id));
+			if (out.size() == 6) break;
+		}
+		suggestingRecent = !out.isEmpty();
+		if (out.isEmpty()) {
+			for (String id : QUICK) out.add(new Result(name(id), Lang.tr("aerion.nav.features"), () -> go(Section.FEATURES, id), id));
+		}
+		return out;
 	}
 
 	private List<Result> searchAll() {
@@ -3067,7 +3086,9 @@ public final class AerionMenu implements Page {
 		int w = Math.min(unitsW - 12, 250), barH = 22;
 		int count = Math.min(8, r.size());
 		boolean typed = !find.isBlank();
-		int listH = typed ? Math.max(1, count) * ROW + 8 : 0;
+		// Empty, it suggests: a small heading over the last changed (or popular) settings.
+		int head = typed || count == 0 ? 0 : 12;
+		int listH = typed || count > 0 ? Math.max(1, count) * ROW + 8 + head : 0;
 		int left = (unitsW - w) / 2, top = unitsH / 4;
 		panelX = left;
 		panelY = top;
@@ -3079,8 +3100,9 @@ public final class AerionMenu implements Page {
 		Icons.draw(g, "search", left + 8, top + 7, 8, muted);
 		String shown = find + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "");
 		Txt.draw(g, ellipsize(find.isEmpty() ? Lang.tr("aerion.find") : shown, w - 30, TEXT), left + 21, top + barH / 2f, TEXT, find.isEmpty() ? muted : text);
-		if (!typed) return;
+		if (!typed && count == 0) return;
 		Draw.hline(g, left + 6, top + barH, w - 12, line);
+		if (head > 0) Txt.draw(g, Lang.tr(suggestingRecent ? "aerion.start.recent" : "aerion.find.popular"), left + 11, top + barH + 9, SMALL, muted);
 		if (r.isEmpty()) {
 			Txt.draw(g, Lang.tr("aerion.find.none"), left + 10, top + barH + 4 + ROW / 2f, SMALL, muted);
 			return;
@@ -3088,7 +3110,7 @@ public final class AerionMenu implements Page {
 		findPick = Math.min(findPick, count - 1);
 		for (int i = 0; i < count; i++) {
 			Result res = r.get(i);
-			int ry = top + barH + 4 + i * ROW, rx = left + 4, rw = w - 8;
+			int ry = top + barH + 4 + head + i * ROW, rx = left + 4, rw = w - 8;
 			boolean over = inside(rx, ry, rw, ROW);
 			if (i == findPick || over) Draw.rounded(g, rx, ry, rw, ROW, 3, i == findPick ? control : Colors.alpha(control, 0x90));
 			if (i == findPick) Draw.rounded(g, rx + 1, ry + 4, 2, ROW - 8, 1, accent);
