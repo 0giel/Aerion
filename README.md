@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **An easier mod menu (mod 1.16):** Right Shift opens the whole menu, also from the title screen
+  (the new *Aerion* button). A short guide on first start shows the keys. Quick search suggests what
+  you changed last, and the new Tools tab gathers skins, keys, profiles, mods, sounds and waypoints.
 - **Copy history and a player preview (1.11):** pick any older copy of a world on Drive and bring
   it back, over the world or beside it as a new one, in the launcher or in the game's world list.
   Worlds show whether their copy is up to date. The skin window in the game shows your player, with
