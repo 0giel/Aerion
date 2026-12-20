@@ -18,7 +18,9 @@ import pl.aerion.mod.platform.Gfx;
  * middle and letting the key go (or a click) runs it. The game goes on behind it.
  */
 public final class WheelPage implements Page {
-	private static final int RADIUS = 62, INNER = 18;
+	private static final int RADIUS = 74, MIN_RADIUS = 56, INNER = 18;
+	/** The widest a name under a slot may be (GUI pixels), so neighbours' names don't meet. */
+	private static final int LABEL_W = 58;
 	private final List<String> slots;
 	private int chosen = -1;
 	private boolean done;
@@ -47,23 +49,37 @@ public final class WheelPage implements Page {
 		if (n == 0) return;
 		double dx = mouseX - cx, dy = mouseY - cy;
 		chosen = dx * dx + dy * dy < INNER * INNER ? -1 : slot(Math.atan2(dx, -dy), n);
+		// Smaller on short screens: the lowest slot and its name stay above the hotbar.
+		int radius = Math.max(MIN_RADIUS, Math.min(RADIUS, g.height() / 2 - 52));
 		Draw.rounded(g, Math.round(cx - 9), Math.round(cy - 9), 18, 18, 9, Colors.alpha(surface, 0xC0));
 		for (int i = 0; i < n; i++) {
 			double a = i * 2 * Math.PI / n;
-			int sx = Math.round(cx + (float) Math.sin(a) * RADIUS), sy = Math.round(cy - (float) Math.cos(a) * RADIUS);
+			int sx = Math.round(cx + (float) Math.sin(a) * radius), sy = Math.round(cy - (float) Math.cos(a) * radius);
 			boolean on = i == chosen;
 			int size = on ? 34 : 30;
 			Draw.rounded(g, sx - size / 2, sy - size / 2, size, size, 8, on ? accent : Colors.alpha(surface, 0xE6));
 			String id = slots.get(i);
 			Icons.draw(g, Features.wheelIcon(id), sx - 8, sy - 8, 16, on ? accentText : text);
+			// Its name under it, so the icons need no guessing (the full name shows above the wheel).
+			String name = fit(Features.wheelLabel(id), LABEL_W - 6);
+			float nw = Txt.width(name, 6);
+			int ny = sy + size / 2 + 2;
+			Draw.rounded(g, Math.round(sx - nw / 2 - 3), ny, Math.round(nw + 6), 10, 3, Colors.alpha(surface, on ? 0xF0 : 0xC8));
+			Txt.center(g, name, sx, ny + 5, 6, text);
 			if (on) {
 				String label = Features.wheelLabel(id);
 				float w = Txt.width(label, 7);
 				// Above the wheel: below it the hotbar may be.
-				Draw.rounded(g, Math.round(cx - w / 2 - 6), Math.round(cy - RADIUS - 38), Math.round(w + 12), 14, 4, Colors.alpha(surface, 0xE6));
-				Txt.center(g, label, cx, cy - RADIUS - 31, 7, text);
+				Draw.rounded(g, Math.round(cx - w / 2 - 6), Math.round(cy - radius - 38), Math.round(w + 12), 14, 4, Colors.alpha(surface, 0xE6));
+				Txt.center(g, label, cx, cy - radius - 31, 7, text);
 			}
 		}
+	}
+
+	private static String fit(String s, float width) {
+		if (Txt.width(s, 6) <= width) return s;
+		while (s.length() > 1 && Txt.width(s + "…", 6) > width) s = s.substring(0, s.length() - 1);
+		return s.strip() + "…";
 	}
 
 	/** The slot an angle (0 = up, clockwise) points at. */

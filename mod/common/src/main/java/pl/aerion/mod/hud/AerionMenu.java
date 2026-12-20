@@ -2515,10 +2515,11 @@ public final class AerionMenu implements Page {
 			boolean on = enabled(cfg, id);
 			int cx = x + (i % qc) * (qw + GAP), cy = y + (i / qc) * (qh + GAP);
 			boolean over = inside(cx, cy, qw, qh);
-			if (on) block(cx, cy, qw, qh, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
+			// On: an accent tint and edge, as on the control panel (not a solid block each).
+			if (on) Draw.control(g, cx, cy, qw, qh, 3, Colors.alpha(accent, 0x90), Colors.mix(over ? control : tile, accent, 0.16f));
 			else Draw.rounded(g, cx, cy, qw, qh, 3, over ? control : tile);
-			Txt.draw(g, ellipsize(shortName(id), qw - 12), cx + 7, cy + 10, TEXT, on ? accentText : text);
-			Txt.draw(g, Lang.tr(on ? "aerion.state.on" : "aerion.state.off"), cx + 7, cy + 21, SMALL, on ? Colors.alpha(accentText, 0xB0) : muted);
+			Txt.draw(g, ellipsize(shortName(id), qw - 12), cx + 7, cy + 10, TEXT, text);
+			Txt.draw(g, Lang.tr(on ? "aerion.state.on" : "aerion.state.off"), cx + 7, cy + 21, SMALL, on ? accent : muted);
 			hit(cx, cy, qw, qh, f -> {
 				setEnabled(cfg, id, !on);
 				changed = true;

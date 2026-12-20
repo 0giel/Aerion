@@ -356,13 +356,13 @@ public final class ControlPanel implements Page {
 				Draw.control(g, tx, ty, tw, TILE_H, 6, accent, Colors.alpha(accent, 0x22));
 				continue;
 			}
-			if (editing) Draw.rounded(g, tx, ty, tw, TILE_H, 6, over ? control : tile);
-			else if (on) block(tx, ty, tw, TILE_H, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
+			// On: a tint of the accent and an accent edge, not a solid accent block (many tiles on at
+			// once were a wall of green; owner's review, 2026-12-20).
+			if (on && !editing) Draw.control(g, tx, ty, tw, TILE_H, 6, Colors.alpha(accent, 0x90), Colors.mix(over ? control : tile, accent, 0.16f));
 			else Draw.rounded(g, tx, ty, tw, TILE_H, 6, over ? control : tile);
-			int fg = on && !editing ? accentText : text;
-			Icons.draw(g, id, tx + 7, ty + 10, 11, on && !editing ? accentText : on ? accent : muted);
-			Txt.draw(g, ellipsize(AerionMenu.shortName(id), tw - 28, TEXT), tx + 23, ty + 11, TEXT, fg);
-			Txt.draw(g, Lang.tr(on ? "aerion.state.on" : "aerion.state.off"), tx + 23, ty + 22, SMALL, on && !editing ? Colors.alpha(accentText, 0xB0) : muted);
+			Icons.draw(g, id, tx + 7, ty + 10, 11, on ? accent : muted);
+			Txt.draw(g, ellipsize(AerionMenu.shortName(id), tw - 28, TEXT), tx + 23, ty + 11, TEXT, text);
+			Txt.draw(g, Lang.tr(on ? "aerion.state.on" : "aerion.state.off"), tx + 23, ty + 22, SMALL, on && !editing ? accent : muted);
 			if (editing) {
 				// The minus in the corner takes it off the panel; the rest of the tile moves it.
 				int bx = tx + tw - 9, by = ty - 3;

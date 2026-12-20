@@ -848,9 +848,15 @@ public final class Hud {
 
 		@Override
 		public void draw(Ctx c, Gfx g) {
+			// In the HUD layout only the one under the pointer or picked is named: the names lay
+			// over each other and over modules (owner's review, 2026-12-20). The outline stays.
+			if (namedElements != null && !namedElements.contains(id)) return;
 			Txt.center(g, Lang.tr("aerion.module." + id), w / 2f, h / 2f, 8f, 0xFFFFFFFF);
 		}
 	}
+
+	/** While the HUD layout draws: the game elements whose names show (null: all of them). */
+	static java.util.Set<String> namedElements;
 
 	/** Where the game draws an element by itself, in GUI pixels: {x, y, w, h}. */
 	private static int[] gameBox(String id, int width, int height) {

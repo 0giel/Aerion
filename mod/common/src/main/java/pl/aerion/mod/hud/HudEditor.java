@@ -210,7 +210,17 @@ public final class HudEditor implements Page {
 			Particles.draw(g, t);
 		}
 		if (showVanilla && Minecraft.getInstance().level != null) vanillaOutlines(g, screenW, screenH);
-		Hud.render(g, true);
+		// The places measured last frame tell what is under the pointer before this frame's drawing.
+		java.util.Set<String> named = new java.util.HashSet<>(picked);
+		String under = dragging != null ? dragging : at(mouseX, mouseY);
+		if (under != null) named.add(under);
+		if (selected != null) named.add(selected);
+		Hud.namedElements = named;
+		try {
+			Hud.render(g, true);
+		} finally {
+			Hud.namedElements = null;
+		}
 		tip = null;
 		if (selected != null && !Hud.BOUNDS.containsKey(selected)) selected = null;
 		picked.removeIf(id -> !Hud.BOUNDS.containsKey(id));
