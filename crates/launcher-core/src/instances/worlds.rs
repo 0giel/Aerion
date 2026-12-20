@@ -250,6 +250,72 @@ pub fn restore(instance_dir: &Path, game_dir: &Path, file: &str) -> Result<Strin
     Ok(backup.world)
 }
 
+/// Restore a backup beside the current world, as a new one: folder and in-game name get
+/// ` (<label>)` (a number on top if that is taken), so an old state can be looked at without
+/// touching the world. Returns the new folder.
+pub fn restore_copy(
+    instance_dir: &Path,
+    game_dir: &Path,
+    file: &str,
+    label: &str,
+) -> Result<String> {
+    let path = backups_dir(instance_dir).join(file);
+    let backup = parse_backup(&path)
+        .filter(|_| path.is_file() && !file.contains(['/', '\\']))
+        .ok_or_else(|| Error::Invalid(format!("unknown backup {file}")))?;
+    check_folder(&backup.world)?;
+    let label: String = label
+        .chars()
+        .map(|c| {
+            if matches!(c, '/' | '\\' | ':' | '\0') {
+                '.'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let saves = game_dir.join("saves");
+    let mut folder = format!("{} ({label})", backup.world);
+    let mut n = 2;
+    while saves.join(&folder).exists() {
+        folder = format!("{} ({label}) {n}", backup.world);
+        n += 1;
+    }
+    check_folder(&folder)?;
+    let target = saves.join(&folder);
+    std::fs::create_dir_all(&target).at(&target)?;
+    if let Err(e) = extract_zip_prefix(&path, &format!("{}/", backup.world), &target) {
+        let _ = std::fs::remove_dir_all(&target);
+        return Err(e);
+    }
+    // The game lists worlds by this name: without it both would look the same.
+    let _ = rename_level(&target.join("level.dat"), &label);
+    Ok(folder)
+}
+
+/// Add ` (<label>)` to the world's `LevelName` in `level.dat`.
+fn rename_level(level: &Path, label: &str) -> Result<()> {
+    use std::io::Write;
+    let data = std::fs::read(level).at(level)?;
+    let mut root = nbt::read_gzip(&data)?;
+    let nbt::Tag::Compound(top) = &mut root else {
+        return Err(Error::Invalid("level.dat".into()));
+    };
+    let Some((_, nbt::Tag::Compound(fields))) = top.iter_mut().find(|(k, _)| k == "Data") else {
+        return Err(Error::Invalid("level.dat".into()));
+    };
+    match fields.iter_mut().find(|(k, _)| k == "LevelName") {
+        Some((_, nbt::Tag::String(name))) => *name = format!("{name} ({label})"),
+        _ => return Ok(()),
+    }
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gz.write_all(&nbt::write(&root)).at(level)?;
+    let bytes = gz.finish().at(level)?;
+    let tmp = level.with_extension("dat_new");
+    std::fs::write(&tmp, bytes).at(&tmp)?;
+    std::fs::rename(&tmp, level).at(level)
+}
+
 pub fn delete_backup(instance_dir: &Path, file: &str) -> Result<()> {
     if file.contains(['/', '\\']) || !file.ends_with(".zip") {
         return Err(Error::UnsafePath(file.to_owned()));
@@ -291,6 +357,24 @@ mod tests {
         let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
         gz.write_all(&nbt::write(&root)).unwrap();
         gz.finish().unwrap()
+    }
+
+    #[test]
+    fn restore_copy_keeps_the_world_and_renames_the_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let (inst, game) = (dir.path().join("inst"), dir.path().join("game"));
+        let w = game.join("saves/Świat");
+        std::fs::create_dir_all(&w).unwrap();
+        std::fs::write(w.join("level.dat"), level_dat("Mój świat")).unwrap();
+        let b = backup_world(&inst, &game, "Świat", false).unwrap();
+        std::fs::write(w.join("level.dat"), level_dat("Zmieniony")).unwrap();
+        let first = restore_copy(&inst, &game, &b.file, "18.12.2026 14:20").unwrap();
+        assert_eq!(first, "Świat (18.12.2026 14.20)");
+        let second = restore_copy(&inst, &game, &b.file, "18.12.2026 14:20").unwrap();
+        assert_eq!(second, "Świat (18.12.2026 14.20) 2");
+        let names: Vec<_> = list_worlds(&game).into_iter().map(|w| w.name).collect();
+        assert!(names.contains(&"Zmieniony".to_owned()));
+        assert!(names.contains(&"Mój świat (18.12.2026 14.20)".to_owned()));
     }
 
     #[test]

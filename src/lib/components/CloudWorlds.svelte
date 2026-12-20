@@ -1,6 +1,7 @@
 <script lang="ts">
   // Settings → Data: every world in the cloud, from every instance, with where its copy stands.
   import Icon from "./Icon.svelte";
+  import CloudCopyList from "./CloudCopyList.svelte";
   import { cloud, cloudRows, type CloudRow } from "../stores/cloud.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import { router } from "../stores/router.svelte";
@@ -12,6 +13,8 @@
   let chosen = $state.raw<CloudWorld[]>([]);
   let copies = $state.raw<CloudBackup[] | null>(null);
   let busy = $state<string | null>(null);
+  /** The world whose copies are open. */
+  let open = $state<string | null>(null);
 
   async function load() {
     // The local part first: the Drive list can take a moment.
@@ -138,6 +141,15 @@
                 · {size(r.sizeBytes)} · {t("cloud.copies", { n: r.copies.length })}{/if}</span
             >
           </div>
+          {#if r.copies.length}
+            <button
+              class="btn sm ghost"
+              aria-expanded={open === r.key}
+              title={t("cloud.historyHint")}
+              onclick={() => (open = open === r.key ? null : r.key)}
+              ><Icon name="clock" size={14} />{t("cloud.history")}</button
+            >
+          {/if}
           {#if local(r) && (r.state === "pending" || r.state === "never")}
             <button class="btn sm ghost" disabled={!!busy} onclick={() => send(r)}
               >{#if busy === `s:${r.key}`}<span class="spinner"></span>{:else}<Icon
@@ -179,6 +191,15 @@
             >
           {/if}
         </div>
+        {#if open === r.key && r.copies.length}
+          <div class="history">
+            <CloudCopyList
+              copies={r.copies}
+              target={r.hasInstance ? r.instanceId : null}
+              onchange={() => void load()}
+            />
+          </div>
+        {/if}
       {/each}
     </div>
   {/each}
@@ -216,6 +237,12 @@
   .label.warn,
   .label.busy {
     font-weight: 600;
+  }
+  .history {
+    padding: 0.35rem 0.55rem 0.45rem calc(22px + 0.55rem + var(--sp-2));
+    margin-top: -2px;
+    border-radius: 0 0 var(--r-sm) var(--r-sm);
+    background: color-mix(in srgb, var(--c-surface-2) 55%, transparent);
   }
   .toggle[aria-pressed="true"] {
     color: var(--c-accent);

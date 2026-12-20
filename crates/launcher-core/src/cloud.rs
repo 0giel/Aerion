@@ -774,6 +774,17 @@ pub enum WorldSync {
     Missing,
 }
 
+/// The local date and time of a copy, for the name of a world restored beside the current one.
+pub fn copy_label(created_millis: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(created_millis)
+        .map(|t| {
+            t.with_timezone(&chrono::Local)
+                .format("%d.%m.%Y %H.%M")
+                .to_string()
+        })
+        .unwrap_or_else(|| created_millis.to_string())
+}
+
 pub fn world_key(instance_id: &str, folder: &str) -> String {
     format!("{instance_id}/{folder}")
 }

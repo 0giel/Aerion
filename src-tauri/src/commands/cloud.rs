@@ -531,6 +531,7 @@ pub async fn cloud_restore(
     state: State<'_, AppState>,
     id: String,
     backup: CloudBackup,
+    as_copy: bool,
 ) -> CmdResult<String> {
     if state.games.is_running(&id) {
         return Err(Error::AlreadyRunning.into());
@@ -550,7 +551,7 @@ pub async fn cloud_restore(
         Some(id),
         move |ctx| async move {
             let state = handle.state::<AppState>();
-            let result = restore(&state, &ctx, &instance, &backup, false).await;
+            let result = restore(&state, &ctx, &instance, &backup, false, as_copy).await;
             state.cloud.busy().remove(&key);
             match result {
                 Ok(world) => Ok(Some(world)),
@@ -566,6 +567,7 @@ async fn restore(
     id: &str,
     backup: &CloudBackup,
     in_game: bool,
+    as_copy: bool,
 ) -> Result<String> {
     let (dir, game) = (state.instances.dir(id)?, state.instances.game_dir(id)?);
     worlds::check_folder(&backup.world)?;
@@ -597,7 +599,14 @@ async fn restore(
         .and_then(|n| n.to_str())
         .unwrap_or_default()
         .to_owned();
-    launcher_core::util::blocking(move || worlds::restore(&dir, &game, &file)).await
+    // A world from another instance never replaces one here that only shares its folder name.
+    let exists = game.join("saves").join(&backup.world).exists();
+    let copy = as_copy || (backup.instance_id != id && exists);
+    if !copy {
+        return launcher_core::util::blocking(move || worlds::restore(&dir, &game, &file)).await;
+    }
+    let label = cloud::copy_label(backup.created);
+    launcher_core::util::blocking(move || worlds::restore_copy(&dir, &game, &file, &label)).await
 }
 
 #[tauri::command]
@@ -693,7 +702,15 @@ pub async fn restore_in_game(app: &AppHandle, id: &str, backup: &str) -> Result<
     if !state.cloud.busy().insert(key.clone()) {
         return Err(Error::Invalid("already restoring".into()));
     }
-    let done = restore(&state, &launcher_core::TaskCtx::new(), id, &found, true).await;
+    let done = restore(
+        &state,
+        &launcher_core::TaskCtx::new(),
+        id,
+        &found,
+        true,
+        false,
+    )
+    .await;
     state.cloud.busy().remove(&key);
     let world = done?;
     Ok(serde_json::json!({ "world": world }))

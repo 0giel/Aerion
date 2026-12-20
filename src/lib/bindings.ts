@@ -264,7 +264,7 @@ export const commands = {
 	 *  Bring a backup back into an instance (the world's current state is backed up first).
 	 *  Returns the task id.
 	 */
-	cloudRestore: (id: string, backup: CloudBackup) => __TAURI_INVOKE<string>("cloud_restore", { id, backup }),
+	cloudRestore: (id: string, backup: CloudBackup, asCopy: boolean) => __TAURI_INVOKE<string>("cloud_restore", { id, backup, asCopy }),
 	cloudDelete: (backup: string) => __TAURI_INVOKE<null>("cloud_delete", { backup }),
 	listScreenshots: (id: string) => __TAURI_INVOKE<Screenshot[]>("list_screenshots", { id }),
 	deleteScreenshot: (id: string, name: string) => __TAURI_INVOKE<null>("delete_screenshot", { id, name }),

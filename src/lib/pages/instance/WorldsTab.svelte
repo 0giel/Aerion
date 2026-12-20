@@ -1,6 +1,7 @@
 <script lang="ts">
   // Worlds of the instance and their zip backups (manual, automatic, restore).
   import Icon from "../../components/Icon.svelte";
+  import CloudCopyList from "../../components/CloudCopyList.svelte";
   import { app } from "../../stores/app.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
@@ -88,15 +89,10 @@
     }
   }
 
+  /** A world from another instance or computer: it comes in beside any world here. */
   async function restoreCloud(b: CloudBackup) {
-    const ok = await dialogs.confirm({
-      title: t("instance.worlds.restoreTitle", { world: b.worldName }),
-      text: t("instance.worlds.restoreText"),
-      confirmLabel: t("instance.worlds.restore"),
-    });
-    if (!ok) return;
     try {
-      await commands.cloudRestore(instance.id, b);
+      await commands.cloudRestore(instance.id, b, false);
     } catch (e) {
       cloud.fail(e);
     }
@@ -272,30 +268,18 @@
               />{/if}{t("instance.worlds.backup")}</button
           >
         </div>
-        {#if list.length || inCloud.length}
+        {#if inCloud.length}
+          <div class="cloud-copies">
+            <CloudCopyList
+              copies={inCloud}
+              target={instance.id}
+              limit={1}
+              onchange={() => void loadCloud()}
+            />
+          </div>
+        {/if}
+        {#if list.length}
           <ul class="backups">
-            {#each inCloud as b (b.id)}
-              <li class="row">
-                <Icon name="cloud" size={13} />
-                <span class="small grow"
-                  >{when(b.created)} · {size(b.sizeBytes)}
-                  <span class="badge accent">{t("instance.worlds.inCloud")}</span></span
-                >
-                <button
-                  class="btn sm ghost"
-                  disabled={!!busy || running}
-                  title={running ? t("instance.worlds.closeGame") : ""}
-                  onclick={() => restoreCloud(b)}
-                  ><Icon name="undo" size={13} />{t("instance.worlds.restore")}</button
-                >
-                <button
-                  class="icon-btn sm"
-                  aria-label={t("common.delete")}
-                  disabled={!!busy}
-                  onclick={() => removeCloud(b)}><Icon name="trash" size={14} /></button
-                >
-              </li>
-            {/each}
             {#each list as b (b.file)}
               <li class="row">
                 <Icon name="clock" size={13} />
@@ -394,8 +378,14 @@
     gap: 2px;
     color: var(--c-text-muted);
   }
+  .cloud-copies {
+    padding-left: calc(40px + var(--sp-2));
+  }
   .backups li {
     gap: var(--sp-2);
+  }
+  .backups .badge {
+    margin-left: 0.35rem;
   }
   .backups.flat {
     padding-left: 0;
