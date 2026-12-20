@@ -1,8 +1,10 @@
 package pl.aerion.mod.features;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -19,10 +21,17 @@ public final class GameCloud {
 	private GameCloud() {}
 
 	/** A world on the Drive. */
-	public record Backup(String id, String world, String worldName, String instanceName, long created) {}
+	public record Backup(String id, String world, String worldName, String instanceId, String instanceName, long created) {}
+
+	/** Where a chosen world's copy stands (the launcher's `WorldSync`). */
+	public enum Sync { SYNCED, PENDING, NEVER, UPLOADING }
 
 	private static boolean known, available, connected, reconnect, loading, connecting, listing;
 	private static Set<String> worlds = new HashSet<>();
+	private static Map<String, String> states = new HashMap<>();
+	private static boolean autoUpload = true, listed;
+	/** This instance's id in the launcher (to find its own copies on the Drive). */
+	private static String instance;
 	private static List<Backup> backups = List.of();
 	/** Worlds whose choice is on its way to the launcher. */
 	private static final Set<String> CHANGING = new HashSet<>();
@@ -73,9 +82,10 @@ public final class GameCloud {
 			for (JsonObject o : GameMods.objects(a, "backups")) {
 				String name = GameMods.text(o, "worldName");
 				out.add(new Backup(GameMods.text(o, "id"), GameMods.text(o, "world"), name == null ? GameMods.text(o, "world") : name,
-						GameMods.text(o, "instanceName"), o.has("created") ? o.get("created").getAsLong() : 0));
+						GameMods.text(o, "instanceId"), GameMods.text(o, "instanceName"), o.has("created") ? o.get("created").getAsLong() : 0));
 			}
 			backups = out;
+			listed = true;
 		});
 	}
 
@@ -91,6 +101,12 @@ public final class GameCloud {
 		Set<String> out = new HashSet<>();
 		if (a.get("worlds") instanceof JsonArray list) for (JsonElement e : list) out.add(e.getAsString());
 		worlds = out;
+		Map<String, String> st = new HashMap<>();
+		if (a.get("states") instanceof JsonObject o) for (var e : o.entrySet()) st.put(e.getKey(), e.getValue().getAsString());
+		states = st;
+		autoUpload = !a.has("autoUpload") || GameMods.flag(a, "autoUpload");
+		String id = GameMods.text(a, "instance");
+		if (id != null) instance = id;
 	}
 
 	public static boolean on(String folder) {
@@ -101,8 +117,47 @@ public final class GameCloud {
 		return CHANGING.contains(folder);
 	}
 
+	/** The newest copy of this instance's world on the Drive, or null. */
+	public static Backup copy(String folder) {
+		if (instance == null) return null;
+		for (Backup b : backups) if (instance.equals(b.instanceId()) && folder.equals(b.world())) return b;
+		return null;
+	}
+
+	/** A chosen world's state; one with no copy left on the Drive counts as not sent. */
+	public static Sync sync(String folder) {
+		Sync s = switch (states.getOrDefault(folder, "never")) {
+			case "synced" -> Sync.SYNCED;
+			case "pending" -> Sync.PENDING;
+			case "uploading" -> Sync.UPLOADING;
+			default -> Sync.NEVER;
+		};
+		if ((s == Sync.SYNCED || s == Sync.PENDING) && listed && copy(folder) == null) return Sync.NEVER;
+		return s;
+	}
+
 	public static String tip(String folder) {
-		return Lang.tr(on(folder) ? "aerion.cloud.tipOn" : "aerion.cloud.tipOff");
+		if (!on(folder)) return Lang.tr("aerion.cloud.tipOff");
+		Backup b = copy(folder);
+		String when = b == null ? "" : ago(b.created());
+		String later = Lang.tr(autoUpload ? "aerion.cloud.goesAfter" : "aerion.cloud.sendInLauncher");
+		String state = switch (sync(folder)) {
+			case SYNCED -> Lang.tr("aerion.cloud.saved").replace("{}", when);
+			case PENDING -> Lang.tr("aerion.cloud.pending").replace("{}", when) + " " + later;
+			case UPLOADING -> Lang.tr("aerion.cloud.uploading");
+			case NEVER -> Lang.tr("aerion.cloud.never") + " " + later;
+		};
+		return state + " " + Lang.tr("aerion.cloud.clickOff");
+	}
+
+	/** How long ago, in words. */
+	private static String ago(long at) {
+		long min = Math.max(0, (System.currentTimeMillis() - at) / 60_000);
+		if (min < 1) return Lang.tr("aerion.ago.now");
+		if (min < 60) return Lang.tr("aerion.ago.min").replace("{}", String.valueOf(min));
+		long h = min / 60;
+		if (h < 24) return Lang.tr("aerion.ago.hour").replace("{}", String.valueOf(h));
+		return Lang.tr("aerion.ago.days").replace("{}", String.valueOf(h / 24));
 	}
 
 	public static void toggle(String folder) {

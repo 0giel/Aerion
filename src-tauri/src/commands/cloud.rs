@@ -365,11 +365,27 @@ pub async fn cloud_overview(state: State<'_, AppState>) -> CmdResult<Vec<CloudWo
 pub async fn for_game(app: &AppHandle, id: &str) -> Result<serde_json::Value> {
     let state = app.state::<AppState>();
     let c = load(&state).await;
+    let chosen = c.worlds_of(id);
+    // Where each chosen world's copy stands, as the launcher shows it.
+    let game = state.instances.game_dir(id).ok();
+    let mut states = serde_json::Map::new();
+    for folder in &chosen {
+        let changed = game.as_deref().and_then(|g| worlds::last_change(g, folder));
+        let st = if state.cloud.busy().contains(&cloud::world_key(id, folder)) {
+            WorldSync::Uploading
+        } else {
+            c.sync_state(id, folder, changed)
+        };
+        states.insert(folder.clone(), serde_json::to_value(st).unwrap_or_default());
+    }
     Ok(serde_json::json!({
         "available": state.cloud.app.is_some(),
         "connected": c.connected,
         "needsReconnect": c.needs_reconnect,
-        "worlds": c.worlds_of(id),
+        "autoUpload": c.auto_upload,
+        "instance": id,
+        "worlds": chosen,
+        "states": states,
     }))
 }
 

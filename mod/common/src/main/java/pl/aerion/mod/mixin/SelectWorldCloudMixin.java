@@ -178,8 +178,17 @@ abstract class SelectWorldCloudMixin extends Screen {
 		for (int i = 0; i < POOL; i++) {
 			Button b = aerion$toggles.get(i);
 			if (!Game.visible(b) || aerion$toggleFor[i] == null) continue;
-			boolean on = GameCloud.on(aerion$toggleFor[i]);
-			Icons.draw(g, on ? "cloudCheck" : "cloud", b.getX() + 4f, b.getY() + 4f, 12, on ? 0xFF5EE0A8 : Colors.alpha(0xFFFFFFFF, b.active ? 200 : 90));
+			String folder = aerion$toggleFor[i];
+			if (!GameCloud.on(folder)) {
+				Icons.draw(g, "cloud", b.getX() + 4f, b.getY() + 4f, 12, Colors.alpha(0xFFFFFFFF, b.active ? 200 : 90));
+				continue;
+			}
+			// Green with a tick only when the copy is up to date; yellow with an arrow while changes wait.
+			switch (GameCloud.sync(folder)) {
+				case SYNCED -> Icons.draw(g, "cloudCheck", b.getX() + 4f, b.getY() + 4f, 12, 0xFF5EE0A8);
+				case UPLOADING -> Icons.draw(g, "cloudUp", b.getX() + 4f, b.getY() + 4f, 12, 0xFF8AB4FF);
+				default -> Icons.draw(g, "cloudUp", b.getX() + 4f, b.getY() + 4f, 12, 0xFFF5C451);
+			}
 		}
 		List<GameCloud.Backup> extra = GameCloud.elsewhere(aerion$here());
 		if (extra.isEmpty()) return;
