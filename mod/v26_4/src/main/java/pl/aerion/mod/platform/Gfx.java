@@ -118,6 +118,31 @@ public final class Gfx {
 	public void playerFace(int x, int y, int size) {
 		net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(g, skin(), x, y, size);
 	}
+	private static net.minecraft.world.item.ItemStack elytra;
+	private static long elytraTried;
+
+	/**
+	 * An elytra to put on the preview, or null: items can't be made before the first world was
+	 * joined (their components come with it), so it is tried again at most once a second.
+	 */
+	private static net.minecraft.world.item.ItemStack elytra() {
+		long now = System.currentTimeMillis();
+		if (elytra == null && now - elytraTried > 1000) {
+			elytraTried = now;
+			try {
+				elytra = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA);
+			} catch (RuntimeException e) {
+				elytra = null;
+			}
+		}
+		return elytra;
+	}
+
+	/** Whether the preview can wear an elytra yet. */
+	public static boolean elytraReady() {
+		return elytra() != null;
+	}
+
 	/**
 	 * The signed-in player as they look now (with what the menu changed), turned `yaw` degrees from
 	 * the front, standing in the box `x0,y0`-`x1,y1` of this drawing; `elytra` puts one on (the
@@ -138,7 +163,8 @@ public final class Gfx {
 		s.skin = skin();
 		s.showHat = s.showJacket = s.showLeftPants = s.showRightPants = s.showLeftSleeve = s.showRightSleeve = true;
 		s.showCape = s.skin.cape() != null;
-		s.chestEquipment = elytra ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA) : net.minecraft.world.item.ItemStack.EMPTY;
+		var wings = elytra ? elytra() : null;
+		s.chestEquipment = wings != null ? wings : net.minecraft.world.item.ItemStack.EMPTY;
 		s.bodyRot = 180f + yaw;
 		s.yRot = 0f;
 		s.xRot = 0f;

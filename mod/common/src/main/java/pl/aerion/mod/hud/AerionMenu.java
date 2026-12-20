@@ -3528,7 +3528,13 @@ public final class AerionMenu implements Page {
 	private void playerPreview(int px, int py, int pw, int ph) {
 		Draw.rounded(g, px, py, pw, ph, 5, tile);
 		int boxH = ph - 26;
-		g.player(px + 6, py + 6, px + pw - 6, py + boxH, previewYaw, previewElytra);
+		boolean wings = Gfx.elytraReady();
+		try {
+			g.player(px + 6, py + 6, px + pw - 6, py + boxH, previewYaw, previewElytra && wings);
+		} catch (RuntimeException e) {
+			// Only the preview is lost, never the window.
+			AerionClient.warnOnce("preview", e);
+		}
 		hit(px, py, pw, boxH, f -> {
 			if (Float.isNaN(previewGrab)) {
 				previewGrab = (float) f;
@@ -3537,7 +3543,13 @@ public final class AerionMenu implements Page {
 			previewYaw = (previewGrabYaw + ((float) f - previewGrab) * 400f) % 360f;
 		}, true);
 		int by = py + ph - 22, turnW = 18, elytraW = pw - 12 - turnW - 4;
-		button(px + 6, by, elytraW, 16, Lang.tr("aerion.skins.elytra"), previewElytra, () -> previewElytra = !previewElytra);
+		if (wings) button(px + 6, by, elytraW, 16, Lang.tr("aerion.skins.elytra"), previewElytra, () -> previewElytra = !previewElytra);
+		else {
+			// Items exist only after the first world: until then the button waits, saying so.
+			Draw.rounded(g, px + 6, by, elytraW, 16, 3, Colors.alpha(control, 0x80));
+			Txt.center(g, Lang.tr("aerion.skins.elytra"), px + 6 + elytraW / 2f, by + 8, TEXT, Colors.alpha(text, 0x70));
+			Txt.center(g, Lang.tr("aerion.skins.elytraLater"), px + pw / 2f, by - 6, 6f, muted);
+		}
 		int tx = px + 6 + elytraW + 4;
 		boolean over = inside(tx, by, turnW, 16);
 		Draw.rounded(g, tx, by, turnW, 16, 3, body(false, over));

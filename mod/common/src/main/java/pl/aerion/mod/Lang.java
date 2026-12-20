@@ -850,6 +850,7 @@ public final class Lang {
 			Map.entry("aerion.skins.default", new String[] {"Default", "Domyślny"}),
 			Map.entry("aerion.skins.yours", new String[] {"Current", "Obecny"}),
 			Map.entry("aerion.skins.elytra", new String[] {"Elytra", "Elytra"}),
+			Map.entry("aerion.skins.elytraLater", new String[] {"Elytra after joining a world", "Elytra po wejściu do świata"}),
 			Map.entry("aerion.skins.none", new String[] {"No cape", "Bez peleryny"}),
 			Map.entry("aerion.skins.loading", new String[] {"Loading…", "Wczytuję…"}),
 			Map.entry("aerion.skins.offline", new String[] {"Skins and capes change only on a Microsoft account.", "Skin i pelerynę zmienisz tylko na koncie Microsoft."}),
