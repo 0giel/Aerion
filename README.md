@@ -312,6 +312,9 @@ Linux and macOS.
 Third-party terms: Modrinth API (unique User-Agent), CurseForge 3rd-Party API Terms (no caching,
 personal keys, no identity concealment through proxies), Mojang's EULA and brand guidelines.
 
+Aerion is developed with help from AI coding tools. Every change is reviewed and tested in game
+before it ships.
+
 ## License
 
 [GNU General Public License v3.0](LICENSE). Dependencies keep their own licences. Minecraft is a
