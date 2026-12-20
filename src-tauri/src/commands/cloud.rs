@@ -571,8 +571,9 @@ async fn restore(
 ) -> Result<String> {
     let (dir, game) = (state.instances.dir(id)?, state.instances.game_dir(id)?);
     worlds::check_folder(&backup.world)?;
-    // From a running game only a world it doesn't have: nothing there can be in use.
-    if in_game && game.join("saves").join(&backup.world).exists() {
+    // From a running game only a world it doesn't have, or a copy beside one: nothing there can
+    // be in use.
+    if in_game && !as_copy && game.join("saves").join(&backup.world).exists() {
         return Err(Error::Invalid(format!("world {} exists", backup.world)));
     }
     let millis = backup.created;
@@ -690,8 +691,29 @@ pub async fn backups_for_game(app: &AppHandle) -> Result<serde_json::Value> {
     Ok(serde_json::json!({ "backups": newest }))
 }
 
-/// A world from the Drive into the running game's instance (one it doesn't have yet).
-pub async fn restore_in_game(app: &AppHandle, id: &str, backup: &str) -> Result<serde_json::Value> {
+/// For the game: every copy of one of this instance's worlds, newest first.
+pub async fn history_for_game(
+    app: &AppHandle,
+    id: &str,
+    folder: &str,
+) -> Result<serde_json::Value> {
+    let state = app.state::<AppState>();
+    let mine: Vec<CloudBackup> = list_all(&state)
+        .await?
+        .into_iter()
+        .filter(|b| b.instance_id == id && b.world == folder)
+        .collect();
+    Ok(serde_json::json!({ "backups": mine }))
+}
+
+/// A world from the Drive into the running game's instance: one it doesn't have yet, or with
+/// `as_copy` any copy beside the world as a new one.
+pub async fn restore_in_game(
+    app: &AppHandle,
+    id: &str,
+    backup: &str,
+    as_copy: bool,
+) -> Result<serde_json::Value> {
     let state = app.state::<AppState>();
     let found = list_all(&state)
         .await?
@@ -708,7 +730,7 @@ pub async fn restore_in_game(app: &AppHandle, id: &str, backup: &str) -> Result<
         id,
         &found,
         true,
-        false,
+        as_copy,
     )
     .await;
     state.cloud.busy().remove(&key);

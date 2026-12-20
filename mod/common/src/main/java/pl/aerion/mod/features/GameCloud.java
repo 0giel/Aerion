@@ -151,12 +151,13 @@ public final class GameCloud {
 	}
 
 	/** How long ago, in words. */
-	private static String ago(long at) {
+	public static String ago(long at) {
 		long min = Math.max(0, (System.currentTimeMillis() - at) / 60_000);
 		if (min < 1) return Lang.tr("aerion.ago.now");
 		if (min < 60) return Lang.tr("aerion.ago.min").replace("{}", String.valueOf(min));
 		long h = min / 60;
 		if (h < 24) return Lang.tr("aerion.ago.hour").replace("{}", String.valueOf(h));
+		if (h < 48) return Lang.tr("aerion.ago.yesterday");
 		return Lang.tr("aerion.ago.days").replace("{}", String.valueOf(h / 24));
 	}
 
@@ -199,6 +200,47 @@ public final class GameCloud {
 		Set<String> seen = new HashSet<>();
 		for (Backup b : backups) if (!here.contains(b.world()) && seen.add(b.world())) out.add(b);
 		return out;
+	}
+
+	/** One copy of a world on the Drive. */
+	public record Copy(String id, long created, long size) {}
+
+	/** Whether this instance's world has copies on the Drive (so their history can open). */
+	public static boolean hasCopies(String folder) {
+		return ready() && copy(folder) != null;
+	}
+
+	/** Every copy of this instance's world, newest first; `done` gets null when that failed. */
+	public static void history(String folder, java.util.function.Consumer<List<Copy>> done) {
+		JsonObject r = GameMods.op("cloudHistory");
+		r.addProperty("folder", folder);
+		GameMods.ask(r, a -> {
+			if (GameMods.text(a, "error") != null) {
+				done.accept(null);
+				return;
+			}
+			List<Copy> out = new ArrayList<>();
+			for (JsonObject o : GameMods.objects(a, "backups"))
+				out.add(new Copy(GameMods.text(o, "id"), o.has("created") ? o.get("created").getAsLong() : 0, o.has("sizeBytes") ? o.get("sizeBytes").getAsLong() : 0));
+			done.accept(out);
+		});
+	}
+
+	/** Brings a copy in beside the world as a new one; `done` gets whether it worked. */
+	public static void restoreCopy(Copy c, java.util.function.Consumer<Boolean> done) {
+		if (busy()) return;
+		downloading = c.id();
+		JsonObject r = GameMods.op("cloudRestore");
+		r.addProperty("backup", c.id());
+		r.addProperty("copy", true);
+		GameMods.ask(r, a -> {
+			downloading = null;
+			done.accept(GameMods.text(a, "error") == null);
+		});
+	}
+
+	public static boolean downloading(String id) {
+		return id.equals(downloading);
 	}
 
 	public static boolean downloading(Backup b) {

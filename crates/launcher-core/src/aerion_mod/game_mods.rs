@@ -77,8 +77,15 @@ pub enum Request {
     CloudConnect,
     /// Backups on the Drive, the newest of each world of each instance.
     CloudBackups,
-    /// Bring a world from the Drive into this instance (only one it doesn't have).
-    CloudRestore { backup: String },
+    /// Every copy of one of this instance's worlds on the Drive, newest first.
+    CloudHistory { folder: String },
+    /// Bring a world from the Drive into this instance: one it doesn't have, or with `copy`
+    /// any copy beside the world as a new one.
+    CloudRestore {
+        backup: String,
+        #[serde(default)]
+        copy: bool,
+    },
     /// Whether the game can be replaced by one with the new mods without closing first
     /// (see `aerion_mod::handover`).
     CanHandOver,
@@ -201,7 +208,21 @@ mod tests {
         assert_eq!(
             read(r#"{"op":"cloudRestore","backup":"abc"}"#),
             Request::CloudRestore {
-                backup: "abc".into()
+                backup: "abc".into(),
+                copy: false
+            }
+        );
+        assert_eq!(
+            read(r#"{"op":"cloudRestore","backup":"abc","copy":true}"#),
+            Request::CloudRestore {
+                backup: "abc".into(),
+                copy: true
+            }
+        );
+        assert_eq!(
+            read(r#"{"op":"cloudHistory","folder":"Nowy świat"}"#),
+            Request::CloudHistory {
+                folder: "Nowy świat".into()
             }
         );
         assert_eq!(

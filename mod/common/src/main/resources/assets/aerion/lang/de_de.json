@@ -971,6 +971,7 @@
  "aerion.ago.min": "vor {} Min.",
  "aerion.ago.hour": "vor {} Std.",
  "aerion.ago.days": "vor {} T.",
+ "aerion.ago.yesterday": "gestern",
  "aerion.opt.menus.look": "Aussehen des Aerion-Menüs",
  "aerion.choice.lookTheme": "Theme",
  "aerion.choice.lookGlass": "Glas",
@@ -1397,5 +1398,13 @@
  "aerion.cloud.fromDrive": "Von Google Drive",
  "aerion.cloud.tipDownload": "Diese Welt in diese Instanz laden",
  "aerion.cloud.downloading": "Wird geladen…",
- "aerion.cloud.failed": "Die Welt konnte nicht geladen werden. Sieh im Launcher nach."
+ "aerion.cloud.failed": "Die Welt konnte nicht geladen werden. Sieh im Launcher nach.",
+ "aerion.cloud.history": "Kopien in Google Drive",
+ "aerion.cloud.historyHint": "Eine Kopie kommt als neue Welt daneben. Diese Welt bleibt.",
+ "aerion.cloud.asCopy": "Als neue Welt",
+ "aerion.cloud.newest": "neueste",
+ "aerion.cloud.loading": "Wird geladen…",
+ "aerion.cloud.noCopies": "Keine Kopien in Drive.",
+ "aerion.cloud.historyFailed": "Kopien konnten nicht geladen werden. Sieh im Launcher nach.",
+ "aerion.cloud.back": "Zurück"
 }

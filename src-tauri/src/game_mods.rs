@@ -101,6 +101,7 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
         | Request::CloudSetWorld { .. }
         | Request::CloudConnect
         | Request::CloudBackups
+        | Request::CloudHistory { .. }
         | Request::CloudRestore { .. } => None,
         _ => Some(state.game_mods.lock().await),
     };
@@ -136,8 +137,11 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
             crate::commands::cloud::for_game(app, id).await
         }
         Request::CloudBackups => crate::commands::cloud::backups_for_game(app).await,
-        Request::CloudRestore { backup } => {
-            crate::commands::cloud::restore_in_game(app, id, &backup).await
+        Request::CloudHistory { folder } => {
+            crate::commands::cloud::history_for_game(app, id, &folder).await
+        }
+        Request::CloudRestore { backup, copy } => {
+            crate::commands::cloud::restore_in_game(app, id, &backup, copy).await
         }
         Request::Install { kind, project } => install(app, id, &content, kind, &project).await,
         Request::Switch { file, on, also } => switch(app, id, &content, &file, on, also).await,

@@ -20,12 +20,15 @@ import pl.aerion.mod.Colors;
 import pl.aerion.mod.Icons;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.features.GameCloud;
+import pl.aerion.mod.hud.CloudHistoryPage;
+import pl.aerion.mod.platform.EditorScreen;
 import pl.aerion.mod.platform.Game;
 import pl.aerion.mod.platform.Gfx;
 import pl.aerion.mod.platform.Painter;
 
 /**
- * Google Drive in the world list: a cloud beside each world (its backup on or off), and below the
+ * Google Drive in the world list: a cloud beside each world (its backup on or off), a clock for
+ * every copy of it on the Drive (see {@link CloudHistoryPage}), and below the
  * worlds the ones on the Drive this instance doesn't have, each with a download button. Before
  * the Drive is connected, "Connect cloud" in the top right corner. Nothing shows with a launcher
  * that doesn't answer.
@@ -44,9 +47,9 @@ abstract class SelectWorldCloudMixin extends Screen {
 	protected Screen lastScreen;
 
 	@Unique
-	private final List<Button> aerion$toggles = new ArrayList<>(), aerion$downloads = new ArrayList<>();
+	private final List<Button> aerion$toggles = new ArrayList<>(), aerion$downloads = new ArrayList<>(), aerion$histories = new ArrayList<>();
 	@Unique
-	private final String[] aerion$toggleFor = new String[POOL];
+	private final String[] aerion$toggleFor = new String[POOL], aerion$historyFor = new String[POOL], aerion$historyName = new String[POOL];
 	@Unique
 	private final GameCloud.Backup[] aerion$downloadFor = new GameCloud.Backup[POOL];
 	@Unique
@@ -62,7 +65,8 @@ abstract class SelectWorldCloudMixin extends Screen {
 		GameCloud.opened();
 		aerion$toggles.clear();
 		aerion$downloads.clear();
-		Screen back = lastScreen;
+		aerion$histories.clear();
+		Screen back = lastScreen, self = this;
 		Button connect = Button.builder(Component.literal(Lang.tr("aerion.cloud.connect")), b -> GameCloud.connect())
 				.bounds(width - 124, 4, 120, 20)
 				.tooltip(Tooltip.create(Component.literal(Lang.tr("aerion.cloud.tipConnect"))))
@@ -82,10 +86,19 @@ abstract class SelectWorldCloudMixin extends Screen {
 				GameCloud.Backup w = aerion$downloadFor[n];
 				if (w != null) GameCloud.download(w, () -> Game.setScreen(new SelectWorldScreen(back)));
 			}).bounds(0, 0, 20, 20).build();
+			// Every copy of the world on the Drive; one comes back beside it as a new world.
+			Button h = Button.builder(Component.empty(), b -> {
+				String folder = aerion$historyFor[n];
+				if (folder != null)
+					Game.setScreen(new EditorScreen(new CloudHistoryPage(folder, aerion$historyName[n], () -> Game.setScreen(self),
+							() -> Game.setScreen(new SelectWorldScreen(back))), self));
+			}).bounds(0, 0, 20, 20).tooltip(Tooltip.create(Component.literal(Lang.tr("aerion.cloud.history")))).build();
 			Game.setVisible(t, false);
 			Game.setVisible(d, false);
+			Game.setVisible(h, false);
 			aerion$toggles.add(addRenderableWidget(t));
 			aerion$downloads.add(addRenderableWidget(d));
+			aerion$histories.add(addRenderableWidget(h));
 		}
 		addRenderableWidget(Painter.of(this::aerion$draw));
 		// The world list takes every click over it; these sit over its edge, so they are asked first
@@ -95,6 +108,7 @@ abstract class SelectWorldCloudMixin extends Screen {
 				(java.util.List<net.minecraft.client.gui.components.events.GuiEventListener>) children();
 		java.util.List<Button> first = new ArrayList<>(aerion$toggles);
 		first.addAll(aerion$downloads);
+		first.addAll(aerion$histories);
 		kids.removeAll(first);
 		kids.addAll(0, first);
 	}
@@ -128,7 +142,7 @@ abstract class SelectWorldCloudMixin extends Screen {
 	@Unique
 	private void aerion$place() {
 		if (list == null) return;
-		int x = list.getRowLeft() - 26, used = 0;
+		int x = list.getRowLeft() - 26, used = 0, past = 0;
 		if (GameCloud.ready()) {
 			for (var e : list.children()) {
 				if (!(e instanceof WorldSelectionList.WorldListEntry w) || used >= POOL) continue;
@@ -142,11 +156,23 @@ abstract class SelectWorldCloudMixin extends Screen {
 				aerion$tip(b, used, GameCloud.tip(folder));
 				Game.setVisible(b, true);
 				used++;
+				if (GameCloud.hasCopies(folder)) {
+					Button h = aerion$histories.get(past);
+					aerion$historyFor[past] = folder;
+					aerion$historyName[past] = w.getLevelSummary().getLevelName();
+					h.setPosition(x - 22, y);
+					Game.setVisible(h, true);
+					past++;
+				}
 			}
 		}
 		for (int i = used; i < POOL; i++) {
 			aerion$toggleFor[i] = null;
 			Game.setVisible(aerion$toggles.get(i), false);
+		}
+		for (int i = past; i < POOL; i++) {
+			aerion$historyFor[i] = null;
+			Game.setVisible(aerion$histories.get(i), false);
 		}
 		int shown = 0;
 		{
@@ -189,6 +215,10 @@ abstract class SelectWorldCloudMixin extends Screen {
 				case UPLOADING -> Icons.draw(g, "cloudUp", b.getX() + 4f, b.getY() + 4f, 12, 0xFF8AB4FF);
 				default -> Icons.draw(g, "cloudUp", b.getX() + 4f, b.getY() + 4f, 12, 0xFFF5C451);
 			}
+		}
+		for (int i = 0; i < POOL; i++) {
+			Button b = aerion$histories.get(i);
+			if (Game.visible(b)) Icons.draw(g, "clock", b.getX() + 4f, b.getY() + 4f, 12, Colors.alpha(0xFFFFFFFF, 200));
 		}
 		List<GameCloud.Backup> extra = GameCloud.elsewhere(aerion$here());
 		if (extra.isEmpty()) return;
