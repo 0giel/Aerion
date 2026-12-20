@@ -886,6 +886,7 @@ public final class AerionMenu implements Page {
 	@Override
 	public void released() {
 		sliding = null;
+		previewGrab = Float.NaN;
 		if (hudDrag != null && !hudMoved && !hudDrag.equals(detail)) {
 			section = Section.HUD;
 			liveTab = 0;
@@ -3512,7 +3513,37 @@ public final class AerionMenu implements Page {
 		Txt.draw(g, "Aerion " + VERSION, left + 30, py + 15, 6f, muted);
 	}
 
-	private static final int SKIN_W = 66, SKIN_H = 100, SKIN_GAP = 6;
+	private static final int SKIN_W = 66, SKIN_H = 100, SKIN_GAP = 6, PREVIEW_W = 104;
+
+	/** How far the preview player is turned (degrees from the front), and whether it wears an elytra. */
+	private static float previewYaw = 28f;
+	private static boolean previewElytra = true;
+	/** Where a drag over the preview started (NaN: none), and the turn then. */
+	private float previewGrab = Float.NaN, previewGrabYaw;
+
+	/**
+	 * The player as they look now, with what was just picked: dragging turns it, and the buttons
+	 * under it put an elytra on (the cape shows on it) and turn it round.
+	 */
+	private void playerPreview(int px, int py, int pw, int ph) {
+		Draw.rounded(g, px, py, pw, ph, 5, tile);
+		int boxH = ph - 26;
+		g.player(px + 6, py + 6, px + pw - 6, py + boxH, previewYaw, previewElytra);
+		hit(px, py, pw, boxH, f -> {
+			if (Float.isNaN(previewGrab)) {
+				previewGrab = (float) f;
+				previewGrabYaw = previewYaw;
+			}
+			previewYaw = (previewGrabYaw + ((float) f - previewGrab) * 400f) % 360f;
+		}, true);
+		int by = py + ph - 22, turnW = 18, elytraW = pw - 12 - turnW - 4;
+		button(px + 6, by, elytraW, 16, Lang.tr("aerion.skins.elytra"), previewElytra, () -> previewElytra = !previewElytra);
+		int tx = px + 6 + elytraW + 4;
+		boolean over = inside(tx, by, turnW, 16);
+		Draw.rounded(g, tx, by, turnW, 16, 3, body(false, over));
+		Icons.draw(g, "redo", tx + 4, by + 3, 10, text);
+		hit(tx, by, turnW, 16, f -> previewYaw = (previewYaw + 180f) % 360f, false);
+	}
 
 	/**
 	 * Skins from the launcher's library and the account's capes, as cards with the look from the
@@ -3543,6 +3574,13 @@ public final class AerionMenu implements Page {
 			viewBottom = bottom - bar - 3;
 			g.scissor(x - 10, viewTop, x + colW + 10, viewBottom);
 		}
+		// The player as they look now, beside the cards, when the page is wide enough.
+		int fullW = colW, previewTop = y, previewH = 0;
+		if (colW >= 2 * (SKIN_W + SKIN_GAP) + PREVIEW_W + 8) {
+			previewH = Math.max(120, Math.min(190, viewBottom - y - 6));
+			playerPreview(x + colW - PREVIEW_W, previewTop, PREVIEW_W, previewH);
+			colW -= PREVIEW_W + 10;
+		}
 		if (!pl.aerion.mod.features.GameSkins.listed) {
 			if (err == null) note(Lang.tr("aerion.skins.loading"));
 		} else if (!pl.aerion.mod.features.GameSkins.microsoft) {
@@ -3554,6 +3592,8 @@ public final class AerionMenu implements Page {
 		} else {
 			skinCards();
 		}
+		colW = fullW;
+		y = Math.max(y, previewTop + previewH + 6);
 		if (bar == 0) return;
 		g.endScissor();
 		viewBottom = bottom;
