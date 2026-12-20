@@ -69,7 +69,9 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 
 | Path | What it does |
 |---|---|
-| `common/.../hud/Hud.java` | HUD modules and how they are drawn |
+| `common/.../hud/Hud.java` | HUD engine: shared types, helpers, placing and drawing modules |
+| `common/.../hud/HudModules.java` | Every HUD module by id; the text modules (FPS, ping, coordinates…) |
+| `common/.../hud/Armor.java`, `Effects.java`, `Counter.java`, `Cooldowns.java`, `Keystrokes.java`, `BlockInfo.java`, `FpsGraph.java`, `PlayerList.java`, `Minimap.java` | The bigger HUD modules, one per file |
 | `common/.../hud/HudEditor.java` | Layout screen (Right Shift) |
 | `common/.../hud/AerionMenu.java` | Mods menu |
 | `common/.../hud/HudConfig.java` | `hud.json` and defaults (keep in step with `aerion_mod/hud.rs`) |
