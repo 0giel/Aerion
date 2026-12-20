@@ -20,7 +20,7 @@ import pl.aerion.mod.platform.Gfx;
 public final class WheelPage implements Page {
 	private static final int RADIUS = 74, MIN_RADIUS = 56, INNER = 18;
 	/** The widest a name under a slot may be (GUI pixels), so neighbours' names don't meet. */
-	private static final int LABEL_W = 58;
+	private static final int LABEL_W = 54;
 	private final List<String> slots;
 	private int chosen = -1;
 	private boolean done;
@@ -49,8 +49,13 @@ public final class WheelPage implements Page {
 		if (n == 0) return;
 		double dx = mouseX - cx, dy = mouseY - cy;
 		chosen = dx * dx + dy * dy < INNER * INNER ? -1 : slot(Math.atan2(dx, -dy), n);
-		// Smaller on short screens: the lowest slot and its name stay above the hotbar.
-		int radius = Math.max(MIN_RADIUS, Math.min(RADIUS, g.height() / 2 - 52));
+		// The wheel fits between the name shown on top (38) and the hotbar with hearts and armour
+		// (50), with the lowest slot and its name (29): smaller on short screens, and moved up when
+		// it would cover them. The slot is still picked by the direction the mouse moved from the
+		// middle of the screen, where it starts, so the move doesn't change how it is aimed.
+		int h = g.height();
+		int radius = Math.max(MIN_RADIUS, Math.min(RADIUS, (h - 117) / 2));
+		cy = Math.min(cy, h - 50 - radius - 29);
 		Draw.rounded(g, Math.round(cx - 9), Math.round(cy - 9), 18, 18, 9, Colors.alpha(surface, 0xC0));
 		for (int i = 0; i < n; i++) {
 			double a = i * 2 * Math.PI / n;

@@ -67,6 +67,15 @@ The panel's fourth tab is "Tools" (was "More"): Account and skin, Keys first, th
 mods, Sounds, Waypoints, Windows. The HUD/Game tab counts read "on/all" (26/36). The quick switch
 tiles use short names where the full one is cut (`aerion.short.*`: Chunks, Background FPS,
 Streamer). The menu key is named "Open Aerion menu" in the key list.
+- **Menu code layout (2026-12-20):** `AerionMenu.java` had grown past 7000 lines and was split
+into layers, each extending the one before, with nothing changed but where the code lives:
+`MenuBase` (state, fixed data, static helpers, and abstract declarations for the few methods a
+lower layer calls on a higher one) → `MenuControls` → `MenuModulePages` → `MenuPages` →
+`MenuMods` → `MenuNav` → `MenuLayouts` → `AerionMenu` (opening, input, the window). Method names
+in this document still apply; look for them in these files. The records the layers share became
+small classes with the same fields and accessors. Checked on 26.4: panel, tabs, Tools sections,
+module settings, full window, Game look, Add mods with a mod's page, waypoints, skins, keys,
+quick search, HUD layout with its settings panel, title screen menu; builds for all three versions.
 - **First-run guide** (`hud/GuidePage.java`, mod 1.16.0, owner 2026-12-20): once, on the first
 title screen (or a few seconds into the first world when the game goes straight into one), a card
 with the keys that open everything: the menu key, holding it (when the control panel is on), quick
@@ -83,8 +92,10 @@ anything was changed), Enter and the arrows work on them; the Start page lost it
 outside a world. The map's coordinate box was checked and is not cut off (the review's
 screenshot was). Verified on 26.4.
 - **Calmer look (2026-12-20, owner's review):** the quick wheel shows each slot's name under it
-(cut at 58 GUI pixels; the full name still shows above the wheel for the slot pointed at) and gets
-smaller on short screens so the lowest slot stays above the hotbar (`WheelPage`, radius 56–74).
+(cut at 54 GUI pixels; the full name still shows above the wheel for the slot pointed at). It
+fits between that name and the hotbar with hearts and armour: radius 56–74 by screen height, and
+moved up when it would cover them; the slot is still picked by the direction from the screen's
+middle, where the mouse starts (`WheelPage`).
 In the HUD layout the game elements (boss bar, titles, action bar, chat…) keep their outline but
 are named only when under the pointer, picked or chosen (`Hud.namedElements`, set by `HudEditor`
 around its drawing). Switched-on tiles on the control panel and the Start page are an accent tint
