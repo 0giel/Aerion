@@ -1,6 +1,6 @@
 // Google Drive backups: connection state shared by Settings and the Worlds tab.
 import { commands, errorMessage, events, toErrorInfo } from "../api";
-import type { CloudBackup, CloudStatus } from "../bindings";
+import type { CloudBackup, CloudStatus, CloudWorld, WorldSync } from "../bindings";
 import { t } from "../i18n/index.svelte";
 import { toasts } from "./toasts.svelte";
 
@@ -68,6 +68,12 @@ class Cloud {
     }
   }
 
+  /** Chosen worlds and how their copies stand; local only, so it is quick. */
+  async overview(): Promise<CloudWorld[]> {
+    if (!this.ready) return [];
+    return commands.cloudOverview().catch(() => []);
+  }
+
   async backups(): Promise<CloudBackup[]> {
     if (!this.ready) return [];
     try {
@@ -80,3 +86,75 @@ class Cloud {
 }
 
 export const cloud = new Cloud();
+
+/** One world in the cloud view: chosen on this computer, or only copies on the Drive. */
+export interface CloudRow {
+  key: string;
+  instanceId: string;
+  instanceName: string;
+  /** The instance is still on this computer. */
+  hasInstance: boolean;
+  folder: string;
+  name: string;
+  /** Chosen for the cloud on this computer. */
+  chosen: boolean;
+  /** `null` when only Drive copies are known (not chosen here). */
+  state: WorldSync | null;
+  /** Newest first. */
+  copies: CloudBackup[];
+  sizeBytes: number;
+}
+
+/** Chosen worlds and Drive copies joined by instance and world folder. */
+/** `copies` is the Drive's list, or `null` while it loads. A chosen world with no copy left on
+ * the Drive (deleted there by hand) counts as not sent. */
+export function cloudRows(chosen: CloudWorld[], copies: CloudBackup[] | null): CloudRow[] {
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- local lookup, not UI state
+  const rows = new Map<string, CloudRow>();
+  for (const w of chosen) {
+    const key = `${w.instanceId}/${w.folder}`;
+    rows.set(key, {
+      key,
+      instanceId: w.instanceId,
+      instanceName: w.instanceName ?? "",
+      hasInstance: w.instanceName != null,
+      folder: w.folder,
+      name: w.name ?? "",
+      chosen: true,
+      state: w.state,
+      copies: [],
+      sizeBytes: 0,
+    });
+  }
+  for (const b of copies ?? []) {
+    const key = `${b.instanceId}/${b.world}`;
+    let row = rows.get(key);
+    if (!row) {
+      row = {
+        key,
+        instanceId: b.instanceId,
+        instanceName: "",
+        hasInstance: false,
+        folder: b.world,
+        name: "",
+        chosen: false,
+        state: null,
+        copies: [],
+        sizeBytes: 0,
+      };
+      rows.set(key, row);
+    }
+    row.copies.push(b);
+    row.sizeBytes += b.sizeBytes;
+    row.name ||= b.worldName;
+    row.instanceName ||= b.instanceName;
+  }
+  for (const r of rows.values()) {
+    r.copies.sort((a, b) => b.created - a.created);
+    r.name ||= r.folder;
+    if (copies && !r.copies.length && (r.state === "synced" || r.state === "pending")) r.state = "never";
+  }
+  return [...rows.values()].sort(
+    (a, b) => a.instanceName.localeCompare(b.instanceName) || a.name.localeCompare(b.name),
+  );
+}

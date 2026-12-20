@@ -250,6 +250,11 @@ export const commands = {
 	cloudSetOptions: (keep: number, autoUpload: boolean) => __TAURI_INVOKE<CloudStatus_Serialize>("cloud_set_options", { keep, autoUpload }),
 	/**  Worlds of an instance that go to the cloud. */
 	cloudWorlds: (id: string) => __TAURI_INVOKE<string[]>("cloud_worlds", { id }),
+	/**
+	 *  Every world chosen for the cloud, in every instance, without asking Google (copies on the
+	 *  Drive come from `cloud_backups`).
+	 */
+	cloudOverview: () => __TAURI_INVOKE<CloudWorld_Serialize[]>("cloud_overview"),
 	cloudSetWorld: (id: string, folder: string, on: boolean) => __TAURI_INVOKE<string[]>("cloud_set_world", { id, folder, on }),
 	/**  Send a world now. Returns the task id (`None` when it is already on its way). */
 	cloudUpload: (id: string, folder: string) => __TAURI_INVOKE<string | null>("cloud_upload", { id, folder }),
@@ -636,6 +641,31 @@ export type CloudStatus_Serialize = {
 	autoUpload: boolean,
 	/**  The sign-in ended; the player has to connect again. */
 	needsReconnect: boolean,
+};
+
+/**  A world chosen for the cloud and where its copy stands on this computer. */
+export type CloudWorld = CloudWorld_Serialize | CloudWorld_Deserialize;
+
+/**  A world chosen for the cloud and where its copy stands on this computer. */
+export type CloudWorld_Deserialize = {
+	instanceId: string,
+	/**  `None` when the instance is gone. */
+	instanceName?: string | null,
+	folder: string,
+	/**  The world's name in the game, when it is on this computer. */
+	name?: string | null,
+	state: WorldSync,
+};
+
+/**  A world chosen for the cloud and where its copy stands on this computer. */
+export type CloudWorld_Serialize = {
+	instanceId: string,
+	/**  `None` when the instance is gone. */
+	instanceName: string | null,
+	folder: string,
+	/**  The world's name in the game, when it is on this computer. */
+	name: string | null,
+	state: WorldSync,
 };
 
 export type ContentEntry = ContentEntry_Serialize | ContentEntry_Deserialize;
@@ -3202,6 +3232,19 @@ export type WorldInfo = {
 	sizeBytes: number,
 	hasIcon: boolean,
 };
+
+/**  Where a world's cloud copy stands, as far as this computer knows. */
+export type WorldSync = 
+/**  The last upload has the world as it is now. */
+"synced" | 
+/**  Played since the last upload. */
+"pending" | 
+/**  Never uploaded from this computer. */
+"never" | 
+/**  Being uploaded right now. */
+"uploading" | 
+/**  The world (or its instance) isn't on this computer. */
+"missing";
 
 export type Zoom = Zoom_Serialize | Zoom_Deserialize;
 

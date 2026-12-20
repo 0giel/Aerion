@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use launcher_core::accounts::SecretStore;
 use launcher_core::cloud::{
     self, BackupMeta, CloudBackup, CloudConfig, Drive, GoogleApp, GoogleEndpoints, GoogleLogin,
+    WorldSync,
 };
 use launcher_core::instances::worlds;
 use launcher_core::{Error, ErrorInfo, Result};
@@ -301,6 +302,65 @@ pub async fn set_world(state: &AppState, id: &str, folder: &str, on: bool) -> Re
     Ok(c.worlds_of(id))
 }
 
+/// A world chosen for the cloud and where its copy stands on this computer.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudWorld {
+    pub instance_id: String,
+    /// `None` when the instance is gone.
+    pub instance_name: Option<String>,
+    pub folder: String,
+    /// The world's name in the game, when it is on this computer.
+    pub name: Option<String>,
+    pub state: WorldSync,
+}
+
+/// Every world chosen for the cloud, in every instance, without asking Google (copies on the
+/// Drive come from `cloud_backups`).
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_overview(state: State<'_, AppState>) -> CmdResult<Vec<CloudWorld>> {
+    let c = load(&state).await;
+    let mut out = Vec::new();
+    let instances = state.instances.list().await;
+    let mut by_instance: std::collections::BTreeMap<&str, Vec<&str>> = Default::default();
+    for key in &c.worlds {
+        if let Some((id, folder)) = key.split_once('/') {
+            by_instance.entry(id).or_default().push(folder);
+        }
+    }
+    for (id, folders) in by_instance {
+        let inst = instances.iter().find(|i| i.id == id);
+        let game = inst.and_then(|i| state.instances.game_dir_of(i).ok());
+        let found = match game.clone() {
+            Some(g) => launcher_core::util::blocking(move || Ok(worlds::list_worlds(&g)))
+                .await
+                .unwrap_or_default(),
+            None => Vec::new(),
+        };
+        for folder in folders {
+            let name = found
+                .iter()
+                .find(|w| w.folder == folder)
+                .map(|w| w.name.clone());
+            let changed = game.as_deref().and_then(|g| worlds::last_change(g, folder));
+            let busy = state.cloud.busy().contains(&cloud::world_key(id, folder));
+            out.push(CloudWorld {
+                instance_id: id.to_owned(),
+                instance_name: inst.map(|i| i.name.clone()),
+                folder: folder.to_owned(),
+                name,
+                state: if busy {
+                    WorldSync::Uploading
+                } else {
+                    c.sync_state(id, folder, changed)
+                },
+            });
+        }
+    }
+    Ok(out)
+}
+
 /// What the game's world list shows: whether the cloud is on, and this instance's chosen worlds.
 pub async fn for_game(app: &AppHandle, id: &str) -> Result<serde_json::Value> {
     let state = app.state::<AppState>();
@@ -560,10 +620,11 @@ pub async fn after_game(app: &AppHandle, id: &str) {
         return;
     };
     for folder in c.worlds_of(id) {
-        let Some(changed) = worlds::last_change(&game, &folder) else {
-            continue;
-        };
-        if c.uploaded.get(&cloud::world_key(id, &folder)) == Some(&changed) {
+        let changed = worlds::last_change(&game, &folder);
+        if matches!(
+            c.sync_state(id, &folder, changed),
+            WorldSync::Synced | WorldSync::Missing
+        ) {
             continue;
         }
         if let Err(e) = spawn_upload(app, &state, id, &folder).await {

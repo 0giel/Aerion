@@ -6,7 +6,7 @@
   import { toasts } from "../../stores/toasts.svelte";
   import { cloud } from "../../stores/cloud.svelte";
   import { commands, errorMessage, worldIconUrl, type Instance } from "../../api";
-  import type { CloudBackup, WorldBackup, WorldInfo } from "../../bindings";
+  import type { CloudBackup, WorldBackup, WorldInfo, WorldSync } from "../../bindings";
   import { formatRelative, t } from "../../i18n/index.svelte";
 
   let { instance }: { instance: Instance } = $props();
@@ -16,6 +16,7 @@
   const running = $derived(!!app.running[instance.id]);
   let cloudOn = $state.raw<string[]>([]);
   let cloudList = $state.raw<CloudBackup[]>([]);
+  let cloudState = $state.raw<Record<string, WorldSync>>({});
 
   const size = (b: number) =>
     b > 1 << 30 ? `${(b / (1 << 30)).toFixed(1)} GB` : `${Math.max(0.1, b / (1 << 20)).toFixed(1)} MB`;
@@ -37,9 +38,14 @@
     if (!cloud.ready) {
       cloudOn = [];
       cloudList = [];
+      cloudState = {};
       return;
     }
-    [cloudOn, cloudList] = await Promise.all([commands.cloudWorlds(id).catch(() => []), cloud.backups()]);
+    const [all, list] = await Promise.all([cloud.overview(), cloud.backups()]);
+    const mine = all.filter((w) => w.instanceId === id);
+    cloudOn = mine.map((w) => w.folder);
+    cloudState = Object.fromEntries(mine.map((w) => [w.folder, w.state]));
+    cloudList = list;
   }
   $effect(() => {
     if (!cloud.status) void cloud.load();
@@ -71,6 +77,7 @@
     } catch (e) {
       cloud.fail(e);
     }
+    void loadCloud();
   }
 
   async function upload(w: WorldInfo) {
@@ -112,6 +119,16 @@
     } finally {
       busy = null;
     }
+  }
+
+  /** Where the copy of a chosen world stands: icon, colour and words. */
+  function syncLook(w: WorldInfo) {
+    let st = uploading(w.name) ? "uploading" : (cloudState[w.folder] ?? "never");
+    // No copy left on the Drive (deleted there by hand): not sent after all.
+    if ((st === "synced" || st === "pending") && !cloudOf(w.folder).length) st = "never";
+    const icon = st === "synced" ? "cloudCheck" : "cloudUp";
+    const tone = st === "synced" ? "ok" : st === "uploading" ? "busy" : "warn";
+    return { icon, tone, label: t(`cloud.state.${st}`) };
   }
 
   const cloudOf = (folder: string) =>
@@ -209,7 +226,9 @@
           <div class="col gap-1 grow" style="min-width:0">
             <strong class="truncate">{w.name}</strong>
             <span class="tiny faint truncate"
-              >{w.folder} · {formatRelative(w.lastPlayed)} · {size(w.sizeBytes)}</span
+              >{w.folder} · {formatRelative(w.lastPlayed)} · {size(w.sizeBytes)}{#if cloud.ready && on}&nbsp;· <span
+                  class="sync {syncLook(w).tone}">{syncLook(w).label}</span
+                >{/if}</span
             >
           </div>
           {#if cloud.ready}
@@ -229,8 +248,13 @@
               class="icon-btn sm cloud-toggle"
               aria-pressed={on}
               aria-label={t("instance.worlds.cloudToggle")}
-              title={on ? t("instance.worlds.cloudOn") : t("instance.worlds.cloudOff")}
-              onclick={() => toggleCloud(w)}><Icon name={on ? "cloudCheck" : "cloud"} size={16} /></button
+              title={on
+                ? `${t("instance.worlds.cloudOn")} · ${syncLook(w).label}`
+                : t("instance.worlds.cloudOff")}
+              onclick={() => toggleCloud(w)}
+              ><span class={on ? syncLook(w).tone : ""}
+                ><Icon name={on ? syncLook(w).icon : "cloud"} size={16} /></span
+              ></button
             >
           {/if}
           <button
@@ -376,8 +400,20 @@
   .backups.flat {
     padding-left: 0;
   }
-  .cloud-toggle[aria-pressed="true"] {
+  .cloud-toggle > span {
+    display: grid;
+  }
+  .ok {
+    color: var(--c-success);
+  }
+  .warn {
+    color: var(--c-warning);
+  }
+  .busy {
     color: var(--c-accent);
+  }
+  .sync {
+    font-weight: 600;
   }
   .cloud-ask {
     padding: 0.55rem 0.8rem;

@@ -654,6 +654,17 @@ kbd,
     transform: rotate(360deg);
   }
 }
+/* The default busy circle; components may size their own. */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--c-accent-soft);
+  border-top-color: var(--c-accent);
+  animation: spin 0.8s linear infinite;
+}
 @keyframes fade-up {
   from {
     opacity: 0;

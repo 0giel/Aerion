@@ -757,6 +757,23 @@ impl Default for CloudConfig {
     }
 }
 
+/// Where a world's cloud copy stands, as far as this computer knows.
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(rename_all = "camelCase")]
+pub enum WorldSync {
+    /// The last upload has the world as it is now.
+    Synced,
+    /// Played since the last upload.
+    Pending,
+    /// Never uploaded from this computer.
+    Never,
+    /// Being uploaded right now.
+    Uploading,
+    /// The world (or its instance) isn't on this computer.
+    Missing,
+}
+
 pub fn world_key(instance_id: &str, folder: &str) -> String {
     format!("{instance_id}/{folder}")
 }
@@ -779,6 +796,18 @@ impl CloudConfig {
         let bytes = serde_json::to_vec_pretty(self).map_err(|e| Error::parse("cloud.json", e))?;
         tokio::fs::write(&tmp, bytes).await.at(&tmp)?;
         tokio::fs::rename(&tmp, &path).await.at(&path)
+    }
+
+    /// `changed` is the world's [`crate::instances::worlds::last_change`] (`None`: no such world).
+    pub fn sync_state(&self, instance_id: &str, folder: &str, changed: Option<i64>) -> WorldSync {
+        let Some(changed) = changed else {
+            return WorldSync::Missing;
+        };
+        match self.uploaded.get(&world_key(instance_id, folder)) {
+            None => WorldSync::Never,
+            Some(&at) if at == changed => WorldSync::Synced,
+            Some(_) => WorldSync::Pending,
+        }
     }
 
     /// Chosen worlds of one instance.
@@ -1112,5 +1141,16 @@ mod tests {
         c.save(dir.path()).await.unwrap();
         let back = CloudConfig::load(dir.path()).await;
         assert_eq!(back.worlds_of("inst"), ["Świat"]);
+    }
+
+    #[test]
+    fn sync_state_follows_the_last_upload() {
+        let mut c = CloudConfig::default();
+        assert_eq!(c.sync_state("i", "W", None), WorldSync::Missing);
+        assert_eq!(c.sync_state("i", "W", Some(10)), WorldSync::Never);
+        c.uploaded.insert(world_key("i", "W"), 10);
+        assert_eq!(c.sync_state("i", "W", Some(10)), WorldSync::Synced);
+        assert_eq!(c.sync_state("i", "W", Some(11)), WorldSync::Pending);
+        assert_eq!(c.sync_state("j", "W", Some(10)), WorldSync::Never);
     }
 }
