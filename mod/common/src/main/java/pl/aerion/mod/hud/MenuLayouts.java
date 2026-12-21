@@ -298,7 +298,7 @@ abstract class MenuLayouts extends MenuNav {
 			return;
 		}
 		Icons.draw(g, detail, inspX, top + 9, 11, accent);
-		Txt.Display.draw(g, ellipsize(name(detail), inspW - 80), inspX + 15, top + 14, HEADING, text);
+		Txt.Display.draw(g, heading(name(detail), inspW - 80), inspX + 15, top + 14, HEADING, text);
 		boolean on = enabled(cfg, detail);
 		int sx = inspX + inspW - 62;
 		switchAt("head" + detail, sx, top + 9, on);
@@ -530,7 +530,7 @@ abstract class MenuLayouts extends MenuNav {
 				// A section's own menu: its name at the top.
 				block(px - 2, top + 6, 16, 17, accent);
 				Icons.draw(g, navIcon(section), px + 1, top + 9, 10, accentText);
-				Txt.Display.draw(g, ellipsize(Lang.tr("aerion.nav." + navKey(section)), pw - 54), px + 19, top + 14, HEADING, text);
+				Txt.Display.draw(g, heading(Lang.tr("aerion.nav." + navKey(section)), pw - 54), px + 19, top + 14, HEADING, text);
 			} else {
 				// The block motif behind the icon, the name, then on/off and the switch.
 				block(px - 2, top + 6, 16, 17, accent);
@@ -539,7 +539,7 @@ abstract class MenuLayouts extends MenuNav {
 				int sx = px + pw - 58;
 				String state = Lang.tr(on ? "aerion.state.on" : "aerion.state.off");
 				float stw = Txt.width(state, SMALL);
-				Txt.Display.draw(g, ellipsize(name(id), Math.round(pw - 84 - stw)), px + 19, top + 11, HEADING, text);
+				Txt.Display.draw(g, heading(name(id), Math.round(pw - 84 - stw)), px + 19, top + 11, HEADING, text);
 				Txt.draw(g, state, sx - 5 - stw, top + 14, SMALL, on ? Colors.mix(muted, text, 0.5f) : muted);
 				switchAt("head" + id, sx, top + 9, on);
 				for (int i = 0; i < descLines.size(); i++) {
@@ -623,7 +623,7 @@ abstract class MenuLayouts extends MenuNav {
 		});
 		String id = detail;
 		Icons.draw(g, id, px + 17, py + 4, 11, accent);
-		Txt.Display.draw(g, ellipsize(name(id), pw - 66), px + 32, py + 9, HEADING, text);
+		Txt.Display.draw(g, heading(name(id), pw - 66), px + 32, py + 9, HEADING, text);
 		boolean on = enabled(cfg, id);
 		int sx = px + pw - 20;
 		switchAt("head" + id, sx, py + 4, on);

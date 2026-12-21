@@ -221,6 +221,10 @@ pub struct HudFeatures {
     pub streamer: FeatureOptions,
     /// The inside of shulker boxes as a grid in their tooltip; on unless switched off.
     pub shulker_preview: OnFeature,
+    /// A horse's (donkey's, llama's, camel's) stats in its inventory (`options.score`: a horse's
+    /// score after the title, `options.beside`: on a card beside the window even without a
+    /// chest); on unless switched off.
+    pub mount_stats: OnFeature,
     /// Quick moving in inventories: Shift + drag moves stacks (`options.drag`), the wheel moves
     /// single items (`options.wheel`, `options.wheelInvert`); on unless switched off.
     pub quick_move: OnFeature,
@@ -568,6 +572,7 @@ impl HudConfig {
                 &self.features.tnt_timer.options,
                 &self.features.streamer.options,
                 &self.features.shulker_preview.options,
+                &self.features.mount_stats.options,
                 &self.features.quick_move.options,
                 &self.features.background_fps.options,
                 &self.features.reconnect.options,

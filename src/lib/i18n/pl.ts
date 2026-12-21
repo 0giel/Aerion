@@ -2222,6 +2222,9 @@ const pl: Dict = {
       particlesHint: "Ile widać każdej cząsteczki (0% ją ukrywa). Ustawisz w menu gry.",
       shulkerPreview: "Podgląd shulkerów",
       shulkerPreviewHint: "Zawartość shulkera jako siatka przedmiotów w jego opisie.",
+      mountStats: "Staty wierzchowca",
+      mountStatsHint:
+        "Prędkość, skok, zdrowie i ocena konia w jego ekwipunku; także osła, muła, lamy i wielbłąda.",
       quickMove: "Szybkie przenoszenie",
       quickMoveHint:
         "W skrzyniach i ekwipunku: Shift + przeciągnięcie przenosi każdy mijany stos; kółko myszy nad stosem przenosi po jednej sztuce.",

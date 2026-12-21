@@ -34,7 +34,7 @@ abstract class MenuBase {
 	static final int ROW = 16, SIDE = 104, GAP = 5;
 	/** Space inside a setting's own panel: above and below its row, and on the sides. */
 	static final int ROW_PAD = 4, ROW_IN = 8;
-	static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "quickMove", "effects", "wheel", "hotkeys", "packSets", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "worldColor", "particles", "fog", "skinLayers"};
+	static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "mountStats", "quickMove", "effects", "wheel", "hotkeys", "packSets", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "worldColor", "particles", "fog", "skinLayers"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
 	static final String[] SOUND_GROUPS = {"all", "recent", "block", "entity", "item", "ambient", "music", "other"};
@@ -256,6 +256,7 @@ abstract class MenuBase {
 			Map.entry("mirrors", List.of(Option.number("size", 16, 5, 60), Option.number("opacity", 100, 20, 100), Option.toggle("title", true), Option.select("shareQuality", "high", "low", "medium", "high", "max"), Option.toggle("shareSound", true), Option.number("othersVolume", 80, 0, 100), Option.number("fps", 12, 2, 30), Option.select("quality", "medium", "low", "medium", "high"),
 					Option.select("shape", "curve", "curve", "straight"), Option.toggle("handle", true))),
 			Map.entry("shulkerPreview", List.of(Option.toggle("withKey", true))),
+			Map.entry("mountStats", List.of(Option.toggle("score", true), Option.toggle("beside", false))),
 			Map.entry("screenshots", List.of(Option.toggle("buttons", true), Option.toggle("autoCopy", false))),
 			Map.entry("heldItem", List.of(Option.toggle("split", false), Option.number("scale", 100, 30, 150), Option.number("x", 0, -100, 100), Option.number("y", 0, -100, 100), Option.number("z", 0, -100, 100),
 					Option.number("offScale", 100, 30, 150), Option.number("offX", 0, -100, 100), Option.number("offY", 0, -100, 100), Option.number("offZ", 0, -100, 100))),
@@ -642,7 +643,7 @@ abstract class MenuBase {
 	}
 
 	/** Features that work until switched off (as the features themselves read hud.json). */
-	static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory", "backgroundFps", "reconnect", "screenshots", "invSearch", "tooltips");
+	static final java.util.Set<String> ON_BY_DEFAULT = java.util.Set.of("zoom", "mountStats", "badges", "sounds", "inventory", "food", "shulkerPreview", "quickMove", "mapMemory", "backgroundFps", "reconnect", "screenshots", "invSearch", "tooltips");
 
 	public static boolean enabled(HudConfig cfg, String id) {
 		// Hotkeys keep their switch with their list (commands.json), not in hud.json.
@@ -747,7 +748,7 @@ abstract class MenuBase {
 		{"move", "toggleSprint", "toggleSneak"},
 		{"light", "fullbright", "lightLevels", "worldLook", "fog", "chunkBorders", "blockOutline", "effects", "particles", "clearGlass", "itemPhysics"},
 		{"combat", "hitboxes", "hitColor", "tntTimer", "ownName", "nameTags", "skinLayers"},
-		{"chat", "chat", "food", "shulkerPreview", "quickMove", "invSearch", "tooltips", "badges", "tabList", "toasts"},
+		{"chat", "chat", "food", "shulkerPreview", "mountStats", "quickMove", "invSearch", "tooltips", "badges", "tabList", "toasts"},
 		{"tools", "wheel", "hotkeys", "packSets", "streamer", "screens", "screenshots", "backgroundFps", "reconnect", "mapMemory"}
 	};
 	static String[][] hudGroups, gameGroups;
@@ -1186,6 +1187,19 @@ abstract class MenuBase {
 
 	/** Cut texts by text, width and size: measuring letter by letter every frame adds up. */
 	static final Map<String, String> CUT = new HashMap<>();
+
+	/** A heading cut to the width, measured in the heading font it is drawn in. */
+	static String heading(String s, int width) {
+		if (Txt.Display.width(s, HEADING) <= width) return s;
+		String key = s + '\u0000' + width + "\u0000h";
+		String cut = CUT.get(key);
+		if (cut != null) return cut;
+		String t = s;
+		while (t.length() > 1 && Txt.Display.width(t + "…", HEADING) > width) t = t.substring(0, t.length() - 1);
+		if (CUT.size() > 4000) CUT.clear();
+		CUT.put(key, t + "…");
+		return t + "…";
+	}
 
 	static String ellipsize(String s, int width, float size) {
 		if (Txt.width(s, size) <= width) return s;

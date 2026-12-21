@@ -673,7 +673,7 @@ abstract class MenuMods extends MenuCloud {
 			Txt.Display.center(g, title.isEmpty() ? "?" : title.substring(0, title.offsetByCodePoints(0, 1)).toUpperCase(Locale.ROOT), px + ps / 2f, y + ps / 2f, HEADING, muted);
 		}
 		int tx = px + ps + 8, room = x + colW - tx;
-		Txt.Display.draw(g, ellipsize(title, room), tx, y + 7, HEADING, text);
+		Txt.Display.draw(g, heading(title, room), tx, y + 7, HEADING, text);
 		List<String> about = new ArrayList<>();
 		String author = !in.author.isEmpty() ? in.author : h != null && h.author != null ? h.author : "";
 		if (!author.isEmpty()) about.add(Lang.tr("aerion.add.by").replace("{}", author));

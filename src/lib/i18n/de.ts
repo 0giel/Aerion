@@ -2283,6 +2283,9 @@ const de: Dict = {
         "Wie viel du von jedem Partikel siehst (0% versteckt ihn). Einstellbar im Menü des Spiels.",
       shulkerPreview: "Shulkerkisten-Vorschau",
       shulkerPreviewHint: "Was in einer Shulkerkiste ist, als Gitter aus Gegenständen in ihrem Tooltip.",
+      mountStats: "Reittierwerte",
+      mountStatsHint:
+        "Tempo, Sprung, Leben und Wertung eines Pferdes in seinem Inventar; auch bei Esel, Maultier, Lama und Kamel.",
       quickMove: "Schnelles Verschieben",
       quickMoveHint:
         "In Truhen und im Inventar: Umschalt + Ziehen verschiebt jeden überfahrenen Stapel; das Mausrad über einem Stapel verschiebt jeweils einen Gegenstand.",

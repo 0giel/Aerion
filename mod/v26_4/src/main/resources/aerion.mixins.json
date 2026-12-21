@@ -22,6 +22,7 @@
 		"CloudDisguiseMixin",
 		"ChatComponentMixin",
 		"ContainerScreenMixin",
+		"MountScreenMixin",
 		"HudMixin",
 		"ClockInstanceMixin",
 		"LevelRendererMixin",

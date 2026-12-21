@@ -32,6 +32,7 @@
     "ownName",
     "streamer",
     "shulkerPreview",
+    "mountStats",
     "quickMove",
     "backgroundFps",
     "reconnect",

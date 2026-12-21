@@ -1395,6 +1395,12 @@ export type HudFeatures_Deserialize = {
 	/**  The inside of shulker boxes as a grid in their tooltip; on unless switched off. */
 	shulkerPreview?: OnFeature_Deserialize,
 	/**
+	 *  A horse's (donkey's, llama's, camel's) stats in its inventory (`options.score`: a horse's
+	 *  score after the title, `options.beside`: on a card beside the window even without a
+	 *  chest); on unless switched off.
+	 */
+	mountStats?: OnFeature_Deserialize,
+	/**
 	 *  Quick moving in inventories: Shift + drag moves stacks (`options.drag`), the wheel moves
 	 *  single items (`options.wheel`, `options.wheelInvert`); on unless switched off.
 	 */
@@ -1542,6 +1548,12 @@ export type HudFeatures_Serialize = {
 	streamer: FeatureOptions_Serialize,
 	/**  The inside of shulker boxes as a grid in their tooltip; on unless switched off. */
 	shulkerPreview: OnFeature_Serialize,
+	/**
+	 *  A horse's (donkey's, llama's, camel's) stats in its inventory (`options.score`: a horse's
+	 *  score after the title, `options.beside`: on a card beside the window even without a
+	 *  chest); on unless switched off.
+	 */
+	mountStats: OnFeature_Serialize,
 	/**
 	 *  Quick moving in inventories: Shift + drag moves stacks (`options.drag`), the wheel moves
 	 *  single items (`options.wheel`, `options.wheelInvert`); on unless switched off.

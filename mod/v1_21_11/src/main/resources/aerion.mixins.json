@@ -21,6 +21,7 @@
 		"CloudDisguiseMixin",
 		"ChatComponentMixin",
 		"ContainerScreenMixin",
+		"MountScreenMixin",
 		"GameRendererMixin",
 		"GuiGraphicsMixin",
 		"GuiMixin",

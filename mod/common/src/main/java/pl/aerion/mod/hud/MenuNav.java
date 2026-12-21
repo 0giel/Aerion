@@ -689,7 +689,7 @@ abstract class MenuNav extends MenuMods {
 		if (docked) {
 			// No list to go back to: the layout behind is where another module is picked.
 			Icons.draw(g, id, mx, my + 1, 12, accent);
-			Txt.Display.draw(g, ellipsize(name(id), w - 46), mx + 16, my + 7, HEADING, text);
+			Txt.Display.draw(g, heading(name(id), w - 46), mx + 16, my + 7, HEADING, text);
 		} else {
 			iconButton(mx, my, 14, "back", () -> {
 				detail = null;

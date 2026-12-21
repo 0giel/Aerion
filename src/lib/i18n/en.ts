@@ -2154,6 +2154,9 @@ const en = {
       particlesHint: "How much of each particle you see (0% hides it). Set in the game's menu.",
       shulkerPreview: "Shulker box preview",
       shulkerPreviewHint: "What is inside a shulker box, as a grid of items in its tooltip.",
+      mountStats: "Mount stats",
+      mountStatsHint:
+        "A horse's speed, jump, health and score in its inventory; a donkey's, mule's, llama's or camel's too.",
       quickMove: "Quick moving",
       quickMoveHint:
         "In chests and the inventory: Shift + drag moves every stack passed over; the mouse wheel over a stack moves one item at a time.",

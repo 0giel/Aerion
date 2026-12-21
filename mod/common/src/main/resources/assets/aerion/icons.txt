@@ -42,6 +42,7 @@ stopwatch
 server
 cooldowns
 horseStats
+mountStats
 chunkBorders
 ownName
 mirrors
