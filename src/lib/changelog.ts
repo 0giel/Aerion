@@ -10,6 +10,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.14.2",
+    notes: {
+      pl: [
+        "Mod Aerion 1.19.0: Stan zbroi pokazuje, ile butelek expa trzeba, by naprawić do pełna zbroję z Naprawą (np. „x36”). Opcja „Butelki expa do naprawy” jest włączona od razu.",
+      ],
+      en: [
+        "Aerion mod 1.19.0: Armor status shows how many XP bottles it takes to mend your Mending armor to full (e.g. “x36”). The “XP bottles to mend” option is on by default.",
+      ],
+    },
+  },
+  {
     version: "1.14.1",
     notes: {
       pl: [

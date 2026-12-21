@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **XP bottles to mend (1.14.2, mod 1.19.0):** Armor status shows how many bottles o' enchanting it
+  takes to mend your Mending armor to full.
 - **Smoother pages on Linux (1.14.1):** pages no longer stall for a moment the first time they open
   (Settings went from ~0.35 s to ~0.1 s), and the Settings section list jumps to the right place.
 - **Cloud page (1.14):** world backups on Google Drive in one place, with the space they take, every
