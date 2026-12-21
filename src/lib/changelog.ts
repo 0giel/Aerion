@@ -10,6 +10,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.14.0",
+    notes: {
+      pl: [
+        "Nowa strona Chmura (menu pod głową skina, Ctrl+K): konto Google, ile miejsca zajmują kopie i ile zostało na Dysku, a pod spodem wszystkie światy w chmurze.",
+        "„Wszystkie światy” przy instancji: każdy świat od razu trafia do chmury, a nowe dołączają same. Świat wyłączony ręcznie zostaje wyłączony.",
+        "Sprzątanie miejsca: sortowanie po rozmiarze i dacie oraz „Zostaw tylko najnowsze”, które usuwa starsze kopie wszystkich światów albo jednego.",
+      ],
+      en: [
+        "A new Cloud page (skin head menu, Ctrl+K): your Google account, how much space the copies take and how much is left on the Drive, and every world in the cloud below.",
+        "“All worlds” on an instance: every world goes to the cloud right away and new ones join by themselves. A world switched off by hand stays off.",
+        "Freeing space: sort by size or date, and “Keep only the newest” deletes the older copies of every world or of one.",
+      ],
+    },
+  },
+  {
     version: "1.13.2",
     notes: {
       pl: [

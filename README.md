@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Cloud page (1.14):** world backups on Google Drive in one place, with the space they take, every
+  world of an instance at once (new ones too) and a quick way to keep only the newest copies.
 - **No more random freezes on NVIDIA (1.13.2):** the launcher window on Linux with an NVIDIA card
   no longer stops responding after a few minutes of use.
 - **Easier first steps (1.13.1):** the first start offers Minecraft with the Aerion mod, a mod for
