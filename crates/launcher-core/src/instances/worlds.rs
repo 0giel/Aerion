@@ -52,6 +52,63 @@ pub fn check_folder(folder: &str) -> Result<()> {
     Ok(())
 }
 
+/// The data packs in a world (`saves/<folder>/datapacks`): file and folder names.
+pub fn world_datapacks(game_dir: &Path, folder: &str) -> Result<Vec<String>> {
+    check_folder(folder)?;
+    let dir = game_dir.join("saves").join(folder).join("datapacks");
+    let Ok(read) = std::fs::read_dir(&dir) else {
+        return Ok(Vec::new());
+    };
+    let mut names: Vec<String> = read
+        .flatten()
+        .filter_map(|e| e.file_name().to_str().map(str::to_owned))
+        .collect();
+    names.sort();
+    Ok(names)
+}
+
+/// Puts a data pack from the instance's library (`datapacks/`, where installs go) into the chosen
+/// worlds and takes it out of the others. `file` is the library name without `.disabled`. A world
+/// loads it when it is next opened (or after `/reload`). Copies already in worlds are not updated
+/// when the library's pack is.
+pub fn set_datapack_worlds(game_dir: &Path, file: &str, worlds: &[String]) -> Result<()> {
+    crate::util::fs::safe_file_name(file)?;
+    for w in worlds {
+        check_folder(w)?;
+    }
+    let library = game_dir.join("datapacks");
+    let src = [library.join(file), library.join(format!("{file}.disabled"))]
+        .into_iter()
+        .find(|p| p.is_file())
+        .ok_or_else(|| Error::NotADataPack(file.to_owned()))?;
+    if !worlds.is_empty() {
+        let ok = crate::util::archive::list_zip_entries(&src)
+            .map(|names| names.iter().any(|n| n == "pack.mcmeta"))
+            .unwrap_or(false);
+        if !ok {
+            return Err(Error::NotADataPack(file.to_owned()));
+        }
+    }
+    let saves = game_dir.join("saves");
+    for world in list_worlds(game_dir) {
+        let dest = saves.join(&world.folder).join("datapacks").join(file);
+        if worlds.contains(&world.folder) {
+            if dest.is_file() {
+                continue;
+            }
+            let dir = saves.join(&world.folder).join("datapacks");
+            std::fs::create_dir_all(&dir).at(&dir)?;
+            // Copied under another name first, so a world never sees half a file.
+            let tmp = dir.join(format!(".{file}.copying"));
+            std::fs::copy(&src, &tmp).at(&tmp)?;
+            std::fs::rename(&tmp, &dest).at(&dest)?;
+        } else if dest.is_file() {
+            std::fs::remove_file(&dest).at(&dest)?;
+        }
+    }
+    Ok(())
+}
+
 fn backups_dir(instance_dir: &Path) -> PathBuf {
     instance_dir
         .join(crate::paths::INSTANCE_BACKUPS)
@@ -327,6 +384,70 @@ pub fn delete_backup(instance_dir: &Path, file: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn pack(path: &Path, mcmeta: bool) {
+        let mut z = ZipBuilder::create(path).unwrap();
+        if mcmeta {
+            z.add_bytes(
+                "pack.mcmeta",
+                br#"{"pack":{"pack_format":1,"description":"t"}}"#,
+            )
+            .unwrap();
+        }
+        z.add_bytes("data/t/function/a.mcfunction", b"say hi")
+            .unwrap();
+        z.finish().unwrap();
+    }
+
+    #[test]
+    fn datapacks_go_into_chosen_worlds_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let game = dir.path();
+        for name in ["A", "B"] {
+            let world = game.join("saves").join(name);
+            std::fs::create_dir_all(&world).unwrap();
+            std::fs::write(world.join("level.dat"), b"x").unwrap();
+        }
+        std::fs::create_dir_all(game.join("datapacks")).unwrap();
+        pack(&game.join("datapacks/p.zip"), true);
+        // Into A, whose datapacks folder doesn't exist yet.
+        set_datapack_worlds(game, "p.zip", &["A".into()]).unwrap();
+        assert_eq!(world_datapacks(game, "A").unwrap(), vec!["p.zip"]);
+        assert!(world_datapacks(game, "B").unwrap().is_empty());
+        // Moved to B: taken out of A.
+        set_datapack_worlds(game, "p.zip", &["B".into()]).unwrap();
+        assert!(world_datapacks(game, "A").unwrap().is_empty());
+        assert_eq!(world_datapacks(game, "B").unwrap(), vec!["p.zip"]);
+        // A switched-off library entry still works.
+        std::fs::rename(
+            game.join("datapacks/p.zip"),
+            game.join("datapacks/p.zip.disabled"),
+        )
+        .unwrap();
+        set_datapack_worlds(game, "p.zip", &["A".into(), "B".into()]).unwrap();
+        assert_eq!(world_datapacks(game, "A").unwrap(), vec!["p.zip"]);
+        set_datapack_worlds(game, "p.zip", &[]).unwrap();
+        assert!(world_datapacks(game, "A").unwrap().is_empty());
+    }
+
+    #[test]
+    fn datapack_names_and_contents_are_checked() {
+        let dir = tempfile::tempdir().unwrap();
+        let game = dir.path();
+        std::fs::create_dir_all(game.join("saves/A")).unwrap();
+        std::fs::write(game.join("saves/A/level.dat"), b"x").unwrap();
+        std::fs::create_dir_all(game.join("datapacks")).unwrap();
+        pack(&game.join("datapacks/mod.jar"), false);
+        assert!(matches!(
+            set_datapack_worlds(game, "mod.jar", &["A".into()]),
+            Err(Error::NotADataPack(_))
+        ));
+        assert!(set_datapack_worlds(game, "../x.zip", &["A".into()]).is_err());
+        pack(&game.join("datapacks/p.zip"), true);
+        assert!(set_datapack_worlds(game, "p.zip", &["../A".into()]).is_err());
+        assert!(world_datapacks(game, "..").is_err());
+        assert!(!game.join("saves/A/datapacks/mod.jar").exists());
+    }
 
     #[test]
     fn join_world_setting_finds_existing_worlds_only() {

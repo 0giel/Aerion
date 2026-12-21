@@ -33,6 +33,32 @@ pub async fn list_worlds(state: State<'_, AppState>, id: String) -> CmdResult<Ve
     blocking(move || Ok(worlds::list_worlds(&game))).await
 }
 
+/// The data packs in one world (file and folder names).
+#[tauri::command]
+#[specta::specta]
+pub async fn world_datapacks(
+    state: State<'_, AppState>,
+    id: String,
+    folder: String,
+) -> CmdResult<Vec<String>> {
+    let game = state.instances.game_dir(&id)?;
+    blocking(move || worlds::world_datapacks(&game, &folder)).await
+}
+
+/// Puts a data pack from the instance's library into these worlds and out of the others. Allowed
+/// while the game runs: a world picks it up when it is next opened.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_datapack_worlds(
+    state: State<'_, AppState>,
+    id: String,
+    file: String,
+    worlds: Vec<String>,
+) -> CmdResult<()> {
+    let game = state.instances.game_dir(&id)?;
+    blocking(move || worlds::set_datapack_worlds(&game, &file, &worlds)).await
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn list_world_backups(

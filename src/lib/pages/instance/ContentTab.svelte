@@ -7,6 +7,7 @@
   import Icon from "../../components/Icon.svelte";
   import VersionsModal from "./VersionsModal.svelte";
   import ReplacementsModal from "./ReplacementsModal.svelte";
+  import DatapackWorldsModal from "./DatapackWorldsModal.svelte";
   import ProjectView from "../mods/ProjectView.svelte";
   import { router } from "../../stores/router.svelte";
   import { ui } from "../../stores/ui.svelte";
@@ -39,8 +40,13 @@
     { kind: "shader" as ContentKind, key: "instance.content.shaders", icon: "sparkles" },
     { kind: "dataPack" as ContentKind, key: "instance.content.dataPacks", icon: "database" },
   ].filter((k) => !horizon || k.kind === "resourcePack" || k.kind === "dataPack");
+  // Opened on one list when asked (e.g. data packs after installing one), else mods or packs.
   let kind = $state<ContentKind>(
-    ["vanilla", "horizon"].includes(untrack(() => instance.loader)) ? "resourcePack" : "mod",
+    untrack(() => router.params.kind) === "dataPack"
+      ? "dataPack"
+      : ["vanilla", "horizon"].includes(untrack(() => instance.loader))
+        ? "resourcePack"
+        : "mod",
   );
   let entries = $state.raw<ContentEntry[]>([]);
   let filter = $state("");
@@ -58,6 +64,9 @@
   } | null>(null);
   let replacingOpen = $state(false);
   let depProject = $state.raw<ProjectSummary | null>(null);
+  /** The data pack whose worlds are being picked. */
+  let packWorlds = $state.raw<ContentEntry | null>(null);
+  let packWorldsOpen = $state(false);
 
   /** The performance pack against this instance (`null` where it isn't offered). */
   let boost = $state.raw<BoostItem[] | null>(null);
@@ -494,6 +503,11 @@
               ><Icon name="external" size={15} /></button
             >
           {/if}
+          {#if e.kind === "dataPack"}
+            <button class="btn sm" onclick={() => ((packWorlds = e), (packWorldsOpen = true))}
+              ><Icon name="globe" size={14} />{t("instance.content.dataPackWorlds")}</button
+            >
+          {/if}
           <button
             class="switch-mini"
             role="switch"
@@ -510,6 +524,14 @@
   {/if}
 </div>
 
+{#if packWorlds}
+  <DatapackWorldsModal
+    bind:open={packWorldsOpen}
+    {instance}
+    file={packWorlds.fileName}
+    title={packWorlds.title}
+  />
+{/if}
 {#if versionsFor}
   <VersionsModal bind:open={versionsOpen} {instance} entry={versionsFor} onchanged={load} />
 {/if}

@@ -368,8 +368,9 @@ const de: Dict = {
       restartHint:
         "Geänderte Mods wirken nach einem Neustart. Du kommst in dieselbe Welt oder auf denselben Server zurück.",
       restart: "Neu starten und zurückkehren",
+      dataPackWorlds: "Welten…",
       dataPacksHint:
-        "Datenpakete hier sind eine Bibliothek – kopiere sie in den datapacks-Ordner einer Welt oder nutze eine Mod für globale Datenpakete.",
+        "Datenpakete gelten pro Welt. Klicke bei einem Paket auf „Welten“ und wähle, in welchen es sein soll.",
     },
     worlds: {
       hint: "Sichere eine Welt vor großen Änderungen. Automatische Sicherungen (die letzten 3 pro Welt) entstehen vor Mod-Updates und Versionswechseln.",
@@ -2436,6 +2437,14 @@ const de: Dict = {
       hotbar_9: "Schnellzugriffsplatz 9",
     },
   },
+  dataPackWorlds: {
+    title: "Welten mit {name}",
+    hint: "Schalte das Paket in den gewünschten Welten ein. Eine Welt lädt es beim nächsten Öffnen.",
+    running: "Das Spiel läuft: Gib in einer offenen Welt /reload ein, um die Änderung zu laden.",
+    none: "Diese Instanz hat noch keine Welten. Erstelle eine im Spiel und komm zurück.",
+    added: "Das Datenpaket ist in der Instanz. Wähle die Welten, in denen es wirken soll.",
+    choose: "Welten wählen",
+  },
   palette: {
     placeholder: "Befehl eingeben oder suchen…",
     empty: "Keine Treffer",
@@ -2448,6 +2457,9 @@ const de: Dict = {
     hint: "Strg K",
   },
   errors: {
+    dataPack: {
+      notDataPack: "{name} ist kein Datenpaket (keine pack.mcmeta).",
+    },
     cloud: {
       unavailable: "Diese Launcher-Version hat keine Cloud-Backups.",
       reconnect:

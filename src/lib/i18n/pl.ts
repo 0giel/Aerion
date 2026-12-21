@@ -364,8 +364,9 @@ const pl: Dict = {
       restartTitle: "Gra jest uruchomiona",
       restartHint: "Zmienione mody zadziałają po restarcie. Wrócisz do tego samego świata albo serwera.",
       restart: "Uruchom ponownie i wróć",
+      dataPackWorlds: "Światy…",
       dataPacksHint:
-        "Paczki danych tutaj to biblioteka — skopiuj je do folderu datapacks wybranego świata albo użyj moda do globalnych paczek danych.",
+        "Paczki danych działają w światach. Kliknij „Światy” przy paczce i zaznacz, w których ma być.",
     },
     worlds: {
       hint: "Zrób kopię świata przed dużymi zmianami. Automatyczne kopie (ostatnie 3 na świat) powstają przed aktualizacją modów i zmianą wersji.",
@@ -2371,6 +2372,14 @@ const pl: Dict = {
       hotbar_9: "Slot paska 9",
     },
   },
+  dataPackWorlds: {
+    title: "Światy z paczką {name}",
+    hint: "Włącz paczkę w wybranych światach. Świat wczyta ją przy następnym wejściu.",
+    running: "Gra jest włączona: w otwartym świecie wpisz /reload, żeby wczytać zmiany.",
+    none: "Ta instancja nie ma jeszcze światów. Utwórz świat w grze i wróć tutaj.",
+    added: "Paczka danych jest w instancji. Wybierz światy, w których ma działać.",
+    choose: "Wybierz światy",
+  },
   palette: {
     placeholder: "Wpisz polecenie lub szukaj…",
     empty: "Brak wyników",
@@ -2383,6 +2392,9 @@ const pl: Dict = {
     hint: "Ctrl K",
   },
   errors: {
+    dataPack: {
+      notDataPack: "{name} nie jest paczką danych (brak pack.mcmeta).",
+    },
     cloud: {
       unavailable: "Ta wersja launchera nie ma kopii w chmurze.",
       reconnect: "Połączenie z Dyskiem Google wygasło. Połącz ponownie w Ustawienia → Dane.",

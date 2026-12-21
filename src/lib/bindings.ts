@@ -231,6 +231,13 @@ export const commands = {
 	/**  Validate and store (or remove) the user's CurseForge API key in the OS keyring. */
 	setCurseforgeKey: (key: string | null) => __TAURI_INVOKE<CurseForgeStatus>("set_curseforge_key", { key }),
 	listWorlds: (id: string) => __TAURI_INVOKE<WorldInfo[]>("list_worlds", { id }),
+	/**  The data packs in one world (file and folder names). */
+	worldDatapacks: (id: string, folder: string) => __TAURI_INVOKE<string[]>("world_datapacks", { id, folder }),
+	/**
+	 *  Puts a data pack from the instance's library into these worlds and out of the others. Allowed
+	 *  while the game runs: a world picks it up when it is next opened.
+	 */
+	setDatapackWorlds: (id: string, file: string, worlds: string[]) => __TAURI_INVOKE<null>("set_datapack_worlds", { id, file, worlds }),
 	/**
 	 *  Upload the crash report (or the latest log) of an instance to mclo.gs and return the link.
 	 *  Only files inside the instance's game folder are accepted.

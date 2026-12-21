@@ -344,8 +344,9 @@ const en = {
       restartTitle: "The game is running",
       restartHint: "Changed mods start working after a restart. You come back to the same world or server.",
       restart: "Restart and come back",
+      dataPackWorlds: "Worlds…",
       dataPacksHint:
-        "Data packs here are a library — copy them into a world's datapacks folder or use a global data pack mod.",
+        "Data packs work per world. Click “Worlds” next to a pack and tick the worlds it should be in.",
     },
     worlds: {
       hint: "Back up a world before big changes. Automatic backups (last 3 per world) are made before mod updates and version changes.",
@@ -2296,6 +2297,14 @@ const en = {
       hotbar_9: "Hotbar slot 9",
     },
   },
+  dataPackWorlds: {
+    title: "Worlds with {name}",
+    hint: "Turn the pack on in the worlds you want. A world loads it the next time you open it.",
+    running: "The game is running: type /reload in an open world to load the change.",
+    none: "This instance has no worlds yet. Create one in the game and come back.",
+    added: "The data pack is in the instance. Choose the worlds it should work in.",
+    choose: "Choose worlds",
+  },
   palette: {
     placeholder: "Type a command or search…",
     empty: "No matches",
@@ -2308,6 +2317,9 @@ const en = {
     hint: "Ctrl K",
   },
   errors: {
+    dataPack: {
+      notDataPack: "{name} is not a data pack (no pack.mcmeta).",
+    },
     cloud: {
       unavailable: "This build of the launcher has no cloud backups.",
       reconnect: "The Google Drive connection ended. Connect again in Settings → Data.",

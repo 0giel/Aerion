@@ -127,6 +127,10 @@ pub enum Error {
     #[error("{0}")]
     Invalid(String),
 
+    /// A file offered as a data pack has no `pack.mcmeta` at its root.
+    #[error("{0} is not a data pack")]
+    NotADataPack(String),
+
     /// Google Drive isn't built into this copy of the launcher (no client ID).
     #[error("cloud backups are not available in this build")]
     CloudUnavailable,
@@ -338,6 +342,10 @@ impl Error {
                 "instance.folderNotEmpty"
             }
             Error::Invalid(_) => "generic",
+            Error::NotADataPack(name) => {
+                put("name", name.clone());
+                "dataPack.notDataPack"
+            }
             Error::CloudUnavailable => "cloud.unavailable",
             Error::CloudReconnect => "cloud.reconnect",
             Error::Horizon { kind, detail } => {
