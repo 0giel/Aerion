@@ -2452,6 +2452,12 @@ const en = {
       needsMicrosoft: "Changing the skin needs a Microsoft account.",
     },
   },
+  tray: {
+    play: "Play: {name}",
+    stop: "Stop: {name}",
+    logs: "Show logs",
+    quit: "Quit",
+  },
 } as const;
 
 /** Plural forms per `Intl.PluralRules` category (Polish uses one/few/many). */

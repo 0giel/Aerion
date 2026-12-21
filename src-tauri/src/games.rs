@@ -467,6 +467,7 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
         play_secs: 0.0,
     }
     .emit(&app);
+    crate::tray::refresh(&app);
 
     // A game that replaces another leaves the launcher's window as the player has it.
     if let Some(w) = app.get_webview_window("main").filter(|_| !replaces) {
@@ -663,6 +664,7 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
             play_secs: secs as f64,
         }
         .emit(&app);
+        crate::tray::refresh(&app);
         if relaunch {
             let join = launcher_core::aerion_mod::take_rejoin(&state.paths, &id);
             match crate::commands::launch::start_launch(&app, &state, id.clone(), None, join).await

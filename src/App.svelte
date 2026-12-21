@@ -75,8 +75,26 @@
     document.documentElement.style.setProperty("--titlebar-h", layout.systemTitleBar ? "0px" : "32px");
   });
 
+  // The tray menu's texts follow the language; a changed instance list refreshes its names.
+  $effect(() => {
+    if (!app.ready) return;
+    void app.instances;
+    void commands
+      .setTrayLabels({
+        play: t("tray.play"),
+        stop: t("tray.stop"),
+        logs: t("tray.logs"),
+        quit: t("tray.quit"),
+      })
+      .catch(() => {});
+  });
+
   onMount(() => {
     const stopFx = initFx();
+    // "Show logs" in the tray menu.
+    const stopTray = events.trayOpenEvent.listen(({ payload: p }) =>
+      router.go(p.page as Page, { id: p.instanceId }),
+    );
     // A theme picked in the game's menu: switch to it here; the game gets it with the theme file.
     const stopRequests = events.gameThemeRequestEvent.listen((e) => {
       if (themes.find(e.payload)) void app.saveSettings({ theme: e.payload, themeFollowSystem: false });
@@ -105,6 +123,7 @@
       stopFx();
       void unlisten.then((f) => f());
       void stopRequests.then((f) => f());
+      void stopTray.then((f) => f());
     };
   });
 

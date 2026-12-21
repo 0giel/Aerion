@@ -2533,6 +2533,12 @@ const pl: Dict = {
       needsMicrosoft: "Zmiana skina wymaga konta Microsoft.",
     },
   },
+  tray: {
+    play: "Graj: {name}",
+    stop: "Zatrzymaj: {name}",
+    logs: "Pokaż logi",
+    quit: "Zakończ",
+  },
 };
 
 export default pl;

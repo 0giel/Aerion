@@ -12,9 +12,8 @@ mod protocols;
 mod state;
 mod tasks;
 mod themes;
+mod tray;
 
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
 use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events};
@@ -198,6 +197,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::tasks::list_tasks,
             commands::tasks::cancel_task,
             commands::tasks::dismiss_task,
+            crate::tray::set_tray_labels,
         ])
         .events(collect_events![
             crate::tasks::TaskEvent,
@@ -207,6 +207,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             crate::themes::GameThemeRequestEvent,
             crate::commands::updates::AppUpdateProgressEvent,
             crate::content_watch::ContentUpdatesEvent,
+            crate::tray::TrayOpenEvent,
         ])
         .error_handling(ErrorHandlingMode::Throw)
         .dangerously_cast_bigints_to_number()
@@ -291,36 +292,6 @@ fn handle_launch_arg(app: &AppHandle, args: &[String]) {
             }
         });
     }
-}
-
-fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-    let show = MenuItem::with_id(app, "show", "Aerion", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Zakończ / Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show, &quit])?;
-    let mut tray = TrayIconBuilder::with_id("main")
-        .tooltip("Aerion")
-        .menu(&menu)
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id().as_ref() {
-            "show" => show_main(app),
-            "quit" => app.exit(0),
-            _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                show_main(tray.app_handle());
-            }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
-    }
-    tray.build(app)?;
-    Ok(())
 }
 
 /// Debug builds only: evaluates the file's contents in the main webview whenever it changes, so
@@ -409,7 +380,7 @@ pub fn run(platform_notes: Vec<String>) {
             presence::start(app.handle().clone());
             tauri::async_runtime::spawn(protocols::trim_image_cache(cache));
             tauri::async_runtime::spawn(content_watch::run(app.handle().clone()));
-            if let Err(e) = setup_tray(app) {
+            if let Err(e) = tray::setup(app) {
                 tracing::warn!(error = %e, "system tray unavailable");
             }
             // The UI shows the window once the theme is applied; this is a safety net.

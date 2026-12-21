@@ -372,6 +372,7 @@ export const commands = {
 	listTasks: () => __TAURI_INVOKE<TaskInfo_Serialize[]>("list_tasks"),
 	cancelTask: (id: string) => __TAURI_INVOKE<boolean>("cancel_task", { id }),
 	dismissTask: (id: string) => __TAURI_INVOKE<null>("dismiss_task", { id }),
+	setTrayLabels: (labels: TrayLabels) => __TAURI_INVOKE<null>("set_tray_labels", { labels }),
 };
 
 /** Events */
@@ -383,6 +384,7 @@ export const events = {
 	gameThemeRequestEvent: makeEvent<GameThemeRequestEvent, GameThemeRequestEvent>("game-theme-request-event"),
 	taskEvent: makeEvent<TaskEvent_Serialize, TaskEvent_Deserialize>("task-event"),
 	themesChangedEvent: makeEvent<ThemesChangedEvent, ThemesChangedEvent>("themes-changed-event"),
+	trayOpenEvent: makeEvent<TrayOpenEvent, TrayOpenEvent>("tray-open-event"),
 };
 
 /* Types */
@@ -3121,6 +3123,20 @@ export type TransferSummary = {
 	skins: number,
 	hud: boolean,
 	gameOptions: boolean,
+};
+
+/**  Menu texts from the UI. `{name}` is replaced by the instance's name. */
+export type TrayLabels = {
+	play: string,
+	stop: string,
+	logs: string,
+	quit: string,
+};
+
+/**  The tray asks the UI to open a page (the logs of a game). */
+export type TrayOpenEvent = {
+	page: string,
+	instanceId: string,
 };
 
 export type UpdateInfo = UpdateInfo_Serialize | UpdateInfo_Deserialize;
