@@ -2287,7 +2287,10 @@ const pl: Dict = {
       title: "Twoje konto",
       text: "Kliknij, żeby zmienić konto. Tu są też Statystyki, Wydajność i ten przewodnik.",
     },
-    search: { title: "Szukaj", text: "Znajdzie stronę, instancję albo akcję. Skrót: Ctrl+K." },
+    search: {
+      title: "Szukaj",
+      text: "Znajdzie stronę, instancję albo akcję. Skróty: Ctrl+K, Ctrl+F szuka na stronie, Ctrl+, otwiera ustawienia.",
+    },
     customize: {
       title: "Twoje menu",
       text: "Przeciągnij strony, żeby zmienić kolejność. Prawy klik na menu otwiera więcej opcji.",

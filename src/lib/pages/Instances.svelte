@@ -150,6 +150,7 @@
       <input
         class="input"
         bind:value={query}
+        data-page-search
         placeholder={t("instances.search")}
         aria-label={t("instances.search")}
       />

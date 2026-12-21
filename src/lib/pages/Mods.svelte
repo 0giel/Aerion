@@ -49,7 +49,6 @@
   let catsOpen = $state(false);
   let selected = $state.raw<ProjectSummary | null>(null);
   let installed = $state.raw<Set<string>>(new Set());
-  let searchInput: HTMLInputElement | undefined = $state();
 
   const target = $derived(app.instances.find((i) => i.id === targetId) ?? null);
   // Modpacks create their own instance, so they are not filtered by the target instance.
@@ -189,16 +188,7 @@
           ? categories.filter((c) => c !== id)
           : [...categories, id];
   }
-
-  function onkeydown(e: KeyboardEvent) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
-      searchInput?.focus();
-      e.preventDefault();
-    }
-  }
 </script>
-
-<svelte:window {onkeydown} />
 
 <div class="page mods">
   <header class="page-header">
@@ -252,9 +242,9 @@
     <label class="search grow">
       <Icon name="search" size={17} />
       <input
-        bind:this={searchInput}
         class="input"
         bind:value={query}
+        data-page-search
         placeholder={t("mods.search", {
           // German nouns keep their capital letter.
           kind: i18n.locale === "de" ? t(`mods.kinds.${kind}`) : t(`mods.kinds.${kind}`).toLowerCase(),

@@ -226,6 +226,17 @@
     if (e.key.toLowerCase() === "k") {
       ui.paletteOpen = !ui.paletteOpen;
       e.preventDefault();
+    } else if (e.key.toLowerCase() === "f") {
+      // The page's own search field (marked data-page-search), or the palette on pages without one.
+      const field = document.querySelector<HTMLInputElement>("[data-page-search]");
+      if (field && field.offsetParent !== null) {
+        field.focus();
+        field.select();
+      } else ui.paletteOpen = true;
+      e.preventDefault();
+    } else if (e.key === "," && app.ready) {
+      router.go("settings");
+      e.preventDefault();
     } else if (e.key.toLowerCase() === "n" && app.ready) {
       ui.newInstanceOpen = true;
       e.preventDefault();

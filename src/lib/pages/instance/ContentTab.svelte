@@ -382,6 +382,7 @@
     <input
       class="input filter"
       bind:value={filter}
+      data-page-search
       placeholder={t("instance.content.search")}
       aria-label={t("instance.content.search")}
     />

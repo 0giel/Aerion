@@ -27,7 +27,7 @@
       id: `page:${p.page}`,
       icon: p.icon,
       label: t("palette.goTo", { page: t(p.key) }),
-      hint: p.visible && shortcut < 9 ? `Ctrl ${++shortcut}` : undefined,
+      hint: p.visible && shortcut < 9 ? `Ctrl ${++shortcut}` : p.page === "settings" ? "Ctrl ," : undefined,
       run: () => router.go(p.page),
     }));
     list.push({ id: "new", icon: "plus", label: t("palette.newInstance"), hint: "Ctrl N", run: onnew });

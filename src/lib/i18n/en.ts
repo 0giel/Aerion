@@ -2215,7 +2215,10 @@ const en = {
       title: "Your account",
       text: "Click to switch accounts. Statistics, Performance and this tour are here too.",
     },
-    search: { title: "Search", text: "Finds a page, an instance or an action. Shortcut: Ctrl+K." },
+    search: {
+      title: "Search",
+      text: "Finds a page, an instance or an action. Shortcuts: Ctrl+K, Ctrl+F searches the page, Ctrl+, opens settings.",
+    },
     customize: {
       title: "Your menu",
       text: "Drag pages to reorder them. Right-click the menu for more options.",

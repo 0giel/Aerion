@@ -2354,7 +2354,10 @@ const de: Dict = {
       title: "Dein Konto",
       text: "Klicke, um das Konto zu wechseln. Hier sind auch Statistiken, Leistung und dieser Rundgang.",
     },
-    search: { title: "Suche", text: "Findet eine Seite, eine Instanz oder eine Aktion. Kürzel: Strg+K." },
+    search: {
+      title: "Suche",
+      text: "Findet eine Seite, eine Instanz oder eine Aktion. Kürzel: Strg+K, Strg+F sucht auf der Seite, Strg+, öffnet die Einstellungen.",
+    },
     customize: {
       title: "Dein Menü",
       text: "Ziehe Seiten, um die Reihenfolge zu ändern. Rechtsklick aufs Menü zeigt mehr Optionen.",
