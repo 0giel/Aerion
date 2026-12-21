@@ -538,7 +538,7 @@ public final class Features {
 	private static void menuKey() {
 		while (editor.consumeClick()) {
 			if (Game.screen() != null || menuDownAt != 0) continue;
-			if (!pl.aerion.mod.hud.ControlPanel.wanted()) Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.AerionMenu(), null));
+			if (!pl.aerion.mod.hud.ControlPanel.wanted()) Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.opened(), null));
 			else menuDownAt = System.currentTimeMillis();
 		}
 		if (Game.screen() == null) menuHeld = false;
@@ -547,7 +547,7 @@ public final class Features {
 			menuDownAt = 0;
 		} else if (!editor.isDown()) {
 			menuDownAt = 0;
-			Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.AerionMenu(), null));
+			Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.opened(), null));
 		} else if (System.currentTimeMillis() - menuDownAt >= HOLD_MS) {
 			menuDownAt = 0;
 			menuHeld = true;

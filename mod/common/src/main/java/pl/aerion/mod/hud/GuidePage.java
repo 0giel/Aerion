@@ -135,7 +135,7 @@ public final class GuidePage implements Page {
 			String open = Lang.tr("aerion.guide.open"), close = Lang.tr("aerion.guide.close");
 			int ow = Math.round(Txt.width(open, 8)) + 24, cw = Math.round(Txt.width(close, 8)) + 20, by = y0 + h - 26;
 			int ox = x0 + (W - ow - cw - 6) / 2;
-			button(g, ox, by, ow, open, mx, my, accent, accentText, () -> Page.go(fromTitle ? AerionMenu.fromTitleMenu() : new AerionMenu()));
+			button(g, ox, by, ow, open, mx, my, accent, accentText, () -> Page.go(fromTitle ? AerionMenu.fromTitleMenu() : AerionMenu.opened()));
 			button(g, ox + ow + 6, by, cw, close, mx, my, Colors.mix(surface, text, 0.11f), text, GuidePage::leave);
 		} finally {
 			Gfx.pixels(0);

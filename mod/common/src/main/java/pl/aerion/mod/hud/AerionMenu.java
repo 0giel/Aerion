@@ -446,8 +446,16 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		else scroll -= (int) Math.signum(amount) * ROW * 2;
 	}
 
+	/** In singleplayer the world stops while the menu is open, unless the player turned that off. */
+	@Override
+	public boolean pauses() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null || HudConfig.flag(cfg.feature("menus"), "pause", true);
+	}
+
 	@Override
 	public void close() {
+		closedAt = System.currentTimeMillis();
 		if (changed) AerionClient.saveHud();
 		changed = false;
 		Recent.save();

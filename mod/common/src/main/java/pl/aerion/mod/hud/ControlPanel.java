@@ -282,7 +282,7 @@ public final class ControlPanel implements Page {
 		Icons.draw(g, "search", x + 7, y + 5, 10, accent);
 		Txt.draw(g, ellipsize(Lang.tr("aerion.cc.search"), bw - 30, TEXT), x + 23, y + h / 2f, TEXT, muted);
 		hit(x, y, bw, h, LEFT, f -> Page.go(AerionMenu.search("")));
-		iconButton(x + bw + GAP, y, h, "settings", () -> Page.go(new AerionMenu()));
+		iconButton(x + bw + GAP, y, h, "settings", () -> Page.go(AerionMenu.opened()));
 		return y + h + 9;
 	}
 
@@ -497,7 +497,7 @@ public final class ControlPanel implements Page {
 		Draw.hline(g, x, y, cw, line);
 		y += 6;
 		int h = 16, bx = x + cw;
-		bx = footButton(bx, y, h, Lang.tr("aerion.cc.all"), () -> Page.go(new AerionMenu()));
+		bx = footButton(bx, y, h, Lang.tr("aerion.cc.all"), () -> Page.go(AerionMenu.opened()));
 		bx = footButton(bx, y, h, Lang.tr("aerion.cc.editHud"), () -> Page.go(new HudEditor()));
 		bx = footButton(bx, y, h, Lang.tr("aerion.cc.edit"), () -> editing = true);
 		String hint = Lang.tr("aerion.cc.hint");

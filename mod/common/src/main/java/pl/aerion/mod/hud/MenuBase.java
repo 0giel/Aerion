@@ -233,7 +233,7 @@ abstract class MenuBase {
 			Map.entry("worldLook", List.of(
 					Option.toggle("fixTime", true), Option.number("hour", 12, 0, 23), Option.select("weather", "clear", "game", "clear", "rain", "thunder"))),
 			Map.entry("hitColor", List.of(Option.number("opacity", 30, 0, 100), Option.toggle("split", false), Option.colour("color", "#55aaff"), Option.colour("playerColor", "#ff5555"), Option.colour("monsterColor", "#ffaa33"), Option.colour("otherColor", "#55aaff"))),
-			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.select("look", "lookTheme", "lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"), Option.number("opacity", 85, 50, 100), Option.select("sounds", "soundsSoft", "soundsOff", "soundsSoft", "soundsBlocky"), Option.number("soundVolume", 40, 0, 100), Option.toggle("panel", true), Option.toggle("dragHud", true), Option.toggle("onlyUsed", false), Option.toggle("background", true),
+			Map.entry("menus", List.of(Option.select("layout", "live", "live", "tiles", "cards", "classic"), Option.select("look", "lookTheme", "lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"), Option.number("opacity", 85, 50, 100), Option.select("sounds", "soundsSoft", "soundsOff", "soundsSoft", "soundsBlocky"), Option.number("soundVolume", 40, 0, 100), Option.toggle("panel", true), Option.toggle("pause", true), Option.select("remember", "always", "never", "min1", "min5", "always"), Option.toggle("dragHud", true), Option.toggle("onlyUsed", false), Option.toggle("background", true),
 					Option.select("scene", "aurora", "aurora", "picture", "panorama", "world"), Option.toggle("autoShots", false), new Option("shotEvery", "5", null, null, 1, 30, false, 1, " min"), Option.toggle("rotate", false), Option.number("blur", 6, 0, 20), Option.number("dim", 55, 0, 90), Option.colour("bgTop", "theme"), Option.colour("bgBottom", "theme"),
 					Option.colour("auroraColor", "theme"), Option.percent("aurora", 100, 0, 200, 10), Option.percent("motion", 100, 0, 300, 10), Option.select("bgParticles", "auto", "auto", "none", "sparkles", "dust", "snow"), Option.toggle("player", true),
 					Option.toggle("hotbar", false), Option.toggle("tooltips", false), Option.toggle("chat", false), Option.toggle("tabList", false))),
@@ -522,8 +522,33 @@ abstract class MenuBase {
 	boolean fromEditor;
 
 	/** The whole menu, from the title screen. */
+	/** When a menu was last closed (0: not yet in this game). */
+	static long closedAt;
+
+	/**
+	 * The menu as the player opens it: on the page they left, or from the start once the menu
+	 * settings' "remember" time has passed since it closed.
+	 */
+	public static AerionMenu opened() {
+		HudConfig cfg = AerionClient.hud();
+		String keep = cfg == null ? "always" : HudConfig.opt(cfg.feature("menus"), "remember", "always");
+		long limit = switch (keep) {
+			case "never" -> 0;
+			case "min1" -> 60_000;
+			case "min5" -> 300_000;
+			default -> Long.MAX_VALUE;
+		};
+		if (closedAt != 0 && System.currentTimeMillis() - closedAt > limit) {
+			section = Section.START;
+			liveTab = 0;
+			liveWide = false;
+			liveSection = null;
+		}
+		return new AerionMenu();
+	}
+
 	public static AerionMenu fromTitleMenu() {
-		AerionMenu m = new AerionMenu();
+		AerionMenu m = opened();
 		m.titleMenu = true;
 		return m;
 	}
@@ -1298,7 +1323,7 @@ abstract class MenuBase {
 	/** Which card of the game menus page an option is on. */
 	static String menusCard(String key) {
 		return switch (key) {
-			case "layout", "look", "opacity", "sounds", "soundVolume", "panel", "dragHud", "onlyUsed" -> "aerionMenu";
+			case "layout", "look", "opacity", "sounds", "soundVolume", "panel", "pause", "remember", "dragHud", "onlyUsed" -> "aerionMenu";
 			case "hotbar", "tooltips", "chat", "tabList" -> "inTheme";
 			default -> "titleScreen";
 		};
