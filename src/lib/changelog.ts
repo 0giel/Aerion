@@ -10,6 +10,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.13.0",
+    notes: {
+      pl: [
+        "Kody motywów w grze: menu Aeriona → Wygląd gry → „Kopiuj kod” i „Wklej kod”. Przed dodaniem zobaczysz kolory i nazwę motywu, a po „Dodaj” motyw od razu włączy się w grze i w launcherze.",
+        "W launcherze: „Kopiuj kod motywu” w Ustawieniach → Wygląd, a wklejony kod najpierw pyta „Dodać motyw X?”. Jeśli masz już taki sam motyw, launcher po prostu go włączy.",
+        "Pauza w menu do wyboru: w grze jednoosobowej świat może żyć dalej, gdy masz otwarte menu Aeriona (Wygląd gry → Menu Aeriona).",
+        "Menu otwiera się na ostatniej stronie: nigdy, przez 1 minutę, przez 5 minut albo zawsze.",
+      ],
+      en: [
+        "Theme codes in the game: Aerion menu → Game look → “Copy code” and “Paste code”. Before adding you see the theme's colours and name, and after “Add” it is switched on in the game and the launcher at once.",
+        "In the launcher: “Copy theme code” in Settings → Appearance, and a pasted code asks “Add the theme X?” first. If you already have the same theme, the launcher just switches to it.",
+        "Pause in the menu is your choice: in singleplayer the world can keep going while the Aerion menu is open (Game look → Aerion menu).",
+        "The menu opens on the last page: never, for 1 minute, for 5 minutes or always.",
+      ],
+    },
+  },
+  {
     version: "1.12.1",
     notes: {
       pl: [

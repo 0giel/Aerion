@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Theme codes in the game (1.13, mod 1.18):** copy the theme you use as a short code and paste a
+  friend's right in the game's Aerion menu, with a look at its colours before adding it. The menu
+  can let the world keep going in singleplayer and remembers its last page as long as you choose.
 - **Keys that follow you (1.12.1):** turning on the shared game settings in an instance asks
   whether to keep its key bindings or take the shared ones, and a launcher window that stops
   responding reloads itself.
