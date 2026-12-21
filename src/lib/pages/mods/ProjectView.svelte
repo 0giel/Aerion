@@ -1,6 +1,7 @@
 <script lang="ts">
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { okToInstall } from "../../flaggedInstall";
+  import { readyForMods } from "../../loaderCheck";
   import Icon from "../../components/Icon.svelte";
   import Markdown from "../../components/Markdown.svelte";
   import InstallPlanModal from "./InstallPlanModal.svelte";
@@ -83,6 +84,7 @@
       return;
     }
     if (!(await okToInstall(summary, target))) return;
+    if (!(await readyForMods(kind, target))) return;
     planFor = { versionId };
   }
 

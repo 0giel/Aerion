@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { switchToFabric } from "../../loaderCheck";
   import { untrack } from "svelte";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -366,6 +367,19 @@
         >{#if restarting}<span class="spinner sm"></span>{:else}<Icon name="play" size={15} />{/if}{t(
           "instance.content.restart",
         )}</button
+      >
+    </div>
+  {/if}
+
+  {#if kind === "mod" && instance.loader === "vanilla"}
+    <div class="boost card row">
+      <span class="boost-icon"><Icon name="alert" size={18} /></span>
+      <div class="col grow" style="min-width:0">
+        <strong class="small">{t("mods.needsLoader.title")}</strong>
+        <span class="tiny muted">{t("mods.needsLoader.banner")}</span>
+      </div>
+      <button class="btn sm primary" onclick={() => switchToFabric(instance.id)}
+        >{t("mods.needsLoader.switch")}</button
       >
     </div>
   {/if}

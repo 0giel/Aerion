@@ -12,6 +12,7 @@
   import { i18n, LOCALES, t } from "../i18n/index.svelte";
   import { themes } from "../theme/engine.svelte";
   import { layout, type NavSide } from "../stores/layout.svelte";
+  import { installBundled } from "../bundled";
 
   let step = $state(0);
   /** The scene beside the card: pixels per model unit, and the view's tilt. */
@@ -32,10 +33,20 @@
     "onboarding.stepPlay",
   ];
 
+  /** The newest release the Aerion mod runs on (with Fabric for it), or "" to offer plain Minecraft only. */
+  let withAerion = $state("");
+
   $effect(() => {
     commands
       .listGameVersions()
-      .then((v) => (latest = v.latestRelease))
+      .then(async (v) => {
+        latest = v.latestRelease;
+        const supported = app.info?.aerionModVersions ?? [];
+        const pick = v.versions.find((x) => x.kind === "release" && supported.includes(x.id))?.id;
+        if (!pick) return;
+        const fabric = await commands.listLoaderVersions("fabric", pick).catch(() => []);
+        if (fabric.length) withAerion = pick;
+      })
       .catch(() => {});
   });
 
@@ -74,18 +85,25 @@
     await app.refreshAccounts();
   }
 
-  async function createInstance() {
+  /**
+   * The first instance: Fabric with the Aerion mod (HUD and menu in the game) and the performance
+   * pack, or plain Minecraft. The extra mods download in the background.
+   */
+  async function createInstance(aerion: boolean) {
     busy = true;
     try {
+      const version = aerion ? withAerion : latest;
       const inst = await commands.createInstance({
-        name: latest,
-        gameVersion: latest,
-        loader: "vanilla",
+        name: aerion ? `Aerion ${version}` : version,
+        gameVersion: version,
+        loader: aerion ? "fabric" : "vanilla",
         loaderVersion: null,
         icon: null,
         group: null,
+        aerionMod: aerion,
         sharedOptions: true,
       });
+      if (aerion) void installBundled(inst.id, true, true).catch(() => []);
       await app.refreshInstances();
       await app.saveSettings({ lastInstance: inst.id });
       step = 4;
@@ -228,12 +246,25 @@
         {#if app.instances.length}
           <button class="btn primary" onclick={() => (step = 4)}>{t("common.next")}</button>
         {:else}
-          <div class="row">
-            <button class="btn primary lg" onclick={createInstance} disabled={busy || !latest}
-              ><Icon name="plus" size={18} />Minecraft {latest}</button
+          {#if withAerion}
+            <button class="btn primary lg" onclick={() => createInstance(true)} disabled={busy}
+              ><Icon name="plus" size={18} />{t("onboarding.withAerion", { version: withAerion })}</button
             >
-            <button class="btn ghost" onclick={() => (step = 4)}>{t("onboarding.later")}</button>
-          </div>
+            <p class="small muted">{t("onboarding.withAerionText")}</p>
+            <div class="row wrap">
+              <button class="btn ghost" onclick={() => createInstance(false)} disabled={busy || !latest}
+                >{t("onboarding.plain", { version: latest })}</button
+              >
+              <button class="btn ghost" onclick={() => (step = 4)}>{t("onboarding.later")}</button>
+            </div>
+          {:else}
+            <div class="row">
+              <button class="btn primary lg" onclick={() => createInstance(false)} disabled={busy || !latest}
+                ><Icon name="plus" size={18} />Minecraft {latest}</button
+              >
+              <button class="btn ghost" onclick={() => (step = 4)}>{t("onboarding.later")}</button>
+            </div>
+          {/if}
         {/if}
       </div>
     {:else}
@@ -246,7 +277,11 @@
               class="btn primary lg"
               onclick={() => finish(true)}><Icon name="play" size={18} />{t("common.play")}</button
             >{/if}
-          <button class="btn lg" onclick={() => finish(false)}>{t("common.done")}</button>
+          <button
+            class="btn lg"
+            class:primary={!(app.lastInstance && app.selectedAccount)}
+            onclick={() => finish(false)}>{t("common.done")}</button
+          >
         </div>
       </div>
     {/if}

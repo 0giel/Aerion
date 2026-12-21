@@ -178,6 +178,7 @@ const pl: Dict = {
     actions: {
       newInstance: "Nowa instancja",
       mods: "Przeglądaj mody",
+      hud: "HUD w grze",
       skins: "Skiny",
       stats: "Statystyki",
     },
@@ -584,6 +585,14 @@ const pl: Dict = {
     },
   },
   mods: {
+    needsLoader: {
+      title: "Mody potrzebują Fabric",
+      text: "„{name}” to czysty Minecraft, więc gra nie wczyta modów. Zmienić tę instancję na Fabric? Światy i ustawienia zostają.",
+      switch: "Zmień na Fabric",
+      banner: "To czysty Minecraft, więc gra nie wczyta modów. Po zmianie na Fabric zadziałają.",
+      noFabric: "Fabric nie ma jeszcze wersji dla Minecrafta {version}.",
+      switched: "„{name}” korzysta teraz z Fabric.",
+    },
     title: "Mody",
     target: "Instaluj do",
     noTarget: "Nie wybrano instancji",
@@ -1093,6 +1102,9 @@ const pl: Dict = {
     stepAccountText: "Minecraft wymaga konta Microsoft, które posiada grę.",
     stepInstance: "Pierwsza instancja",
     stepInstanceText: "Instancja to osobna instalacja Minecrafta z własnymi modami, ustawieniami i światami.",
+    withAerion: "Minecraft {version} + Aerion",
+    withAerionText: "Z modem Aeriona: HUD, menu pod prawym Shiftem i mody na więcej FPS. Pobiorą się w tle.",
+    plain: "Czysty Minecraft {version}",
     stepPlay: "Gotowe!",
     stepPlayText: "Wszystko ustawione. Przy pierwszym uruchomieniu pobiorą się pliki gry.",
     skip: "Pomiń na razie",
@@ -2320,6 +2332,10 @@ const pl: Dict = {
     mods: {
       title: "Mody",
       text: "Mody, paczki zasobów i shadery z Modrinth i CurseForge. Ostrzeżemy przed takimi, które sprawiają problemy.",
+    },
+    game: {
+      title: "Mod Aeriona w grze",
+      text: "W grze prawy Shift otwiera menu Aeriona: HUD, motywy i wszystkie ustawienia. Ten przycisk ustawia HUD także bez uruchamiania gry. Działa w instancjach z modem Aeriona.",
     },
     account: {
       title: "Twoje konto",

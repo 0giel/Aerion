@@ -12,12 +12,15 @@
     id: string;
     /** `data-tour` names, the first one on screen wins; none = a centred card. */
     targets?: string[];
+    /** Shown as a centred card when none of `targets` is on screen (instead of skipped). */
+    always?: boolean;
   }
   const STEPS: Step[] = [
     { id: "welcome" },
     { id: "play", targets: ["play"] },
     { id: "instances", targets: ["instances", "more"] },
     { id: "mods", targets: ["mods", "more"] },
+    { id: "game", targets: ["hud"], always: true },
     { id: "account", targets: ["account"] },
     { id: "search", targets: ["search"] },
     { id: "customize", targets: ["customize", "nav"] },
@@ -46,7 +49,7 @@
     // The menu and Home slide in: let them settle before measuring.
     await new Promise((r) => setTimeout(r, 350));
     steps = STEPS.map((s) => ({ id: s.id, el: s.targets ? find(s.targets) : null })).filter(
-      (s, i) => !STEPS[i].targets || s.el,
+      (s, i) => !STEPS[i].targets || s.el || STEPS[i].always,
     );
     at = 0;
     measure();

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { flagForProject } from "../flaggedMods";
   import { flagText, okToInstall } from "../flaggedInstall";
+  import { readyForMods } from "../loaderCheck";
   import Icon from "../components/Icon.svelte";
   import VirtualList from "../components/VirtualList.svelte";
   import ProjectView from "./mods/ProjectView.svelte";
@@ -159,6 +160,7 @@
         return;
       }
       if (!(await okToInstall(p, target))) return;
+      if (!(await readyForMods(kind, target))) return;
       const plan = await commands.planContentInstall(target!.id, p.provider, p.id, null, kind);
       if (plan.optional.length || plan.incompatible.length || plan.unavailable.length) {
         planFor = p;

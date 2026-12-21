@@ -36,8 +36,8 @@
   const actions = [
     { key: "home.actions.newInstance", icon: "plus", run: () => (ui.newInstanceOpen = true) },
     { key: "home.actions.mods", icon: "navMods", run: () => router.go("mods") },
+    { key: "home.actions.hud", icon: "monitor", run: () => router.go("hud"), tour: "hud" },
     { key: "home.actions.skins", icon: "navSkins", run: () => router.go("skins") },
-    { key: "home.actions.stats", icon: "navStats", run: () => router.go("stats") },
   ];
 
   // The Play button leans towards the cursor, and a burst of sparks marks the game starting.
@@ -247,7 +247,7 @@
       {:else if b.id === "actions"}
         <div class="actions">
           {#each actions as a (a.key)}
-            <button class="action" onclick={a.run}
+            <button class="action" onclick={a.run} data-tour={"tour" in a ? a.tour : undefined}
               ><Icon name={a.icon} size={18} /><span>{t(a.key)}</span></button
             >
           {/each}

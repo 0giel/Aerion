@@ -18,7 +18,11 @@ export async function installBundled(
   optimize: boolean,
 ): Promise<string[]> {
   const ids: string[] = [];
-  if (aerion) {
+  // e4mc is skipped quietly while it has no build for this version yet (only "Host a world" needs it).
+  if (
+    aerion &&
+    (await commands.planContentInstall(instanceId, "modrinth", E4MC, null, "mod").catch(() => null))
+  ) {
     ids.push(await commands.installContent(instanceId, "modrinth", E4MC, null, "mod", [], "e4mc"));
   }
   if (optimize) {

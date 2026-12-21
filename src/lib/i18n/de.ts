@@ -179,6 +179,7 @@ const de: Dict = {
     actions: {
       newInstance: "Neue Instanz",
       mods: "Mods durchsuchen",
+      hud: "HUD im Spiel",
       skins: "Skins",
       stats: "Statistiken",
     },
@@ -583,6 +584,15 @@ const de: Dict = {
     },
   },
   mods: {
+    needsLoader: {
+      title: "Mods brauchen Fabric",
+      text: "„{name}“ ist reines Minecraft, das Spiel lädt also keine Mods. Diese Instanz auf Fabric umstellen? Welten und Einstellungen bleiben.",
+      switch: "Auf Fabric umstellen",
+      banner:
+        "Das ist reines Minecraft, das Spiel lädt also keine Mods. Nach dem Umstellen auf Fabric funktionieren sie.",
+      noFabric: "Fabric gibt es für Minecraft {version} noch nicht.",
+      switched: "„{name}“ nutzt jetzt Fabric.",
+    },
     title: "Mods",
     target: "Installieren in",
     noTarget: "Keine Instanz gewählt",
@@ -1131,6 +1141,10 @@ const de: Dict = {
     stepInstance: "Deine erste Instanz",
     stepInstanceText:
       "Eine Instanz ist eine eigene Minecraft-Installation mit eigenen Mods, Einstellungen und Welten.",
+    withAerion: "Minecraft {version} + Aerion",
+    withAerionText:
+      "Mit dem Aerion-Mod: HUD, ein Menü auf der rechten Umschalttaste und Mods für mehr FPS. Sie laden im Hintergrund.",
+    plain: "Reines Minecraft {version}",
     stepPlay: "Fertig!",
     stepPlayText: "Alles eingerichtet. Beim ersten Start werden die Spieldateien heruntergeladen.",
     skip: "Vorerst überspringen",
@@ -2383,6 +2397,10 @@ const de: Dict = {
     mods: {
       title: "Mods",
       text: "Mods, Ressourcenpakete und Shader von Modrinth und CurseForge. Wir warnen vor solchen, die Probleme machen.",
+    },
+    game: {
+      title: "Der Aerion-Mod im Spiel",
+      text: "Im Spiel öffnet die rechte Umschalttaste das Aerion-Menü: HUD, Themen und alle Einstellungen. Dieser Knopf richtet das HUD auch ohne Spielstart ein. Funktioniert in Instanzen mit dem Aerion-Mod.",
     },
     account: {
       title: "Dein Konto",

@@ -168,6 +168,7 @@ const en = {
     actions: {
       newInstance: "New instance",
       mods: "Browse mods",
+      hud: "HUD in game",
       skins: "Skins",
       stats: "Statistics",
     },
@@ -540,6 +541,14 @@ const en = {
     },
   },
   mods: {
+    needsLoader: {
+      title: "Mods need Fabric",
+      text: "“{name}” is plain Minecraft, so the game won't load mods. Switch this instance to Fabric? Worlds and settings stay.",
+      switch: "Switch to Fabric",
+      banner: "This is plain Minecraft, so the game won't load mods. They work after switching to Fabric.",
+      noFabric: "Fabric has no version for Minecraft {version} yet.",
+      switched: "“{name}” now uses Fabric.",
+    },
     title: "Mods",
     target: "Install to",
     noTarget: "No instance selected",
@@ -1040,6 +1049,10 @@ const en = {
     stepInstance: "Your first instance",
     stepInstanceText:
       "An instance is a separate Minecraft installation with its own mods, settings and worlds.",
+    withAerion: "Minecraft {version} + Aerion",
+    withAerionText:
+      "With the Aerion mod: HUD, a menu on Right Shift and mods for more FPS. They download in the background.",
+    plain: "Plain Minecraft {version}",
     stepPlay: "Ready!",
     stepPlayText: "Everything is set. The first start downloads the game files.",
     skip: "Skip for now",
@@ -2244,6 +2257,10 @@ const en = {
     mods: {
       title: "Mods",
       text: "Mods, resource packs and shaders from Modrinth and CurseForge. We warn you about ones known to cause trouble.",
+    },
+    game: {
+      title: "The Aerion mod in the game",
+      text: "In the game, Right Shift opens the Aerion menu: HUD, themes and every setting. This button sets up the HUD without starting the game. Works in instances with the Aerion mod.",
     },
     account: {
       title: "Your account",
