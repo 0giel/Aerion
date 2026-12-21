@@ -62,6 +62,7 @@ pub fn prepare_env() -> Vec<String> {
                 }
             }
         }
+        notes.extend(raise_open_files());
         if let Some(note) = egl::apply() {
             private.push(egl::VAR.into());
             notes.push(note);
@@ -70,6 +71,37 @@ pub fn prepare_env() -> Vec<String> {
     }
     launcher_core::util::process::set_private_env(private);
     notes
+}
+
+/// The most open files the launcher asks for (its children, the web processes included, inherit it).
+#[cfg(target_os = "linux")]
+const OPEN_FILES: libc::rlim_t = 1 << 20;
+
+/// WebKitGTK 2.52 drawing on the GPU with NVIDIA's driver keeps a sync file open for each frame it
+/// draws (`anon_inode:sync_file`, seen on 580 in 2026-12): at the usual soft limit of 1024 open
+/// files the driver can no longer hand out fences and the window stops drawing after a minute or
+/// two of use. The soft limit is raised to the hard one (both are per process, nothing system-wide);
+/// the watchdog recycles the web process long before even that runs out.
+#[cfg(target_os = "linux")]
+fn raise_open_files() -> Option<String> {
+    let mut lim = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: plain libc calls on a local struct, before any other thread exists.
+    unsafe {
+        if libc::getrlimit(libc::RLIMIT_NOFILE, &mut lim) != 0 {
+            return None;
+        }
+        let want = lim.rlim_max.min(OPEN_FILES);
+        if lim.rlim_cur >= want {
+            return None;
+        }
+        let old = lim.rlim_cur;
+        lim.rlim_cur = want;
+        (libc::setrlimit(libc::RLIMIT_NOFILE, &lim) == 0)
+            .then(|| format!("open files limit raised from {old} to {want}"))
+    }
 }
 
 /// GLVND loads every EGL vendor into both WebKit processes. With the proprietary NVIDIA driver
