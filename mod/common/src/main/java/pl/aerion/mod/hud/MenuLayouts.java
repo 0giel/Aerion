@@ -724,6 +724,11 @@ abstract class MenuLayouts extends MenuNav {
 				count = n + "/" + all;
 			}
 			float cw = count.isEmpty() ? 0 : Txt.width(count, SMALL) + 3;
+			// The name matters more than the count: a long one ("Game" in English) drops the count.
+			if (cw > 0 && Txt.width(label, TEXT) + cw > tw - 6) {
+				count = "";
+				cw = 0;
+			}
 			label = ellipsize(label, Math.round(tw - 6 - cw));
 			float lw = Txt.width(label, TEXT), lx = cx + (tw - lw - cw) / 2f;
 			Txt.draw(g, label, lx, ty + h / 2f, TEXT, on || over ? text : muted);
