@@ -10,6 +10,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.15.0",
+    notes: {
+      pl: [
+        "Mod Aerion 1.20.0: w menu w grze nowa zakładka Chmura: miejsce na Dysku Google, każdy świat tej instancji ze stanem i liczbą kopii, historia kopii, „Wszystkie światy” i pobieranie światów z Dysku.",
+        "Mod Aerion 1.20.0: prawy Shift znów otwiera układ HUD z przyciskiem Moduły na środku, który prowadzi do całego menu. Przytrzymanie dalej pokazuje szybkie przełączniki.",
+        "Ustawienia → Gra pokazują wszystkie instancje z przełącznikiem wspólnych ustawień gry, więc od razu widać, której klawisze nie przechodzą do innych.",
+        "Nieudane pobranie świata z chmury nie zostawia już pustego folderu świata i nie rusza świata, który był na miejscu.",
+      ],
+      en: [
+        "Aerion mod 1.20.0: a new Cloud tab in the in-game menu: Google Drive space, every world of this instance with its state and number of copies, copy history, “Every world” and downloading worlds from the Drive.",
+        "Aerion mod 1.20.0: Right Shift opens the HUD layout again, with the Modules button in the middle leading to the whole menu. Holding it still shows the quick switches.",
+        "Settings → Game lists every instance with its shared game settings switch, so you see at once whose keys don't pass to the others.",
+        "A failed world download from the cloud no longer leaves an empty world folder, and leaves the world that was there untouched.",
+      ],
+    },
+  },
+  {
     version: "1.14.2",
     notes: {
       pl: [

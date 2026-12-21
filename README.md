@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Cloud in the game, Right Shift layout back (1.15, mod 1.20.0):** a Cloud tab in the in-game menu
+  with your worlds, their Drive copies and space; Right Shift opens the HUD layout with *Modules*
+  again; Settings → Game lists every instance's shared game settings.
 - **XP bottles to mend (1.14.2, mod 1.19.0):** Armor status shows how many bottles o' enchanting it
   takes to mend your Mending armor to full.
 - **Smoother pages on Linux (1.14.1):** pages no longer stall for a moment the first time they open
