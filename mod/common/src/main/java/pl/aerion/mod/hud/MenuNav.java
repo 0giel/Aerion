@@ -366,6 +366,7 @@ abstract class MenuNav extends MenuMods {
 		ny = navHead(nx, ny, "aerion.navhead.tools");
 		ny = navItem(nx, ny, Section.SOUNDS, "sounds", "aerion.nav.sounds");
 		ny = navItem(nx, ny, Section.WAYPOINTS, "waypoints", "aerion.nav.waypoints");
+		ny = navItem(nx, ny, Section.SCHEMATICS, "schematics", "aerion.nav.schematics");
 		ny = navItem(nx, ny, Section.MIRRORS, "mirrors", "aerion.nav.mirrors");
 		ny = navItem(nx, ny, Section.KEYS, "keys", "aerion.nav.keys");
 		if (GameMods.available()) ny = navItem(nx, ny, Section.ADD, "addMods", "aerion.nav.addMods");

@@ -358,7 +358,7 @@ abstract class MenuBase {
 	
 	}
 
-	enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS }
+	enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, SCHEMATICS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS }
 
 	enum Sub { GENERAL, LOOK, KEY }
 
@@ -770,6 +770,7 @@ abstract class MenuBase {
 			case PROFILES -> "packs";
 			case SOUNDS -> "sounds";
 			case WAYPOINTS -> "waypoints";
+			case SCHEMATICS -> "schematics";
 			case MIRRORS -> "mirrors";
 			case KEYS -> "keys";
 			case ADD -> "addMods";
@@ -853,7 +854,7 @@ abstract class MenuBase {
 
 
 	/** Height of the sidebar's entries with their headings, and of the player at its foot. */
-	static final int NAV_H = 254, FOOT_H = 32;
+	static final int NAV_H = 272, FOOT_H = 32;
 	boolean navCompact;
 
 	static final String VERSION = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("aerion")
@@ -930,6 +931,7 @@ abstract class MenuBase {
 			case FEATURES -> "features";
 			case SOUNDS -> "sounds";
 			case WAYPOINTS -> "waypoints";
+			case SCHEMATICS -> "schematics";
 			case MIRRORS -> "mirrors";
 			case KEYS -> "keys";
 			case ADD -> "addMods";
@@ -1579,4 +1581,5 @@ abstract class MenuBase {
 	abstract boolean panelMode();
 	abstract boolean panelSection();
 	abstract void toLayout();
+	abstract void go(Section s, String id);
 }

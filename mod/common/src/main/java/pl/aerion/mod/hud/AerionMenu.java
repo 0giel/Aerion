@@ -344,8 +344,9 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			}
 			return true;
 		}
-		// On the page that adds mods typing searches Modrinth, also beside the list of sections.
-		boolean adding = section == Section.ADD && detail == null && (!panelMode() || panelSection());
+		// On the pages that add mods and list schematics typing searches there, also beside the
+		// list of sections.
+		boolean adding = (section == Section.ADD || section == Section.SCHEMATICS) && detail == null && (!panelMode() || panelSection());
 		if (!adding && (panelMode() || (live() && (section == Section.HUD || section == Section.FEATURES || section == Section.START)))) {
 			if (find.isEmpty() && Character.isWhitespace(codepoint)) return true;
 			if (find.length() < 40 && Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)) {
@@ -361,6 +362,14 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			scroll = 0;
 		}
 		return true;
+	}
+
+	/** Schematics dropped on the window while their page is open go into the folder. */
+	@Override
+	public void filesDropped(java.util.List<java.nio.file.Path> paths) {
+		if (section != Section.SCHEMATICS || detail != null) return;
+		int n = pl.aerion.mod.features.Schematics.add(paths);
+		schematicsSay(Lang.tr(n > 0 ? "aerion.schematics.added" : "aerion.schematics.noneAdded").replace("{}", String.valueOf(n)));
 	}
 
 	void bindCommand(InputConstants.Key key) {
@@ -743,6 +752,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			}
 			case SOUNDS -> soundsPage();
 			case WAYPOINTS -> waypointsPage();
+			case SCHEMATICS -> schematicsPage();
 			case MIRRORS -> mirrorsPage();
 			case PROFILES -> profilesPage();
 			case KEYS -> keysPage();

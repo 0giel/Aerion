@@ -129,4 +129,9 @@ public final class EditorScreen extends Screen {
 		page.close();
 		Game.setScreen(parent);
 	}
+
+	@Override
+	public void onFilesDrop(java.util.List<java.nio.file.Path> paths) {
+		page.filesDropped(paths);
+	}
 }

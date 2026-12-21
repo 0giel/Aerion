@@ -1124,4 +1124,111 @@ abstract class MenuPages extends MenuModulePages {
 		}
 		endRow();
 	}
+
+	// --- schematics --------------------------------------------------------------------------
+
+	/** What the schematics page last said (added, deleted, Litematica didn't open) and when. */
+	String schematicsSay;
+	long schematicsSayAt;
+
+	void schematicsSay(String s) {
+		schematicsSay = s;
+		schematicsSayAt = System.currentTimeMillis();
+	}
+
+	void schematicsPage() {
+		List<pl.aerion.mod.features.Schematics.Item> all = pl.aerion.mod.features.Schematics.list();
+		beginCard(null);
+		if (pl.aerion.mod.features.Schematics.litematica()) {
+			description(Lang.tr("aerion.schematics.howTo"));
+			String load = Lang.tr("aerion.schematics.load");
+			button(x, y, Math.round(Txt.width(load, TEXT)) + 20, 15, load, true, () -> {
+				if (!pl.aerion.mod.features.Schematics.openLitematica()) schematicsSay(Lang.tr("aerion.schematics.loadFailed"));
+			});
+			y += 19;
+		} else {
+			description(Lang.tr("aerion.schematics.needMod"));
+			if (pl.aerion.mod.features.GameMods.available()) {
+				String find = Lang.tr("aerion.schematics.findMod");
+				button(x, y, Math.round(Txt.width(find, TEXT)) + 20, 15, find, true, () -> {
+					boolean panel = liveSection != null;
+					go(Section.ADD, null);
+					if (panel) liveSection = Section.ADD;
+					pl.aerion.mod.features.GameMods.kind = pl.aerion.mod.features.GameMods.MOD;
+					addInstalled = false;
+					query = "Litematica";
+				});
+				y += 19;
+			}
+		}
+		endCard();
+		String open = Lang.tr("aerion.schematics.openFolder");
+		int openW = Math.round(Txt.width(open, SMALL)) + 12;
+		smallButton(x, y, openW, 13, open, false, () -> pl.aerion.mod.features.Schematics.open(null));
+		Txt.draw(g, ellipsize(Lang.tr("aerion.schematics.drop"), colW - openW - 8, SMALL), x + openW + 6, y + 6.5f, SMALL, muted);
+		y += 17;
+		if (schematicsSay != null && System.currentTimeMillis() - schematicsSayAt < 5000) note(schematicsSay);
+		if (all.isEmpty()) {
+			note(Lang.tr("aerion.schematics.empty"));
+			return;
+		}
+		// Typing goes straight into the search box.
+		boolean blink = System.currentTimeMillis() / 500 % 2 == 0;
+		Draw.control(g, x, y, colW, 13, 2, line, tile);
+		Icons.draw(g, "search", x + 3, y + 2.5f, 8, muted);
+		String count = Lang.tr("aerion.schematics.count").replace("{}", String.valueOf(all.size()));
+		if (query.isEmpty()) Txt.draw(g, Lang.tr("aerion.schematics.search"), x + 14, y + 6.5f, SMALL, muted);
+		else Txt.draw(g, query + (blink ? "|" : ""), x + 14, y + 6.5f, SMALL, text);
+		Txt.draw(g, count, x + colW - 4 - Txt.width(count, SMALL), y + 6.5f, SMALL, muted);
+		y += 17;
+		String q = query.trim().toLowerCase(Locale.ROOT);
+		List<pl.aerion.mod.features.Schematics.Item> shown = new ArrayList<>();
+		for (var i : all) if (q.isEmpty() || i.path.toLowerCase(Locale.ROOT).contains(q)) shown.add(i);
+		if (shown.isEmpty()) {
+			note(Lang.tr("aerion.schematics.noMatch"));
+			return;
+		}
+		beginCard(null);
+		for (var i : shown) schematicRow(i);
+		endCard();
+	}
+
+	void schematicRow(pl.aerion.mod.features.Schematics.Item i) {
+		String key = "schem:" + i.path;
+		beginRow(key);
+		int rowY = y, right = x + colW, rh = ROW + 8;
+		Icons.draw(g, "schematics", x, rowY + 7, 10, muted);
+		String meta = (i.folder().isEmpty() ? "" : i.folder() + "  \u00b7  ") + size(i.size) + "  \u00b7  " + ago(i.modified);
+		if (key.equals(removing)) {
+			String sure = Lang.tr("aerion.add.sure");
+			int w = Math.round(Txt.width(sure, SMALL)) + 14, bx = right - w;
+			Txt.draw(g, ellipsize(i.name(), bx - x - 20, TEXT), x + 15, rowY + 7, TEXT, text);
+			boolean over = inside(bx, rowY + 5, w, 14);
+			Draw.rounded(g, bx, rowY + 5, w, 14, 3, over ? 0xFFE5484D : Colors.mix(control, 0xFFE5484D, 0.6f));
+			Txt.center(g, sure, bx + w / 2f, rowY + 12, SMALL, 0xFFFFFFFF);
+			hit(bx, rowY + 5, w, 14, f -> {
+				removing = null;
+				if (pl.aerion.mod.features.Schematics.delete(i)) schematicsSay(Lang.tr("aerion.schematics.deleted").replace("{}", i.name()));
+			}, false);
+			// A click anywhere else on the row keeps it.
+			hit(x, rowY, colW, rh, f -> removing = null, false);
+		} else {
+			String ext = "." + i.extension();
+			float extW = Txt.width(ext, SMALL);
+			int textW = Math.round(colW - 56 - extW);
+			Txt.draw(g, ellipsize(i.name(), textW, TEXT), x + 15, rowY + 7, TEXT, text);
+			Txt.draw(g, ellipsize(meta, textW, SMALL), x + 15, rowY + 17, SMALL, muted);
+			Txt.draw(g, ext, right - 38 - extW, rowY + rh / 2f, SMALL, muted);
+			iconButton(right - 33, rowY + 5, 14, "folder", () -> pl.aerion.mod.features.Schematics.open(i));
+			iconButton(right - 15, rowY + 5, 14, "trash", () -> removing = key);
+		}
+		y += rh;
+		endRow();
+	}
+
+	static String size(long bytes) {
+		if (bytes < 1024) return bytes + " B";
+		if (bytes < 1024 * 1024) return Math.round(bytes / 1024.0) + " KB";
+		return String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0);
+	}
 }

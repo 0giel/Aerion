@@ -70,11 +70,11 @@ abstract class MenuLayouts extends MenuNav {
 	void cardsTabs(int left, int top, int winW) {
 		Theme t = AerionClient.theme();
 		Logo.draw(g, t, left + 9, top + 6, 12);
-		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.INVENTORY, Section.LOOK};
-		String[] icons = {"features", "sounds", "waypoints", "mirrors", "keys", "addMods", "brush", "inventory", "look"};
+		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.INVENTORY, Section.LOOK};
+		String[] icons = {"features", "sounds", "waypoints", "schematics", "mirrors", "keys", "addMods", "brush", "inventory", "look"};
 		if (!GameMods.available()) {
-			tabs = without(tabs, 5);
-			icons = without(icons, 5);
+			tabs = without(tabs, 6);
+			icons = without(icons, 6);
 		}
 		String[] labels = new String[tabs.length];
 		int tx = left + 14 + Logo.width(12), room = left + winW - 26 - tx, full = 0;
@@ -493,7 +493,7 @@ abstract class MenuLayouts extends MenuNav {
 				}
 			}
 			// The account and the keys first: what players look for most.
-			default -> liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.MIRRORS);
+			default -> liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.MIRRORS);
 		}
 		height = y - start + 6;
 		if (list) listHeight = height;
@@ -598,6 +598,7 @@ abstract class MenuLayouts extends MenuNav {
 		switch (section) {
 			case SOUNDS -> soundsPage();
 			case WAYPOINTS -> waypointsPage();
+			case SCHEMATICS -> schematicsPage();
 			case MIRRORS -> mirrorsPage();
 			case PROFILES -> profilesPage();
 			case KEYS -> keysPage();

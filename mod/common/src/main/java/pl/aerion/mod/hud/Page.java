@@ -51,6 +51,9 @@ public interface Page {
 	/** Save what changed; called when the page is left. */
 	void close();
 
+	/** Files dropped on the game window while this page shows. */
+	default void filesDropped(java.util.List<java.nio.file.Path> paths) {}
+
 	static void go(Page next) {
 		if (Game.screen() instanceof EditorScreen s) s.show(next);
 	}
