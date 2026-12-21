@@ -32,6 +32,7 @@ export const NAV: NavDef[] = [
   { id: "stats", page: "stats", icon: "navStats", key: "nav.stats", visible: false },
   { id: "screenshots", page: "screenshots", icon: "navShots", key: "nav.screenshots", visible: true },
   { id: "performance", page: "performance", icon: "navPerf", key: "nav.performance", visible: false },
+  { id: "cloud", page: "cloud", icon: "cloud", key: "nav.cloud", visible: false },
   // The account button at the bottom of the sidebar opens Accounts too.
   { id: "accounts", page: "accounts", icon: "navAccount", key: "nav.accounts", visible: false },
   { id: "console", page: "console", icon: "navConsole", key: "nav.console", visible: true },

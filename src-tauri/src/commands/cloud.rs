@@ -77,6 +77,8 @@ pub struct CloudStatus {
     pub auto_upload: bool,
     /// The sign-in ended; the player has to connect again.
     pub needs_reconnect: bool,
+    /// Instances whose every world goes up, new ones included.
+    pub every: Vec<String>,
 }
 
 fn status_of(state: &AppState, c: &CloudConfig) -> CloudStatus {
@@ -87,6 +89,7 @@ fn status_of(state: &AppState, c: &CloudConfig) -> CloudStatus {
         keep: c.keep,
         auto_upload: c.auto_upload,
         needs_reconnect: c.needs_reconnect,
+        every: c.every.iter().cloned().collect(),
     }
 }
 
@@ -302,6 +305,100 @@ pub async fn set_world(state: &AppState, id: &str, folder: &str, on: bool) -> Re
     Ok(c.worlds_of(id))
 }
 
+/// World folders of an instance on this computer (empty when it has none or is gone).
+async fn folders_of(state: &AppState, id: &str) -> Vec<String> {
+    let Ok(game) = state.instances.game_dir(id) else {
+        return Vec::new();
+    };
+    launcher_core::util::blocking(move || {
+        Ok(worlds::list_worlds(&game)
+            .into_iter()
+            .map(|w| w.folder)
+            .collect())
+    })
+    .await
+    .unwrap_or_default()
+}
+
+/// With every world of the instance going up: choose the new ones.
+async fn sweep(state: &AppState, id: &str) {
+    if !load(state).await.every.contains(id) {
+        return;
+    }
+    let folders = folders_of(state, id).await;
+    // Written only when something is new (checked on a copy first).
+    if load(state).await.add_new(id, &folders) {
+        let _ = change(state, |c| {
+            c.add_new(id, &folders);
+        })
+        .await;
+    }
+}
+
+/// Every world of an instance to the cloud, new ones included (`on`), or none of them.
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_set_instance(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    on: bool,
+) -> CmdResult<CloudStatus> {
+    let folders = if on {
+        folders_of(&state, &id).await
+    } else {
+        Vec::new()
+    };
+    let c = change(&state, |c| c.set_every(&id, on, &folders)).await?;
+    // Like a single world switched on: what has no copy yet goes up right away.
+    let game = state.instances.game_dir(&id).ok();
+    if let Some(game) =
+        game.filter(|_| on && c.connected && !c.needs_reconnect && !state.games.is_running(&id))
+    {
+        for f in &folders {
+            let changed = worlds::last_change(&game, f);
+            let behind = matches!(
+                c.sync_state(&id, f, changed),
+                WorldSync::Never | WorldSync::Pending
+            );
+            if behind && let Err(e) = spawn_upload(&app, &state, &id, f).await {
+                tracing::warn!(error = %e, "couldn't start a cloud backup");
+            }
+        }
+    }
+    Ok(status_of(&state, &c))
+}
+
+/// Space on the Google Drive (bytes): used by everything on it, and its limit.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CloudSpace {
+    pub used: u64,
+    /// `None`: no limit.
+    pub limit: Option<u64>,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn cloud_space(state: State<'_, AppState>) -> CmdResult<CloudSpace> {
+    let result = async {
+        let token = token(&state).await?;
+        let http = state.engine().await.http;
+        Drive {
+            http: &http,
+            ep: &state.cloud.ep,
+            token: &token,
+        }
+        .space()
+        .await
+    }
+    .await;
+    match result {
+        Ok((used, limit)) => Ok(CloudSpace { used, limit }),
+        Err(e) => Err(on_error(&state, e).await.into()),
+    }
+}
+
 /// A world chosen for the cloud and where its copy stands on this computer.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -320,6 +417,9 @@ pub struct CloudWorld {
 #[tauri::command]
 #[specta::specta]
 pub async fn cloud_overview(state: State<'_, AppState>) -> CmdResult<Vec<CloudWorld>> {
+    for id in load(&state).await.every {
+        sweep(&state, &id).await;
+    }
     let c = load(&state).await;
     let mut out = Vec::new();
     let instances = state.instances.list().await;
@@ -364,6 +464,7 @@ pub async fn cloud_overview(state: State<'_, AppState>) -> CmdResult<Vec<CloudWo
 /// What the game's world list shows: whether the cloud is on, and this instance's chosen worlds.
 pub async fn for_game(app: &AppHandle, id: &str) -> Result<serde_json::Value> {
     let state = app.state::<AppState>();
+    sweep(&state, id).await;
     let c = load(&state).await;
     let chosen = c.worlds_of(id);
     // Where each chosen world's copy stands, as the launcher shows it.
@@ -642,6 +743,9 @@ pub async fn after_game(app: &AppHandle, id: &str) {
     if !c.connected || c.needs_reconnect || !c.auto_upload {
         return;
     }
+    // Worlds made in this game, when every world of the instance goes up.
+    sweep(&state, id).await;
+    let c = load(&state).await;
     let Ok(game) = state.instances.game_dir(id) else {
         return;
     };

@@ -262,6 +262,9 @@ export const commands = {
 	 *  Drive come from `cloud_backups`).
 	 */
 	cloudOverview: () => __TAURI_INVOKE<CloudWorld_Serialize[]>("cloud_overview"),
+	/**  Every world of an instance to the cloud, new ones included (`on`), or none of them. */
+	cloudSetInstance: (id: string, on: boolean) => __TAURI_INVOKE<CloudStatus_Serialize>("cloud_set_instance", { id, on }),
+	cloudSpace: () => __TAURI_INVOKE<CloudSpace_Serialize>("cloud_space"),
 	cloudSetWorld: (id: string, folder: string, on: boolean) => __TAURI_INVOKE<string[]>("cloud_set_world", { id, folder, on }),
 	/**  Send a world now. Returns the task id (`None` when it is already on its way). */
 	cloudUpload: (id: string, folder: string) => __TAURI_INVOKE<string | null>("cloud_upload", { id, folder }),
@@ -649,6 +652,23 @@ export type CloudBackup = {
 	sizeBytes: number,
 };
 
+/**  Space on the Google Drive (bytes): used by everything on it, and its limit. */
+export type CloudSpace = CloudSpace_Serialize | CloudSpace_Deserialize;
+
+/**  Space on the Google Drive (bytes): used by everything on it, and its limit. */
+export type CloudSpace_Deserialize = {
+	used: number,
+	/**  `None`: no limit. */
+	limit?: number | null,
+};
+
+/**  Space on the Google Drive (bytes): used by everything on it, and its limit. */
+export type CloudSpace_Serialize = {
+	used: number,
+	/**  `None`: no limit. */
+	limit: number | null,
+};
+
 export type CloudStatus = CloudStatus_Serialize | CloudStatus_Deserialize;
 
 export type CloudStatus_Deserialize = {
@@ -660,6 +680,8 @@ export type CloudStatus_Deserialize = {
 	autoUpload: boolean,
 	/**  The sign-in ended; the player has to connect again. */
 	needsReconnect: boolean,
+	/**  Instances whose every world goes up, new ones included. */
+	every: string[],
 };
 
 export type CloudStatus_Serialize = {
@@ -671,6 +693,8 @@ export type CloudStatus_Serialize = {
 	autoUpload: boolean,
 	/**  The sign-in ended; the player has to connect again. */
 	needsReconnect: boolean,
+	/**  Instances whose every world goes up, new ones included. */
+	every: string[],
 };
 
 /**  A world chosen for the cloud and where its copy stands on this computer. */

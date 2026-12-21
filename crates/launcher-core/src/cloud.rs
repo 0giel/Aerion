@@ -449,6 +449,31 @@ impl Drive<'_> {
         about.user.email_address
     }
 
+    /// Space on the account's Drive: used and, unless unlimited, the limit (bytes).
+    pub async fn space(&self) -> Result<(u64, Option<u64>)> {
+        #[derive(Deserialize)]
+        struct Quota {
+            limit: Option<String>,
+            usage: Option<String>,
+        }
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct About {
+            storage_quota: Quota,
+        }
+        let url = format!("{}/about?fields=storageQuota(limit,usage)", self.ep.api);
+        let resp = self
+            .http
+            .send(|c| c.get(&url).header("Authorization", self.auth()))
+            .await?;
+        let about: About = json(self.ok(resp).await?).await?;
+        let num = |v: Option<String>| v.and_then(|x| x.parse::<u64>().ok());
+        Ok((
+            num(about.storage_quota.usage).unwrap_or(0),
+            num(about.storage_quota.limit),
+        ))
+    }
+
     /// The "Aerion" folder: the remembered one if it still exists, else found or made.
     pub async fn folder(&self, known: Option<&str>) -> Result<String> {
         if let Some(id) = known {
@@ -740,6 +765,10 @@ pub struct CloudConfig {
     pub uploaded: BTreeMap<String, i64>,
     /// The sign-in ended and the player has to connect again.
     pub needs_reconnect: bool,
+    /// Instances whose every world goes up, new ones included.
+    pub every: BTreeSet<String>,
+    /// World keys of those instances already seen, so a world turned off by hand stays off.
+    pub known: BTreeSet<String>,
 }
 
 impl Default for CloudConfig {
@@ -753,6 +782,8 @@ impl Default for CloudConfig {
             worlds: BTreeSet::new(),
             uploaded: BTreeMap::new(),
             needs_reconnect: false,
+            every: BTreeSet::new(),
+            known: BTreeSet::new(),
         }
     }
 }
@@ -821,6 +852,40 @@ impl CloudConfig {
         }
     }
 
+    /// With every world of the instance going up: chooses the worlds not seen before. Returns
+    /// whether anything changed.
+    pub fn add_new(&mut self, instance_id: &str, folders: &[String]) -> bool {
+        if !self.every.contains(instance_id) {
+            return false;
+        }
+        let mut changed = false;
+        for f in folders {
+            let key = world_key(instance_id, f);
+            if self.known.insert(key.clone()) {
+                self.worlds.insert(key);
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// Every world of the instance up (now and new ones), or none of them.
+    pub fn set_every(&mut self, instance_id: &str, on: bool, folders: &[String]) {
+        let prefix = format!("{instance_id}/");
+        if on {
+            self.every.insert(instance_id.to_owned());
+            for f in folders {
+                let key = world_key(instance_id, f);
+                self.known.insert(key.clone());
+                self.worlds.insert(key);
+            }
+        } else {
+            self.every.remove(instance_id);
+            self.known.retain(|k| !k.starts_with(&prefix));
+            self.worlds.retain(|k| !k.starts_with(&prefix));
+        }
+    }
+
     /// Chosen worlds of one instance.
     pub fn worlds_of(&self, instance_id: &str) -> Vec<String> {
         let prefix = format!("{instance_id}/");
@@ -834,6 +899,26 @@ impl CloudConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_world_takes_new_ones_but_keeps_choices() {
+        let mut c = CloudConfig::default();
+        let f = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert!(!c.add_new("a", &f(&["w1"])), "off: nothing chosen");
+        c.set_every("a", true, &f(&["w1", "w2"]));
+        assert_eq!(c.worlds_of("a"), f(&["w1", "w2"]));
+        // Turned off by hand: stays off when the list is checked again.
+        c.worlds.remove(&world_key("a", "w2"));
+        assert!(!c.add_new("a", &f(&["w1", "w2"])));
+        assert!(c.add_new("a", &f(&["w1", "w2", "w3"])));
+        assert_eq!(c.worlds_of("a"), f(&["w1", "w3"]));
+        // Other instances are left alone.
+        c.worlds.insert(world_key("b", "x"));
+        c.set_every("a", false, &[]);
+        assert!(c.worlds_of("a").is_empty());
+        assert!(c.known.is_empty());
+        assert_eq!(c.worlds_of("b"), f(&["x"]));
+    }
     use wiremock::matchers::{body_string_contains, header, method, path, query_param};
     use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -1060,6 +1145,40 @@ mod tests {
         assert_eq!(b.size_bytes, size as u64);
         let snap = ctx.progress.snapshot();
         assert_eq!(snap.done_bytes, snap.total_bytes);
+    }
+
+    #[tokio::test]
+    async fn reads_the_drive_space() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/drive/v3/about"))
+            .and(query_param("fields", "storageQuota(limit,usage)"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(
+                serde_json::json!({"storageQuota": {"limit": "16106127360", "usage": "5368709120"}}),
+            ))
+            .up_to_n_times(1)
+            .mount(&server)
+            .await;
+        // A plan without a limit leaves it out.
+        Mock::given(method("GET"))
+            .and(path("/drive/v3/about"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({"storageQuota": {"usage": "7"}})),
+            )
+            .mount(&server)
+            .await;
+        let (h, ep) = (http(), eps(&server));
+        let d = Drive {
+            http: &h,
+            ep: &ep,
+            token: "tok",
+        };
+        assert_eq!(
+            d.space().await.unwrap(),
+            (5_368_709_120, Some(16_106_127_360))
+        );
+        assert_eq!(d.space().await.unwrap(), (7, None));
     }
 
     #[tokio::test]

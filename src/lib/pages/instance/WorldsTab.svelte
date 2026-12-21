@@ -1,6 +1,8 @@
 <script lang="ts">
   // Worlds of the instance and their zip backups (manual, automatic, restore).
   import Icon from "../../components/Icon.svelte";
+  import Switch from "../../components/Switch.svelte";
+  import { router } from "../../stores/router.svelte";
   import CloudCopyList from "../../components/CloudCopyList.svelte";
   import { app } from "../../stores/app.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
@@ -78,6 +80,11 @@
     } catch (e) {
       cloud.fail(e);
     }
+    void loadCloud();
+  }
+
+  async function setEvery(on: boolean) {
+    await cloud.setInstance(instance.id, on);
     void loadCloud();
   }
 
@@ -200,6 +207,21 @@
           >{cloud.status.needsReconnect ? t("cloud.reconnect") : t("cloud.connect")}</button
         >
       {/if}
+    </div>
+  {/if}
+  {#if cloud.ready}
+    <div class="cloud-ask row gap-3">
+      <div class="grow">
+        <Switch
+          label={t("cloud.everyLong")}
+          hint={t("cloud.everyHint")}
+          checked={!!cloud.status?.every.includes(instance.id)}
+          onchange={(v) => void setEvery(v)}
+        />
+      </div>
+      <button class="btn sm ghost" onclick={() => router.go("cloud")}
+        ><Icon name="cloud" size={14} />{t("cloud.manage")}</button
+      >
     </div>
   {/if}
   {#if worlds === null}

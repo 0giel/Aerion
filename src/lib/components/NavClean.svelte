@@ -242,7 +242,9 @@
         bind:this={accountEl}
         aria-haspopup="menu"
         aria-expanded={profileOpen}
-        aria-current={active("accounts") || active("stats") || active("performance") ? "page" : undefined}
+        aria-current={active("accounts") || active("stats") || active("performance") || active("cloud")
+          ? "page"
+          : undefined}
         onclick={() => (profileOpen = !profileOpen)}
         title={account?.username ?? t("nav.accounts")}
       >

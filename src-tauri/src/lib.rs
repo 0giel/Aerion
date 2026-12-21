@@ -139,6 +139,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::cloud::cloud_set_options,
             commands::cloud::cloud_worlds,
             commands::cloud::cloud_overview,
+            commands::cloud::cloud_set_instance,
+            commands::cloud::cloud_space,
             commands::cloud::cloud_set_world,
             commands::cloud::cloud_upload,
             commands::cloud::cloud_backups,

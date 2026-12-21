@@ -1,6 +1,6 @@
 // Google Drive backups: connection state shared by Settings and the Worlds tab.
 import { commands, errorMessage, events, toErrorInfo } from "../api";
-import type { CloudBackup, CloudStatus, CloudWorld, WorldSync } from "../bindings";
+import type { CloudBackup, CloudSpace, CloudStatus, CloudWorld, WorldSync } from "../bindings";
 import { t } from "../i18n/index.svelte";
 import { toasts } from "./toasts.svelte";
 
@@ -66,6 +66,21 @@ class Cloud {
     } catch (e) {
       toasts.error(errorMessage(e));
     }
+  }
+
+  /** Every world of an instance to the cloud (new ones too), or none of them. */
+  async setInstance(id: string, on: boolean) {
+    try {
+      this.status = await commands.cloudSetInstance(id, on);
+    } catch (e) {
+      toasts.error(errorMessage(e));
+    }
+  }
+
+  /** Used and total space on the Drive; `null` when it can't be read. */
+  async space(): Promise<CloudSpace | null> {
+    if (!this.ready) return null;
+    return commands.cloudSpace().catch(() => null);
   }
 
   /** Chosen worlds and how their copies stand; local only, so it is quick. */

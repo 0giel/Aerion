@@ -9,6 +9,7 @@ export type Page =
   | "accounts"
   | "skins"
   | "stats"
+  | "cloud"
   | "screenshots"
   | "friends"
   | "console"

@@ -15,6 +15,7 @@
   const ITEMS: { page: Page; icon: string; key: string }[] = [
     { page: "stats", icon: "navStats", key: "nav.stats" },
     { page: "performance", icon: "navPerf", key: "nav.performance" },
+    { page: "cloud", icon: "cloud", key: "nav.cloud" },
   ];
 
   let box = $state<HTMLElement>();

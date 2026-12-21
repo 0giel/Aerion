@@ -2,7 +2,8 @@
   // Data: export and import everything, the data folder, disk use, Google Drive. One section of the Settings page.
   import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
   import StorageCard from "../../components/StorageCard.svelte";
-  import CloudCard from "../../components/CloudCard.svelte";
+  import { cloud } from "../../stores/cloud.svelte";
+  import { router } from "../../stores/router.svelte";
   import Icon from "../../components/Icon.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { app } from "../../stores/app.svelte";
@@ -10,6 +11,10 @@
   import { commands, errorMessage } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
+
+  $effect(() => {
+    if (!cloud.status) void cloud.load();
+  });
 
   // Everything (settings, themes, skins, HUD, shared game settings) to or from one file.
   async function exportAll() {
@@ -103,7 +108,23 @@
     </div>
     <span class="hint">{t("settings.transfer.hint")}</span>
   </div>
-  <CloudCard />
+  {#if cloud.status?.available}
+    <div class="field">
+      <span class="label row gap-2"><Icon name="cloud" size={16} />{t("cloud.title")}</span>
+      <div class="row gap-2">
+        <span class="grow small muted truncate"
+          >{cloud.status.connected
+            ? cloud.status.email
+              ? t("cloud.connectedAs", { email: cloud.status.email })
+              : t("cloud.connected")
+            : t("cloud.notConnected")}</span
+        >
+        <button class="btn sm" onclick={() => router.go("cloud")}
+          ><Icon name="cloud" size={15} />{t("cloud.manage")}</button
+        >
+      </div>
+    </div>
+  {/if}
   <StorageCard />
   <div class="row">
     <button class="btn sm" onclick={() => commands.openFolder({ kind: "logs" })}

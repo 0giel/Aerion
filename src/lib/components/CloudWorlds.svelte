@@ -1,16 +1,23 @@
 <script lang="ts">
-  // Settings → Data: every world in the cloud, from every instance, with where its copy stands.
+  // The Cloud page: every world in the cloud, from every instance, with where its copy stands;
+  // sorted by instance, size or date; every world of an instance at once; old copies cleared.
   import Icon from "./Icon.svelte";
   import CloudCopyList from "./CloudCopyList.svelte";
   import { cloud, cloudRows, type CloudRow } from "../stores/cloud.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
+  import { toasts } from "../stores/toasts.svelte";
   import { router } from "../stores/router.svelte";
   import { app } from "../stores/app.svelte";
   import { commands } from "../api";
   import type { CloudBackup, CloudWorld } from "../bindings";
   import { formatRelative, t } from "../i18n/index.svelte";
 
+  /** Bytes of every copy on the Drive, for the page's space bar. */
+  let { ontotal }: { ontotal?: (bytes: number) => void } = $props();
+
   let chosen = $state.raw<CloudWorld[]>([]);
+  type Sort = "instance" | "size" | "new";
+  let sort = $state<Sort>("instance");
   let copies = $state.raw<CloudBackup[] | null>(null);
   let busy = $state<string | null>(null);
   /** The world whose copies are open. */
@@ -33,21 +40,35 @@
       .map((x) => `${x.instanceId}/${x.subject}`),
   );
   const rows = $derived(
-    cloudRows(chosen, copies).map((r) =>
-      sending.includes(`${r.instanceId}/${r.name}`) ? { ...r, state: "uploading" as const } : r,
-    ),
+    cloudRows(chosen, copies).map((r) => {
+      // An instance still on this computer, even when none of its worlds is chosen here.
+      const inst = app.instances.find((i) => i.id === r.instanceId);
+      const here = inst ? { ...r, hasInstance: true, instanceName: inst.name } : r;
+      return sending.includes(`${r.instanceId}/${r.name}`) ? { ...here, state: "uploading" as const } : here;
+    }),
   );
-  const total = $derived((copies ?? []).reduce((n, b) => n + b.sizeBytes, 0));
+  const onDrive = $derived((copies ?? []).reduce((n, b) => n + b.sizeBytes, 0));
+  $effect(() => ontotal?.(onDrive));
+  const newest = (r: CloudRow) => r.copies[0]?.created ?? 0;
+  /** By instance: one group per instance. By size or date: one list, the instance in each row. */
   const groups = $derived.by(() => {
-    const out: { name: string; rows: CloudRow[] }[] = [];
+    if (sort !== "instance") {
+      const by = sort === "size" ? (r: CloudRow) => r.sizeBytes : newest;
+      return [{ name: "", id: "", rows: [...rows].sort((a, b) => by(b) - by(a)) }];
+    }
+    const out: { name: string; id: string; rows: CloudRow[] }[] = [];
     for (const r of rows) {
       const name = r.instanceName || t("cloud.noInstance");
       const last = out.at(-1);
       if (last?.name === name) last.rows.push(r);
-      else out.push({ name, rows: [r] });
+      else out.push({ name, id: r.hasInstance ? r.instanceId : "", rows: [r] });
     }
     return out;
   });
+  /** Copies past the newest of each world. */
+  const older = (list: CloudRow[]) => list.flatMap((r) => r.copies.slice(1));
+  const extra = $derived(older(rows));
+  const bytes = (list: CloudBackup[]) => list.reduce((n, b) => n + b.sizeBytes, 0);
 
   const size = (b: number) =>
     b > 1 << 30 ? `${(b / (1 << 30)).toFixed(1)} GB` : `${Math.max(0.1, b / (1 << 20)).toFixed(1)} MB`;
@@ -90,6 +111,28 @@
   const toggle = (r: CloudRow) =>
     act(`t:${r.key}`, () => commands.cloudSetWorld(r.instanceId, r.folder, !r.chosen));
 
+  /** Keep only the newest copy of each of these worlds. */
+  async function prune(list: CloudRow[], title: string) {
+    const old = older(list);
+    if (!old.length) return;
+    const freed = size(bytes(old));
+    const ok = await dialogs.confirm({
+      title,
+      text: t("cloud.pruneText", { copies: t("cloud.copies", { n: old.length }), size: freed }),
+      confirmLabel: t("common.delete"),
+      danger: true,
+    });
+    if (!ok) return;
+    await act("prune", async () => {
+      for (const b of old) await commands.cloudDelete(b.id);
+      toasts.success(t("cloud.pruned", { size: freed }));
+    });
+  }
+
+  async function every(id: string, on: boolean) {
+    await act(`e:${id}`, () => cloud.setInstance(id, on));
+  }
+
   async function remove(r: CloudRow) {
     const ok = await dialogs.confirm({
       title: t("cloud.removeWorldTitle", { world: r.name }),
@@ -109,17 +152,56 @@
 
 <div class="col gap-2">
   <div class="row gap-2">
-    <span class="small grow">{t("cloud.worlds")}</span>
+    <span class="label grow">{t("cloud.worlds")}</span>
     {#if copies === null}<span class="spinner"></span>{:else if copies.length}<span class="tiny faint"
-        >{t("cloud.onDrive", { size: size(total), copies: t("cloud.copies", { n: copies.length }) })}</span
+        >{t("cloud.onDrive", { size: size(onDrive), copies: t("cloud.copies", { n: copies.length }) })}</span
       >{/if}
   </div>
+  {#if rows.length}
+    <div class="row gap-2 wrap">
+      <div class="segmented" role="group" aria-label={t("cloud.sort")}>
+        {#each [["instance", "cloud.sortInstance"], ["size", "cloud.sortSize"], ["new", "cloud.sortNew"]] as [k, key] (k)}
+          <button aria-pressed={sort === k} onclick={() => (sort = k as Sort)}>{t(key)}</button>
+        {/each}
+      </div>
+      <span class="grow"></span>
+      {#if extra.length}
+        <button
+          class="btn sm ghost"
+          title={t("cloud.pruneAllHint")}
+          disabled={!!busy}
+          onclick={() => prune(rows, t("cloud.pruneAllTitle"))}
+          >{#if busy === "prune"}<span class="spinner"></span>{:else}<Icon name="eraser" size={14} />{/if}{t(
+            "cloud.pruneAll",
+          )} · {size(bytes(extra))}</button
+        >
+      {/if}
+    </div>
+  {/if}
   {#if copies !== null && !rows.length}
     <span class="hint">{t("cloud.noWorlds")}</span>
   {/if}
   {#each groups as g (g.name)}
     <div class="group col">
-      <span class="tiny faint group-name truncate">{g.name}</span>
+      {#if g.name}
+        <div class="row gap-2 group-head">
+          <span class="tiny faint group-name truncate grow">{g.name}</span>
+          {#if g.id}
+            {@const on = !!cloud.status?.every.includes(g.id)}
+            <button
+              class="every tiny"
+              aria-pressed={on}
+              title={t("cloud.everyHint")}
+              disabled={!!busy}
+              onclick={() => every(g.id, !on)}
+              >{#if busy === `e:${g.id}`}<span class="spinner"></span>{:else}<Icon
+                  name={on ? "cloudCheck" : "cloud"}
+                  size={13}
+                />{/if}{t("cloud.every")}</button
+            >
+          {/if}
+        </div>
+      {/if}
       {#each g.rows as r (r.key)}
         {@const l = look(r)}
         <div class="world row gap-2">
@@ -130,7 +212,11 @@
               />{/if}</span
           >
           <div class="col grow" style="min-width:0">
-            <span class="small truncate">{r.name}</span>
+            <span class="small truncate"
+              >{r.name}{#if !g.name}<span class="tiny faint">
+                  · {r.instanceName || t("cloud.noInstance")}</span
+                >{/if}</span
+            >
             <span class="tiny faint truncate"
               ><span class="label {l.tone}">{l.label}</span>{#if r.copies.length}&nbsp;· {t(
                   "cloud.lastCopy",
@@ -193,6 +279,18 @@
         </div>
         {#if open === r.key && r.copies.length}
           <div class="history">
+            {#if r.copies.length > 1}
+              <div class="row prune-one">
+                <button
+                  class="btn sm ghost"
+                  disabled={!!busy}
+                  onclick={() => prune([r], t("cloud.pruneWorldTitle", { world: r.name || r.folder }))}
+                  ><Icon name="eraser" size={14} />{t("cloud.pruneWorld", {
+                    size: size(bytes(r.copies.slice(1))),
+                  })}</button
+                >
+              </div>
+            {/if}
             <CloudCopyList
               copies={r.copies}
               target={r.hasInstance ? r.instanceId : null}
@@ -211,6 +309,36 @@
   }
   .group-name {
     padding: 0 0.2rem 0.15rem;
+  }
+  .group-head {
+    padding-right: 0.2rem;
+  }
+  .every {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid var(--c-border);
+    border-radius: 999px;
+    background: none;
+    color: var(--c-text-muted);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .every:hover {
+    color: var(--c-text);
+  }
+  .every[aria-pressed="true"] {
+    border-color: color-mix(in srgb, var(--c-accent) 55%, transparent);
+    background: color-mix(in srgb, var(--c-accent) 14%, transparent);
+    color: var(--c-accent);
+  }
+  .group + .group {
+    margin-top: var(--sp-2);
+  }
+  .prune-one {
+    justify-content: flex-end;
+    margin-bottom: 0.2rem;
   }
   .world {
     padding: 0.4rem 0.55rem;

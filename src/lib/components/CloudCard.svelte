@@ -1,8 +1,7 @@
 <script lang="ts">
-  // Settings → Data: connect Google Drive for world backups, and how they behave.
+  // The Cloud page: connect Google Drive for world backups, and how they behave.
   import Icon from "./Icon.svelte";
   import Switch from "./Switch.svelte";
-  import CloudWorlds from "./CloudWorlds.svelte";
   import { cloud } from "../stores/cloud.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import { t } from "../i18n/index.svelte";
@@ -66,7 +65,6 @@
         </div>
       </div>
       <span class="hint">{t("cloud.pickHint")}</span>
-      {#if !s.needsReconnect}<CloudWorlds />{/if}
     {/if}
   </div>
 {/if}

@@ -50,6 +50,7 @@
     accounts: () => import("./lib/pages/Accounts.svelte"),
     skins: () => import("./lib/pages/Skins.svelte"),
     stats: () => import("./lib/pages/Stats.svelte"),
+    cloud: () => import("./lib/pages/Cloud.svelte"),
     screenshots: () => import("./lib/pages/Screenshots.svelte"),
     friends: () => import("./lib/pages/Friends.svelte"),
     performance: () => import("./lib/pages/Performance.svelte"),
