@@ -1714,7 +1714,7 @@ const de: Dict = {
     title: "HUD und Spielfunktionen",
     open: "HUD und Spielfunktionen bearbeiten",
     intro:
-      "HUD-Module und Funktionen der Aerion-Mod (Instanzen mit Fabric 26.4, 26.3 und 1.21.11 und eingeschalteter Mod). Änderungen werden sofort gespeichert und gelten auch in einem laufenden Spiel. Im Spiel öffnet die rechte Umschalttaste das Aerion-Menü mit allen Einstellungen.",
+      "HUD-Module und Funktionen der Aerion-Mod (Instanzen mit Fabric 26.4, 26.3 und 1.21.11 und eingeschalteter Mod). Änderungen werden sofort gespeichert und gelten auch in einem laufenden Spiel. Im Spiel öffnet die rechte Umschalttaste das HUD-Layout, sein Knopf Module alle Einstellungen.",
     enabled: "Aerion-HUD",
     textHint: "Schreib beliebigen Text; \\n beginnt eine neue Zeile. Einsetzbare Werte:",
     pickHint: "Umschalt + Klick wählt mehrere Module; ziehe eines davon, um alle zu verschieben.",
@@ -1812,7 +1812,7 @@ const de: Dict = {
     sharedStyle: "Aussehen aller Module",
     featuresTitle: "Funktionen",
     keysHint:
-      "Tasten (Standard: Zoom C, Freier Blick linke Alt, Aerion-Menü rechte Umschalttaste, Volle Helligkeit nicht belegt) und eine Taste zum Ein- und Ausschalten jedes Moduls stellst du im Spiel ein: rechte Umschalttaste → Werkzeuge → Tastenbelegung.",
+      "Tasten (Standard: Zoom C, Freier Blick linke Alt, HUD-Layout rechte Umschalttaste, Volle Helligkeit nicht belegt) und eine Taste zum Ein- und Ausschalten jedes Moduls stellst du im Spiel ein: rechte Umschalttaste → Module → Werkzeuge → Tastenbelegung.",
     modules: {
       text: "Eigener Text",
       armorWarn: "Rüstungswarnung",
@@ -2430,7 +2430,7 @@ const de: Dict = {
     },
     game: {
       title: "Der Aerion-Mod im Spiel",
-      text: "Im Spiel öffnet die rechte Umschalttaste das Aerion-Menü: HUD, Themen und alle Einstellungen. Dieser Knopf richtet das HUD auch ohne Spielstart ein. Funktioniert in Instanzen mit dem Aerion-Mod.",
+      text: "Im Spiel öffnet die rechte Umschalttaste das HUD-Layout, sein Knopf Module das Aerion-Menü mit Themen und allen Einstellungen. Dieser Knopf richtet das HUD auch ohne Spielstart ein. Funktioniert in Instanzen mit dem Aerion-Mod.",
     },
     account: {
       title: "Dein Konto",

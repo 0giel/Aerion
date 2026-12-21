@@ -531,14 +531,14 @@ public final class Features {
 	private static final long HOLD_MS = 220;
 
 	/**
-	 * The menu key: a short press opens Aerion's menu (the HUD layout is its loud button); held,
-	 * the control panel drops down and stays until a key is pressed (unless turned off in the
-	 * menu settings).
+	 * The menu key: a short press opens the HUD layout, whose Modules button opens Aerion's menu
+	 * (the owner wanted it back after 1.16 opened the menu straight away); held, the control panel
+	 * drops down and stays until a key is pressed (unless turned off in the menu settings).
 	 */
 	private static void menuKey() {
 		while (editor.consumeClick()) {
 			if (Game.screen() != null || menuDownAt != 0) continue;
-			if (!pl.aerion.mod.hud.ControlPanel.wanted()) Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.opened(), null));
+			if (!pl.aerion.mod.hud.ControlPanel.wanted()) Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.HudEditor(), null));
 			else menuDownAt = System.currentTimeMillis();
 		}
 		if (Game.screen() == null) menuHeld = false;
@@ -547,7 +547,7 @@ public final class Features {
 			menuDownAt = 0;
 		} else if (!editor.isDown()) {
 			menuDownAt = 0;
-			Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.opened(), null));
+			Game.setScreen(new EditorScreen(new pl.aerion.mod.hud.HudEditor(), null));
 		} else if (System.currentTimeMillis() - menuDownAt >= HOLD_MS) {
 			menuDownAt = 0;
 			menuHeld = true;

@@ -71,11 +71,13 @@ Supported game versions for both mods: **26.4**, **26.3** and **1.21.11** (Fabri
 ## 3. Aerion mod (in the game)
 
 Reads `<root>/aerion-mod/theme.json` and `hud.json` (the launcher writes both; a running game picks
-changes up within a second). Menus: **Right Shift** opens the menu (since mod 1.16.0, owner's
-review 2026-12-20: "one door"; before it opened the HUD layout and its *Mods* button the menu). The
-HUD layout is the menu's accent button "Edit HUD"; its *Modules* button (was "Mods") opens the menu
-again, and closing that menu goes back to the layout (`AerionMenu.fromEditor`); any other way in
-closes back to the game (`AerionMenu.leave`). The pause menu's "Aerion" button opens the menu too,
+changes up within a second). Menus: **Right Shift** opens the HUD layout with *Modules* in the middle (mod 1.16.0 to 1.19.0
+opened the menu straight away; the owner wanted the old way back on 2026-12-21: "bring back the
+button to open modules … the one under Right Shift"). Holding it still drops the control panel. The
+layout is also the menu's accent button "Edit HUD"; its *Modules* button opens the menu (on the page
+left, as the "remember" setting says), and closing that menu goes back to the layout
+(`AerionMenu.fromEditor`); any other way in closes back to the game (`AerionMenu.leave`). The pause
+menu's "Aerion" button opens the menu itself,
 and the title screen has an "Aerion" button left of the shirt that opens the whole menu
 (`AerionMenu.fromTitleMenu`, closing goes back to the title screen; `MenuButtonMixin.titleCorner`).
 The panel's fourth tab is "Tools" (was "More"): Account and skin, Keys first, then Profiles, Add

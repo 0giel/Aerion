@@ -15,7 +15,7 @@ public final class Lang {
 	private static final Map<String, String[]> TEXTS = Map.<String, String[]>ofEntries(
 			// key: { English, Polish }
 			Map.entry("key.category.aerion.main", new String[] {"Aerion", "Aerion"}),
-			Map.entry("key.aerion.hud_editor", new String[] {"Aerion menu", "Menu Aeriona"}),
+			Map.entry("key.aerion.hud_editor", new String[] {"HUD layout and modules", "Układ HUD i moduły"}),
 			Map.entry("key.aerion.zoom", new String[] {"Zoom", "Przybliżenie"}),
 			Map.entry("key.aerion.freelook", new String[] {"Freelook", "Swobodne rozglądanie"}),
 			Map.entry("key.aerion.fullbright", new String[] {"Fullbright on/off", "Pełna jasność wł./wył."}),
@@ -36,12 +36,12 @@ public final class Lang {
 			Map.entry("aerion.short.streamer", new String[] {"Streamer", "Streamer"}),
 			Map.entry("aerion.guide.title", new String[] {"Welcome to Aerion", "Witaj w Aerion"}),
 			Map.entry("aerion.guide.hint", new String[] {"A few keys to start with. You can change them in Key bindings.", "Kilka klawiszy na start. Zmienisz je w Klawiszach."}),
-			Map.entry("aerion.guide.menu", new String[] {"Menu: modules, look and tools", "Menu: moduły, wygląd i narzędzia"}),
+			Map.entry("aerion.guide.menu", new String[] {"HUD layout, Modules: everything else", "Układ HUD, Moduły: cała reszta"}),
 			Map.entry("aerion.guide.panel", new String[] {"Hold: quick switches", "Przytrzymaj: szybkie przełączniki"}),
 			Map.entry("aerion.guide.search", new String[] {"Find any setting", "Szukaj ustawienia"}),
 			Map.entry("aerion.guide.wheel", new String[] {"Quick wheel (hold)", "Koło skrótów (przytrzymaj)"}),
 			Map.entry("aerion.guide.map", new String[] {"World map", "Mapa świata"}),
-			Map.entry("aerion.guide.layout", new String[] {"To move HUD modules: \"Edit HUD\" in the menu.", "Moduły HUD przesuwasz przez „Edytuj HUD” w menu."}),
+			Map.entry("aerion.guide.layout", new String[] {"Drag HUD modules there; \"Modules\" in the middle opens every setting.", "Tam przeciągasz moduły HUD; „Moduły” na środku otwierają wszystkie ustawienia."}),
 			Map.entry("aerion.guide.open", new String[] {"Open the menu", "Otwórz menu"}),
 			Map.entry("aerion.find.popular", new String[] {"Popular", "Popularne"}),
 			Map.entry("aerion.guide.close", new String[] {"Close", "Zamknij"}),

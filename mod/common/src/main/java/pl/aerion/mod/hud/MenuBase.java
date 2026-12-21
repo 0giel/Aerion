@@ -521,7 +521,6 @@ abstract class MenuBase {
 	/** Opened from the HUD layout's button: closing goes back to the layout, not to the game. */
 	boolean fromEditor;
 
-	/** The whole menu, from the title screen. */
 	/** When a menu was last closed (0: not yet in this game). */
 	static long closedAt;
 
@@ -547,6 +546,7 @@ abstract class MenuBase {
 		return new AerionMenu();
 	}
 
+	/** The whole menu, from the title screen. */
 	public static AerionMenu fromTitleMenu() {
 		AerionMenu m = opened();
 		m.titleMenu = true;
@@ -555,7 +555,7 @@ abstract class MenuBase {
 
 	/** From the HUD layout: closing it goes back there. */
 	static AerionMenu fromEditor() {
-		AerionMenu m = new AerionMenu();
+		AerionMenu m = opened();
 		m.fromEditor = true;
 		return m;
 	}

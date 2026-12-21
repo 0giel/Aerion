@@ -36,7 +36,7 @@ in one click · one-click crash fixes · automatic updates.
    [Releases](https://github.com/0giel/Aerion/releases/latest) page.
 2. **Sign in** with the Microsoft account that owns Minecraft: Java Edition.
 3. **Create an instance** with *Fabric + Aerion*, press **Play**, then **Right Shift** in the game to
-   arrange your HUD.
+   arrange your HUD (its **Modules** button opens every setting).
 
 ## What's new
 

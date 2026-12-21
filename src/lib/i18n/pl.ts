@@ -1673,7 +1673,7 @@ const pl: Dict = {
     title: "HUD i funkcje gry",
     open: "Edytuj HUD i funkcje gry",
     intro:
-      "Moduły HUD i funkcje moda Aeriona (instancje Fabric 26.4, 26.3 i 1.21.11 z włączonym modem). Zmiany zapisują się od razu i działają także w uruchomionej grze. W grze prawy Shift otwiera menu Aeriona ze wszystkimi ustawieniami.",
+      "Moduły HUD i funkcje moda Aeriona (instancje Fabric 26.4, 26.3 i 1.21.11 z włączonym modem). Zmiany zapisują się od razu i działają także w uruchomionej grze. W grze prawy Shift otwiera układ HUD, a jego przycisk Moduły wszystkie ustawienia.",
     enabled: "HUD Aeriona",
     textHint: "Wpisz dowolny tekst; \\n zaczyna nową linię. Wstawki:",
     pickHint: "Shift + klik zaznacza kilka modułów; przeciągnij jeden, aby przesunąć wszystkie.",
@@ -1771,7 +1771,7 @@ const pl: Dict = {
     sharedStyle: "Wygląd wszystkich modułów",
     featuresTitle: "Funkcje",
     keysHint:
-      "Klawisze (domyślnie: zoom C, swobodne rozglądanie lewy Alt, menu Aeriona Prawy Shift, pełna jasność bez klawisza) oraz klawisz włączania każdego modułu ustawisz w grze: prawy Shift → Narzędzia → Klawisze.",
+      "Klawisze (domyślnie: zoom C, swobodne rozglądanie lewy Alt, układ HUD Prawy Shift, pełna jasność bez klawisza) oraz klawisz włączania każdego modułu ustawisz w grze: prawy Shift → Moduły → Narzędzia → Klawisze.",
     modules: {
       text: "Własny tekst",
       armorWarn: "Ostrzeżenie o zbroi",
@@ -2363,7 +2363,7 @@ const pl: Dict = {
     },
     game: {
       title: "Mod Aeriona w grze",
-      text: "W grze prawy Shift otwiera menu Aeriona: HUD, motywy i wszystkie ustawienia. Ten przycisk ustawia HUD także bez uruchamiania gry. Działa w instancjach z modem Aeriona.",
+      text: "W grze prawy Shift otwiera układ HUD, a jego przycisk Moduły menu Aeriona z motywami i wszystkimi ustawieniami. Ten przycisk ustawia HUD także bez uruchamiania gry. Działa w instancjach z modem Aeriona.",
     },
     account: {
       title: "Twoje konto",

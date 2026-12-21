@@ -1605,7 +1605,7 @@ const en = {
     title: "HUD and game features",
     open: "Edit HUD and game features",
     intro:
-      "HUD modules and features of the Aerion mod (Fabric 26.4, 26.3 and 1.21.11 instances with the mod on). Changes save at once and apply to a running game too. In game, Right Shift opens the Aerion menu with all settings.",
+      "HUD modules and features of the Aerion mod (Fabric 26.4, 26.3 and 1.21.11 instances with the mod on). Changes save at once and apply to a running game too. In game, Right Shift opens the HUD layout, and its Modules button all settings.",
     enabled: "Aerion HUD",
     textHint: "Type any text; \\n starts a new line. Values to put in:",
     pickHint: "Shift + click picks several modules; drag one of them to move them all.",
@@ -1703,7 +1703,7 @@ const en = {
     sharedStyle: "Look of all modules",
     featuresTitle: "Features",
     keysHint:
-      "Keys (default: zoom C, freelook left Alt, Aerion menu Right Shift, fullbright unbound), and a key to switch each module on or off, are set in game: Right Shift → Tools → Key bindings.",
+      "Keys (default: zoom C, freelook left Alt, HUD layout Right Shift, fullbright unbound), and a key to switch each module on or off, are set in game: Right Shift → Modules → Tools → Key bindings.",
     modules: {
       text: "Custom text",
       armorWarn: "Armor warning",
@@ -2289,7 +2289,7 @@ const en = {
     },
     game: {
       title: "The Aerion mod in the game",
-      text: "In the game, Right Shift opens the Aerion menu: HUD, themes and every setting. This button sets up the HUD without starting the game. Works in instances with the Aerion mod.",
+      text: "In the game, Right Shift opens the HUD layout, and its Modules button the Aerion menu with themes and every setting. This button sets up the HUD without starting the game. Works in instances with the Aerion mod.",
     },
     account: {
       title: "Your account",
