@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Smoother pages on Linux (1.14.1):** pages no longer stall for a moment the first time they open
+  (Settings went from ~0.35 s to ~0.1 s), and the Settings section list jumps to the right place.
 - **Cloud page (1.14):** world backups on Google Drive in one place, with the space they take, every
   world of an instance at once (new ones too) and a quick way to keep only the newest copies.
 - **No more random freezes on NVIDIA (1.13.2):** the launcher window on Linux with an NVIDIA card

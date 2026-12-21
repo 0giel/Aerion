@@ -10,6 +10,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.14.1",
+    notes: {
+      pl: [
+        "Na Linuksie strony nie zacinają się już przy pierwszym otwarciu (Ustawienia: z ok. 0,35 s do 0,1 s).",
+        "Lista sekcji w Ustawieniach przewija dokładnie do wybranej sekcji i podświetla właściwą.",
+      ],
+      en: [
+        "On Linux, pages no longer stall the first time they open (Settings: from about 0.35 s to 0.1 s).",
+        "The section list in Settings scrolls exactly to the chosen section and marks the right one.",
+      ],
+    },
+  },
+  {
     version: "1.14.0",
     notes: {
       pl: [
