@@ -127,6 +127,7 @@
     class:collapsed={shut}
     class:open={mode === "hover" && !shut}
     class:sliding={spring}
+    class:labels={hotbar && layout.navLabels}
     style:--nav-icon="{layout.iconSize}px"
     aria-label="Main"
     oncontextmenu={(e) => {
@@ -226,8 +227,12 @@
       onclick={() => (profileOpen = !profileOpen)}
       title={account?.username ?? t("nav.accounts")}
     >
-      <SkinFace skinUrl={account ? (account.skinUrl ?? DEFAULT_SKIN) : null} size={28} />
-      <span class="label truncate">{account?.username ?? t("accounts.empty")}</span>
+      {#if account}
+        <SkinFace skinUrl={account.skinUrl ?? DEFAULT_SKIN} size={28} />
+      {:else}
+        <span class="nobody" aria-hidden="true"><Icon name="navAccount" size={18} /></span>
+      {/if}
+      <span class="label truncate">{account?.username ?? t("nav.signIn")}</span>
     </button>
     <ProfileMenu anchor={accountEl} bind:open={profileOpen} />
     <div class="tools">
@@ -758,6 +763,59 @@
   [aria-current="page"] > .num {
     color: var(--c-accent-text);
     opacity: 0.75;
+  }
+  /* With names: each slot shows its page's name under the icon, so the bar says what it holds. */
+  [data-side="hotbar"] .labels .item,
+  [data-side="hotbar"] .labels .account {
+    flex-direction: column;
+    gap: 0.15rem;
+    width: auto;
+    min-width: var(--slot);
+    height: calc(var(--slot) + 0.8rem);
+    padding: 0 0.45rem;
+  }
+  [data-side="hotbar"] .labels .items .label,
+  [data-side="hotbar"] .labels .palette > span.label,
+  [data-side="hotbar"] .labels .account .label {
+    position: static;
+    display: block;
+    max-width: 5.5rem;
+    padding: 0;
+    transform: none;
+    background: none;
+    box-shadow: none;
+    color: var(--c-text-muted);
+    font-family: inherit;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-side="hotbar"] .labels .items .item[aria-current="page"] .label {
+    color: var(--c-accent-text);
+  }
+  [data-side="hotbar"] .labels .items .item:hover .label {
+    color: var(--c-text);
+  }
+  [data-side="hotbar"] .labels .num {
+    top: 0.15rem;
+    bottom: auto;
+    left: 0.25rem;
+    right: auto;
+  }
+  /* No account yet: a figure in place of the empty face, so the slot reads as "sign in". */
+  .nobody {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: calc(var(--r-sm) * 0.8);
+    background: color-mix(in srgb, var(--c-accent) 16%, transparent);
+    color: var(--c-accent);
   }
   [data-side="hotbar"] .gap {
     width: 2px;

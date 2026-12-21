@@ -193,6 +193,14 @@
           >
         {/if}
       </div>
+      {#if layout.side === "hotbar" && layout.look === "classic"}
+        <Switch
+          label={t("layout.navLabels")}
+          hint={t("layout.navLabelsHint")}
+          checked={layout.navLabels}
+          onchange={(v) => void run(layout.setNavLabels(v))}
+        />
+      {/if}
       <Switch
         label={t("layout.navFavorites")}
         hint={t("layout.navFavoritesHint")}

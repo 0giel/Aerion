@@ -8,6 +8,7 @@ const pl: Dict = {
     disclaimer: "Produkt nieoficjalny. Niezatwierdzony przez Mojang ani Microsoft i z nimi niezwiązany.",
   },
   nav: {
+    signIn: "Zaloguj się",
     accountMenu: { manage: "Dodaj lub zarządzaj kontami" },
     toolsDrag: "przeciągnij, żeby zmienić kolejność",
     github: "Aerion na GitHubie",
@@ -2256,6 +2257,8 @@ const pl: Dict = {
     toList: "{name}: przenieś z powrotem do listy",
     dragHint:
       "Przeciągaj wiersze, aby zmienić kolejność, albo użyj strzałek. Ikona linii dodaje separator po pozycji. Możesz też przeciągać ikony prosto w menu, a prawy przycisk na menu otwiera to okno.",
+    navLabels: "Podpisy pod ikonami",
+    navLabelsHint: "W menu na dole pod każdą ikoną widać nazwę strony.",
     navFavorites: "Ulubione instancje w menu",
     navFavoritesHint: "Jednym kliknięciem otworzysz lub uruchomisz instancję.",
     player: "Postać gracza",

@@ -2033,6 +2033,11 @@ export type LayoutPrefs_Deserialize = {
 	nav?: LayoutItem[],
 	/**  Favourite instances listed in the sidebar for one-click access. */
 	navFavorites?: boolean,
+	/**
+	 *  Names under the icons of the bottom bar (the hotbar); off: icons and numbers only, the
+	 *  name shows on hover. On by default, also for settings saved before it existed.
+	 */
+	navLabels?: boolean,
 	home?: LayoutItem[],
 	/**  `right`, `left` or `hidden`. */
 	homePlayer?: string,
@@ -2096,6 +2101,11 @@ export type LayoutPrefs_Serialize = {
 	nav: LayoutItem[],
 	/**  Favourite instances listed in the sidebar for one-click access. */
 	navFavorites: boolean,
+	/**
+	 *  Names under the icons of the bottom bar (the hotbar); off: icons and numbers only, the
+	 *  name shows on hover. On by default, also for settings saved before it existed.
+	 */
+	navLabels: boolean,
 	home: LayoutItem[],
 	/**  `right`, `left` or `hidden`. */
 	homePlayer: string,

@@ -61,6 +61,9 @@ pub struct LayoutPrefs {
     pub nav: Vec<LayoutItem>,
     /// Favourite instances listed in the sidebar for one-click access.
     pub nav_favorites: bool,
+    /// Names under the icons of the bottom bar (the hotbar); off: icons and numbers only, the
+    /// name shows on hover. On by default, also for settings saved before it existed.
+    pub nav_labels: bool,
     pub home: Vec<LayoutItem>,
     /// `right`, `left` or `hidden`.
     pub home_player: String,
@@ -108,6 +111,7 @@ impl Default for LayoutPrefs {
         Self {
             nav: vec![],
             nav_favorites: true,
+            nav_labels: true,
             home: vec![],
             home_player: "right".into(),
             nav_side: "hotbar".into(),

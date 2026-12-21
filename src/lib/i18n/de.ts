@@ -9,6 +9,7 @@ const de: Dict = {
     disclaimer: "Inoffizielles Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.",
   },
   nav: {
+    signIn: "Anmelden",
     accountMenu: { manage: "Konten hinzufügen oder verwalten" },
     toolsDrag: "zum Umsortieren ziehen",
     github: "Aerion auf GitHub",
@@ -2315,6 +2316,8 @@ const de: Dict = {
     toList: "{name}: zurück in die Liste verschieben",
     dragHint:
       "Ziehe Zeilen zum Umordnen oder nutze die Pfeile. Das Liniensymbol fügt nach einem Eintrag eine Trennlinie ein. Du kannst Symbole auch direkt im Menü ziehen, und ein Rechtsklick auf das Menü öffnet dieses Fenster.",
+    navLabels: "Namen unter den Symbolen",
+    navLabelsHint: "Das untere Menü zeigt unter jedem Symbol den Namen der Seite.",
     navFavorites: "Lieblingsinstanzen im Menü",
     navFavoritesHint: "Ein Klick zum Öffnen oder Starten.",
     player: "Spielerfigur",

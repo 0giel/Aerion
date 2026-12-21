@@ -98,6 +98,10 @@ class Layout {
   get navFavorites(): boolean {
     return app.settings?.layout.navFavorites ?? true;
   }
+  /** Names under the bottom bar's icons. */
+  get navLabels(): boolean {
+    return app.settings?.layout.navLabels ?? true;
+  }
   get player(): PlayerSide {
     return (app.settings?.layout.homePlayer as PlayerSide) ?? "right";
   }
@@ -227,6 +231,9 @@ class Layout {
   setNavFavorites(on: boolean) {
     return this.save({ navFavorites: on });
   }
+  setNavLabels(on: boolean) {
+    return this.save({ navLabels: on });
+  }
   setPlayer(side: PlayerSide) {
     return this.save({ homePlayer: side });
   }
@@ -278,6 +285,7 @@ class Layout {
     return this.save({
       nav: [],
       navFavorites: true,
+      navLabels: true,
       navSide: "hotbar",
       navMode: "theme",
       navLook: "theme",

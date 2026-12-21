@@ -246,8 +246,12 @@
         onclick={() => (profileOpen = !profileOpen)}
         title={account?.username ?? t("nav.accounts")}
       >
-        <SkinFace skinUrl={account ? (account.skinUrl ?? DEFAULT_SKIN) : null} size={24} />
-        <span class="who truncate">{account?.username ?? t("accounts.empty")}</span>
+        {#if account}
+          <SkinFace skinUrl={account.skinUrl ?? DEFAULT_SKIN} size={24} />
+        {:else}
+          <span class="nobody" aria-hidden="true"><Icon name="navAccount" size={16} /></span>
+        {/if}
+        <span class="who truncate">{account?.username ?? t("nav.signIn")}</span>
       </button>
       <ProfileMenu anchor={accountEl} bind:open={profileOpen} />
     </div>
@@ -453,6 +457,17 @@
   .account:hover,
   .account[aria-current="page"] {
     background: color-mix(in srgb, var(--c-text) 11%, transparent);
+  }
+  /* No account yet: a figure in place of the empty face, so the button reads as "sign in". */
+  .nobody {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--c-accent) 16%, transparent);
+    color: var(--c-accent);
   }
   .account :global(canvas) {
     border-radius: 6px;

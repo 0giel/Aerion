@@ -8,6 +8,7 @@ const en = {
     disclaimer: "Unofficial product. Not approved by or associated with Mojang or Microsoft.",
   },
   nav: {
+    signIn: "Sign in",
     accountMenu: { manage: "Add or manage accounts" },
     toolsDrag: "drag to reorder",
     github: "Aerion on GitHub",
@@ -2186,6 +2187,8 @@ const en = {
     toList: "{name}: move back into the list",
     dragHint:
       "Drag rows to reorder, or use the arrows. The line icon adds a divider after an item. You can also drag icons right in the menu, and a right click on the menu opens this window.",
+    navLabels: "Names under the icons",
+    navLabelsHint: "The bottom menu shows each page's name under its icon.",
     navFavorites: "Favourite instances in the menu",
     navFavoritesHint: "One click to open or start them.",
     player: "Player model",
