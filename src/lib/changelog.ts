@@ -10,6 +10,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.13.1",
+    notes: {
+      pl: [
+        "Pierwsze uruchomienie proponuje od razu „Minecraft + Aerion”: Fabric, mod Aeriona i mody na więcej FPS pobierają się w tle. Czysty Minecraft dalej jest do wyboru.",
+        "Mod do instancji bez Fabric? Launcher zapyta, czy zmienić ją na Fabric, zamiast instalować mod, którego gra nie wczyta. W zakładce Mody takiej instancji jest to samo ostrzeżenie z przyciskiem.",
+        "Na stronie Start jest przycisk „HUD w grze”, a przewodnik ma nowy krok o modzie Aeriona w grze (prawy Shift).",
+        "Menu na dole ma podpisy pod ikonami. Wyłączysz je w „Dostosuj menu”.",
+        "Bez zalogowanego konta w menu jest ikona „Zaloguj się” zamiast pustego kwadratu.",
+      ],
+      en: [
+        "The first start offers “Minecraft + Aerion” right away: Fabric, the Aerion mod and FPS mods download in the background. Plain Minecraft is still there to pick.",
+        "A mod for an instance without Fabric? The launcher asks whether to switch it to Fabric instead of installing a mod the game won't load. The Mods tab of such an instance shows the same warning with a button.",
+        "Home has an “HUD in game” button, and the tour has a new step about the Aerion mod in the game (right Shift).",
+        "The bottom menu shows names under its icons. Turn them off in “Customize menu”.",
+        "Without a signed-in account the menu shows a “Sign in” figure instead of an empty square.",
+      ],
+    },
+  },
+  {
     version: "1.13.0",
     notes: {
       pl: [

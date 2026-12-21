@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Easier first steps (1.13.1):** the first start offers Minecraft with the Aerion mod, a mod for
+  an instance without Fabric asks to switch it, Home has an "HUD in game" button, and the bottom
+  menu shows names under its icons.
 - **Theme codes in the game (1.13, mod 1.18):** copy the theme you use as a short code and paste a
   friend's right in the game's Aerion menu, with a look at its colours before adding it. The menu
   can let the world keep going in singleplayer and remembers its last page as long as you choose.
