@@ -533,6 +533,12 @@ const de: Dict = {
       memoryAndJava: "Speicher & Java",
       aerionMod: "Aerion-Mod: Launcher-Thema im Spiel (Vorschau)",
       sharedOptions: "Gemeinsame Spieleinstellungen verwenden",
+      joinShared: {
+        title: "Gemeinsame Spieleinstellungen",
+        text: "Diese Instanz hat andere Tasten oder Einstellungen als die gemeinsamen. Welche behältst du? Sie gelten dann auch für deine anderen Instanzen mit gemeinsamen Einstellungen.",
+        mine: "Meine behalten",
+        shared: "Gemeinsame nehmen",
+      },
       keys: "Tastenbelegung…",
       horizonBuild: "Horizon-Build",
       horizonUpdate: "Horizon aktualisieren",

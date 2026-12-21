@@ -292,6 +292,52 @@ pub async fn clear_options_template(state: State<'_, AppState>) -> CmdResult<()>
     blocking(move || options::clear_template(&dir)).await
 }
 
+/// Whether switching the shared settings on for this instance would change its own settings.
+#[tauri::command]
+#[specta::specta]
+pub async fn shared_options_differ(
+    state: State<'_, AppState>,
+    instance_id: String,
+) -> CmdResult<bool> {
+    let (shared, game) = (
+        state.paths.shared_options_dir(),
+        state.instances.game_dir(&instance_id)?,
+    );
+    blocking(move || Ok(options::would_change(&shared, &game))).await
+}
+
+/// This instance's settings (key bindings, video, sound…) become the shared ones. Refused while a
+/// game that uses them runs: it would give its own back when it closes.
+#[tauri::command]
+#[specta::specta]
+pub async fn share_instance_options(
+    state: State<'_, AppState>,
+    instance_id: String,
+) -> CmdResult<()> {
+    if state.games.is_running(&instance_id) || shared_game_running(&state).await {
+        return Err(launcher_core::Error::AlreadyRunning.into());
+    }
+    let (shared, game) = (
+        state.paths.shared_options_dir(),
+        state.instances.game_dir(&instance_id)?,
+    );
+    blocking(move || options::push_shared(&game, &shared).map(|_| ())).await
+}
+
+async fn shared_game_running(state: &AppState) -> bool {
+    for g in state.games.running() {
+        if state
+            .instances
+            .get(&g.instance_id)
+            .await
+            .is_ok_and(|i| i.shared_options)
+        {
+            return true;
+        }
+    }
+    false
+}
+
 /// Upload the crash report (or the latest log) of an instance to mclo.gs and return the link.
 /// Only files inside the instance's game folder are accepted.
 #[tauri::command]
@@ -381,20 +427,7 @@ pub async fn set_key_bindings(
 ) -> CmdResult<()> {
     let busy = match &instance_id {
         Some(id) => state.games.is_running(id),
-        None => {
-            let mut any = false;
-            for g in state.games.running() {
-                if state
-                    .instances
-                    .get(&g.instance_id)
-                    .await
-                    .is_ok_and(|i| i.shared_options)
-                {
-                    any = true;
-                }
-            }
-            any
-        }
+        None => shared_game_running(&state).await,
     };
     if busy {
         return Err(launcher_core::Error::AlreadyRunning.into());

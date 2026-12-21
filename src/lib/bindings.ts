@@ -303,6 +303,13 @@ export const commands = {
 	keyBindings: (instanceId: string | null) => __TAURI_INVOKE<KeyBinding[]>("key_bindings", { instanceId }),
 	/**  Change key bindings. Refused while a game uses those settings: it would write its own back. */
 	setKeyBindings: (instanceId: string | null, bindings: KeyBinding[]) => __TAURI_INVOKE<null>("set_key_bindings", { instanceId, bindings }),
+	/**  Whether switching the shared settings on for this instance would change its own settings. */
+	sharedOptionsDiffer: (instanceId: string) => __TAURI_INVOKE<boolean>("shared_options_differ", { instanceId }),
+	/**
+	 *  This instance's settings (key bindings, video, sound…) become the shared ones. Refused while a
+	 *  game that uses them runs: it would give its own back when it closes.
+	 */
+	shareInstanceOptions: (instanceId: string) => __TAURI_INVOKE<null>("share_instance_options", { instanceId }),
 	optionsTemplate: () => __TAURI_INVOKE<OptionsTemplate | null>("options_template"),
 	clearOptionsTemplate: () => __TAURI_INVOKE<null>("clear_options_template"),
 	listSkins: () => __TAURI_INVOKE<SavedSkin[]>("list_skins"),

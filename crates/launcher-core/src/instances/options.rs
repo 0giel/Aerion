@@ -257,6 +257,24 @@ pub fn push_shared(game_dir: &Path, shared_dir: &Path) -> Result<bool> {
     Ok(true)
 }
 
+/// Whether turning the shared settings on would change this instance's own (its key bindings,
+/// video, sound…): then the player chooses which side to keep. False when either side has none.
+pub fn would_change(shared_dir: &Path, game_dir: &Path) -> bool {
+    let shared = read(&shared_dir.join("options.txt"));
+    let own = read(&game_dir.join("options.txt"));
+    let (sv, ov) = (data_version(&lines(&shared)), data_version(&lines(&own)));
+    let Some(v) = ov else { return false };
+    if shared.trim().is_empty() {
+        return false;
+    }
+    let bindings = v >= NAMED_KEYS && sv.is_none_or(|s| s >= NAMED_KEYS);
+    let before: String = lines(&own)
+        .iter()
+        .map(|(k, v)| format!("{k}:{v}\n"))
+        .collect();
+    merge(&shared, &own, bindings, false) != before
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
@@ -420,6 +438,43 @@ mod tests {
         let got = std::fs::read_to_string(b.join("options.txt")).unwrap();
         assert!(got.contains("fov:1.0"));
         assert!(got.contains("file/B.zip"));
+    }
+
+    #[test]
+    fn joining_asks_only_when_something_would_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let (shared, a, b) = (
+            dir.path().join("s"),
+            dir.path().join("a"),
+            dir.path().join("b"),
+        );
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        // Nothing shared yet, or a new instance: nothing to lose.
+        std::fs::write(
+            a.join("options.txt"),
+            "version:5023\nkey_key.hotbar.7:key.mouse.5\n",
+        )
+        .unwrap();
+        assert!(!would_change(&shared, &a));
+        assert!(!would_change(&shared, &b));
+        // Other key bindings in the shared settings would replace A's.
+        std::fs::create_dir_all(&shared).unwrap();
+        std::fs::write(
+            shared.join("options.txt"),
+            "version:5023\nkey_key.hotbar.7:key.keyboard.7\n",
+        )
+        .unwrap();
+        assert!(would_change(&shared, &a));
+        // A keeps its own: they become the shared ones, and the next new instance gets them.
+        assert!(push_shared(&a, &shared).unwrap());
+        assert!(!would_change(&shared, &a));
+        assert_eq!(pull_shared(&shared, &b, "26.3").unwrap(), Pulled::Started);
+        assert!(
+            std::fs::read_to_string(b.join("options.txt"))
+                .unwrap()
+                .contains("key_key.hotbar.7:key.mouse.5")
+        );
     }
 
     #[test]

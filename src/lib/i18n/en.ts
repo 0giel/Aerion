@@ -497,6 +497,12 @@ const en = {
       memoryAndJava: "Memory & Java",
       aerionMod: "Aerion mod: launcher theme in the game (preview)",
       sharedOptions: "Use the shared game settings",
+      joinShared: {
+        title: "Shared game settings",
+        text: "This instance has other key bindings or settings than the shared ones. Which do you keep? They also go to your other instances that use the shared settings.",
+        mine: "Keep mine",
+        shared: "Take the shared",
+      },
       keys: "Key bindings…",
       horizonBuild: "Horizon build",
       horizonUpdate: "Update Horizon",

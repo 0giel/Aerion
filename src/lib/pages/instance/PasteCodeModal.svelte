@@ -44,6 +44,7 @@
         loader: shared.loader,
         loaderVersion: shared.loaderVersion,
         aerionMod: shared.aerionMod,
+        sharedOptions: true,
       });
       if (shared.maxMemoryMb)
         inst = await commands.updateInstance({ ...inst, maxMemoryMb: shared.maxMemoryMb });

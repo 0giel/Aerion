@@ -9,6 +9,7 @@
   import MemorySlider from "../../components/MemorySlider.svelte";
   import { app } from "../../stores/app.svelte";
   import { toasts } from "../../stores/toasts.svelte";
+  import { dialogs } from "../../stores/dialogs.svelte";
   import {
     commands,
     errorMessage,
@@ -188,6 +189,21 @@
   async function save() {
     saving = true;
     try {
+      // Joining the shared settings: keep this instance's controls and video, or take the shared.
+      if (
+        draft.sharedOptions &&
+        !instance.sharedOptions &&
+        (await commands.sharedOptionsDiffer(instance.id))
+      ) {
+        const pick = await dialogs.choose({
+          title: t("instance.settings.joinShared.title"),
+          text: t("instance.settings.joinShared.text"),
+          confirmLabel: t("instance.settings.joinShared.mine"),
+          cancelLabel: t("instance.settings.joinShared.shared"),
+        });
+        if (pick === null) return;
+        if (pick === "confirm") await commands.shareInstanceOptions(instance.id);
+      }
       await commands.updateInstance(build());
       await app.refreshInstances();
       toasts.success(t("common.saved"));

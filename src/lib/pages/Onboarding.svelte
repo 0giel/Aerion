@@ -84,6 +84,7 @@
         loaderVersion: null,
         icon: null,
         group: null,
+        sharedOptions: true,
       });
       await app.refreshInstances();
       await app.saveSettings({ lastInstance: inst.id });

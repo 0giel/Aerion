@@ -540,6 +540,12 @@ const pl: Dict = {
       memoryAndJava: "Pamięć i Java",
       aerionMod: "Mod Aeriona: motyw launchera w grze (wersja próbna)",
       sharedOptions: "Korzystaj ze wspólnych ustawień gry",
+      joinShared: {
+        title: "Wspólne ustawienia gry",
+        text: "Ta instancja ma inne klawisze lub ustawienia niż wspólne. Które zostawić? Wybrane trafią też do pozostałych instancji ze wspólnymi ustawieniami.",
+        mine: "Zostaw moje",
+        shared: "Weź wspólne",
+      },
       keys: "Klawisze…",
       horizonBuild: "Build Horizon",
       horizonUpdate: "Zaktualizuj Horizon",
