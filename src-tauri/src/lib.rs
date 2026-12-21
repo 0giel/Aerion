@@ -13,6 +13,7 @@ mod state;
 mod tasks;
 mod themes;
 mod tray;
+mod watchdog;
 
 use tauri::{AppHandle, Manager, WindowEvent};
 use tauri_plugin_window_state::StateFlags;
@@ -198,6 +199,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::tasks::cancel_task,
             commands::tasks::dismiss_task,
             crate::tray::set_tray_labels,
+            crate::watchdog::ui_heartbeat,
+            crate::watchdog::ui_recovered,
         ])
         .events(collect_events![
             crate::tasks::TaskEvent,
@@ -380,6 +383,7 @@ pub fn run(platform_notes: Vec<String>) {
             presence::start(app.handle().clone());
             tauri::async_runtime::spawn(protocols::trim_image_cache(cache));
             tauri::async_runtime::spawn(content_watch::run(app.handle().clone()));
+            watchdog::start(app.handle().clone());
             if let Err(e) = tray::setup(app) {
                 tracing::warn!(error = %e, "system tray unavailable");
             }

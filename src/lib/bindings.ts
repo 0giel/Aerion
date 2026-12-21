@@ -373,6 +373,13 @@ export const commands = {
 	cancelTask: (id: string) => __TAURI_INVOKE<boolean>("cancel_task", { id }),
 	dismissTask: (id: string) => __TAURI_INVOKE<null>("dismiss_task", { id }),
 	setTrayLabels: (labels: TrayLabels) => __TAURI_INVOKE<null>("set_tray_labels", { labels }),
+	/**
+	 *  The page is alive. `visible` false (minimised, another workspace…) stops the judging until it
+	 *  is shown again.
+	 */
+	uiHeartbeat: (page: string, visible: boolean, trail: string[]) => __TAURI_INVOKE<null>("ui_heartbeat", { page, visible, trail }),
+	/**  After a reload: what the page was doing when it stopped answering (once). */
+	uiRecovered: () => __TAURI_INVOKE<string | null>("ui_recovered"),
 };
 
 /** Events */

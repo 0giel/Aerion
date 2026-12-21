@@ -2452,6 +2452,9 @@ const en = {
       needsMicrosoft: "Changing the skin needs a Microsoft account.",
     },
   },
+  watchdog: {
+    recovered: "The launcher window stopped responding, so it was reloaded.",
+  },
   tray: {
     play: "Play: {name}",
     stop: "Stop: {name}",

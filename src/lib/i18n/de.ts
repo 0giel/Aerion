@@ -2610,6 +2610,9 @@ const de: Dict = {
       needsMicrosoft: "Den Skin zu ändern braucht ein Microsoft-Konto.",
     },
   },
+  watchdog: {
+    recovered: "Das Launcher-Fenster reagierte nicht mehr und wurde neu geladen.",
+  },
   tray: {
     play: "Spielen: {name}",
     stop: "Beenden: {name}",

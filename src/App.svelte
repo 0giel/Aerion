@@ -32,6 +32,7 @@
   import { media } from "./lib/stores/media.svelte";
   import { gameFrames } from "./lib/gameVideo";
   import { t } from "./lib/i18n/index.svelte";
+  import { note, startHeartbeat } from "./lib/watchdog";
   import { confirmPack } from "./lib/packCheck";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { themes } from "./lib/theme/engine.svelte";
@@ -75,6 +76,8 @@
     document.documentElement.style.setProperty("--titlebar-h", layout.systemTitleBar ? "0px" : "32px");
   });
 
+  $effect(() => note(`page ${router.page}`));
+
   // The tray menu's texts follow the language; a changed instance list refreshes its names.
   $effect(() => {
     if (!app.ready) return;
@@ -91,6 +94,13 @@
 
   onMount(() => {
     const stopFx = initFx();
+    // Tells the launcher the window is alive; a window that stopped answering was loaded again.
+    const stopHeartbeat = startHeartbeat(() => {
+      // Once the settings are in, so it speaks the player's language.
+      const tell = () =>
+        app.ready ? toasts.info(t("watchdog.recovered"), undefined, 10000) : setTimeout(tell, 300);
+      tell();
+    });
     // "Show logs" in the tray menu.
     const stopTray = events.trayOpenEvent.listen(({ payload: p }) =>
       router.go(p.page as Page, { id: p.instanceId }),
@@ -124,6 +134,7 @@
       void unlisten.then((f) => f());
       void stopRequests.then((f) => f());
       void stopTray.then((f) => f());
+      stopHeartbeat();
     };
   });
 

@@ -2533,6 +2533,9 @@ const pl: Dict = {
       needsMicrosoft: "Zmiana skina wymaga konta Microsoft.",
     },
   },
+  watchdog: {
+    recovered: "Okno launchera przestało odpowiadać, więc zostało odświeżone.",
+  },
   tray: {
     play: "Graj: {name}",
     stop: "Zatrzymaj: {name}",
