@@ -72,6 +72,7 @@ export const MODULE_IDS = [
   "title",
   "actionbar",
   "blockInfo",
+  "horseStats",
   "fpsGraph",
   "playerList",
   "reach",
@@ -256,6 +257,17 @@ export const FIELDS: Record<string, Field[]> = {
   title: [{ key: "hide", type: "toggle", def: "0" }],
   actionbar: [{ key: "hide", type: "toggle", def: "0" }],
   blockInfo: [{ key: "state", type: "toggle", def: "0" }],
+  horseStats: [
+    { key: "name", type: "toggle", def: "1" },
+    { key: "score", type: "toggle", def: "1" },
+    { key: "speed", type: "toggle", def: "1" },
+    { key: "jump", type: "toggle", def: "1" },
+    { key: "health", type: "toggle", def: "1" },
+    { key: "strength", type: "toggle", def: "1" },
+    { key: "bars", type: "toggle", def: "1" },
+    { key: "colored", type: "toggle", def: "1" },
+    { key: "ridden", type: "toggle", def: "1" },
+  ],
   cooldowns: [
     { key: "pearl", type: "toggle", def: "1" },
     { key: "chorus", type: "toggle", def: "1" },
@@ -402,6 +414,13 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
       return ["play.example.net"];
     case "cooldowns":
       return ["▰▰▰▰▱▱", "▰▰▱▱▱▱"];
+    case "horseStats":
+      return [
+        ...(opt("name", "1") === "1" ? [opt("score", "1") === "1" ? "Horse  72%" : "Horse"] : []),
+        ...(opt("speed", "1") === "1" ? ["Speed  10.7 m/s"] : []),
+        ...(opt("jump", "1") === "1" ? ["Jump  4.1 blocks"] : []),
+        ...(opt("health", "1") === "1" ? ["Health  13.0 ♥"] : []),
+      ];
     case "text":
       // "\n" typed in the text starts a new line, as in the game.
       return opt("text", TEXT_DEFAULT)

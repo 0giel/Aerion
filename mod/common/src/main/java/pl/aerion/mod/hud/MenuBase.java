@@ -281,6 +281,10 @@ abstract class MenuBase {
 					Option.toggle("nausea", false), Option.toggle("spyglass", false), Option.toggle("totem", false),
 					Option.colour("tint", "#ff0000"), Option.number("tintOpacity", 0, 0, 80), Option.toggle("lowHealth", false), Option.number("lowHealthAt", 6, 1, 19))),
 			Map.entry("blockInfo", List.of(Option.toggle("state", false))),
+			Map.entry("horseStats", List.of(
+					Option.toggle("name", true), Option.toggle("score", true), Option.toggle("speed", true), Option.toggle("jump", true),
+					Option.toggle("health", true), Option.toggle("strength", true), Option.toggle("bars", true), Option.toggle("colored", true),
+					Option.toggle("ridden", true))),
 			Map.entry("fpsGraph", List.of(Option.number("width", 100, 50, 200), Option.number("height", 40, 20, 80), Option.toggle("value", true), Option.toggle("low", false), Option.toggle("colored", true),
 					Option.number("good", 60, 1, 360), Option.number("bad", 30, 1, 360),
 					Option.colour("goodColor", "#55dd77"), Option.colour("fairColor", "#ffe25a"), Option.colour("badColor", "#ff5555"))),
@@ -735,7 +739,7 @@ abstract class MenuBase {
 	static final String[][] HUD_GROUPS = {
 		{"info", "text", "fps", "fpsGraph", "ping", "memory", "clock", "session", "server", "speed", "stopwatch", "packs"},
 		{"combat", "cps", "keystrokes", "reach", "combo", "armor", "armorWarn", "totems", "totemWarn", "items", "potions", "cooldowns"},
-		{"world", "coords", "direction", "minimap", "day", "light", "blockInfo", "death"},
+		{"world", "coords", "direction", "minimap", "day", "light", "blockInfo", "horseStats", "death"},
 		{"screen", "bossbar", "scoreboard", "chatbox", "title", "actionbar", "playerList", "toggles"}
 	};
 	static final String[][] GAME_GROUPS = {

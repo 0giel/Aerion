@@ -1788,6 +1788,7 @@ const pl: Dict = {
       title: "Tytuły",
       actionbar: "Napis nad paskiem",
       blockInfo: "Info o bloku",
+      horseStats: "Statystyki konia",
       fpsGraph: "Wykres FPS",
       playerList: "Gracze na serwerze",
       reach: "Zasięg ciosu",
@@ -1848,6 +1849,8 @@ const pl: Dict = {
       stopwatch: "Stoper albo odliczanie pod jednym klawiszem (ustawisz go w grze): start, stop i od nowa.",
       server: "Adres serwera, na którym grasz.",
       cooldowns: "Przedmioty, na które trzeba poczekać: perła, owoc refrenu, zablokowana tarcza.",
+      horseStats:
+        "Koń, osioł, lama albo wielbłąd, na którego patrzysz lub jedziesz: prędkość, wysokość skoku, zdrowie i ocena.",
       toggles: "Pokazuje włączony bieg, skradanie, pełną jasność i rozglądanie.",
     },
     options: {
@@ -1873,6 +1876,17 @@ const pl: Dict = {
       },
       text: {
         text: "Tekst",
+      },
+      horseStats: {
+        name: "Imię",
+        score: "Ocena",
+        speed: "Prędkość",
+        jump: "Wysokość skoku",
+        health: "Zdrowie",
+        strength: "Siła lamy",
+        bars: "Paski",
+        colored: "Kolory",
+        ridden: "Też podczas jazdy",
       },
       blockInfo: {
         state: "Czas wykopania",

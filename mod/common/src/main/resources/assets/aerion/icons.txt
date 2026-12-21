@@ -41,6 +41,7 @@ food
 stopwatch
 server
 cooldowns
+horseStats
 chunkBorders
 ownName
 mirrors

@@ -446,6 +446,7 @@ final class HudModules {
 		MODULES.put("keystrokes", new Keystrokes());
 		MODULES.put("minimap", new Minimap());
 		MODULES.put("blockInfo", new BlockInfo());
+		MODULES.put("horseStats", new HorseStats());
 		MODULES.put("fpsGraph", new FpsGraph());
 		MODULES.put("playerList", new PlayerList());
 	}

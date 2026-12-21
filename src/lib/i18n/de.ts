@@ -1829,6 +1829,7 @@ const de: Dict = {
       title: "Titel",
       actionbar: "Aktionsleiste",
       blockInfo: "Blockinfo",
+      horseStats: "Pferdewerte",
       fpsGraph: "FPS-Diagramm",
       playerList: "Spieler online",
       reach: "Reichweitenanzeige",
@@ -1891,6 +1892,8 @@ const de: Dict = {
       server: "Die Adresse des Servers, auf dem du spielst.",
       cooldowns:
         "Gegenstände, auf die du warten musst: Enderperle, Chorusfrucht, ein ausgeschalteter Schild.",
+      horseStats:
+        "Das Pferd, der Esel, das Lama oder Kamel, das du ansiehst oder reitest: Tempo, Sprunghöhe, Leben und eine Wertung.",
       toggles: "Zeigt umgeschaltetes Sprinten, Schleichen, Volle Helligkeit und Freien Blick.",
     },
     options: {
@@ -1916,6 +1919,17 @@ const de: Dict = {
       },
       text: {
         text: "Text",
+      },
+      horseStats: {
+        name: "Name",
+        score: "Wertung",
+        speed: "Tempo",
+        jump: "Sprunghöhe",
+        health: "Leben",
+        strength: "Lama-Stärke",
+        bars: "Balken",
+        colored: "Farben",
+        ridden: "Auch beim Reiten",
       },
       blockInfo: {
         state: "Abbauzeit",

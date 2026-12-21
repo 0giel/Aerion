@@ -1720,6 +1720,7 @@ const en = {
       title: "Titles",
       actionbar: "Action bar",
       blockInfo: "Block info",
+      horseStats: "Horse stats",
       fpsGraph: "FPS graph",
       playerList: "Online players",
       reach: "Reach display",
@@ -1780,6 +1781,8 @@ const en = {
       stopwatch: "A stopwatch or a countdown on one key (set it in the game): start, stop, and start again.",
       server: "The address of the server you play on.",
       cooldowns: "Items you have to wait for: ender pearl, chorus fruit, a disabled shield.",
+      horseStats:
+        "The horse, donkey, llama or camel you look at or ride: speed, jump height, health and a score.",
       toggles: "Shows toggled sprint, sneak, fullbright and freelook.",
     },
     options: {
@@ -1805,6 +1808,17 @@ const en = {
       },
       text: {
         text: "Text",
+      },
+      horseStats: {
+        name: "Name",
+        score: "Score",
+        speed: "Speed",
+        jump: "Jump height",
+        health: "Health",
+        strength: "Llama strength",
+        bars: "Bars",
+        colored: "Colors",
+        ridden: "While riding too",
       },
       blockInfo: {
         state: "Time to break",

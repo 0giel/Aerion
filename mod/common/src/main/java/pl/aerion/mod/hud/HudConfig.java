@@ -58,6 +58,7 @@ public final class HudConfig {
 			  "title":{"enabled":false,"x":500,"y":470,"scale":100},
 			  "actionbar":{"enabled":false,"x":500,"y":770,"scale":100},
 			  "blockInfo":{"enabled":false,"x":300,"y":90,"scale":100},
+			  "horseStats":{"enabled":false,"x":300,"y":130,"scale":100},
 			  "fpsGraph":{"enabled":false,"x":992,"y":700,"scale":100},
 			  "playerList":{"enabled":false,"x":992,"y":300,"scale":100},
 			  "reach":{"enabled":false,"x":500,"y":620,"scale":100},

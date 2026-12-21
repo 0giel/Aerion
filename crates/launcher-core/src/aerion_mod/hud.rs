@@ -355,6 +355,7 @@ const MODULES: &[(&str, bool, u16, u16)] = &[
     ("title", false, 500, 470),
     ("actionbar", false, 500, 770),
     ("blockInfo", false, 300, 90),
+    ("horseStats", false, 300, 130),
     ("fpsGraph", false, 992, 700),
     ("playerList", false, 992, 300),
     ("reach", false, 500, 620),
