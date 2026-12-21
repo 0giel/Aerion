@@ -1966,6 +1966,7 @@ const en = {
         hand: "Held item",
         colored: "Color by wear",
         offhand: "Off-hand item",
+        bottles: "XP bottles to mend (Mending)",
       },
       keystrokes: {
         mouse: "Mouse buttons",

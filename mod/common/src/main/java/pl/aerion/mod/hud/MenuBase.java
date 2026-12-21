@@ -173,7 +173,7 @@ abstract class MenuBase {
 					Option.select("layout", "vertical", "vertical", "horizontal"),
 					Option.select("durability", "percent", "percent", "value", "none"),
 					Option.toggle("colored", true), Option.toggle("hand", true), Option.toggle("offhand", false),
-					Option.select("look", "plain", "plain", "vanilla"), Option.toggle("split", true))),
+					Option.select("look", "plain", "plain", "vanilla"), Option.toggle("split", true), Option.toggle("bottles", true))),
 			Map.entry("keystrokes", List.of(
 					Option.toggle("wasd", true), Option.toggle("mouse", true), Option.toggle("space", true), Option.toggle("cps", true),
 					Option.number("keySize", 18, 12, 30), Option.colour("pressed", "accent"))),

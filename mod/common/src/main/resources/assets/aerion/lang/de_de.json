@@ -305,6 +305,7 @@
  "aerion.opt.potions.level": "Stufe zeigen",
  "aerion.opt.armor.offhand": "Gegenstand in der Zweithand",
  "aerion.opt.armor.colored": "Farbe nach Abnutzung",
+ "aerion.opt.armor.bottles": "Erfahrungsfläschchen zum Reparieren (Reparatur)",
  "aerion.opt.keystrokes.wasd": "Bewegungstasten",
  "aerion.opt.keystrokes.keySize": "Tastengröße",
  "aerion.opt.keystrokes.pressed": "Farbe beim Drücken",

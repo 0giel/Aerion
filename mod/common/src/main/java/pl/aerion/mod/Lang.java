@@ -1396,6 +1396,7 @@ public final class Lang {
 			Map.entry("aerion.opt.armor.look", new String[] {"Look", "Wygląd"}),
 			Map.entry("aerion.choice.plain", new String[] {"Plain", "Zwykły"}),
 			Map.entry("aerion.opt.armor.split", new String[] {"Set held items apart", "Oddziel trzymane przedmioty"}),
+			Map.entry("aerion.opt.armor.bottles", new String[] {"XP bottles to mend (Mending)", "Butelki expa do naprawy (Naprawa)"}),
 			Map.entry("aerion.opt.minimap.smooth", new String[] {"Smooth movement", "Płynny ruch"}),
 			Map.entry("aerion.opt.cooldowns.pearl", new String[] {"Ender pearls", "Perły kresu"}),
 			Map.entry("aerion.opt.cooldowns.chorus", new String[] {"Chorus fruit", "Owoce refrenu"}),

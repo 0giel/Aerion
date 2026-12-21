@@ -2077,6 +2077,7 @@ const de: Dict = {
         hand: "Gehaltener Gegenstand",
         colored: "Farbe nach Abnutzung",
         offhand: "Gegenstand in der Zweithand",
+        bottles: "Erfahrungsfläschchen zum Reparieren (Reparatur)",
       },
       keystrokes: {
         mouse: "Maustasten",

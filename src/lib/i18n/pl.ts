@@ -2034,6 +2034,7 @@ const pl: Dict = {
         hand: "Trzymany przedmiot",
         colored: "Kolor według zużycia",
         offhand: "Przedmiot w drugiej ręce",
+        bottles: "Butelki expa do naprawy (Naprawa)",
       },
       keystrokes: {
         mouse: "Przyciski myszy",

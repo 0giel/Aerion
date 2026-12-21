@@ -175,6 +175,7 @@ export const FIELDS: Record<string, Field[]> = {
     { key: "offhand", type: "toggle", def: "0" },
     { key: "look", type: "select", def: "plain", choices: ["plain", "vanilla"] },
     { key: "split", type: "toggle", def: "1" },
+    { key: "bottles", type: "toggle", def: "1" },
   ],
   keystrokes: [
     { key: "wasd", type: "toggle", def: "1" },

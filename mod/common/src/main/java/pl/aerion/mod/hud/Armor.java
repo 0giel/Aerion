@@ -3,7 +3,11 @@ package pl.aerion.mod.hud;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import pl.aerion.mod.Colors;
 import pl.aerion.mod.Draw;
 import pl.aerion.mod.platform.Gfx;
@@ -14,12 +18,48 @@ import static pl.aerion.mod.hud.Hud.*;
 
 /** Armour pieces (and optionally the held item) with their durability. */
 final class Armor implements Module {
-	/** The pieces worn, then (counted by `hands`) the held items. */
-	private record Worn(List<ItemStack> items, int armor) {}
+	/**
+	 * The pieces worn, then (counted by `hands`) the held items; with `bottles` at 0 or more the
+	 * last one is the XP bottle showing how many it takes to mend them.
+	 */
+	private record Worn(List<ItemStack> items, int armor, int bottles) {}
+
+	private static final EquipmentSlot[] EQUIPPED = {
+		EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND
+	};
+
+	/**
+	 * Bottles o' enchanting to mend everything worn and held with Mending to full. Mending gives
+	 * 2 durability per XP point and spreads the XP over all of those items at random, so they all
+	 * count; a bottle gives 3 to 11 XP, 7 on average.
+	 */
+	static int bottles(Player p) {
+		int damage = 0;
+		for (EquipmentSlot s : EQUIPPED) {
+			ItemStack i = p.getItemBySlot(s);
+			if (i.isDamaged() && EnchantmentHelper.has(i, EnchantmentEffectComponents.REPAIR_WITH_XP)) damage += i.getDamageValue();
+		}
+		int xp = (damage + 1) / 2;
+		return (xp + 6) / 7;
+	}
+
+	/** Made on first use: on 26.x items can't be made before the game has loaded its data. */
+	private static ItemStack bottle;
+
+	private static ItemStack bottle() {
+		if (bottle == null) {
+			try {
+				bottle = new ItemStack(Items.EXPERIENCE_BOTTLE);
+			} catch (RuntimeException e) {
+				return ItemStack.EMPTY;
+			}
+		}
+		return bottle;
+	}
 
 	private Worn worn(Ctx c) {
 		List<ItemStack> out = new ArrayList<>();
-		if (c.player() == null) return new Worn(out, 0);
+		if (c.player() == null) return new Worn(out, 0, -1);
 		for (EquipmentSlot s : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
 			ItemStack i = c.player().getItemBySlot(s);
 			if (!i.isEmpty()) out.add(i);
@@ -27,10 +67,20 @@ final class Armor implements Module {
 		int armor = out.size();
 		if (c.flag("hand", true) && !c.player().getMainHandItem().isEmpty()) out.add(c.player().getMainHandItem());
 		if (c.flag("offhand", false) && !c.player().getOffhandItem().isEmpty()) out.add(c.player().getOffhandItem());
-		return new Worn(out, armor);
+		// Shown while something needs mending (in the editor also at 0, to see where it goes).
+		int bottles = -1;
+		if (c.flag("bottles", true)) {
+			int n = bottles(c.player());
+			if ((n > 0 || (c.preview() && !out.isEmpty())) && !bottle().isEmpty()) {
+				out.add(bottle());
+				bottles = n;
+			}
+		}
+		return new Worn(out, armor, bottles);
 	}
 
-	private String label(Ctx c, ItemStack i) {
+	private String label(Ctx c, Worn w, ItemStack i) {
+		if (w.bottles >= 0 && i == w.items.get(w.items.size() - 1)) return "x" + w.bottles;
 		String mode = c.opt("durability", "percent");
 		if (!i.isDamageableItem() || mode.equals("none")) return i.getCount() > 1 ? String.valueOf(i.getCount()) : "";
 		int left = i.getMaxDamage() - i.getDamageValue();
@@ -100,7 +150,7 @@ final class Armor implements Module {
 		if (n == 0) return new int[] {0, 0};
 		int p = pad(c), cell = slots(c) ? 18 : 16, step = slots(c) ? 19 : 17;
 		int text = 0;
-		for (ItemStack i : list) text = Math.max(text, Hud.width(c, label(c, i)));
+		for (ItemStack i : list) text = Math.max(text, Hud.width(c, label(c, w, i)));
 		if (list.isEmpty()) text = Hud.width(c, "100%");
 		int gap = split(c, w);
 		return vertical(c)
@@ -121,7 +171,7 @@ final class Armor implements Module {
 		boolean slots = slots(c);
 		int cell = slots ? 18 : 16, step = slots ? 19 : 17, inset = slots ? 1 : 0;
 		int text = 0;
-		for (ItemStack i : list) text = Math.max(text, Hud.width(c, label(c, i)));
+		for (ItemStack i : list) text = Math.max(text, Hud.width(c, label(c, w, i)));
 		int across = Math.max(cell + 2, text + 2);
 		int gap = split(c, w);
 		if (slots) {
@@ -137,7 +187,7 @@ final class Armor implements Module {
 			ItemStack i = list.get(k);
 			boolean held = k >= w.armor;
 			int shift = held ? gap : 0;
-			String l = label(c, i);
+			String l = label(c, w, i);
 			int color = c.style().text();
 			if (i.isDamageableItem() && c.flag("colored", true)) color = wear(i);
 			if (vertical(c)) {
