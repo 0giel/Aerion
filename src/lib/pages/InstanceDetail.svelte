@@ -10,6 +10,7 @@
   import ExportModal from "./instance/ExportModal.svelte";
   import WorldsTab from "./instance/WorldsTab.svelte";
   import ScreenshotsTab from "./instance/ScreenshotsTab.svelte";
+  import SchematicsTab from "./instance/SchematicsTab.svelte";
   import ServersTab from "./instance/ServersTab.svelte";
   import UpgradeModal from "./instance/UpgradeModal.svelte";
   import Modal from "../components/Modal.svelte";
@@ -23,7 +24,7 @@
   import { formatPlayTime, formatRelative, t } from "../i18n/index.svelte";
 
   const id = router.params.id ?? "";
-  type Tab = "content" | "worlds" | "screenshots" | "servers" | "settings" | "logs";
+  type Tab = "content" | "worlds" | "screenshots" | "schematics" | "servers" | "settings" | "logs";
   let tab = $state<Tab>((router.params.tab as Tab) ?? "content");
   let menuOpen = $state(false);
   let exportOpen = $state(false);
@@ -234,7 +235,7 @@
     <BisectCard instanceId={id} />
 
     <div class="tabs" role="tablist">
-      {#each [["content", "instance.tabContent", "layers"], ["worlds", "instance.tabWorlds", "globe"], ["screenshots", "instance.tabScreenshots", "image"], ["servers", "instance.tabServers", "monitor"], ["settings", "instance.tabSettings", "sliders"], ["logs", "instance.tabLogs", "terminal"]] as [key, label, icon] (key)}
+      {#each [["content", "instance.tabContent", "layers"], ["worlds", "instance.tabWorlds", "globe"], ["screenshots", "instance.tabScreenshots", "image"], ["schematics", "instance.tabSchematics", "grid"], ["servers", "instance.tabServers", "monitor"], ["settings", "instance.tabSettings", "sliders"], ["logs", "instance.tabLogs", "terminal"]] as [key, label, icon] (key)}
         <button role="tab" aria-selected={tab === key} onclick={() => (tab = key as Tab)}
           ><Icon name={icon} size={16} />{t(label)}</button
         >
@@ -248,6 +249,8 @@
         <WorldsTab instance={inst} />
       {:else if tab === "screenshots"}
         <ScreenshotsTab instance={inst} />
+      {:else if tab === "schematics"}
+        <SchematicsTab instance={inst} />
       {:else if tab === "servers"}
         <ServersTab instance={inst} />
       {:else if tab === "settings"}

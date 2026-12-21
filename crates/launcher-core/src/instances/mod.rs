@@ -9,6 +9,7 @@
 
 pub mod launch;
 pub mod options;
+pub mod schematics;
 pub mod screenshots;
 pub mod servers;
 pub mod settings_copy;

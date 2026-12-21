@@ -25,7 +25,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `game/` | Install, launch, log parsing, crash analysis, log sharing |
 | `auth/` | Microsoft → Xbox → XSTS → Minecraft sign-in |
 | `accounts.rs` | Accounts; tokens only in the OS keyring |
-| `instances/` | Instances, launch planning, worlds and backups |
+| `instances/` | Instances, launch planning, worlds and backups, screenshots, schematics |
 | `loaders/` | Fabric, Quilt, Forge, NeoForge |
 | `mods/` | Modrinth, CurseForge, resolver, health check, replacements |
 | `modpacks/` | mrpack, CurseForge zip, native archive |

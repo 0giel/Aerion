@@ -293,6 +293,12 @@ export const commands = {
 	revealScreenshot: (id: string, name: string) => __TAURI_INVOKE<null>("reveal_screenshot", { id, name }),
 	/**  Copy a screenshot to a place the player picked in the save dialog (to share it). */
 	saveScreenshotCopy: (id: string, name: string, dest: string) => __TAURI_INVOKE<null>("save_screenshot_copy", { id, name, dest }),
+	listSchematics: (id: string) => __TAURI_INVOKE<Schematic[]>("list_schematics", { id }),
+	/**  Copy schematic files (picked or dropped) into the instance. Returns how many were copied. */
+	addSchematics: (id: string, paths: string[]) => __TAURI_INVOKE<number>("add_schematics", { id, paths }),
+	deleteSchematic: (id: string, path: string) => __TAURI_INVOKE<null>("delete_schematic", { id, path }),
+	/**  Show a schematic selected in the system file manager. */
+	revealSchematic: (id: string, path: string) => __TAURI_INVOKE<null>("reveal_schematic", { id, path }),
 	/**  The key bindings of an instance (`instanceId`), or of the shared settings (`null`). */
 	keyBindings: (instanceId: string | null) => __TAURI_INVOKE<KeyBinding[]>("key_bindings", { instanceId }),
 	/**  Change key bindings. Refused while a game uses those settings: it would write its own back. */
@@ -927,7 +933,7 @@ export type FeatureOptions_Serialize = {
 	options?: { [key in string]: string },
 };
 
-export type FolderTarget = { kind: "root" } | { kind: "data" } | { kind: "logs" } | { kind: "themes" } | { kind: "instance"; id: string } | { kind: "gameDir"; id: string } | { kind: "content"; id: string; content: ContentKind } | { kind: "screenshots"; id: string } | 
+export type FolderTarget = { kind: "root" } | { kind: "data" } | { kind: "logs" } | { kind: "themes" } | { kind: "instance"; id: string } | { kind: "gameDir"; id: string } | { kind: "content"; id: string; content: ContentKind } | { kind: "screenshots"; id: string } | { kind: "schematics"; id: string } | 
 /**  A file or folder inside the launcher's directories (crash reports, exports). */
 { kind: "path"; path: string };
 
@@ -2610,6 +2616,14 @@ export type SavedSkin = {
 	name: string,
 	variant: SkinVariant,
 	addedAt: number,
+};
+
+export type Schematic = {
+	/**  Path inside `schematics`, with `/` between folders (`houses/castle.litematic`). */
+	path: string,
+	sizeBytes: number,
+	/**  Unix seconds. */
+	modified: number,
 };
 
 export type Screenshot = {

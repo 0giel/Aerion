@@ -1,6 +1,7 @@
-//! Worlds (with backups), screenshots and the server list of an instance.
+//! Worlds (with backups), screenshots, schematics and the server list of an instance.
 
 use launcher_core::instances::options::{self, KeyBinding, OptionsTemplate};
+use launcher_core::instances::schematics::{self, Schematic};
 use launcher_core::instances::screenshots::{self, GalleryShot, Screenshot};
 use launcher_core::instances::servers::{self, SavedServer};
 use launcher_core::instances::settings_copy::{self, SettingsFile};
@@ -400,5 +401,52 @@ pub async fn set_key_bindings(
     }
     let dir = bindings_dir(&state, instance_id.as_deref()).await?;
     launcher_core::util::blocking(move || options::write_bindings(&dir, &bindings)).await?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn list_schematics(state: State<'_, AppState>, id: String) -> CmdResult<Vec<Schematic>> {
+    let game = state.instances.game_dir(&id)?;
+    blocking(move || Ok(schematics::list(&game))).await
+}
+
+/// Copy schematic files (picked or dropped) into the instance. Returns how many were copied.
+#[tauri::command]
+#[specta::specta]
+pub async fn add_schematics(
+    state: State<'_, AppState>,
+    id: String,
+    paths: Vec<String>,
+) -> CmdResult<u32> {
+    let game = state.instances.game_dir(&id)?;
+    let paths: Vec<std::path::PathBuf> = paths.into_iter().map(Into::into).collect();
+    blocking(move || schematics::add(&game, &paths)).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn delete_schematic(
+    state: State<'_, AppState>,
+    id: String,
+    path: String,
+) -> CmdResult<()> {
+    let game = state.instances.game_dir(&id)?;
+    blocking(move || schematics::delete(&game, &path)).await
+}
+
+/// Show a schematic selected in the system file manager.
+#[tauri::command]
+#[specta::specta]
+pub async fn reveal_schematic(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    path: String,
+) -> CmdResult<()> {
+    let path = schematics::path(&state.instances.game_dir(&id)?, &path)?;
+    app.opener()
+        .reveal_item_in_dir(&path)
+        .map_err(|e| launcher_core::Error::Invalid(e.to_string()))?;
     Ok(())
 }

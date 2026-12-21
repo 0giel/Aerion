@@ -180,6 +180,9 @@ pub enum FolderTarget {
     Screenshots {
         id: String,
     },
+    Schematics {
+        id: String,
+    },
     /// A file or folder inside the launcher's directories (crash reports, exports).
     Path {
         path: String,
@@ -205,6 +208,7 @@ pub async fn open_folder(
             state.instances.game_dir(&id)?.join(content.folder())
         }
         FolderTarget::Screenshots { id } => state.instances.game_dir(&id)?.join("screenshots"),
+        FolderTarget::Schematics { id } => state.instances.game_dir(&id)?.join("schematics"),
         FolderTarget::Path { path } => {
             let path = std::path::PathBuf::from(path);
             let allowed = [&p.root, &p.data].iter().any(|base| path.starts_with(base));
