@@ -79,6 +79,10 @@ pub enum Request {
     CloudBackups,
     /// Every copy of one of this instance's worlds on the Drive, newest first.
     CloudHistory { folder: String },
+    /// The game's cloud page: this instance's worlds with their copies, and the Drive's space.
+    CloudOverview,
+    /// Every world of this instance to the cloud, new ones too (`on`), or none of them.
+    CloudSetEvery { on: bool },
     /// Bring a world from the Drive into this instance: one it doesn't have, or with `copy`
     /// any copy beside the world as a new one.
     CloudRestore {
@@ -205,6 +209,11 @@ mod tests {
         assert_eq!(read(r#"{"op":"cloudWorlds"}"#), Request::CloudWorlds);
         assert_eq!(read(r#"{"op":"cloudConnect"}"#), Request::CloudConnect);
         assert_eq!(read(r#"{"op":"cloudBackups"}"#), Request::CloudBackups);
+        assert_eq!(read(r#"{"op":"cloudOverview"}"#), Request::CloudOverview);
+        assert_eq!(
+            read(r#"{"op":"cloudSetEvery","on":true}"#),
+            Request::CloudSetEvery { on: true }
+        );
         assert_eq!(
             read(r#"{"op":"cloudRestore","backup":"abc"}"#),
             Request::CloudRestore {

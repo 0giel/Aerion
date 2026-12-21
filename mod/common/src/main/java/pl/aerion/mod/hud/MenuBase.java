@@ -358,7 +358,7 @@ abstract class MenuBase {
 	
 	}
 
-	enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, SCHEMATICS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS }
+	enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, SCHEMATICS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS, CLOUD }
 
 	enum Sub { GENERAL, LOOK, KEY }
 
@@ -800,6 +800,7 @@ abstract class MenuBase {
 			case KEYS -> "keys";
 			case ADD -> "addMods";
 			case SKINS -> "skinLayers";
+			case CLOUD -> "cloud";
 			default -> "settings";
 		};
 	}
@@ -964,6 +965,7 @@ abstract class MenuBase {
 			case INVENTORY -> "inventory";
 			case LOOK -> "look";
 			case SKINS -> "skins";
+			case CLOUD -> "cloud";
 		};
 	}
 

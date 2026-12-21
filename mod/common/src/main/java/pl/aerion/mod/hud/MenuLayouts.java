@@ -70,11 +70,12 @@ abstract class MenuLayouts extends MenuNav {
 	void cardsTabs(int left, int top, int winW) {
 		Theme t = AerionClient.theme();
 		Logo.draw(g, t, left + 9, top + 6, 12);
-		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.INVENTORY, Section.LOOK};
-		String[] icons = {"features", "sounds", "waypoints", "schematics", "mirrors", "keys", "addMods", "brush", "inventory", "look"};
+		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.INVENTORY, Section.LOOK, Section.CLOUD};
+		String[] icons = {"features", "sounds", "waypoints", "schematics", "mirrors", "keys", "addMods", "brush", "inventory", "look", "cloud"};
 		if (!GameMods.available()) {
-			tabs = without(tabs, 6);
-			icons = without(icons, 6);
+			// Cloud (last) first, so the Add mods tab's place is still right.
+			tabs = without(without(tabs, 10), 6);
+			icons = without(without(icons, 10), 6);
 		}
 		String[] labels = new String[tabs.length];
 		int tx = left + 14 + Logo.width(12), room = left + winW - 26 - tx, full = 0;
@@ -493,7 +494,7 @@ abstract class MenuLayouts extends MenuNav {
 				}
 			}
 			// The account and the keys first: what players look for most.
-			default -> liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.MIRRORS);
+			default -> liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.CLOUD, Section.MIRRORS);
 		}
 		height = y - start + 6;
 		if (list) listHeight = height;
@@ -607,6 +608,7 @@ abstract class MenuLayouts extends MenuNav {
 			case INVENTORY -> inventoryPage();
 			case LOOK -> lookPage();
 			case SKINS -> skinsPage();
+			case CLOUD -> cloudPage();
 			default -> {}
 		}
 	}
@@ -930,7 +932,7 @@ abstract class MenuLayouts extends MenuNav {
 	/** The look and more tabs: sections that open the full window (Esc comes back here). */
 	void liveNav(Section... list) {
 		for (Section s : list) {
-			if ((s == Section.ADD || s == Section.SKINS) && !GameMods.available()) continue;
+			if ((s == Section.ADD || s == Section.SKINS || s == Section.CLOUD) && !GameMods.available()) continue;
 			int rh = 28;
 			boolean over = inside(x - 4, y, colW + 8, rh), open = s == section && panelSection();
 			float glow = ease("liveNav" + s, over ? 1 : 0);

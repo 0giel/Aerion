@@ -16,7 +16,7 @@ import pl.aerion.mod.features.GameMods;
 import pl.aerion.mod.platform.Gfx;
 
 /** Part of {@link AerionMenu}: Adding mods, packs and shaders from the game, and the skins window. */
-abstract class MenuMods extends MenuPages {
+abstract class MenuMods extends MenuCloud {
 	// --- adding mods from the game ---------------------------------------------------------------
 
 	/**

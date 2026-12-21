@@ -344,29 +344,40 @@ pub async fn cloud_set_instance(
     id: String,
     on: bool,
 ) -> CmdResult<CloudStatus> {
+    let c = set_every(&app, &state, &id, on).await?;
+    Ok(status_of(&state, &c))
+}
+
+/// Every world of an instance on or off (`cloud_set_instance`, and the game's cloud page).
+pub async fn set_every(
+    app: &AppHandle,
+    state: &AppState,
+    id: &str,
+    on: bool,
+) -> Result<CloudConfig> {
     let folders = if on {
-        folders_of(&state, &id).await
+        folders_of(state, id).await
     } else {
         Vec::new()
     };
-    let c = change(&state, |c| c.set_every(&id, on, &folders)).await?;
+    let c = change(state, |c| c.set_every(id, on, &folders)).await?;
     // Like a single world switched on: what has no copy yet goes up right away.
-    let game = state.instances.game_dir(&id).ok();
+    let game = state.instances.game_dir(id).ok();
     if let Some(game) =
-        game.filter(|_| on && c.connected && !c.needs_reconnect && !state.games.is_running(&id))
+        game.filter(|_| on && c.connected && !c.needs_reconnect && !state.games.is_running(id))
     {
         for f in &folders {
             let changed = worlds::last_change(&game, f);
             let behind = matches!(
-                c.sync_state(&id, f, changed),
+                c.sync_state(id, f, changed),
                 WorldSync::Never | WorldSync::Pending
             );
-            if behind && let Err(e) = spawn_upload(&app, &state, &id, f).await {
+            if behind && let Err(e) = spawn_upload(app, state, id, f).await {
                 tracing::warn!(error = %e, "couldn't start a cloud backup");
             }
         }
     }
-    Ok(status_of(&state, &c))
+    Ok(c)
 }
 
 /// Space on the Google Drive (bytes): used by everything on it, and its limit.
@@ -484,6 +495,7 @@ pub async fn for_game(app: &AppHandle, id: &str) -> Result<serde_json::Value> {
         "connected": c.connected,
         "needsReconnect": c.needs_reconnect,
         "autoUpload": c.auto_upload,
+        "every": c.every.contains(id),
         "instance": id,
         "worlds": chosen,
         "states": states,
@@ -793,6 +805,71 @@ pub async fn backups_for_game(app: &AppHandle) -> Result<serde_json::Value> {
             .collect()
     };
     Ok(serde_json::json!({ "backups": newest }))
+}
+
+/// The game's cloud page: this instance's worlds on this computer, how many copies of each are
+/// on the Drive and their size, and the Drive's space (`space` is null when it couldn't be read;
+/// `copies` too, when the list couldn't).
+pub async fn overview_for_game(app: &AppHandle, id: &str) -> Result<serde_json::Value> {
+    let state = app.state::<AppState>();
+    sweep(&state, id).await;
+    let c = load(&state).await;
+    let game = state.instances.game_dir(id).ok();
+    let local = match game {
+        Some(g) => launcher_core::util::blocking(move || Ok(worlds::list_worlds(&g)))
+            .await
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+    let local: Vec<serde_json::Value> = local
+        .iter()
+        .map(|w| {
+            serde_json::json!({
+                "folder": w.folder,
+                "name": w.name,
+                "sizeBytes": w.size_bytes,
+                "lastPlayed": w.last_played,
+            })
+        })
+        .collect();
+    let mut copies = serde_json::Value::Null;
+    let mut space = serde_json::Value::Null;
+    if c.connected
+        && !c.needs_reconnect
+        && let Ok(all) = list_all(&state).await
+    {
+        let aerion: u64 = all.iter().map(|b| b.size_bytes).sum();
+        let mut mine = serde_json::Map::new();
+        for b in all.iter().filter(|b| b.instance_id == id) {
+            let e = mine
+                .entry(b.world.clone())
+                .or_insert_with(|| serde_json::json!({"count": 0, "bytes": 0u64}));
+            e["count"] = (e["count"].as_u64().unwrap_or(0) + 1).into();
+            e["bytes"] = (e["bytes"].as_u64().unwrap_or(0) + b.size_bytes).into();
+        }
+        copies = serde_json::Value::Object(mine);
+        let token = token(&state).await;
+        let http = state.engine().await.http;
+        if let Ok(token) = token
+            && let Ok((used, limit)) = (Drive {
+                http: &http,
+                ep: &state.cloud.ep,
+                token: &token,
+            })
+            .space()
+            .await
+        {
+            space = serde_json::json!({"used": used, "limit": limit, "aerion": aerion});
+        }
+    }
+    Ok(serde_json::json!({
+        "email": c.email,
+        "keep": c.keep,
+        "every": c.every.contains(id),
+        "local": local,
+        "copies": copies,
+        "space": space,
+    }))
 }
 
 /// For the game: every copy of one of this instance's worlds, newest first.

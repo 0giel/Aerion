@@ -29,7 +29,7 @@ public final class GameCloud {
 	private static boolean known, available, connected, reconnect, loading, connecting, listing;
 	private static Set<String> worlds = new HashSet<>();
 	private static Map<String, String> states = new HashMap<>();
-	private static boolean autoUpload = true, listed;
+	private static boolean autoUpload = true, listed, every;
 	/** This instance's id in the launcher (to find its own copies on the Drive). */
 	private static String instance;
 	private static List<Backup> backups = List.of();
@@ -105,8 +105,123 @@ public final class GameCloud {
 		if (a.get("states") instanceof JsonObject o) for (var e : o.entrySet()) st.put(e.getKey(), e.getValue().getAsString());
 		states = st;
 		autoUpload = !a.has("autoUpload") || GameMods.flag(a, "autoUpload");
+		every = GameMods.flag(a, "every");
 		String id = GameMods.text(a, "instance");
 		if (id != null) instance = id;
+	}
+
+	/** The launcher answered at least once (so `shown` means something). */
+	public static boolean known() {
+		return known;
+	}
+
+	/** This instance's worlds chosen for the cloud. */
+	public static Set<String> chosen() {
+		return Set.copyOf(worlds);
+	}
+
+	public static boolean autoUpload() {
+		return autoUpload;
+	}
+
+	public static boolean listed() {
+		return listed;
+	}
+
+	// --- the menu's cloud page ---------------------------------------------------------------
+
+	/** One of this instance's worlds on this computer. */
+	public record Local(String folder, String name, long size) {}
+
+	/**
+	 * What the cloud page shows beside the chosen worlds: every world here, each one's copies on
+	 * the Drive (`copies`: count and bytes; null when the list couldn't be read) and the Drive's
+	 * space (`used` -1: unknown; `limit` -1: none).
+	 */
+	public record Overview(String email, List<Local> local, Map<String, long[]> copies, long used, long limit, long aerion) {}
+
+	private static Overview overview;
+	private static boolean overviewLoading, overviewFailed, settingEvery;
+
+	public static Overview overview() {
+		return overview;
+	}
+
+	/** The launcher couldn't answer (an older one, without the page's question). */
+	public static boolean overviewFailed() {
+		return overviewFailed;
+	}
+
+	public static boolean overviewLoading() {
+		return overviewLoading;
+	}
+
+	/** Asks again for the page: the chosen worlds and their state, then the overview. */
+	public static void refresh() {
+		opened();
+		if (!usable() || overviewLoading) return;
+		overviewLoading = true;
+		GameMods.ask(GameMods.op("cloudOverview"), a -> {
+			overviewLoading = false;
+			if (GameMods.text(a, "error") != null) {
+				overviewFailed = true;
+				return;
+			}
+			overviewFailed = false;
+			List<Local> local = new ArrayList<>();
+			for (JsonObject o : GameMods.objects(a, "local")) {
+				String folder = GameMods.text(o, "folder"), name = GameMods.text(o, "name");
+				if (folder != null) local.add(new Local(folder, name == null ? folder : name, num(o, "sizeBytes")));
+			}
+			Map<String, long[]> copies = null;
+			if (a.get("copies") instanceof JsonObject c) {
+				copies = new HashMap<>();
+				for (var e : c.entrySet())
+					if (e.getValue() instanceof JsonObject o) copies.put(e.getKey(), new long[] {num(o, "count"), num(o, "bytes")});
+			}
+			long used = -1, limit = -1, aerion = 0;
+			if (a.get("space") instanceof JsonObject sp) {
+				used = num(sp, "used");
+				limit = sp.has("limit") && !sp.get("limit").isJsonNull() ? num(sp, "limit") : -1;
+				aerion = num(sp, "aerion");
+			}
+			if (a.has("every")) every = GameMods.flag(a, "every");
+			overview = new Overview(GameMods.text(a, "email"), local, copies, used, limit, aerion);
+		});
+	}
+
+	private static long num(JsonObject o, String key) {
+		try {
+			return o.has(key) && !o.get(key).isJsonNull() ? o.get(key).getAsLong() : 0;
+		} catch (RuntimeException e) {
+			return 0;
+		}
+	}
+
+	/** Every world of this instance goes up, new ones too. */
+	public static boolean every() {
+		return every;
+	}
+
+	public static boolean settingEvery() {
+		return settingEvery;
+	}
+
+	/** Every world of this instance to the cloud, or none (copies on the Drive stay). */
+	public static void setEvery(boolean on) {
+		if (!ready() || settingEvery) return;
+		settingEvery = true;
+		JsonObject r = GameMods.op("cloudSetEvery");
+		r.addProperty("on", on);
+		GameMods.ask(r, a -> {
+			settingEvery = false;
+			if (GameMods.text(a, "error") != null) {
+				error = "aerion.cloud.updateLauncher";
+				return;
+			}
+			read(a);
+			refresh();
+		});
 	}
 
 	public static boolean on(String folder) {

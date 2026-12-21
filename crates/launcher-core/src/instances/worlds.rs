@@ -145,9 +145,13 @@ pub fn list_worlds(game_dir: &Path) -> Vec<WorldInfo> {
         .flatten()
         .filter_map(|e| {
             let path = e.path();
+            let folder = e.file_name().to_string_lossy().into_owned();
+            // A restore still being unpacked (see `restore`).
+            if folder.starts_with('.') {
+                return None;
+            }
             let level = path.join("level.dat");
             let meta = level.metadata().ok()?;
-            let folder = e.file_name().to_string_lossy().into_owned();
             let data = std::fs::read(&level).ok();
             let tag = data.as_deref().and_then(|d| nbt::read_gzip(d).ok());
             let data_tag = tag.as_ref().and_then(|t| t.get("Data"));
@@ -295,15 +299,26 @@ pub fn restore(instance_dir: &Path, game_dir: &Path, file: &str) -> Result<Strin
         .filter(|_| path.is_file() && !file.contains(['/', '\\']))
         .ok_or_else(|| Error::Invalid(format!("unknown backup {file}")))?;
     check_folder(&backup.world)?;
-    let target = game_dir.join("saves").join(&backup.world);
+    let saves = game_dir.join("saves");
+    let target = saves.join(&backup.world);
+    // Unpacked beside it first: a broken archive (or a failed download) leaves the world as it
+    // was, and no empty folder that the game would list as a world.
+    let fresh = saves.join(format!(".{}.restoring", backup.world));
+    if fresh.exists() {
+        std::fs::remove_dir_all(&fresh).at(&fresh)?;
+    }
+    std::fs::create_dir_all(&fresh).at(&fresh)?;
+    if let Err(e) = extract_zip_prefix(&path, &format!("{}/", backup.world), &fresh) {
+        let _ = std::fs::remove_dir_all(&fresh);
+        return Err(e);
+    }
     if target.join("level.dat").is_file() {
         backup_world(instance_dir, game_dir, &backup.world, true)?;
     }
     if target.exists() {
         std::fs::remove_dir_all(&target).at(&target)?;
     }
-    std::fs::create_dir_all(&target).at(&target)?;
-    extract_zip_prefix(&path, &format!("{}/", backup.world), &target)?;
+    std::fs::rename(&fresh, &target).at(&target)?;
     Ok(backup.world)
 }
 
@@ -537,5 +552,27 @@ mod tests {
         assert!(backup_world(&inst, &game, "../x", false).is_err());
         assert!(restore(&inst, &game, "../../etc.zip").is_err());
         delete_backup(&inst, &b.file).unwrap();
+    }
+
+    #[test]
+    fn a_broken_backup_leaves_no_world_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let (inst, game) = (dir.path().join("inst"), dir.path().join("game"));
+        std::fs::create_dir_all(game.join("saves")).unwrap();
+        // What a failed download leaves: not a zip at all.
+        let path = backup_path(&inst, "Zamek", 1_700_000_000_000).unwrap();
+        std::fs::write(&path, br#"{"trashed": false}"#).unwrap();
+        let file = path.file_name().unwrap().to_str().unwrap().to_owned();
+        assert!(restore(&inst, &game, &file).is_err());
+        let left: Vec<_> = std::fs::read_dir(game.join("saves")).unwrap().collect();
+        assert!(left.is_empty(), "{left:?}");
+
+        // A world that is there stays as it was.
+        let w = game.join("saves/Zamek");
+        std::fs::create_dir_all(&w).unwrap();
+        std::fs::write(w.join("level.dat"), level_dat("Zamek")).unwrap();
+        assert!(restore(&inst, &game, &file).is_err());
+        assert!(w.join("level.dat").is_file());
+        assert_eq!(std::fs::read_dir(game.join("saves")).unwrap().count(), 1);
     }
 }
