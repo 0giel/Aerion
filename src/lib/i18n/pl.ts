@@ -843,6 +843,11 @@ const pl: Dict = {
     sharedOptionsHint:
       "Sterowanie, grafika, dźwięk i reszta ustawień gry są wspólne dla instancji, które z nich korzystają: zmiana w jednej grze pojawi się w pozostałych, a nowa instancja zaczyna od nich. Paczki zasobów i serwery zostają przy każdej instancji.",
     sharedKeys: "Wspólne klawisze…",
+    sharedOn: "{version} · wspólne",
+    sharedOff: "{version} · własne: jej klawisze nie przechodzą do innych",
+    sharedRunning: "Gra jest uruchomiona: zmienisz po jej zamknięciu",
+    joinSharedText:
+      "„{name}” ma inne klawisze lub ustawienia niż wspólne. Które zostawić? Wybrane trafią też do pozostałych instancji ze wspólnymi ustawieniami.",
     title: "Ustawienia",
     sections: {
       general: "Ogólne",

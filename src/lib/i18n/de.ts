@@ -854,6 +854,11 @@ const de: Dict = {
     sharedOptionsHint:
       "Steuerung, Grafik, Ton und die übrigen Spieleinstellungen folgen dir zwischen den Instanzen, die sie nutzen: Eine Änderung in einem Spiel erscheint in den anderen, und eine neue Instanz startet damit. Ressourcenpakete und Server bleiben bei jeder Instanz.",
     sharedKeys: "Gemeinsame Tastenbelegung…",
+    sharedOn: "{version} · gemeinsam",
+    sharedOff: "{version} · eigene: ihre Tasten gehen nicht an die anderen",
+    sharedRunning: "Das Spiel läuft: nach dem Schließen änderbar",
+    joinSharedText:
+      "„{name}“ hat andere Tasten oder Einstellungen als die gemeinsamen. Welche behalten? Die gewählten gehen auch an die anderen Instanzen mit gemeinsamen Einstellungen.",
     title: "Einstellungen",
     sections: {
       general: "Allgemein",

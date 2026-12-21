@@ -166,6 +166,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             commands::worlds::key_bindings,
             commands::worlds::set_key_bindings,
             commands::worlds::shared_options_differ,
+            commands::worlds::set_instance_shared_options,
             commands::worlds::share_instance_options,
             commands::worlds::options_template,
             commands::worlds::clear_options_template,

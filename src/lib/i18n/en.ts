@@ -794,6 +794,11 @@ const en = {
     sharedOptionsHint:
       "Controls, video, sound and the rest of the game's settings follow you between the instances that use them: a change made in one game appears in the others, and a new instance starts with them. Resource packs and servers stay with each instance.",
     sharedKeys: "Shared key bindings…",
+    sharedOn: "{version} · shared",
+    sharedOff: "{version} · its own: its keys don't pass to the others",
+    sharedRunning: "The game is running: change it after it closes",
+    joinSharedText:
+      "“{name}” has other keys or settings than the shared ones. Which to keep? The chosen ones also go to the other instances with shared settings.",
     title: "Settings",
     sections: {
       general: "General",

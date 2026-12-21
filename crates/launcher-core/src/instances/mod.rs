@@ -470,6 +470,11 @@ impl InstanceManager {
         self.modify(id, |i| i.favorite = favorite).await
     }
 
+    /// Whether the instance uses the shared game settings (see [`options::pull_shared`]).
+    pub async fn set_shared_options(&self, id: &str, on: bool) -> Result<Instance> {
+        self.modify(id, |i| i.shared_options = on).await
+    }
+
     /// Built-in icon key, or `None` for the default icon. Custom image files are removed.
     pub async fn set_icon(&self, id: &str, icon: Option<String>) -> Result<Instance> {
         if let Some(i) = &icon {

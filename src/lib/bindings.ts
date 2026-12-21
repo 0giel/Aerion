@@ -309,6 +309,12 @@ export const commands = {
 	/**  Whether switching the shared settings on for this instance would change its own settings. */
 	sharedOptionsDiffer: (instanceId: string) => __TAURI_INVOKE<boolean>("shared_options_differ", { instanceId }),
 	/**
+	 *  Switch the shared settings on or off for one instance (Settings → Game lists them all). On,
+	 *  with `keep_mine`, this instance's settings become the shared ones first. Refused while its game
+	 *  runs: it would give its settings back, or not, by what it started with.
+	 */
+	setInstanceSharedOptions: (instanceId: string, on: boolean, keepMine: boolean) => __TAURI_INVOKE<Instance_Serialize>("set_instance_shared_options", { instanceId, on, keepMine }),
+	/**
 	 *  This instance's settings (key bindings, video, sound…) become the shared ones. Refused while a
 	 *  game that uses them runs: it would give its own back when it closes.
 	 */

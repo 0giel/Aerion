@@ -324,6 +324,26 @@ pub async fn share_instance_options(
     blocking(move || options::push_shared(&game, &shared).map(|_| ())).await
 }
 
+/// Switch the shared settings on or off for one instance (Settings → Game lists them all). On,
+/// with `keep_mine`, this instance's settings become the shared ones first. Refused while its game
+/// runs: it would give its settings back, or not, by what it started with.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_instance_shared_options(
+    state: State<'_, AppState>,
+    instance_id: String,
+    on: bool,
+    keep_mine: bool,
+) -> CmdResult<launcher_core::instances::Instance> {
+    if state.games.is_running(&instance_id) {
+        return Err(launcher_core::Error::AlreadyRunning.into());
+    }
+    if on && keep_mine {
+        share_instance_options(state.clone(), instance_id.clone()).await?;
+    }
+    Ok(state.instances.set_shared_options(&instance_id, on).await?)
+}
+
 async fn shared_game_running(state: &AppState) -> bool {
     for g in state.games.running() {
         if state

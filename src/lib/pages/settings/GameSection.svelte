@@ -5,7 +5,8 @@
   import Switch from "../../components/Switch.svelte";
   import { app } from "../../stores/app.svelte";
   import { toasts } from "../../stores/toasts.svelte";
-  import { commands, errorMessage, type Settings } from "../../api";
+  import { dialogs } from "../../stores/dialogs.svelte";
+  import { commands, errorMessage, type Instance, type Settings } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
 
@@ -23,6 +24,37 @@
       await commands.clearOptionsTemplate();
       optionsTemplate = null;
     } catch (e) {
+      toasts.error(errorMessage(e));
+    }
+  }
+
+  // Which instances use the shared settings, all in one place: a main instance left out keeps
+  // its keys to itself, and new instances start from the shared ones (the owner's keys "didn't
+  // pass between instances" twice). The last played first.
+  const byPlayed = $derived([...app.instances].sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0)));
+  // Bumped to redraw a switch whose change was cancelled.
+  let shareRedraw = $state(0);
+  async function setShared(inst: Instance, on: boolean) {
+    try {
+      let keepMine = false;
+      // Joining: keep this instance's keys and video, or take the shared ones (as in its settings).
+      if (on && (await commands.sharedOptionsDiffer(inst.id))) {
+        const pick = await dialogs.choose({
+          title: t("instance.settings.joinShared.title"),
+          text: t("settings.joinSharedText", { name: inst.name }),
+          confirmLabel: t("instance.settings.joinShared.mine"),
+          cancelLabel: t("instance.settings.joinShared.shared"),
+        });
+        if (pick === null) {
+          shareRedraw++;
+          return;
+        }
+        keepMine = pick === "confirm";
+      }
+      await commands.setInstanceSharedOptions(inst.id, on, keepMine);
+      await app.refreshInstances();
+    } catch (e) {
+      shareRedraw++;
       toasts.error(errorMessage(e));
     }
   }
@@ -56,6 +88,25 @@
   <div class="field">
     <span class="label">{t("settings.sharedOptions")}</span>
     <span class="hint">{t("settings.sharedOptionsHint")}</span>
+    {#if byPlayed.length}
+      <div class="shared-list col">
+        {#key shareRedraw}
+          {#each byPlayed as inst (inst.id)}
+            <Switch
+              label={inst.name}
+              hint={app.running[inst.id] !== undefined
+                ? t("settings.sharedRunning")
+                : inst.sharedOptions
+                  ? t("settings.sharedOn", { version: inst.gameVersion })
+                  : t("settings.sharedOff", { version: inst.gameVersion })}
+              checked={inst.sharedOptions}
+              disabled={app.running[inst.id] !== undefined}
+              onchange={(v) => setShared(inst, v)}
+            />
+          {/each}
+        {/key}
+      </div>
+    {/if}
     <div class="row">
       <button class="btn" onclick={() => (sharedKeysOpen = true)}
         ><Icon name="key" size={15} />{t("settings.sharedKeys")}</button
@@ -197,5 +248,11 @@
   }
   .num {
     width: 7rem;
+  }
+  .shared-list {
+    gap: var(--sp-2);
+    max-height: 18rem;
+    overflow-y: auto;
+    padding-right: var(--sp-1);
   }
 </style>
