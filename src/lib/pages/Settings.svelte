@@ -40,7 +40,17 @@
       { root: pageEl, rootMargin: "-15% 0px -75% 0px" },
     );
     for (const el of pageEl.querySelectorAll(".body > section[id]")) io.observe(el);
-    return () => io.disconnect();
+    // The last section can't scroll up into that band, so at the bottom it is the one marked.
+    const page = pageEl;
+    const bottom = () => {
+      if (page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2)
+        current = sections[sections.length - 1];
+    };
+    page.addEventListener("scroll", bottom, { passive: true });
+    return () => {
+      io.disconnect();
+      page.removeEventListener("scroll", bottom);
+    };
   });
 
   function scrollTo(id: string) {
@@ -133,6 +143,15 @@
     max-width: 52rem;
     padding-bottom: 3rem;
   }
+  /* Before the wide layout's rule, which must win over it. */
+  .body > :global(section) {
+    scroll-margin-top: calc(var(--toc-h) + var(--sp-2));
+    /* Sections out of view are laid out and drawn only when they come near, so a first visit
+       draws two or three of them, not all eight (it stalled for ~0.2 s). Each keeps its
+       measured height afterwards. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 32rem;
+  }
   /* The page measures its own width, whatever the menu takes. */
   .settings {
     container-type: inline-size;
@@ -189,8 +208,5 @@
     .body > :global(section) {
       scroll-margin-top: var(--sp-3);
     }
-  }
-  .body > :global(section) {
-    scroll-margin-top: calc(var(--toc-h) + var(--sp-2));
   }
 </style>

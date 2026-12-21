@@ -79,11 +79,18 @@ export const COLOR_KEYS: (keyof ThemeColors)[] = [
   "focus",
 ];
 
+// On Linux the browser engine looks up every family of a list that isn't installed, again for each
+// new size and weight, and with thousands of installed fonts a page's first visit stalled on that
+// (~0.3 s for Settings). There the lists are short and the UI font is the bundled Inter (app.css).
+const LINUX = typeof navigator !== "undefined" && navigator.userAgent.includes("Linux");
+
 export const FONT_STACKS: Record<string, string> = {
-  system:
-    '"Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Cantarell", "Noto Sans", "Ubuntu", sans-serif',
-  "system-mono":
-    '"JetBrains Mono", "Cascadia Code", "SF Mono", "Consolas", "Ubuntu Mono", "Noto Sans Mono", monospace',
+  system: LINUX
+    ? '"Inter Aerion", sans-serif'
+    : '"Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Cantarell", "Noto Sans", "Ubuntu", sans-serif',
+  "system-mono": LINUX
+    ? '"JetBrains Mono", monospace'
+    : '"JetBrains Mono", "Cascadia Code", "SF Mono", "Consolas", "Ubuntu Mono", "Noto Sans Mono", monospace',
   serif: '"Iowan Old Style", "Palatino Linotype", "Georgia", serif',
   rounded: '"Nunito", "Quicksand", "Varela Round", system-ui, sans-serif',
 };

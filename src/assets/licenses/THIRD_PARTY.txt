@@ -98,6 +98,14 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
+Inter (interface typeface on Linux, src/assets/fonts/inter-*.woff2)
+-------------------------------------------------------------------
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1,
+the same license as Unbounded above (its full text is copied there).
+
+
 Phosphor Icons (interface icons, src/lib/icons.ts; the Aerion mod's menu icons and badge pictures)
 --------------------------------------------------------------------------------------------------
 MIT License
