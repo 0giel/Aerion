@@ -40,6 +40,11 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Schematics, data packs into worlds and tray actions (1.12, mod 1.17):** a Schematics tab in
+  each instance and in the game's Aerion menu (Tools) keeps your Litematica files in one place: add
+  them by dropping them on the window. Data packs go into the worlds you pick. The tray icon plays
+  your last instance, stops the game or shows its logs. Ctrl+F searches the page, Ctrl+, opens
+  Settings.
 - **An easier mod menu (mod 1.16):** Right Shift opens the whole menu, also from the title screen
   (the new *Aerion* button). A short guide on first start shows the keys. Quick search suggests what
   you changed last, and the new Tools tab gathers skins, keys, profiles, mods, sounds and waypoints.

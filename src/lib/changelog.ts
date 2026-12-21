@@ -10,6 +10,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.12.0",
+    notes: {
+      pl: [
+        "Zakładka Schematy w instancji: wszystkie pliki Litematiki w jednym miejscu. Dodasz je z pliku albo przeciągając na okno, a jeśli brakuje Litematiki, launcher pomoże ją znaleźć.",
+        "Schematy także w grze: menu Aeriona → Narzędzia → Schematy. Lista z wyszukiwaniem, usuwanie, a nowy plik wystarczy upuścić na okno gry.",
+        "Paczki danych trafiają do wybranych światów: przycisk „Światy…” przy paczce danych. Po instalacji launcher od razu podpowie, żeby je wybrać.",
+        "Ikonka Aeriona przy zegarze: zagrasz w ostatnią instancję, zatrzymasz grę albo pokażesz logi bez otwierania launchera.",
+        "Skróty: Ctrl+F szuka na otwartej stronie, a Ctrl+, otwiera Ustawienia.",
+        "Prostsze menu w grze: prawy Shift otwiera całe menu, także z ekranu głównego (przycisk Aerion). Przy pierwszym starcie krótki przewodnik pokaże klawisze.",
+      ],
+      en: [
+        "A Schematics tab in each instance: all your Litematica files in one place. Add them from a file or drag them onto the window, and if Litematica is missing, the launcher helps you find it.",
+        "Schematics in the game too: Aerion menu → Tools → Schematics. A list with search and delete, and a new file only needs to be dropped on the game window.",
+        "Data packs go into the worlds you choose: the Worlds… button next to a data pack. Right after installing one, the launcher asks which worlds.",
+        "The Aerion icon next to the clock: play your last instance, stop the game or show its logs without opening the launcher.",
+        "Shortcuts: Ctrl+F searches the open page, and Ctrl+, opens Settings.",
+        "A simpler in-game menu: Right Shift opens the whole menu, also from the title screen (the Aerion button). On first start a short guide shows the keys.",
+      ],
+    },
+  },
+  {
     version: "1.11.0",
     notes: {
       pl: [
