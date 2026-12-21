@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **No more random freezes on NVIDIA (1.13.2):** the launcher window on Linux with an NVIDIA card
+  no longer stops responding after a few minutes of use.
 - **Easier first steps (1.13.1):** the first start offers Minecraft with the Aerion mod, a mod for
   an instance without Fabric asks to switch it, Home has an "HUD in game" button, and the bottom
   menu shows names under its icons.

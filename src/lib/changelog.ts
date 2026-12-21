@@ -10,6 +10,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.13.2",
+    notes: {
+      pl: [
+        "Naprawione losowe zawieszanie się okna launchera na kartach NVIDIA (Linux). Okno przestawało reagować po minucie lub dwóch klikania.",
+      ],
+      en: [
+        "Fixed the launcher window freezing at random on NVIDIA cards (Linux). It stopped responding after a minute or two of use.",
+      ],
+    },
+  },
+  {
     version: "1.13.1",
     notes: {
       pl: [
