@@ -883,6 +883,12 @@ const en = {
     importTheme: "Import theme…",
     pasteTheme: "Paste theme code",
     pastedTheme: "Added the theme {name}",
+    copyThemeCode: "Copy theme code",
+    addThemeTitle: "Add the theme {name}?",
+    addThemeText:
+      "It goes to your themes and is switched on at once. A code carries colours, fonts and the background without a picture file.",
+    themeAlreadyHave: "You already have this theme ({name}), so it was switched on.",
+    pastedThemeGame: "Added the theme {name} from the game",
     pasteThemeLabel: "Paste the code someone sent you (Ctrl+V).",
     pasteThemeAdd: "Add theme",
     themeCodeErrors: {
@@ -1013,7 +1019,7 @@ const en = {
     exportFile: "Export…",
     copyCode: "Copy code",
     codeCopied:
-      "Theme code copied. Send it to friends: they use “Paste theme code” in Settings. Custom CSS and the background file are left out.",
+      "Theme code copied. Send it to friends: they use “Paste theme code” in Settings, or in the game: Aerion menu → Game look → Paste code. Custom CSS and the background file are left out.",
     deleteTheme: "Delete theme",
     preview: "Preview",
     builtIn: "Built-in",

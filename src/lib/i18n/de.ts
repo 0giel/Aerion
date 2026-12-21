@@ -956,6 +956,12 @@ const de: Dict = {
     importTheme: "Thema importieren…",
     pasteTheme: "Themencode einfügen",
     pastedTheme: "Thema {name} hinzugefügt",
+    copyThemeCode: "Themencode kopieren",
+    addThemeTitle: "Thema {name} hinzufügen?",
+    addThemeText:
+      "Es kommt zu deinen Themen und wird sofort eingeschaltet. Ein Code trägt Farben, Schriften und den Hintergrund ohne Bilddatei.",
+    themeAlreadyHave: "Dieses Thema hast du schon ({name}), es wurde eingeschaltet.",
+    pastedThemeGame: "Thema {name} aus dem Spiel hinzugefügt",
     pasteThemeLabel: "Füge den Code ein, den dir jemand geschickt hat (Strg+V).",
     pasteThemeAdd: "Thema hinzufügen",
     themeCodeErrors: {
@@ -1099,7 +1105,7 @@ const de: Dict = {
     exportFile: "Exportieren…",
     copyCode: "Code kopieren",
     codeCopied:
-      "Themencode kopiert. Schick ihn Freunden: Sie nutzen „Themencode einfügen“ in den Einstellungen. Eigenes CSS und die Hintergrunddatei sind nicht dabei.",
+      "Themencode kopiert. Schick ihn Freunden: Sie nutzen „Themencode einfügen“ in den Einstellungen oder im Spiel: Aerion-Menü → Spielaussehen → Code einfügen. Eigenes CSS und die Hintergrunddatei sind nicht dabei.",
     deleteTheme: "Thema löschen",
     preview: "Vorschau",
     builtIn: "Eingebaut",

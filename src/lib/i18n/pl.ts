@@ -933,6 +933,12 @@ const pl: Dict = {
     importTheme: "Importuj motyw…",
     pasteTheme: "Wklej kod motywu",
     pastedTheme: "Dodano motyw {name}",
+    copyThemeCode: "Kopiuj kod motywu",
+    addThemeTitle: "Dodać motyw {name}?",
+    addThemeText:
+      "Trafi do Twoich motywów i od razu się włączy. Kod niesie kolory, czcionki i tło bez pliku obrazka.",
+    themeAlreadyHave: "Ten motyw już masz ({name}), więc został włączony.",
+    pastedThemeGame: "Dodano motyw {name} z gry",
     pasteThemeLabel: "Wklej kod, który ktoś Ci wysłał (Ctrl+V).",
     pasteThemeAdd: "Dodaj motyw",
     themeCodeErrors: {
@@ -1067,7 +1073,7 @@ const pl: Dict = {
     exportFile: "Eksportuj…",
     copyCode: "Kopiuj kod",
     codeCopied:
-      "Skopiowano kod motywu. Wklej go znajomym: w Ustawieniach mają „Wklej kod motywu”. Bez własnego CSS i pliku tła.",
+      "Skopiowano kod motywu. Wklej go znajomym: w Ustawieniach mają „Wklej kod motywu”, a w grze menu Aeriona → Wygląd gry → Wklej kod. Bez własnego CSS i pliku tła.",
     deleteTheme: "Usuń motyw",
     preview: "Podgląd",
     builtIn: "Wbudowany",

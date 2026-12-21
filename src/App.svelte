@@ -39,6 +39,8 @@
   import { initFx } from "./lib/fx";
   import { measureFrames, SLOW_MS } from "./lib/perfProbe";
   import { toGameTheme } from "./lib/theme/gameTheme";
+  import { encodeTheme } from "./lib/theme/shareCode";
+  import { addCodeTheme, readThemeCode, themeCodeErrorKey } from "./lib/theme/fromCode";
 
   // Everything except Home is code-split and loaded on first visit.
   const pages: Partial<Record<Page, () => Promise<{ default: Component<Record<string, never>> }>>> = {
@@ -109,6 +111,17 @@
     const stopRequests = events.gameThemeRequestEvent.listen((e) => {
       if (themes.find(e.payload)) void app.saveSettings({ theme: e.payload, themeFollowSystem: false });
     });
+    // A theme code pasted in the game's menu (the player saw its name there and said yes).
+    const stopCodes = events.gameThemeCodeEvent.listen(async (e) => {
+      while (!app.ready) await new Promise((r) => setTimeout(r, 300));
+      try {
+        const name = await addCodeTheme(await readThemeCode(e.payload));
+        toasts.success(t("settings.pastedThemeGame", { name }));
+      } catch (err) {
+        const key = themeCodeErrorKey(err);
+        toasts.error(key ? t(key) : errorMessage(err));
+      }
+    });
     void (async () => {
       await app.init();
       void commands.frontendLog("info", `UI ready (${app.fatal ? `failed: ${app.fatal}` : "ok"})`);
@@ -133,6 +146,7 @@
       stopFx();
       void unlisten.then((f) => f());
       void stopRequests.then((f) => f());
+      void stopCodes.then((f) => f());
       void stopTray.then((f) => f());
       stopHeartbeat();
     };
@@ -189,15 +203,28 @@
     if (app.ready && app.settings) void untrack(() => layout.migrate());
   });
 
+  // The theme in use as a share code, made off the main path (compression is async).
+  let activeCode = $state.raw<{ id: string; code: string } | null>(null);
+  $effect(() => {
+    const active = themes.active;
+    let stale = false;
+    encodeTheme(active as unknown as Record<string, unknown>)
+      .then((code) => {
+        if (!stale) activeCode = { id: active.id, code };
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  });
+
   $effect(() => {
     if (!app.ready || !app.settings) return;
-    const theme = toGameTheme(
-      themes.active,
-      app.settings.gameUi,
-      app.settings.liteMode,
-      videoFrames,
-      themes.all,
-    );
+    const theme = {
+      ...toGameTheme(themes.active, app.settings.gameUi, app.settings.liteMode, videoFrames, themes.all),
+      // The game's "Copy code"; until it is made, none (the game then hides its code buttons).
+      code: activeCode?.id === themes.active.id ? activeCode.code : null,
+    };
     // Only a real change is written: a reload of the same theme mustn't keep postponing it.
     const json = JSON.stringify(theme);
     clearTimeout(gameThemeTimer);

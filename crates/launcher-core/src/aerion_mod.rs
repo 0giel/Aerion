@@ -84,6 +84,10 @@ pub struct GameTheme {
     /// [`THEME_REQUEST`]; the launcher switches and writes this file again).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub choices: Vec<GameThemeChoice>,
+    /// This theme as a code to share (`aerion1:…`, see the launcher's `shareCode.ts`), for the
+    /// game's "Copy code"; its presence also tells the mod the launcher takes codes back.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
 }
 
 /// A theme the game's menu offers: enough to draw its tile.
@@ -98,17 +102,38 @@ pub struct GameThemeChoice {
     pub accent: String,
 }
 
-/// The file the mod writes (`{"id": "<theme id>"}`) to ask the launcher for another theme.
+/// The file the mod writes to ask the launcher for another theme: `{"id": "<theme id>"}` to
+/// switch, or `{"code": "aerion1:…"}` to add the theme in a code someone shared and switch to it.
 pub const THEME_REQUEST: &str = "theme-request.json";
 
-/// The theme the game asked for, if it did: the request is read once and removed.
-pub fn take_theme_request(paths: &Paths) -> Option<String> {
+/// The longest theme code taken (as the launcher's `shareCode.ts`).
+const MAX_CODE: usize = 24_000;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ThemeRequest {
+    Switch(String),
+    Add(String),
+}
+
+/// What the game asked for, if it did: the request is read once and removed.
+pub fn take_theme_request(paths: &Paths) -> Option<ThemeRequest> {
     let path = paths.aerion_mod_dir().join(THEME_REQUEST);
     let text = std::fs::read_to_string(&path).ok()?;
     let _ = std::fs::remove_file(&path);
     let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+    if let Some(code) = value.get("code").and_then(|c| c.as_str()) {
+        let code = code.trim();
+        let ok = code.len() <= MAX_CODE
+            && code.strip_prefix("aerion1:").is_some_and(|b| {
+                !b.is_empty()
+                    && b.bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+            });
+        return ok.then(|| ThemeRequest::Add(code.to_owned()));
+    }
     let id = value.get("id")?.as_str()?;
-    (!id.is_empty() && id.len() <= 64 && !id.contains(['/', '\\', '\0'])).then(|| id.to_owned())
+    (!id.is_empty() && id.len() <= 64 && !id.contains(['/', '\\', '\0']))
+        .then(|| ThemeRequest::Switch(id.to_owned()))
 }
 
 fn yes() -> bool {
@@ -357,11 +382,28 @@ mod tests {
         std::fs::create_dir_all(paths.aerion_mod_dir()).unwrap();
         let file = paths.aerion_mod_dir().join(THEME_REQUEST);
         std::fs::write(&file, r#"{"id":"emerald"}"#).unwrap();
-        assert_eq!(take_theme_request(&paths).as_deref(), Some("emerald"));
+        assert_eq!(
+            take_theme_request(&paths),
+            Some(ThemeRequest::Switch("emerald".into()))
+        );
         assert!(!file.exists());
         assert_eq!(take_theme_request(&paths), None);
         std::fs::write(&file, r#"{"id":"../x"}"#).unwrap();
         assert_eq!(take_theme_request(&paths), None);
+        // A shared code: only its own characters, never anything else in its place.
+        std::fs::write(&file, r#"{"code":" aerion1:q1Yq-_0 "}"#).unwrap();
+        assert_eq!(
+            take_theme_request(&paths),
+            Some(ThemeRequest::Add("aerion1:q1Yq-_0".into()))
+        );
+        for bad in [
+            r#"{"code":"aerion1:a/b"}"#,
+            r#"{"code":"other:abc"}"#,
+            r#"{"code":"aerion1:"}"#,
+        ] {
+            std::fs::write(&file, bad).unwrap();
+            assert_eq!(take_theme_request(&paths), None, "{bad}");
+        }
     }
 
     #[test]

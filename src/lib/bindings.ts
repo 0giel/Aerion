@@ -395,6 +395,7 @@ export const events = {
 	contentUpdatesEvent: makeEvent<ContentUpdatesEvent, ContentUpdatesEvent>("content-updates-event"),
 	gameLogEvent: makeEvent<GameLogEvent_Serialize, GameLogEvent_Deserialize>("game-log-event"),
 	gameStateEvent: makeEvent<GameStateEvent_Serialize, GameStateEvent_Deserialize>("game-state-event"),
+	gameThemeCodeEvent: makeEvent<GameThemeCodeEvent, GameThemeCodeEvent>("game-theme-code-event"),
 	gameThemeRequestEvent: makeEvent<GameThemeRequestEvent, GameThemeRequestEvent>("game-theme-request-event"),
 	taskEvent: makeEvent<TaskEvent_Serialize, TaskEvent_Deserialize>("task-event"),
 	themesChangedEvent: makeEvent<ThemesChangedEvent, ThemesChangedEvent>("themes-changed-event"),
@@ -1088,6 +1089,9 @@ export type GameThemeChoice = {
 	accent: string,
 };
 
+/**  The game's menu pasted a theme code (`aerion1:…`): add that theme and switch to it. */
+export type GameThemeCodeEvent = string;
+
 /**  The game asked for another theme from its menu (the theme's id). */
 export type GameThemeRequestEvent = string;
 
@@ -1136,6 +1140,11 @@ export type GameTheme_Deserialize = {
 	 *  [`THEME_REQUEST`]; the launcher switches and writes this file again).
 	 */
 	choices?: GameThemeChoice[],
+	/**
+	 *  This theme as a code to share (`aerion1:…`, see the launcher's `shareCode.ts`), for the
+	 *  game's "Copy code"; its presence also tells the mod the launcher takes codes back.
+	 */
+	code?: string | null,
 };
 
 /**  Colours the mod uses, resolved by the launcher from the active theme (the mod parses no CSS). */
@@ -1183,6 +1192,11 @@ export type GameTheme_Serialize = {
 	 *  [`THEME_REQUEST`]; the launcher switches and writes this file again).
 	 */
 	choices?: GameThemeChoice[],
+	/**
+	 *  This theme as a code to share (`aerion1:…`, see the launcher's `shareCode.ts`), for the
+	 *  game's "Copy code"; its presence also tells the mod the launcher takes codes back.
+	 */
+	code?: string,
 };
 
 /**  What the Aerion mod changes in the game (Settings → Appearance → In game). */

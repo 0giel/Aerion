@@ -96,17 +96,28 @@ public final class AerionClient implements ClientModInitializer {
 	private static volatile long fastThemeUntil;
 
 	public static void requestTheme(String id) {
-		if (file == null || id == null || id.isEmpty()) return;
+		if (id == null || id.isEmpty()) return;
+		ask("id", id);
+	}
+
+	/** Ask the launcher to add the theme in a code someone shared, and switch to it. */
+	public static void requestThemeCode(String code) {
+		if (code == null || code.isEmpty()) return;
+		ask("code", code);
+	}
+
+	private static void ask(String key, String value) {
+		if (file == null) return;
 		fastThemeUntil = System.currentTimeMillis() + 4000;
 		try {
 			Path req = file.resolveSibling("theme-request.json");
 			JsonObject o = new JsonObject();
-			o.addProperty("id", id);
+			o.addProperty(key, value);
 			Path tmp = file.resolveSibling("theme-request.json.tmp");
 			Files.writeString(tmp, o.toString());
 			Files.move(tmp, req, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
 		} catch (Exception e) {
-			LOG.warn("Aerion UI: can't ask for theme {}: {}", id, e.toString());
+			LOG.warn("Aerion UI: can't ask the launcher for a theme ({}): {}", key, e.toString());
 		}
 	}
 

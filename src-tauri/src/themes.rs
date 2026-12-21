@@ -17,6 +17,18 @@ pub struct ThemesChangedEvent;
 #[derive(Debug, Clone, Serialize, Type, Event)]
 pub struct GameThemeRequestEvent(pub String);
 
+/// The game's menu pasted a theme code (`aerion1:…`): add that theme and switch to it.
+#[derive(Debug, Clone, Serialize, Type, Event)]
+pub struct GameThemeCodeEvent(pub String);
+
+fn tell(app: &AppHandle, request: launcher_core::aerion_mod::ThemeRequest) {
+    use launcher_core::aerion_mod::ThemeRequest;
+    let _ = match request {
+        ThemeRequest::Switch(id) => GameThemeRequestEvent(id).emit(app),
+        ThemeRequest::Add(code) => GameThemeCodeEvent(code).emit(app),
+    };
+}
+
 pub fn valid_id(id: &str) -> bool {
     let mut chars = id.chars();
     matches!(chars.next(), Some(c) if c.is_ascii_lowercase() || c.is_ascii_digit())
@@ -131,8 +143,8 @@ pub fn watch_game_requests(app: AppHandle, paths: launcher_core::paths::Paths) {
                 return tracing::warn!(error = %e, "cannot watch the Aerion mod folder");
             }
             // A request left from before (the game asked while the launcher was closed).
-            if let Some(id) = launcher_core::aerion_mod::take_theme_request(&paths) {
-                let _ = GameThemeRequestEvent(id).emit(&app);
+            if let Some(request) = launcher_core::aerion_mod::take_theme_request(&paths) {
+                tell(&app, request);
             }
             while let Ok(event) = rx.recv() {
                 let ours = event.as_ref().is_ok_and(|e| {
@@ -146,8 +158,8 @@ pub fn watch_game_requests(app: AppHandle, paths: launcher_core::paths::Paths) {
                 }
                 // Let the game finish writing.
                 std::thread::sleep(Duration::from_millis(100));
-                if let Some(id) = launcher_core::aerion_mod::take_theme_request(&paths) {
-                    let _ = GameThemeRequestEvent(id).emit(&app);
+                if let Some(request) = launcher_core::aerion_mod::take_theme_request(&paths) {
+                    tell(&app, request);
                 }
             }
         })

@@ -11,36 +11,52 @@
   import { toasts } from "../../stores/toasts.svelte";
   import { themes } from "../../theme/engine.svelte";
   import { commands, errorMessage, type Settings } from "../../api";
-  import { decodeTheme, freeThemeId } from "../../theme/shareCode";
+  import { encodeTheme } from "../../theme/shareCode";
+  import { addCodeTheme, readThemeCode, themeCodeErrorKey } from "../../theme/fromCode";
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
 
   const s = $derived(app.settings as Settings);
 
-  /** A theme someone sent as a code: added as a new theme of the player's and applied. */
+  /** A theme someone sent as a code: after a look at its name, added and applied. */
   async function pasteTheme() {
     const text = await dialogs.prompt({
       title: t("settings.pasteTheme"),
       text: t("settings.pasteThemeLabel"),
       placeholder: "aerion1:…",
-      confirmLabel: t("settings.pasteThemeAdd"),
+      confirmLabel: t("common.next"),
     });
     if (!text) return;
     try {
-      const theme = await decodeTheme(text);
-      const name =
-        typeof theme.name === "string" && theme.name.trim() ? theme.name.trim().slice(0, 60) : "Theme";
-      const id = freeThemeId(name, (i) => !!themes.find(i));
-      await commands.saveUserTheme({ id, json: JSON.stringify({ ...theme, id, name }, null, 2), css: null });
-      await themes.loadUser();
-      await save({ theme: id, themeFollowSystem: false });
-      toasts.success(t("settings.pastedTheme", { name }));
+      const code = await readThemeCode(text);
+      if (code.same) {
+        await addCodeTheme(code);
+        toasts.info(t("settings.themeAlreadyHave", { name: code.same.name }));
+        return;
+      }
+      const yes = await dialogs.confirm({
+        title: t("settings.addThemeTitle", { name: code.name }),
+        text: t("settings.addThemeText"),
+        confirmLabel: t("settings.pasteThemeAdd"),
+      });
+      if (!yes) return;
+      toasts.success(t("settings.pastedTheme", { name: await addCodeTheme(code) }));
     } catch (e) {
-      const key = e instanceof Error ? e.message : "";
-      if (key === "not-a-theme-code" || key === "too-long" || key === "damaged")
-        toasts.error(t(`settings.themeCodeErrors.${key}`));
-      else toasts.error(errorMessage(e));
+      const key = themeCodeErrorKey(e);
+      toasts.error(key ? t(key) : errorMessage(e));
+    }
+  }
+
+  /** The theme in use as a code for a chat (colours and fonts; no CSS, no background file). */
+  async function copyThemeCode() {
+    try {
+      await navigator.clipboard.writeText(
+        await encodeTheme(themes.active as unknown as Record<string, unknown>),
+      );
+      toasts.success(t("themeEditor.codeCopied"));
+    } catch (e) {
+      toasts.error(errorMessage(e));
     }
   }
 
@@ -74,6 +90,9 @@
     <div class="row wrap gap-2">
       <button class="btn sm" onclick={() => (galleryOpen = true)}
         ><Icon name="sparkles" size={15} />{t("gallery.open")}</button
+      >
+      <button class="btn sm" onclick={copyThemeCode}
+        ><Icon name="copy" size={15} />{t("settings.copyThemeCode")}</button
       >
       <button class="btn sm" onclick={pasteTheme}
         ><Icon name="link" size={15} />{t("settings.pasteTheme")}</button

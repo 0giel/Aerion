@@ -141,7 +141,54 @@ abstract class MenuPages extends MenuModulePages {
 		y = startY + ((t.choices.size() + perRow - 1) / perRow) * (th + gap) - gap;
 		endRow();
 		note(Lang.tr("aerion.hint.theme"));
+		themeCodes();
 		endCard();
+	}
+
+	/** What the theme codes last said (copied, not a code…) and when. */
+	String themeSay;
+	long themeSayAt;
+
+	void themeSay(String s) {
+		themeSay = s;
+		themeSayAt = System.currentTimeMillis();
+	}
+
+	/** "Copy code" and "Paste code" (codes as the launcher's), and a pasted theme waiting for a yes. */
+	void themeCodes() {
+		if (!pl.aerion.mod.features.ThemeCodes.available()) return;
+		beginRow("themeCodes");
+		String copy = Lang.tr("aerion.themeCode.copy"), paste = Lang.tr("aerion.themeCode.paste");
+		int w1 = Math.round(Txt.width(copy, SMALL)) + 16, w2 = Math.round(Txt.width(paste, SMALL)) + 16;
+		y += 2;
+		smallButton(x, y, w1, 14, copy, false, () -> themeSay(Lang.tr(pl.aerion.mod.features.ThemeCodes.copy() ? "aerion.themeCode.copied" : "aerion.themeCode.none")));
+		smallButton(x + w1 + 4, y, w2, 14, paste, false, () -> {
+			String error = pl.aerion.mod.features.ThemeCodes.paste();
+			themeSay(error == null ? null : Lang.tr(error));
+		});
+		y += 18;
+		endRow();
+		pl.aerion.mod.features.ThemeCodes.Preview p = pl.aerion.mod.features.ThemeCodes.pending;
+		if (p != null) {
+			beginRow("themeCodeAdd");
+			int tw = 62, th = 30;
+			Draw.rounded(g, x, y, tw, th, 4, p.bg());
+			Draw.rounded(g, x + 5, y + 5, 9, 9, 2, p.surface());
+			Draw.rounded(g, x + 16, y + 5, 9, 9, 2, p.accent());
+			Txt.draw(g, ellipsize(p.name(), tw - 10), x + 5, y + th - 8, SMALL, Colors.luminance(p.bg()) > 0.55f ? 0xFF1A1A1A : 0xFFF2F2F2);
+			int lx = x + tw + 8;
+			Txt.draw(g, ellipsize(Lang.tr("aerion.themeCode.ask").replace("{}", p.name()), colW - tw - 8), lx, y + 2, SMALL, text);
+			String yes = Lang.tr("aerion.themeCode.add"), no = Lang.tr("aerion.add.cancel");
+			int wy = Math.round(Txt.width(yes, SMALL)) + 16;
+			smallButton(lx, y + 14, wy, 14, yes, true, () -> {
+				pl.aerion.mod.features.ThemeCodes.add(p);
+				themeSay(Lang.tr("aerion.themeCode.added").replace("{}", p.name()));
+			});
+			smallButton(lx + wy + 4, y + 14, Math.round(Txt.width(no, SMALL)) + 16, 14, no, false, () -> pl.aerion.mod.features.ThemeCodes.pending = null);
+			y += th + 4;
+			endRow();
+		}
+		if (themeSay != null && System.currentTimeMillis() - themeSayAt < 5000) note(themeSay);
 	}
 
 	void lookPage() {

@@ -11,6 +11,8 @@ public final class Theme {
 	public final String id;
 	/** Every theme the player has, to pick one from the game's menu (empty when not sent). */
 	public final java.util.List<Choice> choices;
+	/** This theme as a code to share (`aerion1:…`), or null from launchers that don't take codes. */
+	public final String code;
 
 	/** A theme offered in the menu: its id, name and the colours of its tile. */
 	public record Choice(String id, String name, int bg, int surface, int accent) {}
@@ -71,6 +73,8 @@ public final class Theme {
 		}
 		backgroundDim = dim;
 		id = str(o, "id", "");
+		String shared = str(o, "code", null);
+		code = shared != null && shared.startsWith("aerion1:") ? shared : null;
 		java.util.List<Choice> list = new java.util.ArrayList<>();
 		try {
 			if (o.has("choices")) {
@@ -91,6 +95,7 @@ public final class Theme {
 		name = b.name;
 		id = b.id;
 		choices = b.choices;
+		code = b.code;
 		light = b.light;
 		bg = Colors.mix(a.bg, b.bg, t);
 		surface = Colors.mix(a.surface, b.surface, t);

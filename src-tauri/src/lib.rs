@@ -210,6 +210,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             crate::games::GameLogEvent,
             crate::themes::ThemesChangedEvent,
             crate::themes::GameThemeRequestEvent,
+            crate::themes::GameThemeCodeEvent,
             crate::commands::updates::AppUpdateProgressEvent,
             crate::content_watch::ContentUpdatesEvent,
             crate::tray::TrayOpenEvent,
