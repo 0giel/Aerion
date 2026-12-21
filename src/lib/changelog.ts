@@ -10,6 +10,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.12.1",
+    notes: {
+      pl: [
+        "Wspólne ustawienia gry: gdy włączasz je w instancji, która ma inne klawisze, launcher zapyta, czy zostawić Twoje, czy wziąć wspólne. Twoje klawisze nie zginą, a po „Zostaw moje” przejdą do pozostałych instancji.",
+        "Nowe instancje z pierwszego uruchomienia i z wklejonego kodu od razu korzystają ze wspólnych ustawień.",
+        "Gdy okno launchera przestanie odpowiadać, samo się odświeży i powie o tym.",
+      ],
+      en: [
+        "Shared game settings: when you turn them on in an instance with other key bindings, the launcher asks whether to keep yours or take the shared ones. Your keys are never lost, and after “Keep mine” they go to your other instances.",
+        "New instances from the first start and from a pasted code use the shared settings right away.",
+        "If the launcher window stops responding, it reloads itself and tells you.",
+      ],
+    },
+  },
+  {
     version: "1.12.0",
     notes: {
       pl: [

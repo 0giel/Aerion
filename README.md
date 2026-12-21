@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Keys that follow you (1.12.1):** turning on the shared game settings in an instance asks
+  whether to keep its key bindings or take the shared ones, and a launcher window that stops
+  responding reloads itself.
 - **Schematics, data packs into worlds and tray actions (1.12, mod 1.17):** a Schematics tab in
   each instance and in the game's Aerion menu (Tools) keeps your Litematica files in one place: add
   them by dropping them on the window. Data packs go into the worlds you pick. The tray icon plays
