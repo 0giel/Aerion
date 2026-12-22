@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Share HUD profiles, favourites (1.16, mod 1.22.0):** copy a profile as a code or file, a key
+  per profile; star or hide modules in the menu list; menu size and animation; Alt shows distances
+  in the HUD layout.
 - **Horse stats (1.15.1, mod 1.21.0):** a horse's, donkey's or llama's inventory shows its speed,
   jump, health and a score; a HUD module shows the same while you ride.
 - **Cloud in the game, Right Shift layout back (1.15, mod 1.20.0):** a Cloud tab in the in-game menu

@@ -10,6 +10,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.16.0",
+    notes: {
+      pl: [
+        "Mod Aerion 1.22.0: profile HUD można udostępniać: „Kopiuj kod” albo „Zapisz do pliku”, a znajomy dodaje je w karcie „Profil od znajomego”. Jest też „Klonuj” i osobny klawisz dla każdego profilu.",
+        "Mod Aerion 1.22.0: gwiazdka przy module przenosi go do „Ulubionych” na górze listy, a oko chowa go na dół do „Ukrytych”. Listę można też ułożyć alfabetycznie albo włączonymi na górze.",
+        "Mod Aerion 1.22.0: w Wyglądzie gry ustawisz rozmiar menu, animację otwarcia i jej szybkość.",
+        "Mod Aerion 1.22.0: w układzie HUD przytrzymaj Alt nad modułem, żeby zobaczyć odstępy do innych modułów i krawędzi ekranu.",
+      ],
+      en: [
+        "Aerion mod 1.22.0: HUD profiles can be shared: “Copy code” or “Save to file”, and a friend adds them in the “A friend's profile” card. There is also “Duplicate” and a key of its own for each profile.",
+        "Aerion mod 1.22.0: the star beside a module moves it to “Favourites” at the top of the list, and the eye hides it at the bottom under “Hidden”. The list can also be ordered A–Z or with switched-on modules first.",
+        "Aerion mod 1.22.0: Game look lets you set the menu's size, opening animation and its speed.",
+        "Aerion mod 1.22.0: in the HUD layout, hold Alt over a module to see its distances to other modules and the screen's edges.",
+      ],
+    },
+  },
+  {
     version: "1.15.1",
     notes: {
       pl: [
