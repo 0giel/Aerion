@@ -1542,5 +1542,7 @@
  "aerion.opt.menus.openAnim": "Öffnungsanimation",
  "aerion.opt.menus.animSpeed": "Animationstempo",
  "aerion.choice.pop": "Federnd",
- "aerion.choice.slide": "Aufsteigen"
+ "aerion.choice.slide": "Aufsteigen",
+ "aerion.live.group.you": "Du und Steuerung",
+ "aerion.live.group.extras": "Extras"
 }

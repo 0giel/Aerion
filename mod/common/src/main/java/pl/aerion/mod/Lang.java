@@ -508,6 +508,8 @@ public final class Lang {
 			Map.entry("aerion.live.group.light", new String[] {"Light and world", "Światło i świat"}),
 			Map.entry("aerion.live.group.chat", new String[] {"Chat and inventory", "Czat i ekwipunek"}),
 			Map.entry("aerion.live.group.tools", new String[] {"Tools", "Narzędzia"}),
+			Map.entry("aerion.live.group.you", new String[] {"You and controls", "Ty i sterowanie"}),
+			Map.entry("aerion.live.group.extras", new String[] {"Extras", "Dodatki"}),
 			Map.entry("aerion.live.profile", new String[] {"Profile: {}", "Profil: {}"}),
 			Map.entry("aerion.live.onlyOn", new String[] {"Only on", "Tylko włączone"}),
 			Map.entry("aerion.live.editHudShort", new String[] {"Edit HUD", "Edytuj HUD"}),

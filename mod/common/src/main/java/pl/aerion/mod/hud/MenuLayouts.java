@@ -494,8 +494,15 @@ abstract class MenuLayouts extends MenuNav {
 					liveAction("freelook", "aerion.menuShot.takePanorama", "aerion.hint.takePanorama", () -> pl.aerion.mod.MenuShots.ask(true));
 				}
 			}
-			// The account and the keys first: what players look for most.
-			default -> liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.ADD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.CLOUD, Section.MIRRORS);
+			// In three groups, the account and the keys first: what players look for most.
+			default -> {
+				navGroup("you", true);
+				liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.SOUNDS);
+				navGroup("world", false);
+				liveNav(Section.WAYPOINTS, Section.SCHEMATICS, Section.CLOUD);
+				navGroup("extras", false);
+				liveNav(Section.ADD, Section.MIRRORS);
+			}
 		}
 		height = y - start + 6;
 		if (list) listHeight = height;
@@ -1030,20 +1037,27 @@ abstract class MenuLayouts extends MenuNav {
 		});
 	}
 
+	/** A plain heading over a few of the tabs' sections, in the list's group style. */
+	void navGroup(String group, boolean first) {
+		if (!first) y += 3;
+		Txt.Display.draw(g, Lang.tr("aerion.live.group." + group).toUpperCase(Locale.ROOT), x + 1, y + 5, 5.5f, Colors.mix(muted, text, 0.2f));
+		y += 12;
+	}
+
 	/** The look and more tabs: sections that open the full window (Esc comes back here). */
 	void liveNav(Section... list) {
 		for (Section s : list) {
 			if ((s == Section.ADD || s == Section.SKINS || s == Section.CLOUD) && !GameMods.available()) continue;
-			int rh = 28;
+			int rh = 25;
 			boolean over = inside(x - 4, y, colW + 8, rh), open = s == section && panelSection();
 			float glow = ease("liveNav" + s, over ? 1 : 0);
 			int bg = Colors.mix(Colors.alpha(tile, 0x90), control, glow);
 			Draw.rounded(g, x - 4, y, colW + 8, rh, 4, open ? Colors.mix(tile, text, over ? 0.13f : 0.1f) : bg);
 			if (open) openMark(x - 4, y, rh);
-			Icons.draw(g, navIcon(s), x + 1, y + 9, 10, open ? accent : over ? text : muted);
+			Icons.draw(g, navIcon(s), x + 1, y + 7, 10, open ? accent : over ? text : muted);
 			String key = navKey(s);
-			Txt.draw(g, Lang.tr("aerion.nav." + key), x + 16, y + 9, TEXT, text);
-			Txt.draw(g, ellipsize(Lang.tr("aerion.hint." + key), colW - 30, SMALL), x + 16, y + 19, SMALL, muted);
+			Txt.draw(g, Lang.tr("aerion.nav." + key), x + 16, y + 8, TEXT, text);
+			Txt.draw(g, ellipsize(Lang.tr("aerion.hint." + key), colW - 30, SMALL), x + 16, y + 17, SMALL, muted);
 			Txt.draw(g, "→", x + colW - 6, y + rh / 2f, SMALL, open ? accent : over ? text : muted);
 			// Its own menu beside the list, in the grown panel; clicked again, it closes.
 			hit(x - 4, y, colW + 8, rh, f -> {
@@ -1054,20 +1068,20 @@ abstract class MenuLayouts extends MenuNav {
 				go(s, null);
 				liveSection = s;
 			}, false);
-			y += rh + 3;
+			y += rh + 2;
 		}
 	}
 
 	/** A row like the places above it that does something at once instead of opening a page. */
 	void liveAction(String icon, String name, String hint, Runnable run) {
-		int rh = 28;
+		int rh = 25;
 		boolean over = inside(x - 4, y, colW + 8, rh);
 		float glow = ease("liveAction" + name, over ? 1 : 0);
 		Draw.rounded(g, x - 4, y, colW + 8, rh, 4, Colors.mix(Colors.alpha(tile, 0x90), control, glow));
-		Icons.draw(g, icon, x + 1, y + 9, 10, over ? text : muted);
-		Txt.draw(g, Lang.tr(name), x + 16, y + 9, TEXT, text);
-		Txt.draw(g, ellipsize(Lang.tr(hint), colW - 20, SMALL), x + 16, y + 19, SMALL, muted);
+		Icons.draw(g, icon, x + 1, y + 7, 10, over ? text : muted);
+		Txt.draw(g, Lang.tr(name), x + 16, y + 8, TEXT, text);
+		Txt.draw(g, ellipsize(Lang.tr(hint), colW - 20, SMALL), x + 16, y + 17, SMALL, muted);
 		hit(x - 4, y, colW + 8, rh, f -> run.run(), false);
-		y += rh + 3;
+		y += rh + 2;
 	}
 }
