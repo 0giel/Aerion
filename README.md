@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Horse stats (1.15.1, mod 1.21.0):** a horse's, donkey's or llama's inventory shows its speed,
+  jump, health and a score; a HUD module shows the same while you ride.
 - **Cloud in the game, Right Shift layout back (1.15, mod 1.20.0):** a Cloud tab in the in-game menu
   with your worlds, their Drive copies and space; Right Shift opens the HUD layout with *Modules*
   again; Settings → Game lists every instance's shared game settings.

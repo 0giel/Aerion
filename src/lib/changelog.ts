@@ -10,6 +10,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.15.1",
+    notes: {
+      pl: [
+        "Mod Aerion 1.21.0: w ekwipunku konia, osła, muła, lamy i wielbłąda widać prędkość, wysokość skoku, zdrowie i siłę, a koń ma ocenę w procentach. Zwierzę ze skrzynią pokazuje je na karcie obok okna.",
+        "Mod Aerion 1.21.0: nowy moduł HUD „Statystyki konia” pokazuje to samo podczas jazdy albo dla zwierzęcia, na które patrzysz.",
+        "Mod Aerion 1.21.0: przyciski na środku układu HUD (prawy Shift) mają styl i kolor wybrany w Wyglądzie, jak reszta menu.",
+        "Mod Aerion 1.21.0: długie nazwy w nagłówkach menu Aerion nie nachodzą już na przełącznik.",
+      ],
+      en: [
+        "Aerion mod 1.21.0: the inventory of a horse, donkey, mule, llama or camel shows its speed, jump height, health and strength, and a horse gets a score in percent. An animal with a chest shows them on a card beside the window.",
+        "Aerion mod 1.21.0: a new HUD module “Horse stats” shows the same while you ride or for the animal you look at.",
+        "Aerion mod 1.21.0: the buttons in the middle of the HUD layout (Right Shift) use the style and colour picked under Look, like the rest of the menu.",
+        "Aerion mod 1.21.0: long names in the Aerion menu's headings no longer run into the switch.",
+      ],
+    },
+  },
+  {
     version: "1.15.0",
     notes: {
       pl: [

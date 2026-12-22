@@ -303,10 +303,30 @@ public final class HudEditor implements Page {
 		int w = Math.max(84, Math.round(Txt.width(label, 8.5f)) + 30), h = 18;
 		int bx = (screenW - w) / 2, by = cy - 2;
 		boolean over = mouseX >= bx && mouseY >= by && mouseX < bx + w && mouseY < by + h;
-		int surface = t != null ? t.surface : 0xFF1A1A1A;
-		Draw.control(g, bx, by, w, h, 3, over ? accent : 0x40FFFFFF, Colors.alpha(over ? Colors.mix(surface, accent, 0.25f) : surface, 0xE6));
-		Txt.center(g, label, screenW / 2f, by + h / 2f, 8.5f, t != null ? t.text : 0xFFFFFFFF);
+		int ink = button(g, t, bx, by, w, h, over, false);
+		Txt.center(g, label, screenW / 2f, by + h / 2f, 8.5f, ink);
 		buttons.add(new Button(bx, by, w, h, () -> Page.go(AerionMenu.fromEditor())));
+	}
+
+	/**
+	 * A button in the look picked under Look (theme, glass, solid, blocky, neon, and its colour),
+	 * like the game's buttons and the Aerion menu; a switched-on one is filled with the buttons'
+	 * colour. Returns the colour for its text and icon.
+	 */
+	private static int button(Gfx g, Theme t, int x, int y, int w, int h, boolean over, boolean on) {
+		if (t == null) {
+			Draw.control(g, x, y, w, h, 3, over || on ? 0xFF7AA2FF : 0x40FFFFFF, on ? 0xFF7AA2FF : over ? 0xE6303A50 : 0xE61A1A1A);
+			return 0xFFFFFFFF;
+		}
+		pl.aerion.mod.ButtonLook.Palette look = pl.aerion.mod.ButtonLook.of(t);
+		if (on) {
+			int acc = pl.aerion.mod.ButtonLook.accent(t);
+			Draw.control(g, x, y, w, h, look.corners(), look.edge(1f, 0xFF), acc);
+			return Colors.luminance(acc) > 0.55f ? 0xFF101010 : 0xFFFFFFFF;
+		}
+		float k = over ? 1f : 0f;
+		Draw.control(g, x, y, w, h, look.corners(), look.edge(k, 0xFF), look.body(k, 0xFF));
+		return 0xFFFFFFFF;
 	}
 
 	private int profileChipWidth() {
@@ -320,8 +340,7 @@ public final class HudEditor implements Page {
 	private void profiles(Gfx g, Theme t, int accent, int x, int y, int h, int w, int mx, int my) {
 		int surface = t != null ? t.surface : 0xFF1A1A1A;
 		boolean over = mx >= x && my >= y && mx < x + w && my < y + h;
-		Draw.rounded(g, x, y, w, h, 3, profilesOpen ? accent : Colors.alpha(over ? Colors.mix(surface, accent, 0.4f) : surface, 0xE0));
-		int ink = profilesOpen && t != null ? t.accentText : 0xFFFFFFFF;
+		int ink = button(g, t, x, y, w, h, over, profilesOpen);
 		Icons.draw(g, "packs", x + 2.5f, y + 2.5f, h - 5, ink);
 		Txt.draw(g, Profiles.active(AerionClient.hud()), x + h + 1, y + h / 2f, 7f, ink);
 		buttons.add(new Button(x, y, w, h, () -> {
@@ -394,9 +413,7 @@ public final class HudEditor implements Page {
 
 	private int tool(Gfx g, Theme t, int accent, int x, int y, int size, String icon, boolean on, int mx, int my, Runnable action) {
 		boolean over = mx >= x && my >= y && mx < x + size && my < y + size;
-		int surface = t != null ? t.surface : 0xFF1A1A1A;
-		Draw.rounded(g, x, y, size, size, 3, on ? accent : Colors.alpha(over ? Colors.mix(surface, accent, 0.4f) : surface, 0xE0));
-		Icons.draw(g, icon, x + 2.5f, y + 2.5f, size - 5, on && t != null ? t.accentText : 0xFFFFFFFF);
+		Icons.draw(g, icon, x + 2.5f, y + 2.5f, size - 5, button(g, t, x, y, size, size, over, on));
 		buttons.add(new Button(x, y, size, size, action));
 		return x + size + 3;
 	}
