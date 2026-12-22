@@ -92,6 +92,43 @@ abstract class MenuModulePages extends MenuControls {
 		endRow();
 	}
 
+	/** What the last profile button did, shown under the buttons for a few seconds. */
+	static String profileSay;
+	static long profileSayAt;
+	/** Which card said it: true under "A friend's profile", false under the share buttons. */
+	static boolean profileSayFriend;
+
+	static void profileSay(String s) {
+		profileSay = s;
+		profileSayAt = System.currentTimeMillis();
+	}
+
+	static void profileAction(HudConfig cfg, String name, String action) {
+		profileSayFriend = false;
+		switch (action) {
+			case "copy" -> {
+				Minecraft.getInstance().keyboardHandler.setClipboard(Profiles.code(cfg, name));
+				profileSay(Lang.tr("aerion.profile.codeCopied"));
+			}
+			case "folder" -> {
+				java.nio.file.Path f = Profiles.saveFile(cfg, name);
+				profileSay(f == null ? Lang.tr("aerion.profile.fileFailed") : Lang.tr("aerion.profile.fileSaved").replace("{}", f.getFileName().toString()));
+			}
+			default -> profileSay(Lang.tr(Profiles.duplicate(cfg, name) ? "aerion.profile.cloned" : "aerion.profile.err.full"));
+		}
+	}
+
+	/** Adds a friend's profile from a code or a file and says how it went. */
+	static void profileAdd(HudConfig cfg, String code, java.nio.file.Path file) {
+		profileSayFriend = true;
+		try {
+			String name = file != null ? Profiles.addFromFile(cfg, file) : Profiles.addFromCode(cfg, code);
+			profileSay(Lang.tr("aerion.profile.added").replace("{}", name));
+		} catch (IllegalArgumentException e) {
+			profileSay(Lang.tr("aerion.profile.err." + e.getMessage()));
+		}
+	}
+
 	/** HUD profiles: which one is in use, and the active one's name, servers and removal. */
 	void profilesPage() {
 		HudConfig cfg = AerionClient.hud();
@@ -133,6 +170,69 @@ abstract class MenuModulePages extends MenuControls {
 
 		beginCard(Lang.tr("aerion.profile.settings").replace("{}", active));
 		textRow("name", Lang.tr("aerion.profile.name"), active, "", v -> Profiles.rename(cfg, Profiles.active(cfg), v));
+		// Its own key: pressed in game, this profile comes in.
+		beginRow("profileKey");
+		Txt.draw(g, Lang.tr("aerion.profile.key"), x, y + ROW / 2f, TEXT, text);
+		boolean listening = active.equals(capturingProfile);
+		String bound = Profiles.key(cfg, active);
+		String keyLabel = listening ? Lang.tr("aerion.profile.keyPress") : bound.isEmpty() ? Lang.tr("aerion.profile.keyNone") : keyName(bound);
+		int kw = Math.min(colW / 2, Math.round(Txt.width(keyLabel, SMALL)) + 16);
+		button(x + colW - kw, y + 1, kw, ROW - 2, ellipsize(keyLabel, kw - 6, SMALL), listening, () -> capturingProfile = listening ? null : active);
+		y += ROW;
+		endRow();
+		// Send it to a friend, keep it in a file, or start another from it.
+		beginRow("profileShare");
+		y += 2;
+		int bx = x;
+		String[][] acts = {{"copy", "aerion.profile.copyCode"}, {"folder", "aerion.profile.saveFile"}, {"packs", "aerion.profile.clone"}};
+		for (String[] a : acts) {
+			String label = Lang.tr(a[1]);
+			int w = Math.round(Txt.width(label, SMALL)) + 16;
+			smallButton(bx, y, w, 14, label, false, () -> profileAction(cfg, active, a[0]));
+			bx += w + 4;
+		}
+		y += 18;
+		endRow();
+		if (!profileSayFriend && profileSay != null && System.currentTimeMillis() - profileSayAt < 6000) note(profileSay);
+		endCard();
+		// A friend's profile: a code from the clipboard, or a file put in the profiles folder.
+		beginCard(Lang.tr("aerion.profile.fromFriend"));
+		beginRow("profileFromFriend");
+		y += 2;
+		String paste = Lang.tr("aerion.profile.pasteCode"), open = Lang.tr("aerion.profile.openFolder");
+		int pw = Math.round(Txt.width(paste, SMALL)) + 16;
+		smallButton(x, y, pw, 14, paste, true, () -> {
+			String clip;
+			try {
+				clip = Minecraft.getInstance().keyboardHandler.getClipboard();
+			} catch (RuntimeException e) {
+				clip = "";
+			}
+			profileAdd(cfg, clip, null);
+		});
+		smallButton(x + pw + 4, y, Math.round(Txt.width(open, SMALL)) + 16, 14, open, false, () -> {
+			try {
+				java.nio.file.Files.createDirectories(Profiles.folder());
+			} catch (java.io.IOException ignored) {
+				// Opening still shows where it would be.
+			}
+			pl.aerion.mod.platform.Game.openPath(Profiles.folder());
+		});
+		y += 18;
+		endRow();
+		for (java.nio.file.Path f : Profiles.files()) {
+			String file = f.getFileName().toString();
+			beginRow("profileFile:" + file);
+			Icons.draw(g, "folder", x, y + 3, 10, muted);
+			String load = Lang.tr("aerion.profile.load");
+			int lw = Math.round(Txt.width(load, SMALL)) + 14;
+			Txt.draw(g, ellipsize(file.substring(0, file.length() - ".aerionhud".length()), colW - lw - 22), x + 15, y + ROW / 2f, TEXT, text);
+			smallButton(x + colW - lw, y + 2, lw, ROW - 4, load, false, () -> profileAdd(cfg, null, f));
+			y += ROW;
+			endRow();
+		}
+		if (profileSayFriend && profileSay != null && System.currentTimeMillis() - profileSayAt < 6000) note(profileSay);
+		note(Lang.tr("aerion.profile.filesHint"));
 		endCard();
 		beginCard(Lang.tr("aerion.profile.serversLabel"));
 		note(Lang.tr("aerion.profile.serversHint"));

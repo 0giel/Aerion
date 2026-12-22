@@ -1698,6 +1698,11 @@ export type HudProfile_Deserialize = {
 	 *  `mc.hypixel.net`); empty for a profile chosen by hand only.
 	 */
 	servers?: string[],
+	/**
+	 *  The key that switches to this profile in game (a key name as the game writes it, e.g.
+	 *  `key.keyboard.f6`); set in the mod's menu.
+	 */
+	key?: string | null,
 };
 
 /**
@@ -1713,6 +1718,11 @@ export type HudProfile_Serialize = {
 	 *  `mc.hypixel.net`); empty for a profile chosen by hand only.
 	 */
 	servers: string[],
+	/**
+	 *  The key that switches to this profile in game (a key name as the game writes it, e.g.
+	 *  `key.keyboard.f6`); set in the mod's menu.
+	 */
+	key?: string,
 };
 
 /**

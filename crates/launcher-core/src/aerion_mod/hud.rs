@@ -306,6 +306,10 @@ pub struct HudProfile {
     /// Server addresses that switch to this profile on joining (`hypixel.net` also matches
     /// `mc.hypixel.net`); empty for a profile chosen by hand only.
     pub servers: Vec<String>,
+    /// The key that switches to this profile in game (a key name as the game writes it, e.g.
+    /// `key.keyboard.f6`); set in the mod's menu.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -498,6 +502,7 @@ impl HudConfig {
             style: self.style.clone(),
             modules: self.modules.clone(),
             servers: Vec::new(),
+            key: None,
         };
         match self.profiles.iter_mut().find(|p| p.name == active) {
             Some(p) => {
@@ -520,6 +525,7 @@ impl HudConfig {
                     style: self.style.clone(),
                     modules: self.modules.clone(),
                     servers: Vec::new(),
+                    key: None,
                 });
             }
         }
@@ -546,7 +552,7 @@ impl HudConfig {
             && self.features.sounds.options.len() <= 8192
             && self.features.badges.options.len() <= 32
             && self.features.inventory.options.len() <= 32
-            && self.features.menus.options.len() <= 64
+            && self.features.menus.options.len() <= 256
             && [
                 &self.features.hitboxes.options,
                 &self.features.overlays.options,

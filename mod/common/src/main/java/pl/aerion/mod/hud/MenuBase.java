@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Chroma;
 import pl.aerion.mod.Colors;
+import pl.aerion.mod.Draw;
 import pl.aerion.mod.Icons;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.Theme;
@@ -45,6 +46,8 @@ abstract class MenuBase extends MenuData {
 	boolean justBound;
 	/** A command waiting for its key (Esc or a left click cancels). */
 	pl.aerion.mod.features.CommandKeys.Bind capturingCmd;
+	/** The HUD profile waiting for its key (Esc cancels, Backspace clears). */
+	String capturingProfile;
 	/** The key picked on the keyboard: the list shows only its actions (null = Aerion's keys). */
 	static String pickedKey;
 
@@ -327,6 +330,26 @@ abstract class MenuBase extends MenuData {
 	Runnable afterClose;
 	static final float EXIT_NS = 2.2e8f;
 
+	/** The menu's own size from its settings (1 = as before: about 60% of the window's height). */
+	static float menuScale() {
+		HudConfig cfg = AerionClient.hud();
+		int s = cfg == null ? 100 : HudConfig.num(optionsOf(cfg.feature("menus")), "scale", 100);
+		return Math.max(70, Math.min(150, s)) / 100f;
+	}
+
+	/** How the window comes in: "pop" (springs open), "slide" (rises into place) or "none". */
+	static String openAnim() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null ? "pop" : HudConfig.opt(cfg.feature("menus"), "openAnim", "pop");
+	}
+
+	/** Opening and closing take this many times their usual time (the speed setting: 200% = half). */
+	static float animTime() {
+		HudConfig cfg = AerionClient.hud();
+		int s = cfg == null ? 100 : HudConfig.num(optionsOf(cfg.feature("menus")), "animSpeed", 100);
+		return 100f / Math.max(50, Math.min(200, s));
+	}
+
 	static String name(String id) {
 		return Lang.tr((isFeature(id) ? "aerion.feature." : "aerion.module.") + id);
 	}
@@ -482,7 +505,47 @@ abstract class MenuBase extends MenuData {
 	int listRow;
 
 	/** Groups of the module list folded shut (kept between openings of the menu). */
-	static final java.util.Set<String> FOLDED = new java.util.HashSet<>();
+	static final java.util.Set<String> FOLDED = new java.util.HashSet<>(java.util.Set.of("hidden"));
+
+	// --- the list's own order: favourites on top, hidden ones folded away at the bottom ------------
+
+	/** A row marked in the menu's settings (`fav.<id>` / `hide.<id>` among the menus options). */
+	static boolean listFlag(String kind, String id) {
+		HudConfig cfg = AerionClient.hud();
+		return cfg != null && "1".equals(HudConfig.opt(cfg.feature("menus"), kind + "." + id, "0"));
+	}
+
+	static void setListFlag(String kind, String id, boolean on) {
+		HudConfig cfg = AerionClient.hud();
+		if (cfg == null) return;
+		JsonObject o = optionsOf(cfg.feature("menus"));
+		if (!cfg.feature("menus").has("options")) cfg.feature("menus").add("options", o);
+		if (on) o.addProperty(kind + "." + id, "1");
+		else o.remove(kind + "." + id);
+		// A favourite isn't hidden, a hidden one isn't a favourite.
+		if (on) o.remove((kind.equals("fav") ? "hide" : "fav") + "." + id);
+		AerionClient.saveHud();
+	}
+
+	/** The list's order: "groups" (as the menu groups them), "az" (by name) or "on" (switched on first). */
+	static String listSort() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null ? "groups" : HudConfig.opt(cfg.feature("menus"), "listSort", "groups");
+	}
+
+	/** A short label drawn over everything else this frame, near the pointer. */
+	String hoverTip;
+	int hoverTipX, hoverTipY;
+
+	void drawHoverTip() {
+		String tip = hoverTip;
+		hoverTip = null;
+		if (tip == null) return;
+		int w = Math.round(Txt.width(tip, SMALL)) + 10, h = 13;
+		int tx = Math.max(2, Math.min(unitsW - w - 2, hoverTipX - w / 2)), ty = Math.min(unitsH - h - 2, hoverTipY);
+		Draw.rounded(g, tx, ty, w, h, 3, 0xF0101010);
+		Txt.draw(g, tip, tx + 5, ty + h / 2f, SMALL, 0xFFFFFFFF);
+	}
 
 	/** What a row shows on the right, worked out at most four times a second (a value that changes faster can't be read anyway). */
 	final Map<String, String> values = new HashMap<>();
@@ -1006,7 +1069,7 @@ abstract class MenuBase extends MenuData {
 	/** Which card of the game menus page an option is on. */
 	static String menusCard(String key) {
 		return switch (key) {
-			case "layout", "look", "opacity", "sounds", "soundVolume", "panel", "pause", "remember", "dragHud", "onlyUsed" -> "aerionMenu";
+			case "layout", "look", "opacity", "scale", "openAnim", "animSpeed", "sounds", "soundVolume", "panel", "pause", "remember", "dragHud", "onlyUsed" -> "aerionMenu";
 			case "hotbar", "tooltips", "chat", "tabList" -> "inTheme";
 			default -> "titleScreen";
 		};

@@ -118,3 +118,4 @@ cloudCheck
 cloudUp
 schematics
 folder
+star

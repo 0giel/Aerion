@@ -3,9 +3,23 @@ package pl.aerion.mod.hud;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Stream;
+import java.util.zip.DataFormatException;
+import java.util.zip.Deflater;
+import java.util.zip.Inflater;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import pl.aerion.mod.AerionClient;
@@ -258,6 +272,213 @@ public final class Profiles {
 				switchTo(cfg, name);
 				Game.overlayMessage(Component.literal(Lang.tr("aerion.profile.now").replace("{}", name)));
 			}
+			return;
+		}
+	}
+
+	// --- sharing: codes, files, clones and a key per profile ------------------------------------
+
+	/** A profile's code: its name, look and modules as JSON, raw deflate, URL-safe base64. */
+	private static final String CODE = "aerionhud1:";
+	private static final int MAX_CODE = 60_000, MAX_JSON = 200_000;
+	private static final String FILE_EXT = ".aerionhud";
+	private static final Set<String> HELD = new HashSet<>();
+
+	/** The saved copy of a profile, refreshed first when it is the one in use. */
+	private static JsonObject saved(HudConfig cfg, String name) {
+		if (name.equals(active(cfg))) {
+			JsonObject root = cfg.root;
+			JsonObject p = find(root, name);
+			if (p == null) {
+				p = new JsonObject();
+				p.addProperty("name", name);
+				p.add("servers", new JsonArray());
+				list(root).add(p);
+			}
+			p.add("style", root.get("style").deepCopy());
+			p.add("modules", root.get("modules").deepCopy());
+			return p;
+		}
+		return find(cfg.root, name);
+	}
+
+	/** A name not yet taken: `base`, else `base 2`, `base 3`… */
+	private static String free(HudConfig cfg, String base) {
+		String b = base.strip();
+		if (b.isEmpty()) b = Lang.tr("aerion.profile.new").replace("{}", "1");
+		if (b.length() > 28) b = b.substring(0, 28).strip();
+		List<String> names = names(cfg);
+		String name = b;
+		for (int n = 2; names.contains(name); n++) name = b + " " + n;
+		return name;
+	}
+
+	/** A copy of a profile next to it (not switched to); false when there are too many. */
+	public static boolean duplicate(HudConfig cfg, String name) {
+		JsonObject from = saved(cfg, name);
+		if (from == null || list(cfg.root).size() >= MAX) return false;
+		JsonObject copy = from.deepCopy();
+		copy.addProperty("name", free(cfg, Lang.tr("aerion.profile.copyOf").replace("{}", name)));
+		copy.add("servers", new JsonArray());
+		copy.remove("key");
+		list(cfg.root).add(copy);
+		AerionClient.saveHud();
+		return true;
+	}
+
+	/** The code of a profile, to send to a friend. */
+	public static String code(HudConfig cfg, String name) {
+		JsonObject p = saved(cfg, name);
+		JsonObject out = new JsonObject();
+		out.addProperty("name", name);
+		if (p != null && p.get("style") instanceof JsonObject st) out.add("style", st);
+		if (p != null && p.get("modules") instanceof JsonObject m) out.add("modules", m);
+		byte[] json = out.toString().getBytes(StandardCharsets.UTF_8);
+		Deflater d = new Deflater(Deflater.BEST_COMPRESSION, true);
+		d.setInput(json);
+		d.finish();
+		ByteArrayOutputStream buf = new ByteArrayOutputStream();
+		byte[] chunk = new byte[8192];
+		while (!d.finished()) buf.write(chunk, 0, d.deflate(chunk));
+		d.end();
+		return CODE + Base64.getUrlEncoder().withoutPadding().encodeToString(buf.toByteArray());
+	}
+
+	/**
+	 * Adds the profile in a code (or a file holding one) under a free name; returns that name, or
+	 * throws an `IllegalArgumentException` named `notCode`, `tooLong`, `damaged` or `full`.
+	 */
+	public static String addFromCode(HudConfig cfg, String text) {
+		String s = text == null ? "" : text.strip();
+		if (!s.startsWith(CODE)) throw new IllegalArgumentException("notCode");
+		if (s.length() > MAX_CODE) throw new IllegalArgumentException("tooLong");
+		if (list(cfg.root).size() >= MAX) throw new IllegalArgumentException("full");
+		JsonObject o;
+		try {
+			o = JsonParser.parseString(inflate(Base64.getUrlDecoder().decode(s.substring(CODE.length())))).getAsJsonObject();
+		} catch (IllegalArgumentException e) {
+			throw "tooLong".equals(e.getMessage()) ? e : new IllegalArgumentException("damaged");
+		} catch (RuntimeException e) {
+			throw new IllegalArgumentException("damaged");
+		}
+		if (!(o.get("style") instanceof JsonObject style) || !(o.get("modules") instanceof JsonObject modules)) throw new IllegalArgumentException("damaged");
+		String name = o.get("name") != null && o.get("name").isJsonPrimitive() ? o.get("name").getAsString() : "";
+		name = free(cfg, name.chars().anyMatch(Character::isISOControl) ? "" : name);
+		// The layout in use keeps its place in the list (with no profiles yet it is only implied).
+		saved(cfg, active(cfg));
+		JsonObject p = new JsonObject();
+		p.addProperty("name", name);
+		p.add("style", style);
+		p.add("modules", modules);
+		p.add("servers", new JsonArray());
+		list(cfg.root).add(p);
+		AerionClient.saveHud();
+		return name;
+	}
+
+	private static String inflate(byte[] raw) {
+		Inflater inf = new Inflater(true);
+		try {
+			inf.setInput(Arrays.copyOf(raw, raw.length + 1));
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			byte[] buf = new byte[8192];
+			while (!inf.finished()) {
+				int n = inf.inflate(buf);
+				if (n == 0 && (inf.needsInput() || inf.needsDictionary())) break;
+				out.write(buf, 0, n);
+				if (out.size() > MAX_JSON) throw new IllegalArgumentException("tooLong");
+			}
+			if (!inf.finished()) throw new IllegalArgumentException("damaged");
+			return out.toString(StandardCharsets.UTF_8);
+		} catch (DataFormatException e) {
+			throw new IllegalArgumentException("damaged");
+		} finally {
+			inf.end();
+		}
+	}
+
+	/** Where profile files go: `aerion-mod/profiles`, next to hud.json. */
+	public static Path folder() {
+		String hud = System.getProperty("aerion.hud");
+		Path dir = hud != null && !hud.isBlank() ? Path.of(hud).getParent() : Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-mod");
+		return dir.resolve("profiles");
+	}
+
+	/** Saves a profile's code as a file in the profiles folder; returns the file, or null. */
+	public static Path saveFile(HudConfig cfg, String name) {
+		String safe = name.replaceAll("[^\\p{L}\\p{N} _-]", "_").strip();
+		if (safe.isEmpty()) safe = "profile";
+		try {
+			Path dir = folder();
+			Files.createDirectories(dir);
+			Path file = dir.resolve(safe + FILE_EXT);
+			Files.writeString(file, code(cfg, name), StandardCharsets.UTF_8);
+			return file;
+		} catch (java.io.IOException | RuntimeException e) {
+			AerionClient.warnOnce("profileFile", e);
+			return null;
+		}
+	}
+
+	/** Profile files waiting in the folder (put there by hand or by a friend), newest first. */
+	public static List<Path> files() {
+		Path dir = folder();
+		if (!Files.isDirectory(dir)) return List.of();
+		try (Stream<Path> s = Files.list(dir)) {
+			return s.filter(f -> f.getFileName().toString().endsWith(FILE_EXT) && Files.isRegularFile(f))
+					.sorted((a, b) -> Long.compare(b.toFile().lastModified(), a.toFile().lastModified()))
+					.limit(20).toList();
+		} catch (java.io.IOException e) {
+			return List.of();
+		}
+	}
+
+	/** Adds the profile in a file; as `addFromCode`. */
+	public static String addFromFile(HudConfig cfg, Path file) {
+		try {
+			if (Files.size(file) > MAX_CODE) throw new IllegalArgumentException("tooLong");
+			return addFromCode(cfg, Files.readString(file, StandardCharsets.UTF_8));
+		} catch (java.io.IOException e) {
+			throw new IllegalArgumentException("damaged");
+		}
+	}
+
+	/** The key that switches to a profile (a key name as the game writes it), or "". */
+	public static String key(HudConfig cfg, String name) {
+		JsonObject p = find(cfg.root, name);
+		return p == null ? "" : HudConfig.str(p, "key", "");
+	}
+
+	/** Sets or (with "") clears a profile's key; another profile on the same key gives it up. */
+	public static void setKey(HudConfig cfg, String name, String key) {
+		JsonObject p = find(cfg.root, name);
+		if (p == null) {
+			saved(cfg, name);
+			p = find(cfg.root, name);
+		}
+		for (JsonElement e : list(cfg.root)) if (e instanceof JsonObject o && !key.isEmpty() && key.equals(HudConfig.str(o, "key", ""))) o.remove("key");
+		if (key.isEmpty()) p.remove("key");
+		else p.addProperty("key", key);
+		AerionClient.saveHud();
+	}
+
+	/** From the game's key handling: a profile's key switches to it (in a world, no screen open). */
+	public static void pressed(InputConstants.Key key, boolean down) {
+		if (!down) {
+			HELD.remove(key.getName());
+			return;
+		}
+		if (!HELD.add(key.getName())) return;
+		HudConfig cfg = AerionClient.hud();
+		if (cfg == null || Game.screen() != null || Minecraft.getInstance().player == null) return;
+		String pressed = key.getName();
+		for (String name : names(cfg)) {
+			if (!pressed.equals(key(cfg, name))) continue;
+			if (!name.equals(active(cfg))) {
+				switchTo(cfg, name);
+				before = null;
+			}
+			Game.overlayMessage(Component.literal(Lang.tr("aerion.profile.now").replace("{}", name)));
 			return;
 		}
 	}

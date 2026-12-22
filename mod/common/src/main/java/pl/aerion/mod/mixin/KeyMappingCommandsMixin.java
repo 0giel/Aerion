@@ -15,6 +15,7 @@ abstract class KeyMappingCommandsMixin {
 	private static void aerion$commands(InputConstants.Key key, boolean down, CallbackInfo ci) {
 		try {
 			CommandKeys.key(key, down);
+			pl.aerion.mod.hud.Profiles.pressed(key, down);
 		} catch (RuntimeException e) {
 			pl.aerion.mod.AerionClient.warnOnce("commands", e);
 		}

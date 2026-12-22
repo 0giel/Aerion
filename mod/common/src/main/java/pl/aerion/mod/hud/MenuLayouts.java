@@ -298,9 +298,10 @@ abstract class MenuLayouts extends MenuNav {
 			return;
 		}
 		Icons.draw(g, detail, inspX, top + 9, 11, accent);
-		Txt.Display.draw(g, heading(name(detail), inspW - 80), inspX + 15, top + 14, HEADING, text);
 		boolean on = enabled(cfg, detail);
 		int sx = inspX + inspW - 62;
+		int marks = listMarks(sx - 4, top + 8, detail);
+		Txt.Display.draw(g, heading(name(detail), marks - inspX - 19), inspX + 15, top + 14, HEADING, text);
 		switchAt("head" + detail, sx, top + 9, on);
 		String id = detail;
 		hit(sx - 2, top + 6, 24, 14, f -> {
@@ -539,7 +540,8 @@ abstract class MenuLayouts extends MenuNav {
 				int sx = px + pw - 58;
 				String state = Lang.tr(on ? "aerion.state.on" : "aerion.state.off");
 				float stw = Txt.width(state, SMALL);
-				Txt.Display.draw(g, heading(name(id), Math.round(pw - 84 - stw)), px + 19, top + 11, HEADING, text);
+				int marks = listMarks(Math.round(sx - 8 - stw), top + 8, id);
+				Txt.Display.draw(g, heading(name(id), marks - px - 23), px + 19, top + 11, HEADING, text);
 				Txt.draw(g, state, sx - 5 - stw, top + 14, SMALL, on ? Colors.mix(muted, text, 0.5f) : muted);
 				switchAt("head" + id, sx, top + 9, on);
 				for (int i = 0; i < descLines.size(); i++) {
@@ -613,6 +615,29 @@ abstract class MenuLayouts extends MenuNav {
 		}
 	}
 
+	/**
+	 * Star (a favourite: first in the list) and hide (moved down under "Hidden"), two small buttons
+	 * ending at `right`; returns where they start.
+	 */
+	int listMarks(int right, int by, String id) {
+		int bx = right - 28;
+		listMark(bx, by, "star", "fav", id);
+		listMark(bx + 14, by, "hide", "hide", id);
+		return bx;
+	}
+
+	private void listMark(int bx, int by, String icon, String kind, String id) {
+		boolean on = listFlag(kind, id), over = inside(bx, by, 13, 13);
+		if (over) {
+			Draw.rounded(g, bx, by, 13, 13, 3, control);
+			hoverTip = Lang.tr("aerion.list." + kind + (on ? "Off" : "On"));
+			hoverTipX = bx + 6;
+			hoverTipY = by + 16;
+		}
+		Icons.draw(g, icon, bx + 2, by + 2, 9, on ? accent : over ? text : Colors.alpha(muted, 0xC0));
+		hit(bx, by, 13, 13, f -> setListFlag(kind, id, !on), false);
+	}
+
 	/** The open page's head: back to the list, what it is, its switch. */
 	int livePageHead(HudConfig cfg, int px, int py, int pw) {
 		iconButton(px - 3, py + 1, 16, "back", () -> {
@@ -623,9 +648,10 @@ abstract class MenuLayouts extends MenuNav {
 		});
 		String id = detail;
 		Icons.draw(g, id, px + 17, py + 4, 11, accent);
-		Txt.Display.draw(g, heading(name(id), pw - 66), px + 32, py + 9, HEADING, text);
 		boolean on = enabled(cfg, id);
 		int sx = px + pw - 20;
+		int marks = listMarks(sx - 4, py + 3, id);
+		Txt.Display.draw(g, heading(name(id), marks - px - 36), px + 32, py + 9, HEADING, text);
 		switchAt("head" + id, sx, py + 4, on);
 		hit(sx - 3, py, 26, 18, f -> {
 			setEnabled(cfg, id, !on);
@@ -779,6 +805,32 @@ abstract class MenuLayouts extends MenuNav {
 			listFilter = only ? "all" : "on";
 			scroll = 0;
 		}, false);
+		// The order: as grouped, by name, switched on first (a click goes to the next).
+		String sort = listSort();
+		String sortLabel = Lang.tr("aerion.list.sort." + sort);
+		int sx = cx + w + 4, sw = Math.round(Txt.width(sortLabel, SMALL)) + 22;
+		boolean sover = inside(sx, cy, sw, h);
+		Draw.rounded(g, sx, cy, sw, h, 3, !sort.equals("groups") ? picked() : sover ? control : tile);
+		Icons.draw(g, "layout", sx + 4, cy + 3, 8, sover || !sort.equals("groups") ? text : muted);
+		Txt.draw(g, sortLabel, sx + 15, cy + h / 2f, SMALL, sover || !sort.equals("groups") ? text : muted);
+		if (sover) {
+			hoverTip = Lang.tr("aerion.list.sortTip");
+			hoverTipX = sx + sw / 2;
+			hoverTipY = cy + h + 3;
+		}
+		hit(sx, cy, sw, h, f -> {
+			String next = switch (sort) {
+				case "groups" -> "az";
+				case "az" -> "on";
+				default -> "groups";
+			};
+			HudConfig c = AerionClient.hud();
+			if (c != null) {
+				setOption(c.feature("menus"), "listSort", next);
+				AerionClient.saveHud();
+			}
+			listAt = System.nanoTime();
+		}, false);
 		int after = cy + h + 6;
 		float open = unfold("liveProfiles", liveProfilesOpen);
 		if (open <= 0f) return after;
@@ -840,7 +892,7 @@ abstract class MenuLayouts extends MenuNav {
 		}
 		listRow = 0;
 		boolean any = false;
-		for (String[] grp : groups) {
+		for (String[] grp : ordered(cfg, groups)) {
 			List<String> ids = new ArrayList<>();
 			for (int i = 1; i < grp.length; i++) if (!only || enabled(cfg, grp[i]) || grp[i].equals(detail)) ids.add(grp[i]);
 			if (ids.isEmpty()) continue;
@@ -853,6 +905,55 @@ abstract class MenuLayouts extends MenuNav {
 			y += folded ? 2 : 5;
 		}
 		if (!any) note(Lang.tr("aerion.live.noneOn"));
+	}
+
+	/**
+	 * The groups as the list shows them: favourites first, then the menu's groups (or one list by
+	 * name, or switched-on first), then the hidden ones in a group of their own, folded at first.
+	 */
+	static String[][] ordered(HudConfig cfg, String[][] groups) {
+		List<String> favs = new ArrayList<>(), hidden = new ArrayList<>(), all = new ArrayList<>();
+		List<String[]> out = new ArrayList<>();
+		for (String[] grp : groups) {
+			for (int i = 1; i < grp.length; i++) {
+				String id = grp[i];
+				if (all.contains(id)) continue;
+				all.add(id);
+				if (listFlag("fav", id)) favs.add(id);
+				else if (listFlag("hide", id)) hidden.add(id);
+			}
+		}
+		String sort = listSort();
+		java.util.Comparator<String> byName = java.util.Comparator.comparing(id -> name(id).toLowerCase(Locale.ROOT));
+		java.util.Comparator<String> order = sort.equals("on") ? java.util.Comparator.<String, Boolean>comparing(id -> !enabled(cfg, id)).thenComparing(byName) : byName;
+		if (!favs.isEmpty()) {
+			if (!sort.equals("groups")) favs.sort(order);
+			out.add(group("favs", favs));
+		}
+		if (sort.equals("groups")) {
+			for (String[] grp : groups) {
+				List<String> ids = new ArrayList<>();
+				for (int i = 1; i < grp.length; i++) if (!favs.contains(grp[i]) && !hidden.contains(grp[i])) ids.add(grp[i]);
+				out.add(group(grp[0], ids));
+			}
+		} else {
+			List<String> rest = new ArrayList<>();
+			for (String id : all) if (!favs.contains(id) && !hidden.contains(id)) rest.add(id);
+			rest.sort(order);
+			out.add(group("all", rest));
+		}
+		if (!hidden.isEmpty()) {
+			hidden.sort(byName);
+			out.add(group("hidden", hidden));
+		}
+		return out.toArray(new String[0][]);
+	}
+
+	private static String[] group(String name, List<String> ids) {
+		String[] g = new String[ids.size() + 1];
+		g[0] = name;
+		for (int i = 0; i < ids.size(); i++) g[i + 1] = ids.get(i);
+		return g;
 	}
 
 	/** One module or feature: icon, name, what it shows now (or its key), switch; a click opens its settings (a page on the panel, the right side in the full window). */

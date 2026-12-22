@@ -153,6 +153,12 @@ public final class HudEditor implements Page {
 		if (ro != null && right > 0) gap(g, accent, b[0] + b[2], my, b[0] + b[2] + right, my, right);
 		if (uo != null && up > 0) gap(g, accent, mx, b[1] - up, mx, b[1], up);
 		if (dno != null && down > 0) gap(g, accent, mx, b[1] + b[3], mx, b[1] + b[3] + down, down);
+		// No module on that side: how far the screen's edge is, a little fainter.
+		int edge = Colors.alpha(accent, 0x90);
+		if (lo == null && b[0] > 0) gap(g, edge, 0, my, b[0], my, b[0]);
+		if (ro == null && screenW - b[0] - b[2] > 0) gap(g, edge, b[0] + b[2], my, screenW, my, screenW - b[0] - b[2]);
+		if (uo == null && b[1] > 0) gap(g, edge, mx, 0, mx, b[1], b[1]);
+		if (dno == null && screenH - b[1] - b[3] > 0) gap(g, edge, mx, b[1] + b[3], mx, screenH, screenH - b[1] - b[3]);
 	}
 
 	private static void gap(Gfx g, int accent, int x0, int y0, int x1, int y1, int px) {
@@ -249,6 +255,8 @@ public final class HudEditor implements Page {
 			}
 		}
 		if (dragging != null && corner < 0) gaps(g, accent, dragging);
+		// Alt over a module (or with one picked): its distances, without moving it.
+		else if (!busy && alt() && (hover != null || selected != null)) gaps(g, accent, hover != null ? hover : selected);
 		if (guideX >= 0) Draw.vline(g, guideX, 0, screenH, accent);
 		if (guideY >= 0) Draw.hline(g, 0, guideY, screenW, accent);
 		if (attachTo != null && Hud.BOUNDS.get(attachTo) != null) attachHint(g, accent, Hud.BOUNDS.get(attachTo));

@@ -143,6 +143,11 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			capturingCmd = null;
 			return false;
 		}
+		if (capturingProfile != null) {
+			if (button != InputConstants.MOUSE_BUTTON_LEFT) Profiles.setKey(AerionClient.hud(), capturingProfile, InputConstants.Type.MOUSE.getOrCreate(button).getName());
+			capturingProfile = null;
+			return false;
+		}
 		if (button != InputConstants.MOUSE_BUTTON_LEFT) return false;
 		commitField();
 		hexRow = null;
@@ -196,7 +201,15 @@ public final class AerionMenu extends MenuLayouts implements Page {
 	public boolean keyPressed(InputConstants.Key key) {
 		if (closingAt != 0) return true;
 		boolean escape = key.getValue() == InputConstants.KEY_ESCAPE;
-		justBound = capturing != null || capturingCmd != null;
+		justBound = capturing != null || capturingCmd != null || capturingProfile != null;
+		if (capturingProfile != null) {
+			// Esc: as it was; Backspace or Delete: no key.
+			int k = key.getValue();
+			if (k == InputConstants.KEY_BACKSPACE || k == InputConstants.KEY_DELETE) Profiles.setKey(AerionClient.hud(), capturingProfile, "");
+			else if (!escape) Profiles.setKey(AerionClient.hud(), capturingProfile, key.getName());
+			capturingProfile = null;
+			return true;
+		}
 		if (capturing != null) {
 			if (!escape) bind(key);
 			capturing = null;
@@ -537,10 +550,13 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		// A whole number of screen pixels per unit keeps text and lines sharp; about 60% of the
 		// window's height, so a large window with a high GUI scale doesn't get a huge menu.
 		int k = Gfx.realGuiScale(), realH = g.height() * k, realW = g.width() * k;
-		int p = Math.max(2, (int) (realH * 0.62f / 280));
-		toUnits = (float) k / p;
-		unitsW = realW / p;
-		unitsH = realH / p;
+		// At 100% a whole number of pixels per unit; another size (the menu's own setting) scales from there.
+		float p = Math.max(2, (int) (realH * 0.62f / 280));
+		float size = menuScale();
+		if (size != 1f) p = Math.max(1f, p * size);
+		toUnits = k / p;
+		unitsW = (int) (realW / p);
+		unitsH = (int) (realH / p);
 		mouseX = (int) (mx * toUnits);
 		mouseY = (int) (my * toUnits);
 		// Live: the HUD stays in view, as in game; the module under the pointer (or open) is marked
@@ -574,12 +590,14 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		Draw.corners = cornersNow;
 		g.push();
 		g.scale(1f / toUnits);
-		Gfx.pixels(p);
-		float open = animationsOn() ? Hud.spring(Math.min(1f, (now - openedAt) / 3.2e8f)) : 1f;
+		Gfx.pixels(Math.max(1, Math.round(p)));
+		String anim = openAnim();
+		float animTime = animTime();
+		float open = animationsOn() && !anim.equals("none") ? Hud.spring(Math.min(1f, (now - openedAt) / (3.2e8f * animTime))) : 1f;
 		// Leaving: speeding up as it goes, then the next page (or the game) takes over.
 		float gone = 0f;
 		if (closingAt > 0) {
-			float et = Math.min(1f, (now - closingAt) / EXIT_NS);
+			float et = anim.equals("none") ? 1f : Math.min(1f, (now - closingAt) / (EXIT_NS * animTime));
 			gone = et * et * et;
 			if (et >= 1f) {
 				closingAt = -1;
@@ -597,9 +615,14 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		} else {
 			// The window springs open: it grows from a little smaller and settles with a small
 			// overshoot; leaving, it shrinks and sinks away.
-			float pop = (0.9f + 0.1f * open) * (1f - 0.25f * gone);
-			g.translate(unitsW / 2f * (1 - pop), unitsH / 2f * (1 - pop) + gone * 30f);
-			g.scale(pop);
+			if (anim.equals("slide")) {
+				// Rises from a little lower into place; leaving, it sinks away again.
+				g.translate(0, (1f - open) * 40f + gone * 40f);
+			} else {
+				float pop = (0.9f + 0.1f * open) * (1f - 0.25f * gone);
+				g.translate(unitsW / 2f * (1 - pop), unitsH / 2f * (1 - pop) + gone * 30f);
+				g.scale(pop);
+			}
 		}
 		// Between the live panel and the full window the frame morphs from one to the other, the new
 		// view showing inside it as it goes.
@@ -628,6 +651,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			} else {
 				window();
 			}
+			drawHoverTip();
 			lastRect = new int[] {panelX, panelY, panelW, panelH};
 		} finally {
 			Draw.corners = 1f;
