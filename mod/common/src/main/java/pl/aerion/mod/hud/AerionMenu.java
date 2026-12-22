@@ -25,7 +25,8 @@ import pl.aerion.mod.platform.Gfx;
  *
  * <p>The code is split into layers, each one extending the one before (split 2026-12-20, when this
  * file had grown past 7000 lines; nothing was changed but where the code lives):
- * {@link MenuBase} (state, fixed data, static helpers) → {@link MenuControls} (rows, switches,
+ * {@link MenuData} (sizes, feature list, every option, split off 2026-12-22) → {@link MenuBase}
+ * (state, static helpers) → {@link MenuControls} (rows, switches,
  * sliders, descriptions) → {@link MenuModulePages} (one module's settings, tiles, wheel slots) →
  * {@link MenuPages} (look, sounds, hitboxes, particles, waypoints, keys) → {@link MenuMods} (adding
  * mods, skins) → {@link MenuNav} (start page, preview, sidebar, search) → {@link MenuLayouts}

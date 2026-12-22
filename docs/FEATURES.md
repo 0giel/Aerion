@@ -94,6 +94,15 @@ in this document still apply; look for them in these files. The records the laye
 small classes with the same fields and accessors. Checked on 26.4: panel, tabs, Tools sections,
 module settings, full window, Game look, Add mods with a mod's page, waypoints, skins, keys,
 quick search, HUD layout with its settings panel, title screen menu; builds for all three versions.
+  On 2026-12-22 the fixed data (sizes, the feature list, every module's and feature's options,
+  `Option`, `Hit`) moved from `MenuBase` into a new bottom layer `MenuData`, so the chain starts
+  `MenuData` → `MenuBase` → … (MenuBase 1630 → 1293 lines).
+- **Launcher code layout (2026-12-22):** two big Rust files were split with nothing changed but
+  where the code lives, and every path stays the same through `pub use`:
+  `launcher-core/src/cloud.rs` → `cloud/mod.rs` (constants, tests), `google.rs` (OAuth client,
+  tokens, sign-in), `drive.rs` (backups and the Drive calls), `config.rs` (`cloud.json`);
+  `src-tauri/src/commands/mods.rs` → `commands/mods/search.rs`, `content.rs`, `boost.rs`,
+  `updates.rs`, `bisect.rs`, `modpack.rs`. The generated `bindings.ts` came out identical.
 - **HUD code layout (2026-12-20):** `Hud.java` (almost 2000 lines) was split with nothing changed
 but where the code lives. `Hud.java` is the engine: shared types, text and grade helpers, custom
 text placeholders, game elements, and measuring, placing (`place`, `leader`) and drawing.
