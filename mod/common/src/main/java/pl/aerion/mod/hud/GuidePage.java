@@ -124,7 +124,9 @@ public final class GuidePage implements Page {
 	}
 
 	// Colours of this frame.
-	private int text, muted, surface, accent, accentText, tile;
+	private int text, muted, surface, accent, accentText, tile, control, line;
+	/** The look's corner roundness, 0 (vanilla: square) to 1. */
+	private float corners = 1f;
 
 	@Override
 	public void render(Gfx g, int mx, int my) {
@@ -135,7 +137,17 @@ public final class GuidePage implements Page {
 		surface = Colors.alpha(t != null ? t.surface : 0xFF1A1A1A, 0xFF);
 		accent = t != null ? ButtonLook.accent(t) : 0xFF7C5CFF;
 		accentText = Colors.luminance(accent) > 0.55f ? 0xFF1A1A1A : 0xFFFFFFFF;
-		tile = Colors.mix(surface, text, 0.08f);
+		// The menu's colours in the look picked (glass, solid, vanilla, neon), so this window changes with it.
+		int sidebar = Colors.mix(surface, 0xFF000000, t != null && t.light ? 0.04f : 0.18f);
+		int[] base = {surface, sidebar, Colors.mix(surface, text, 0.08f), Colors.mix(surface, text, 0.13f), Colors.mix(surface, text, 0.14f), Colors.mix(surface, text, 0.2f), text, muted};
+		int[] pal = MenuBase.lookPalette(pl.aerion.mod.MenuLook.look(), base, accent);
+		surface = Colors.alpha(pal[0], pal[8]);
+		tile = pal[2];
+		control = pal[3];
+		line = pal[4];
+		text = pal[6];
+		muted = pal[7];
+		corners = pal[9] / 1000f;
 		int k = Gfx.realGuiScale(), realH = g.height() * k, realW = g.width() * k;
 		int p = Math.max(2, (int) (realH * 0.62f / 280));
 		toUnits = (float) k / p;
@@ -153,15 +165,15 @@ public final class GuidePage implements Page {
 		g.scale(1f / toUnits);
 		Gfx.pixels(p);
 		try {
-			Draw.shadow(g, x0, y0, W, h, 8);
-			Draw.control(g, x0, y0, W, h, 8, Colors.mix(surface, text, 0.14f), surface);
+			Draw.shadow(g, x0, y0, W, h, r(8));
+			Draw.control(g, x0, y0, W, h, r(8), line, surface);
 			Icons.draw(g, "features", x0 + 12, y0 + 13, 11, accent);
 			Txt.Display.draw(g, Lang.tr("aerion.guide.title"), x0 + 28, y0 + 19, 11, text);
 			// Where in the setup: three dots and the step's name.
 			int dx = x0 + W - 12 - (STEPS - 1) * 10 - 14;
 			for (int i = 0; i < STEPS; i++) {
 				int dw = i == step ? 14 : 6;
-				Draw.rounded(g, dx, y0 + 15, dw, 6, 3, i == step ? accent : Colors.mix(surface, text, 0.2f));
+				Draw.rounded(g, dx, y0 + 15, dw, 6, r(3), i == step ? accent : control);
 				dx += dw + 4;
 			}
 			String[] names = {"aerion.setup.look", "aerion.setup.hud", "aerion.setup.keys"};
@@ -192,10 +204,10 @@ public final class GuidePage implements Page {
 				Theme.Choice c = t.choices.get(i);
 				int tx = x + (i % 5) * (tw + gap), ty = y + (i / 5) * (th + gap);
 				boolean on = c.id().equals(t.id) || (t.id.isEmpty() && c.name().equals(t.name));
-				if (on) Draw.rounded(g, tx - 1, ty - 1, tw + 2, th + 2, 5, accent);
-				Draw.rounded(g, tx, ty, tw, th, 4, c.bg());
-				Draw.rounded(g, tx + 4, ty + 4, 8, 8, 2, c.surface());
-				Draw.rounded(g, tx + 14, ty + 4, 8, 8, 2, c.accent());
+				if (on) Draw.rounded(g, tx - 1, ty - 1, tw + 2, th + 2, r(5), accent);
+				Draw.rounded(g, tx, ty, tw, th, r(4), c.bg());
+				Draw.rounded(g, tx + 4, ty + 4, 8, 8, r(2), c.surface());
+				Draw.rounded(g, tx + 14, ty + 4, 8, 8, r(2), c.accent());
 				if (!on && over(tx, ty, tw, th)) Draw.outline(g, tx, ty, tw, th, Colors.alpha(text, 0x80));
 				Txt.draw(g, fit(c.name(), tw - 8, 6.5f), tx + 4, ty + th - 6, 6.5f, Colors.luminance(c.bg()) > 0.55f ? 0xFF1A1A1A : 0xFFF2F2F2);
 				if (!on) hit(tx, ty, tw, th, () -> AerionClient.requestTheme(c.id()));
@@ -210,7 +222,7 @@ public final class GuidePage implements Page {
 			String id = LOOKS[i];
 			int cx = x + i * (cw + gap);
 			boolean on = id.equals(look);
-			Draw.rounded(g, cx, y, cw, 16, 3, on ? accent : over(cx, y, cw, 16) ? Colors.mix(surface, text, 0.16f) : tile);
+			Draw.rounded(g, cx, y, cw, 16, r(3), on ? accent : over(cx, y, cw, 16) ? control : tile);
 			Txt.center(g, Lang.tr("aerion.choice." + id), cx + cw / 2f, y + 8, 7.5f, on ? accentText : text);
 			if (!on) hit(cx, y, cw, 16, () -> setLook(id));
 		}
@@ -235,8 +247,8 @@ public final class GuidePage implements Page {
 			String id = ids[i];
 			int cx = x + (i % 2) * (cw + gap), cy = y + (i / 2) * (ch + gap);
 			boolean on = id.equals(hudSet), hover = over(cx, cy, cw, ch);
-			if (on) Draw.rounded(g, cx - 1, cy - 1, cw + 2, ch + 2, 5, accent);
-			Draw.rounded(g, cx, cy, cw, ch, 4, hover && !on ? Colors.mix(surface, text, 0.13f) : tile);
+			if (on) Draw.rounded(g, cx - 1, cy - 1, cw + 2, ch + 2, r(5), accent);
+			Draw.rounded(g, cx, cy, cw, ch, r(4), hover && !on ? control : tile);
 			Icons.draw(g, icons[i], cx + 7, cy + 7, 10, on ? accent : muted);
 			Txt.draw(g, Lang.tr("aerion.setup.set." + id), cx + 21, cy + 12, 8, text);
 			// What it shows, in two short lines.
@@ -286,7 +298,7 @@ public final class GuidePage implements Page {
 		for (Step s : steps) chipW = Math.max(chipW, Math.round(Txt.width(s.key, 8)) + 12);
 		chipW = Math.min(chipW, W / 2);
 		for (Step s : steps) {
-			Draw.rounded(g, x, y, chipW, 15, 3, Colors.mix(surface, text, 0.12f));
+			Draw.rounded(g, x, y, chipW, 15, r(3), control);
 			Txt.center(g, fit(s.key, chipW - 6, 8), x + chipW / 2f, y + 7.5f, 8, text);
 			Txt.draw(g, fit(s.text, W - chipW - 32, 8), x + 8 + chipW, y + 7.5f, 8, text);
 			y += ROW;
@@ -312,12 +324,16 @@ public final class GuidePage implements Page {
 		if (step > 0) {
 			String back = Lang.tr("aerion.setup.back");
 			int bw = Math.round(Txt.width(back, 8)) + 20;
-			button(g, nx - 6 - bw, by, bw, back, Colors.mix(surface, text, 0.11f), text, () -> step--);
+			button(g, nx - 6 - bw, by, bw, back, control, text, () -> step--);
 		}
 	}
 
 	private static void leave() {
 		if (Game.screen() instanceof EditorScreen s) s.onClose();
+	}
+
+	private int r(int radius) {
+		return Math.round(radius * corners);
 	}
 
 	private boolean over(int x, int y, int w, int h) {
@@ -330,8 +346,8 @@ public final class GuidePage implements Page {
 
 	private void button(Gfx g, int x, int y, int w, String label, int color, int ink, Runnable action) {
 		int c = over(x, y, w, 18) ? Colors.mix(color, 0xFFFFFFFF, 0.12f) : color;
-		Draw.rounded(g, x, y, w, 18, 3, Colors.mix(c, 0xFF000000, 0.22f));
-		Draw.rounded(g, x, y, w, 16, 3, c);
+		Draw.rounded(g, x, y, w, 18, r(3), Colors.mix(c, 0xFF000000, 0.22f));
+		Draw.rounded(g, x, y, w, 16, r(3), c);
 		Txt.center(g, label, x + w / 2f, y + 8, 8, ink);
 		hit(x, y, w, 18, action);
 	}
