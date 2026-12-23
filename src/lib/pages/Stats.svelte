@@ -5,7 +5,7 @@
   import { router } from "../stores/router.svelte";
   import { commands, imgUrl, loaderLabel, type LoaderKind } from "../api";
   import type { Stats_Serialize as Stats } from "../bindings";
-  import { formatPlayTime, i18n, t } from "../i18n/index.svelte";
+  import { formatDecimal, formatPlayTime, i18n, t } from "../i18n/index.svelte";
   import { badges, months, servers, weekdays, type Play } from "../playBadges";
 
   let stats = $state.raw<Stats | null>(null);
@@ -36,7 +36,8 @@
   const monthName = (y: number, m: number) =>
     new Date(y, m, 1).toLocaleDateString(i18n.locale, { month: "short" }).replace(".", "");
 
-  const hours = (secs: number) => (secs < 3600 ? formatPlayTime(secs) : `${(secs / 3600).toFixed(1)} h`);
+  const hours = (secs: number) =>
+    secs < 3600 ? formatPlayTime(secs) : t("time.hours", { n: formatDecimal(secs / 3600) });
   const share = (v: number, max: number) => (max > 0 ? Math.max(2, (v / max) * 100) : 0);
   const topInstances = $derived(stats?.instances.filter((i) => i.playSecs > 0).slice(0, 8) ?? []);
   const maxInstance = $derived(topInstances[0]?.playSecs ?? 0);

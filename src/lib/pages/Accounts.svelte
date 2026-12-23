@@ -88,9 +88,15 @@
   <div class="col gap-4 wrapw">
     {#if app.info && !app.info.keyringAvailable}
       <div class="alert warning">
-        <Icon name="key" size={18} /><span class="small"
-          >{t("accounts.keyringMissing", { error: app.info.keyringError ?? "" })}</span
-        >
+        <Icon name="key" size={18} />
+        <div class="col gap-1 small">
+          <span>{t("accounts.keyringMissing")}</span>
+          <!-- The system's own words, for whoever helps: tucked away, as players can't use them. -->
+          {#if app.info.keyringError}<details class="tiny faint">
+              <summary>{t("accounts.keyringDetails")}</summary>
+              <code class="keyring-error">{app.info.keyringError}</code>
+            </details>{/if}
+        </div>
       </div>
     {/if}
 
@@ -247,5 +253,11 @@
     border: 2px solid var(--c-accent-soft);
     border-top-color: var(--c-accent);
     animation: spin 0.8s linear infinite;
+  }
+  .keyring-error {
+    display: block;
+    margin-top: 0.25rem;
+    word-break: break-word;
+    user-select: text;
   }
 </style>

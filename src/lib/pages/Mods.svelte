@@ -1,5 +1,6 @@
 <script lang="ts">
   import { flagForProject } from "../flaggedMods";
+  import { categoryName } from "../categories";
   import { flagText, okToInstall } from "../flaggedInstall";
   import { readyForMods } from "../loaderCheck";
   import Icon from "../components/Icon.svelte";
@@ -282,7 +283,7 @@
       <div class="cats row wrap" class:open={catsOpen}>
         {#each categoryList.slice(0, 40) as c (c.id)}
           <button class="chip" aria-pressed={categories.includes(c.id)} onclick={() => toggleCategory(c.id)}
-            >{c.name.replace(/-/g, " ")}</button
+            >{categoryName(c.name)}</button
           >
         {/each}
       </div>
@@ -339,7 +340,7 @@
                   {#if p.alsoOn}<span class="badge"
                       >+ {p.alsoOn.provider === "modrinth" ? "Modrinth" : "CurseForge"}</span
                     >{/if}
-                  {#each p.categories.slice(0, 3) as c (c)}<span class="cat">{c}</span>{/each}
+                  {#each p.categories.slice(0, 3) as c (c)}<span class="cat">{categoryName(c)}</span>{/each}
                 </span>
               </span>
               {#if flagForProject(p.slug, target?.gameVersion)}{@const f = flagForProject(
@@ -472,9 +473,6 @@
   .more {
     flex: none;
   }
-  .cats .chip {
-    text-transform: capitalize;
-  }
   .results {
     flex: 1;
     min-height: 0;
@@ -567,9 +565,6 @@
   .src.curseforge {
     color: var(--c-brand-curseforge);
     background: color-mix(in srgb, var(--c-brand-curseforge) 14%, transparent);
-  }
-  .cat {
-    text-transform: capitalize;
   }
   .more {
     text-align: center;

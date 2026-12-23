@@ -157,6 +157,7 @@ const pl: Dict = {
     never: "nigdy",
     playTime: "{h} godz. {m} min",
     playTimeMinutes: "{m} min",
+    hours: "{n} godz.",
   },
   home: {
     greeting: "Witaj ponownie, {name}",
@@ -712,7 +713,8 @@ const pl: Dict = {
     clientIdPlaceholder: "00000000-0000-0000-0000-000000000000",
     clientIdSave: "Zapisz client ID",
     keyringMissing:
-      "Bezpieczny magazyn haseł jest niedostępny: {error}. Tokeny nigdy nie są zapisywane jawnym tekstem, więc trzeba będzie logować się za każdym razem.",
+      "Launcher nie może bezpiecznie zapamiętać logowania, bo w systemie nie działa magazyn haseł. Zalogować się możesz, ale po każdym uruchomieniu launchera trzeba będzie zrobić to od nowa. Na Linuksie zainstaluj i odblokuj GNOME Keyring albo KWallet.",
+    keyringDetails: "Szczegóły",
   },
   console: {
     title: "Konsola",
@@ -1537,6 +1539,7 @@ const pl: Dict = {
   modVersions: {
     title: "Wersje: {name}",
     open: "Wersje…",
+    change: "Zmień wersję",
     pin: "Przypnij tę wersję",
     pinHint: "Przypięty mod nie jest aktualizowany automatycznie ani przez „Aktualizuj wszystko”.",
     pinned: "przypięty",

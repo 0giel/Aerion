@@ -79,6 +79,14 @@ export function formatNumber(n: number, compact = false): string {
   ).format(n);
 }
 
+/** A number with exactly `digits` decimals, in the language's own way ("15,2" in Polish). */
+export function formatDecimal(n: number, digits = 1): string {
+  return new Intl.NumberFormat(i18n.locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(n);
+}
+
 export function formatBytes(bytes: number): string {
   const units = ["B", "KB", "MB", "GB", "TB"];
   let v = bytes;

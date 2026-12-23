@@ -7,7 +7,7 @@
   import { app } from "../stores/app.svelte";
   import { commands } from "../api";
   import type { CloudBackup } from "../bindings";
-  import { formatRelative, i18n, t } from "../i18n/index.svelte";
+  import { formatDecimal, formatRelative, i18n, t } from "../i18n/index.svelte";
 
   let {
     copies,
@@ -29,7 +29,7 @@
   const running = (id: string) => !!app.running[id];
 
   const size = (b: number) =>
-    b > 1 << 30 ? `${(b / (1 << 30)).toFixed(1)} GB` : `${Math.max(0.1, b / (1 << 20)).toFixed(1)} MB`;
+    b > 1 << 30 ? `${formatDecimal(b / (1 << 30))} GB` : `${formatDecimal(Math.max(0.1, b / (1 << 20)))} MB`;
   const when = (ms: number) =>
     new Intl.DateTimeFormat(i18n.locale, { dateStyle: "medium", timeStyle: "short" }).format(ms);
 

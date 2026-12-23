@@ -2,7 +2,7 @@
   // Memory (RAM) for the game: a slider in 256 MB steps up to ~85 % of the computer's memory,
   // with GB marks and a warning when the value is risky.
   import { app } from "../stores/app.svelte";
-  import { t } from "../i18n/index.svelte";
+  import { formatDecimal, t } from "../i18n/index.svelte";
 
   let {
     value,
@@ -17,7 +17,7 @@
   // Live value while dragging; committed on release.
   let live = $state<number | null>(null);
   const shown = $derived(live ?? value);
-  const gb = (mb: number) => (mb / 1024).toFixed(mb % 1024 ? 1 : 0);
+  const gb = (mb: number) => formatDecimal(mb / 1024, mb % 1024 ? 1 : 0);
   const marks = $derived.by(() => {
     const step = max > 16384 ? 4096 : 2048;
     const out: number[] = [];

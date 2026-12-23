@@ -10,7 +10,7 @@
   import { app } from "../stores/app.svelte";
   import { commands } from "../api";
   import type { CloudBackup, CloudWorld } from "../bindings";
-  import { formatRelative, t } from "../i18n/index.svelte";
+  import { formatDecimal, formatRelative, t } from "../i18n/index.svelte";
 
   /** Bytes of every copy on the Drive, for the page's space bar. */
   let { ontotal }: { ontotal?: (bytes: number) => void } = $props();
@@ -71,7 +71,7 @@
   const bytes = (list: CloudBackup[]) => list.reduce((n, b) => n + b.sizeBytes, 0);
 
   const size = (b: number) =>
-    b > 1 << 30 ? `${(b / (1 << 30)).toFixed(1)} GB` : `${Math.max(0.1, b / (1 << 20)).toFixed(1)} MB`;
+    b > 1 << 30 ? `${formatDecimal(b / (1 << 30))} GB` : `${formatDecimal(Math.max(0.1, b / (1 << 20)))} MB`;
 
   type Look = { icon: string; tone: string; label: string };
   function look(r: CloudRow): Look {

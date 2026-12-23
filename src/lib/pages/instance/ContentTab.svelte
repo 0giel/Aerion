@@ -492,8 +492,14 @@
                   onclick={() => updateOne(upd)}>↑ {upd.version.versionNumber}</button
                 >{/if}
             </div>
-            <span class="tiny faint truncate mono"
-              >{e.versionNumber ?? e.fileName} · {formatBytes(e.size)}</span
+            <!-- The version opens the list of versions to pick another: it says what it does. -->
+            <span class="tiny faint truncate mono row" style="gap:0.25rem"
+              >{#if e.provider && e.projectId}<button
+                  class="ver"
+                  title={t("modVersions.change")}
+                  onclick={() => ((versionsFor = e), (versionsOpen = true))}
+                  >{e.versionNumber ?? e.fileName}<Icon name="chevronDown" size={11} /></button
+                >{:else}{e.versionNumber ?? e.fileName}{/if} · {formatBytes(e.size)}</span
             >
           </div>
           <span class="badge" class:accent={!!e.provider}
@@ -503,15 +509,6 @@
                 ? "CurseForge"
                 : t("instance.content.local")}</span
           >
-          {#if e.provider && e.projectId}
-            <button
-              class="icon-btn sm"
-              title={t("modVersions.open")}
-              aria-label={t("modVersions.open")}
-              onclick={() => ((versionsFor = e), (versionsOpen = true))}
-              ><Icon name="list" size={15} /></button
-            >
-          {/if}
           {#if e.pageUrl}
             <button class="icon-btn sm" aria-label={t("common.open")} onclick={() => openUrl(e.pageUrl ?? "")}
               ><Icon name="external" size={15} /></button
@@ -680,5 +677,22 @@
     border-radius: var(--r-sm);
     background: var(--c-accent-soft);
     color: var(--c-accent);
+  }
+  .ver {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0 0.25rem;
+    margin-left: -0.25rem;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .ver:hover {
+    color: var(--c-text);
+    background: color-mix(in srgb, var(--c-text) 8%, transparent);
   }
 </style>

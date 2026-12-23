@@ -9,7 +9,7 @@
   import { router } from "../stores/router.svelte";
   import { commands, errorMessage, screenshotThumbUrl, screenshotUrl } from "../api";
   import type { GalleryShot } from "../bindings";
-  import { formatRelative, t } from "../i18n/index.svelte";
+  import { formatDecimal, formatRelative, t } from "../i18n/index.svelte";
 
   let all = $state.raw<GalleryShot[] | null>(null);
   let filter = $state("");
@@ -39,7 +39,7 @@
 
   const key = (s: GalleryShot) => `${s.instanceId}/${s.name}`;
   const url = (s: GalleryShot) => screenshotUrl(s.instanceId, s.name);
-  const mb = (b: number) => (b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0);
+  const mb = (b: number) => formatDecimal(b / 1024 / 1024, b < 10 * 1024 * 1024 ? 1 : 0);
 
   async function remove(s: GalleryShot) {
     const ok = await dialogs.confirm({

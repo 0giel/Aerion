@@ -5,7 +5,7 @@
   import CloudWorlds from "../components/CloudWorlds.svelte";
   import { cloud } from "../stores/cloud.svelte";
   import type { CloudSpace } from "../bindings";
-  import { t } from "../i18n/index.svelte";
+  import { formatDecimal, t } from "../i18n/index.svelte";
 
   $effect(() => {
     if (!cloud.status) void cloud.load();
@@ -20,7 +20,7 @@
   });
 
   const size = (b: number) =>
-    b > 1 << 30 ? `${(b / (1 << 30)).toFixed(1)} GB` : `${Math.max(0.1, b / (1 << 20)).toFixed(1)} MB`;
+    b > 1 << 30 ? `${formatDecimal(b / (1 << 30))} GB` : `${formatDecimal(Math.max(0.1, b / (1 << 20)))} MB`;
   const pct = (b: number) => (space?.limit ? Math.min(100, (b / space.limit) * 100) : 0);
   const free = $derived(space?.limit != null ? Math.max(0, space.limit - space.used) : null);
   /** Less than a gigabyte or a twentieth of the Drive left. */

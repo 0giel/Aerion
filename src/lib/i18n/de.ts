@@ -158,6 +158,7 @@ const de: Dict = {
     never: "nie",
     playTime: "{h} Std. {m} Min.",
     playTimeMinutes: "{m} Min.",
+    hours: "{n} Std.",
   },
   home: {
     greeting: "Willkommen zurück, {name}",
@@ -717,7 +718,8 @@ const de: Dict = {
     clientIdPlaceholder: "00000000-0000-0000-0000-000000000000",
     clientIdSave: "Client-ID speichern",
     keyringMissing:
-      "Sicherer Speicher ist nicht verfügbar: {error}. Tokens werden nie als Klartext gespeichert, daher musst du dich jedes Mal anmelden.",
+      "Der Launcher kann deine Anmeldung nicht sicher speichern, weil der Passwortspeicher des Systems nicht funktioniert. Anmelden kannst du dich trotzdem, aber nach jedem Start des Launchers erneut. Unter Linux installiere und entsperre GNOME Keyring oder KWallet.",
+    keyringDetails: "Details",
   },
   console: {
     title: "Konsole",
@@ -1576,6 +1578,7 @@ const de: Dict = {
   modVersions: {
     title: "Versionen: {name}",
     open: "Versionen…",
+    change: "Version ändern",
     pin: "Diese Version festhalten",
     pinHint:
       "Eine festgehaltene Mod wird nicht aktualisiert, weder automatisch noch durch „Alle aktualisieren“.",

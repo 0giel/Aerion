@@ -147,6 +147,7 @@ const en = {
     never: "never",
     playTime: "{h} h {m} min",
     playTimeMinutes: "{m} min",
+    hours: "{n} h",
   },
   home: {
     greeting: "Welcome back, {name}",
@@ -664,7 +665,8 @@ const en = {
     clientIdPlaceholder: "00000000-0000-0000-0000-000000000000",
     clientIdSave: "Save client ID",
     keyringMissing:
-      "Secure storage is not available: {error}. Tokens are never stored in plain text, so you will need to sign in each time.",
+      "The launcher can't remember your sign-in safely, because the system's password store isn't working. You can still sign in, but you'll have to do it again each time the launcher starts. On Linux, install and unlock GNOME Keyring or KWallet.",
+    keyringDetails: "Details",
   },
   console: {
     title: "Console",
@@ -1471,6 +1473,7 @@ const en = {
   modVersions: {
     title: "Versions: {name}",
     open: "Versions…",
+    change: "Change version",
     pin: "Pin this version",
     pinHint: "A pinned mod is not updated, neither automatically nor by “Update all”.",
     pinned: "pinned",
