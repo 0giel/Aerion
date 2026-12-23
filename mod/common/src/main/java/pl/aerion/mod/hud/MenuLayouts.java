@@ -487,12 +487,16 @@ abstract class MenuLayouts extends MenuNav {
 		} else switch (liveTab) {
 			case 0 -> liveList(cfg, hudGroups);
 			case 1 -> liveList(cfg, gameGroups);
+			// In three groups too: the colours, the menu's background (only in a world), starting over.
 			case 2 -> {
+				navGroup("styles", true);
 				liveNav(Section.GAME, Section.INVENTORY, Section.LOOK);
 				if (Minecraft.getInstance().level != null) {
+					navGroup("menuBg", false);
 					liveAction("screenshots", "aerion.menuShot.take", "aerion.hint.takePicture", () -> pl.aerion.mod.MenuShots.ask(false));
 					liveAction("freelook", "aerion.menuShot.takePanorama", "aerion.hint.takePanorama", () -> pl.aerion.mod.MenuShots.ask(true));
 				}
+				navGroup("again", false);
 				liveAction("features", "aerion.setup.again", "aerion.setup.againHint", GuidePage::open);
 			}
 			// In three groups, the account and the keys first: what players look for most.
