@@ -20,6 +20,10 @@ import pl.aerion.mod.platform.Gfx;
 
 /** Part of {@link AerionMenu}: One module's or feature's settings, the tile lists and the quick wheel's slots. */
 abstract class MenuModulePages extends MenuControls {
+	private static final net.minecraft.resources.Identifier CROSSHAIR = net.minecraft.resources.Identifier.withDefaultNamespace("hud/crosshair");
+	private static final net.minecraft.resources.Identifier HOTBAR = net.minecraft.resources.Identifier.withDefaultNamespace("hud/hotbar");
+	private static final net.minecraft.resources.Identifier HOTBAR_PICK = net.minecraft.resources.Identifier.withDefaultNamespace("hud/hotbar_selection");
+	private static final net.minecraft.resources.Identifier HEART_BOX = net.minecraft.resources.Identifier.withDefaultNamespace("hud/heart/container");
 	private static final net.minecraft.resources.Identifier FIRE = net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/fire_1.png");
 
 	// --- tiles -------------------------------------------------------------------------------
@@ -546,29 +550,43 @@ abstract class MenuModulePages extends MenuControls {
 	}
 
 	/**
-	 * The fire on screen, burning on a sample of sky and ground: as low and as see-through as the
-	 * two sliders say (100 lower puts it entirely below, as in the game).
+	 * A small game screen on fire: sky, ground, the crosshair, hearts and hotbar, with the game's
+	 * two flames placed as the game puts them (the right one mirrored), lowered and see-through as
+	 * the two sliders say. The HUD stays on top, as in the game, where the fire is drawn with the
+	 * world.
 	 */
 	void firePreview(JsonObject f) {
-		int h = 48, size = 32;
-		g.gradient(x, y, x + colW, y + h / 2, 0xFF6F9BE8, 0xFFA8C8FF);
-		g.gradient(x, y + h / 2, x + colW, y + h, 0xFF6A9A45, 0xFF4B7D2E);
+		int w = colW, h = Math.max(70, Math.min(120, w * 9 / 32));
+		g.scissor(x, y, x + w, y + h);
+		g.gradient(x, y, x + w, y + h * 11 / 20, 0xFF5E8FE6, 0xFFA9CBFF);
+		g.gradient(x, y + h * 11 / 20, x + w, y + h, 0xFF5F9440, 0xFF3F6B27);
+		g.fill(x, y + h * 11 / 20, x + w, y + h * 11 / 20 + 1, 0xFF7DB356);
 		float drop = HudConfig.number(f, "fireDrop", 0, 0, 100) / 100f;
 		int alpha = HudConfig.number(f, "fireOpacity", 90, 0, 100) * 255 / 100;
 		if (drop < 1f && alpha > 0) {
-			int frame = (int) (System.currentTimeMillis() / 50 % 32), top = y + h - size + Math.round(drop * size);
-			g.scissor(x, y, x + colW, y + h);
-			// A row of flames, each a few frames apart so they don't move together.
-			for (int i = 0, fx = x - 6; fx < x + colW; i++, fx += size - 4) {
-				g.push();
-				g.translate(fx, top);
-				g.scale(size / 16f);
-				g.region(FIRE, 0, 0, 16, 16, 0, (frame + i * 11) % 32 * 16, 16, 512, alpha << 24 | 0xFFFFFF);
-				g.pop();
-			}
-			g.endScissor();
+			// Placed as in the game (measured on a 16:9 screen): flame tips at two fifths, the bright
+			// bottoms of the flames on the screen's edge, each a bit over half the width.
+			int frame = (int) (System.currentTimeMillis() / 50 % 32), fw = w * 62 / 100, fh = h * 90 / 100, base = y + h * 12 / 100;
+			int top = base + Math.round(drop * (y + h - base)), tint = alpha << 24 | 0xFFFFFF;
+			g.stretch(FIRE, x - w * 6 / 100, top, fw, fh, 0, frame * 16, 16, 16, 16, 512, tint);
+			g.stretch(FIRE, x + w - fw + w * 6 / 100, top, fw, fh, 16, (frame + 13) % 32 * 16, -16, 16, 16, 512, tint);
 		}
-		y += h + 5;
+		// The HUD, at half the game's size.
+		g.sprite(CROSSHAIR, x + w / 2 - 4, y + h / 2 - 4, 8, 8);
+		int hx = x + w / 2 - 46, hy = y + h - 13;
+		g.push();
+		g.translate(hx, hy);
+		g.scale(0.5f);
+		g.sprite(HOTBAR, 0, 0, 182, 22);
+		g.sprite(HOTBAR_PICK, -1, -1, 24, 23);
+		for (int i = 0; i < 10; i++) {
+			g.sprite(HEART_BOX, 1 + i * 8, -11, 9, 9);
+			g.sprite(pl.aerion.mod.features.MountStats.HEART, 1 + i * 8, -11, 9, 9);
+		}
+		g.pop();
+		g.endScissor();
+		Draw.outline(g, x, y, w, h, Colors.alpha(line, 0xC0));
+		y += h + 6;
 	}
 
 	/** The crosshair on a sample of sky and ground. */

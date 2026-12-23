@@ -76,6 +76,14 @@ public final class Gfx {
 		g.blit(GuiPipeline.TEXTURED, id, x, y, (float) u, (float) v, w, h, w, h, texW, texH, argb);
 	}
 
+	/**
+	 * A part of a texture stretched to `w` x `h`; a negative `uw` flips it left to right (start
+	 * `u` at the part's right edge then).
+	 */
+	public void stretch(Identifier id, int x, int y, int w, int h, int u, int v, int uw, int vh, int texW, int texH, int argb) {
+		g.blit(GuiPipeline.TEXTURED, id, x, y, (float) u, (float) v, w, h, uw, vh, texW, texH, argb);
+	}
+
 	public void scissor(int x1, int y1, int x2, int y2) {
 		g.enableScissor(x1, y1, x2, y2);
 	}
