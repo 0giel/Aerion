@@ -499,9 +499,9 @@ abstract class MenuLayouts extends MenuNav {
 				navGroup("you", true);
 				liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.SOUNDS);
 				navGroup("world", false);
-				liveNav(Section.WAYPOINTS, Section.SCHEMATICS, Section.CLOUD);
+				liveNav(Section.WAYPOINTS, Section.SCHEMATICS);
 				navGroup("extras", false);
-				liveNav(Section.ADD, Section.MIRRORS);
+				liveNav(Section.ADD, Section.CLOUD, Section.MIRRORS);
 			}
 		}
 		height = y - start + 6;
