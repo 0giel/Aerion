@@ -112,6 +112,10 @@ abstract class MenuButtonMixin extends Screen {
 			right -= 24;
 		}
 		if (options != null) options.setMessage(Component.literal(Lang.tr("aerion.menu.settings")));
+		// Aerion's own settings (how the menu opens and sounds, the first setup again), beside the X.
+		iconButton("settings", "settings", Lang.tr("aerion.nav.settings"), Lang.tr("aerion.menu.settingsTip"), right - 20, 4,
+				() -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.settingsFromTitle(), self)));
+		right -= 24;
 		// The menu's look: background, which buttons show, theme - in a panel over this screen.
 		iconButton("brush", "brush", Lang.tr("aerion.menu.look"), Lang.tr("aerion.menu.look") + " - " + Lang.tr("aerion.menu.lookHint"), right - 20, 4,
 				() -> Game.setScreen(new EditorScreen(new pl.aerion.mod.MenuStylePage(), self)));

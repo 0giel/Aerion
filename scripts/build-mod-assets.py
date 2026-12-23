@@ -257,6 +257,25 @@ abbc...........
 """
 
 
+SETTINGS = """
+......WWs......
+..Ws..WWs..Ws..
+.WWWsWWWWsWWWs.
+..WWWWWWWWWWs..
+...WWWWWWWWs...
+..WWWWs..WWWWs.
+WWWWWs....WWWWs
+WWWWs.....WWWWs
+WWWWs.....WWWWs
+..WWWW...WWWWs.
+...WWWWWWWWWs..
+..WWWWWWWWWWWs.
+.WWWsWWWWsWWWs.
+..ss..WWs..ss..
+......ss.......
+"""
+
+
 def mods_sprite():
     """The title screen's "Mods" (a block with a green plus) and skin (a shirt) buttons, drawn
     like the game's own 15 px icons (white, a soft shadow, one small coloured part)."""
@@ -266,6 +285,7 @@ def mods_sprite():
     sprite_png(SKIN, colors, "skin.png")
     sprite_png(BRUSH, colors, "brush.png")
     sprite_png(QUIT, colors, "quit.png")
+    sprite_png(SETTINGS, colors, "settings.png")
 
 
 def sprite_png(art, colors, name):

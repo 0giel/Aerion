@@ -36,7 +36,7 @@ abstract class MenuModulePages extends MenuControls {
 	}
 
 	boolean searchable() {
-		return detail == null && capturing == null && section != Section.KEYS && section != Section.LOOK && section != Section.GAME && section != Section.INVENTORY && section != Section.WAYPOINTS && section != Section.MIRRORS && section != Section.PROFILES;
+		return detail == null && capturing == null && section != Section.KEYS && section != Section.LOOK && section != Section.GAME && section != Section.SETTINGS && section != Section.INVENTORY && section != Section.WAYPOINTS && section != Section.MIRRORS && section != Section.PROFILES;
 	}
 
 	/** Typing goes straight here, so there is nothing to click first. */
