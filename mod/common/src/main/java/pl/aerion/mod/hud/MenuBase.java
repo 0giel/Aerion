@@ -64,7 +64,7 @@ abstract class MenuBase extends MenuData {
 	/** Drawing units per GUI pixel: the menu has its own size, whatever the game's GUI scale. */
 	float toUnits = 1f;
 	int unitsW, unitsH;
-	String soundGroup = "categories", query = "";
+	String query = "";
 	/** The particle editor's list: which group, and what was searched for. */
 	String particleGroup = "all", particleFind = "";
 	/** What the particle sliders change: how many there are, or (true) how big each is. */

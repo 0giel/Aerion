@@ -352,47 +352,49 @@ abstract class MenuPages extends MenuModulePages {
 
 	// --- sounds ------------------------------------------------------------------------------
 
-	List<String> shownSounds() {
-		List<String> source = soundGroup.equals("recent") ? Sounds.recent() : allSounds();
-		// Spaces match the underscores and dots of the ids, as the names are shown with spaces.
-		String q = query.toLowerCase(java.util.Locale.ROOT).trim().replaceAll("[\\s·]+", "_");
+	/** The sound groups that are open (kept between openings of the menu): the game's categories at first. */
+	static final java.util.Set<String> SOUND_OPEN = new java.util.HashSet<>(java.util.Set.of("categories"));
+
+	/** The sounds of one group that match what is typed (spaces match the ids' underscores and dots). */
+	List<String> groupSounds(String group, String q) {
 		List<String> out = new ArrayList<>();
-		for (String id : source) {
-			// Typing on the categories tab searches every sound.
-			boolean group = soundGroup.equals("all") || soundGroup.equals("recent") || soundGroup.equals("categories") || groupOf(id).equals(soundGroup);
-			if (group && (q.isEmpty() || id.replace('.', '_').contains(q))) out.add(id);
+		for (String id : group.equals("recent") ? Sounds.recent() : allSounds()) {
+			if ((group.equals("recent") || groupOf(id).equals(group)) && (q.isEmpty() || id.replace('.', '_').contains(q))) out.add(id);
 		}
 		return out;
+	}
+
+	/**
+	 * A fold's heading: a click opens or shuts it. `count` is how many sounds it has, in the accent
+	 * when some of them are set to their own volume.
+	 */
+	void soundFold(String group, boolean open, String count, boolean changed) {
+		int hy = y, hh = 16;
+		boolean over = inside(x - 3, hy, colW + 6, hh);
+		Draw.rounded(g, x - 4, hy, colW + 8, hh, 3, over ? Colors.alpha(control, 0xB0) : Colors.alpha(tile, 0x90));
+		Txt.draw(g, Lang.tr("aerion.sound." + group), x + 2, hy + hh / 2f, TEXT, over || open ? text : Colors.mix(muted, text, 0.4f));
+		int ax = x + colW - 4;
+		dropArrow(ax, hy + 8, open);
+		if (count != null) Txt.draw(g, count, ax - 10 - Txt.width(count, SMALL), hy + hh / 2f, SMALL, changed ? Colors.mix(muted, accent, 0.7f) : muted);
+		hit(x - 4, hy, colW + 8, hh, f -> {
+			if (!SOUND_OPEN.remove(group)) SOUND_OPEN.add(group);
+		}, false);
+		y += hh + 3;
 	}
 
 	void soundsPage() {
 		HudConfig cfg = AerionClient.hud();
 		JsonObject f = cfg.feature("sounds");
-		// The switch is for single sounds only: the game's categories work without it.
-		if (!soundGroup.equals("categories")) {
-			toggle(Lang.tr("aerion.sound.enable"), HudConfig.bool(f, "enabled", true), v -> f.addProperty("enabled", v));
-			if (HudConfig.bool(f, "enabled", true) && MixinGate.skipped().contains("sounds")) restartHint(true);
-		}
-		// Groups, wrapping to a second row when the labels don't fit.
-		int bx = x;
-		for (String group : SOUND_GROUPS) {
-			String label = Lang.tr("aerion.sound." + group);
-			int w = Math.round(Txt.width(label, SMALL)) + 10;
-			if (bx + w > x + colW) {
-				bx = x;
-				y += 14;
-			}
-			smallButton(bx, y, w, 12, label, group.equals(soundGroup), () -> {
-				soundGroup = group;
-				scroll = 0;
-			});
-			bx += w + 2;
-		}
-		y += 16;
-		if (soundGroup.equals("categories") && query.isEmpty()) {
+		// The game's categories: whole kinds of sounds at once (shut while searching, so the results show).
+		boolean catsOpen = SOUND_OPEN.contains("categories") && query.isEmpty();
+		soundFold("categories", catsOpen, null, false);
+		if (catsOpen) {
 			soundCategories();
-			return;
+			y += 4;
 		}
+		// Single sounds, each kind in a fold of its own.
+		toggle(Lang.tr("aerion.sound.enable"), HudConfig.bool(f, "enabled", true), v -> f.addProperty("enabled", v));
+		if (HudConfig.bool(f, "enabled", true) && MixinGate.skipped().contains("sounds")) restartHint(true);
 		// Typing goes straight into the search box.
 		String reset = Lang.tr("aerion.sound.resetAll");
 		int resetW = Math.round(Txt.width(reset, SMALL)) + 10, boxW = colW - resetW - 4;
@@ -405,17 +407,31 @@ abstract class MenuPages extends MenuModulePages {
 			f.remove("options");
 			touch();
 		});
-		y += 17;
-		List<String> list = shownSounds();
-		if (list.isEmpty()) {
-			note(Lang.tr(soundGroup.equals("recent") && query.isEmpty() ? "aerion.sound.recentEmpty" : "aerion.sound.empty"));
-			return;
+		y += 19;
+		String q = query.toLowerCase(java.util.Locale.ROOT).trim().replaceAll("[\\s·]+", "_");
+		JsonObject own = f.get("options") instanceof JsonObject o ? o : new JsonObject();
+		boolean any = false;
+		for (String group : SOUND_GROUPS) {
+			List<String> list = groupSounds(group, q);
+			// While searching, only the groups with something found, open.
+			if (!q.isEmpty() && list.isEmpty()) continue;
+			any = true;
+			boolean open = !q.isEmpty() || SOUND_OPEN.contains(group), changed = false;
+			for (String id : list) changed |= own.has(id);
+			soundFold(group, open, String.valueOf(list.size()), changed);
+			if (!open) continue;
+			if (list.isEmpty()) {
+				note(Lang.tr(group.equals("recent") ? "aerion.sound.recentEmpty" : "aerion.sound.empty"));
+				continue;
+			}
+			// There are well over a thousand sounds: only the rows on screen are drawn.
+			for (String id : list) {
+				if (y + 14 > viewTop && y < viewBottom) soundRow(f, id);
+				y += 14;
+			}
+			y += 4;
 		}
-		// There are well over a thousand sounds: only the rows on screen are drawn.
-		for (String id : list) {
-			if (y + 14 > viewTop && y < viewBottom) soundRow(f, id);
-			y += 14;
-		}
+		if (!any) note(Lang.tr("aerion.sound.empty"));
 	}
 
 	/**
@@ -424,7 +440,6 @@ abstract class MenuPages extends MenuModulePages {
 	 * single sounds.
 	 */
 	void soundCategories() {
-		note(Lang.tr("aerion.sound.categoriesHint"));
 		var options = net.minecraft.client.Minecraft.getInstance().options;
 		beginCard(null);
 		for (net.minecraft.sounds.SoundSource source : net.minecraft.sounds.SoundSource.values()) {

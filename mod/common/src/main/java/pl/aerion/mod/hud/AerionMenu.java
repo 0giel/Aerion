@@ -358,9 +358,9 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			}
 			return true;
 		}
-		// On the pages that add mods and list schematics typing searches there, also beside the
+		// On the pages that add mods, list schematics and set sounds typing searches there, also beside the
 		// list of sections.
-		boolean adding = (section == Section.ADD || section == Section.SCHEMATICS) && detail == null && (!panelMode() || panelSection());
+		boolean adding = (section == Section.ADD || section == Section.SCHEMATICS || section == Section.SOUNDS) && detail == null && (!panelMode() || panelSection());
 		if (!adding && (panelMode() || (live() && (section == Section.HUD || section == Section.FEATURES || section == Section.START)))) {
 			if (find.isEmpty() && Character.isWhitespace(codepoint)) return true;
 			if (find.length() < 40 && Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)) {

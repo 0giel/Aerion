@@ -21,7 +21,7 @@ abstract class MenuData {
 	static final String[] FEATURES = {"zoom", "toggleSprint", "toggleSneak", "freelook", "fullbright", "hitboxes", "overlays", "crosshair", "hurtCam", "lightLevels", "blockOutline", "chat", "perspective", "fovKey", "fovLock", "worldLook", "hitColor", "screens", "food", "chunkBorders", "ownName", "tntTimer", "streamer", "shulkerPreview", "mountStats", "quickMove", "effects", "wheel", "hotkeys", "packSets", "backgroundFps", "reconnect", "mapMemory", "badges", "screenshots", "heldItem", "invSearch", "tooltips", "oldAnimations", "itemPhysics", "nameTags", "tabList", "toasts", "clearGlass", "motionBlur", "worldColor", "particles", "fog", "skinLayers"};
 	/** What a quick wheel slot can be (Features.WHEEL_ACTIONS). */
 	static final String[] W = Features.WHEEL_ACTIONS.toArray(new String[0]);
-	static final String[] SOUND_GROUPS = {"categories", "all", "recent", "hostile", "friendly", "player", "block", "item", "ambient", "music", "other"};
+	static final String[] SOUND_GROUPS = {"recent", "hostile", "friendly", "player", "block", "item", "ambient", "music", "other"};
 	static final int WIN_W = 480, WIN_H = 296;
 	/** The new layout's window: wider, so a module's settings fit beside the list. */
 	static final int WIN_W_NEW = 600;
