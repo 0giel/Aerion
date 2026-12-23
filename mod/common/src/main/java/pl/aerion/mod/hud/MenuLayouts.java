@@ -493,6 +493,7 @@ abstract class MenuLayouts extends MenuNav {
 					liveAction("screenshots", "aerion.menuShot.take", "aerion.hint.takePicture", () -> pl.aerion.mod.MenuShots.ask(false));
 					liveAction("freelook", "aerion.menuShot.takePanorama", "aerion.hint.takePanorama", () -> pl.aerion.mod.MenuShots.ask(true));
 				}
+				liveAction("features", "aerion.setup.again", "aerion.setup.againHint", GuidePage::open);
 			}
 			// In three groups, the account and the keys first: what players look for most.
 			default -> {

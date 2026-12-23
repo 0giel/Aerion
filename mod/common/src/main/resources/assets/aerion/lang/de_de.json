@@ -1544,5 +1544,21 @@
  "aerion.choice.pop": "Federnd",
  "aerion.choice.slide": "Aufsteigen",
  "aerion.live.group.you": "Du und Steuerung",
- "aerion.live.group.extras": "Extras"
+ "aerion.live.group.extras": "Extras",
+ "aerion.setup.look": "Aussehen",
+ "aerion.setup.hud": "HUD",
+ "aerion.setup.keys": "Tasten",
+ "aerion.setup.lookHint": "Wähle Farben und Stil. Du kannst sie später unter Spielaussehen ändern.",
+ "aerion.setup.style": "Stil von Menü und HUD",
+ "aerion.setup.hudHint": "Was soll auf dem Bildschirm sein? Module kannst du später verschieben und hinzufügen.",
+ "aerion.setup.set.pvp": "PvP",
+ "aerion.setup.set.build": "Überleben und Bauen",
+ "aerion.setup.set.minimal": "Minimal",
+ "aerion.setup.set.keep": "So lassen",
+ "aerion.setup.set.keepHint": "Die Module, die du jetzt hast.",
+ "aerion.setup.skip": "Überspringen",
+ "aerion.setup.next": "Weiter",
+ "aerion.setup.back": "Zurück",
+ "aerion.setup.again": "Ersteinrichtung",
+ "aerion.setup.againHint": "Design, Stil und HUD-Set neu."
 }
