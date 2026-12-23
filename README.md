@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Settings in pages (1.17, mod 1.23.0):** the launcher's settings in grouped pages; Aerion settings
+  from a cog on the title screen; the game menu and module lists in smaller groups.
 - **First setup in the game (1.16.1, mod 1.22.1):** theme, style, a HUD set and volume when the game
   starts for the first time; the HUD follows the menu style; the Tools tab in groups.
 - **Share HUD profiles, favourites (1.16, mod 1.22.0):** copy a profile as a code or file, a key

@@ -10,6 +10,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.17.0",
+    notes: {
+      pl: [
+        "Ustawienia launchera są podzielone na strony w trzech grupach: Launcher, Gra i Inne. Każda strona ma krótkie podtytuły, a nowe strony to Wydajność, Aktualizacje i W grze.",
+        "Mod Aerion 1.23.0: na ekranie tytułowym jest zębatka z ustawieniami Aerion: okno menu, otwieranie, dźwięki i wydajność.",
+        "Mod Aerion 1.23.0: menu gry jest podzielone na pięć grup, a listy modułów w HUD i Grze na mniejsze grupy według tego, do czego służą. Zakładka Wygląd też ma grupy.",
+      ],
+      en: [
+        "The launcher's settings are split into pages in three groups: Launcher, Game and Other. Each page has short subheadings, and the new pages are Performance, Updates and In game.",
+        "Aerion mod 1.23.0: a cog on the title screen opens Aerion's settings: menu window, opening, sounds and performance.",
+        "Aerion mod 1.23.0: the game menu is in five groups, and the HUD and Game module lists are in smaller groups by what each module is for. The Look tab has groups too.",
+      ],
+    },
+  },
+  {
     version: "1.16.1",
     notes: {
       pl: [
