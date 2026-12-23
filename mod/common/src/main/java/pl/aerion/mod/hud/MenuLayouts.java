@@ -497,9 +497,9 @@ abstract class MenuLayouts extends MenuNav {
 			// In three groups, the account and the keys first: what players look for most.
 			default -> {
 				navGroup("you", true);
-				liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.SOUNDS);
+				liveNav(Section.SKINS, Section.KEYS, Section.PROFILES);
 				navGroup("world", false);
-				liveNav(Section.WAYPOINTS, Section.SCHEMATICS);
+				liveNav(Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS);
 				navGroup("extras", false);
 				liveNav(Section.ADD, Section.CLOUD, Section.MIRRORS);
 			}
