@@ -493,12 +493,20 @@ public final class Hud {
 		int opacity = Math.max(0, Math.min(100, HudConfig.num(own.has("opacity") ? own : base, "opacity", 55)));
 		int surface = t != null ? t.surface : 0xFF000000;
 		int speed = HudConfig.num(own.has("chromaSpeed") ? own : base, "chromaSpeed", Chroma.DEFAULT_SPEED);
+		// The theme's background follows the menu's look (glass, solid, vanilla, neon), so the HUD
+		// and the menu look alike; a colour picked for the HUD stays as it is.
+		String look = "theme".equals(bg) ? pl.aerion.mod.MenuLook.look() : "lookTheme";
+		if ("lookBlocky".equals(look)) bg = "vanilla";
 		// "vanilla": a box like the game's hotbar (see `paintBox`); its colour only says it is there.
 		boolean vanilla = "vanilla".equals(bg);
 		int background = switch (bg) {
 			case "none" -> 0;
 			case "vanilla" -> 0x78000000;
-			case "theme" -> Colors.alpha(surface, opacity * 255 / 100);
+			case "theme" -> switch (look) {
+				case "lookSolid" -> 0xFF000000 | surface;
+				case "lookNeon" -> Colors.alpha(Colors.mix(surface, 0xFF000000, 0.45f), opacity * 255 / 100);
+				default -> Colors.alpha(surface, opacity * 255 / 100);
+			};
 			case Chroma.VALUE -> Colors.alpha(Chroma.color(0, speed), opacity * 255 / 100);
 			default -> Colors.alpha(Theme.color(bg, surface), opacity * 255 / 100);
 		};
@@ -514,7 +522,14 @@ public final class Hud {
 			case Chroma.VALUE -> Chroma.color(0.5f, speed);
 			default -> Theme.color(border, 0);
 		};
+		// The look's own edge where the HUD has none: light on glass, the accent on neon (as the menu's lines).
+		if ("none".equals(border) && t != null && background != 0) {
+			if ("lookGlass".equals(look)) borderColor = Colors.alpha(Colors.mix(t.surface, t.text, 0.35f), 0x90);
+			else if ("lookNeon".equals(look)) borderColor = Colors.alpha(t.accent, 0xB0);
+		}
 		int radius = HudConfig.num(own.has("radius") ? own : base, "radius", 0);
+		// Square boxes take the look's rounded corners, as the menu has them.
+		if (radius == 0 && t != null && !"lookTheme".equals(look)) radius = Math.min(4, t.radius);
 		int padding = HudConfig.num(own.has("padding") ? own : base, "padding", 3);
 		boolean shadow = HudConfig.bool(own.has("shadow") ? own : base, "shadow", true);
 		String align = pick(own, base, "align", "left");

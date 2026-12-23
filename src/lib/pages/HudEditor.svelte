@@ -295,11 +295,20 @@
     changed();
   }
 
+  /** The game menu's look (Glass, Solid, Vanilla, Neon); the theme background follows it, as in the game. */
+  function menuLook(): string {
+    const o = cfg?.features.menus.options ?? {};
+    return o.look || (o.buttons === "0" ? "lookBlocky" : "lookTheme");
+  }
+
   /** CSS for a module box in the preview, from its effective style. */
   function boxStyle(m: HudModule, id: string): string {
-    const s = effective(m);
+    const look = effective(m).background === "theme" ? menuLook() : "lookTheme";
+    const s: HudStyle = { ...effective(m) };
+    if (look === "lookBlocky") s.background = "#000000";
+    if (look !== "lookTheme" && !s.radius) s.radius = look === "lookBlocky" ? 0 : 3;
     const kk = k * (m.scale / 100);
-    const alpha = (s.opacity ?? 55) / 100;
+    const alpha = look === "lookSolid" ? 1 : look === "lookBlocky" ? 0.47 : (s.opacity ?? 55) / 100;
     // A sample colour stands in for chroma, which only moves in the game.
     const chroma = "hsl(290 90% 70%)";
     const bg =
@@ -308,24 +317,30 @@
         : s.background === "chroma"
           ? `color-mix(in srgb, ${chroma} ${alpha * 100}%, transparent)`
           : s.background === "theme"
-            ? `color-mix(in srgb, var(--c-surface) ${alpha * 100}%, transparent)`
+            ? look === "lookNeon"
+              ? `color-mix(in srgb, color-mix(in srgb, var(--c-surface) 55%, #000) ${alpha * 100}%, transparent)`
+              : `color-mix(in srgb, var(--c-surface) ${alpha * 100}%, transparent)`
             : `color-mix(in srgb, ${s.background} ${alpha * 100}%, transparent)`;
     const text =
       s.text === "chroma"
         ? chroma
         : s.text && s.text.startsWith("#")
           ? s.text
-          : s.background === "none"
+          : s.background === "none" || look === "lookBlocky"
             ? "#ffffff"
             : "var(--c-text)";
     const border =
-      !s.border || s.border === "none"
-        ? "transparent"
-        : s.border === "accent"
-          ? "var(--c-accent)"
-          : s.border === "chroma"
-            ? chroma
-            : s.border;
+      (!s.border || s.border === "none") && look === "lookGlass"
+        ? "color-mix(in srgb, color-mix(in srgb, var(--c-surface) 65%, var(--c-text)) 56%, transparent)"
+        : (!s.border || s.border === "none") && look === "lookNeon"
+          ? "color-mix(in srgb, var(--c-accent) 69%, transparent)"
+          : !s.border || s.border === "none"
+            ? "transparent"
+            : s.border === "accent"
+              ? "var(--c-accent)"
+              : s.border === "chroma"
+                ? chroma
+                : s.border;
     const anchor = m.options.anchor ?? "free";
     const spot =
       anchor === "free"
