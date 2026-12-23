@@ -1,12 +1,21 @@
+<script lang="ts" module>
+  // The page shown last, so Settings opens where it was left (kept while the launcher runs).
+  let last = "general";
+</script>
+
 <script lang="ts">
-  // The Settings page: the jump list and its sections. Each section is its own component in
-  // ./settings/ (General, Appearance, Java, Game, Mods, Data, Advanced, About).
+  // The Settings page: a menu of pages in three groups (launcher, game, other); a click shows that
+  // one page. Each page is its own component in ./settings/.
+  import Icon from "../components/Icon.svelte";
   import KeybindEditor from "../components/KeybindEditor.svelte";
   import ThemeGalleryModal from "./ThemeGalleryModal.svelte";
   import GeneralSection from "./settings/GeneralSection.svelte";
   import AppearanceSection from "./settings/AppearanceSection.svelte";
+  import PerformanceSection from "./settings/PerformanceSection.svelte";
+  import UpdatesSection from "./settings/UpdatesSection.svelte";
   import JavaSection from "./settings/JavaSection.svelte";
   import GameSection from "./settings/GameSection.svelte";
+  import InGameSection from "./settings/InGameSection.svelte";
   import ModsSection from "./settings/ModsSection.svelte";
   import DataSection from "./settings/DataSection.svelte";
   import AdvancedSection from "./settings/AdvancedSection.svelte";
@@ -23,73 +32,84 @@
   let galleryOpen = $state(false);
   let sharedKeysOpen = $state(false);
 
-  const sections = ["general", "appearance", "java", "game", "mods", "data", "advanced", "about"] as const;
+  const groups: { id: string; pages: [string, string][] }[] = [
+    {
+      id: "launcher",
+      pages: [
+        ["general", "settings"],
+        ["appearance", "palette"],
+        ["performance", "cpu"],
+        ["updates", "refresh"],
+      ],
+    },
+    {
+      id: "game",
+      pages: [
+        ["java", "coffee"],
+        ["game", "play"],
+        ["ingame", "sliders"],
+        ["mods", "package"],
+      ],
+    },
+    {
+      id: "other",
+      pages: [
+        ["data", "database"],
+        ["advanced", "wrench"],
+        ["about", "info"],
+      ],
+    },
+  ];
+  const ids = groups.flatMap((g) => g.pages.map(([id]) => id));
 
-  // Sections scroll in below the sticky chip row, which wraps to two lines on narrow windows.
-  let tocHeight = $state(0);
-
-  // The section being read is marked in the list (the one crossing the upper part of the page).
+  let current = $state(last);
   let pageEl = $state<HTMLElement>();
-  let current = $state<string>("general");
-  $effect(() => {
-    if (!pageEl || !s) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) if (e.isIntersecting) current = e.target.id.replace(/^set-/, "");
-      },
-      { root: pageEl, rootMargin: "-15% 0px -75% 0px" },
-    );
-    for (const el of pageEl.querySelectorAll(".body > section[id]")) io.observe(el);
-    // The last section can't scroll up into that band, so at the bottom it is the one marked.
-    const page = pageEl;
-    const bottom = () => {
-      if (page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2)
-        current = sections[sections.length - 1];
-    };
-    page.addEventListener("scroll", bottom, { passive: true });
-    return () => {
-      io.disconnect();
-      page.removeEventListener("scroll", bottom);
-    };
-  });
-
-  function scrollTo(id: string) {
-    current = id;
-    document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  function show(id: string) {
+    current = last = id;
+    pageEl?.scrollTo({ top: 0 });
   }
-  // Opened for one section (e.g. from the status bar's synced-folder warning).
+  // Opened for one page (e.g. from the status bar's synced-folder warning).
   $effect(() => {
     const sec = router.params.section;
-    if (pageEl && s && sec) requestAnimationFrame(() => scrollTo(sec));
+    if (sec && ids.includes(sec)) show(sec);
   });
 </script>
 
 <div class="page settings" bind:this={pageEl}>
   <div class="frame">
     <header class="page-header"><h1>{t("settings.title")}</h1></header>
-    <nav class="toc row wrap" bind:clientHeight={tocHeight}>
-      {#each sections as sec (sec)}<button
-          class="chip"
-          aria-pressed={current === sec}
-          onclick={() => scrollTo(sec)}>{t(`settings.sections.${sec}`)}</button
-        >{/each}
+    <nav class="toc" aria-label={t("settings.title")}>
+      {#each groups as g (g.id)}
+        <div class="group">
+          <span class="group-name">{t(`settings.groups.${g.id}`)}</span>
+          <div class="items">
+            {#each g.pages as [id, icon] (id)}<button
+                class="chip"
+                aria-pressed={current === id}
+                onclick={() => show(id)}
+                ><Icon name={icon} size={15} /><span>{t(`settings.sections.${id}`)}</span></button
+              >{/each}
+          </div>
+        </div>
+      {/each}
     </nav>
-
     {#if s}
-      <div class="col gap-4 body" style:--toc-h="{tocHeight}px">
-        <GeneralSection />
-        <AppearanceSection bind:galleryOpen />
-        <JavaSection />
-        <GameSection bind:sharedKeysOpen />
-        <ModsSection />
-        <DataSection bind:proxy bind:clientId />
-        <AdvancedSection bind:proxy bind:clientId />
-        <AboutSection />
+      <div class="col gap-4 body">
+        {#if current === "general"}<GeneralSection />
+        {:else if current === "appearance"}<AppearanceSection bind:galleryOpen />
+        {:else if current === "performance"}<PerformanceSection />
+        {:else if current === "updates"}<UpdatesSection />
+        {:else if current === "java"}<JavaSection />
+        {:else if current === "game"}<GameSection bind:sharedKeysOpen />
+        {:else if current === "ingame"}<InGameSection />
+        {:else if current === "mods"}<ModsSection />
+        {:else if current === "data"}<DataSection bind:proxy bind:clientId />
+        {:else if current === "advanced"}<AdvancedSection bind:proxy bind:clientId />
+        {:else}<AboutSection />{/if}
       </div>
     {/if}
   </div>
 </div>
-
 <ThemeGalleryModal bind:open={galleryOpen} />
 <KeybindEditor bind:open={sharedKeysOpen} instanceId={null} title={t("keybinds.sharedTitle")} />
 
@@ -143,14 +163,66 @@
     max-width: 52rem;
     padding-bottom: 3rem;
   }
-  /* Before the wide layout's rule, which must win over it. */
-  .body > :global(section) {
-    scroll-margin-top: calc(var(--toc-h) + var(--sp-2));
-    /* Sections out of view are laid out and drawn only when they come near, so a first visit
-       draws two or three of them, not all eight (it stalled for ~0.2 s). Each keeps its
-       measured height afterwards. */
-    content-visibility: auto;
-    contain-intrinsic-size: auto 32rem;
+  /* Narrow: the groups side by side, their pages as chips. */
+  .toc .group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+  .toc .items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .toc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  .group-name {
+    min-width: 5rem;
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-text-faint, var(--c-text-muted));
+  }
+  .toc .chip {
+    gap: 0.45rem;
+  }
+  /* A page's small headings ("Theme", "Style"…) and the space above each but the first. */
+  .settings :global(.set-sub) {
+    margin: var(--sp-3) 0 calc(-1 * var(--sp-1));
+    padding-top: var(--sp-3);
+    border-top: 1px solid var(--c-border);
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-text-muted);
+  }
+  .settings :global(.set-line) {
+    width: 100%;
+    margin: var(--sp-2) 0 0;
+    border: 0;
+    border-top: 1px solid var(--c-border);
+  }
+  /* A list beside its name, like a switch, instead of under it across the whole card. */
+  .settings :global(.field.inline) {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2) var(--sp-4);
+  }
+  .settings :global(.field.inline .select) {
+    width: min(18rem, 100%);
+  }
+  .settings :global(h2 + .set-sub) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
   /* The page measures its own width, whatever the menu takes. */
   .settings {
@@ -179,11 +251,19 @@
       grid-row: 1 / span 2;
       align-self: start;
       top: 0;
+      gap: var(--sp-3);
+      margin: calc(var(--control-h) + var(--sp-4)) 0 0;
+    }
+    .toc .group {
       flex-direction: column;
-      flex-wrap: nowrap;
       align-items: stretch;
       gap: 2px;
-      margin: calc(var(--control-h) + var(--sp-4)) 0 0;
+    }
+    .toc .items {
+      flex-direction: column;
+    }
+    .group-name {
+      padding: 0 0.7rem 0.2rem;
     }
     /* !important: the looks style every chip with more weight than a page's own rules get. */
     .frame .toc .chip {
@@ -204,9 +284,6 @@
     }
     .body {
       grid-column: 2;
-    }
-    .body > :global(section) {
-      scroll-margin-top: var(--sp-3);
     }
   }
 </style>

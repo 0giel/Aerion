@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Java: memory, automatic heap and GC, Java installs. One section of the Settings page.
+  // Java: memory, automatic heap and GC, Java installs. One page of Settings.
   import Icon from "../../components/Icon.svelte";
   import Advanced from "../../components/Advanced.svelte";
   import Switch from "../../components/Switch.svelte";

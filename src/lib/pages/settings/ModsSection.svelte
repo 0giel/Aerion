@@ -1,7 +1,6 @@
 <script lang="ts">
-  // Mods: where mods come from, the CurseForge key, mod checks. One section of the Settings page.
+  // Mods: where mods come from, the CurseForge key. One page of Settings.
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import Switch from "../../components/Switch.svelte";
   import { app } from "../../stores/app.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage, type ModSource, type Settings } from "../../api";
@@ -31,12 +30,6 @@
 
 <section id="set-mods" class="card col gap-3">
   <h2>{t("settings.sections.mods")}</h2>
-  <Switch
-    label={t("settings.checkModUpdates")}
-    hint={t("settings.checkModUpdatesHint")}
-    checked={s.checkModUpdates}
-    onchange={(v) => save({ checkModUpdates: v })}
-  />
   <div class="field">
     <span class="label">{t("settings.modSource")}</span>
     <div class="segmented" role="group">

@@ -1,9 +1,7 @@
 <script lang="ts">
-  // General: language, what the launcher does after a game starts, updates. One section of the Settings page.
-  import Icon from "../../components/Icon.svelte";
+  // General: language, Discord, what the launcher does after a game starts and on closing. One page of Settings.
   import Switch from "../../components/Switch.svelte";
   import { app } from "../../stores/app.svelte";
-  import { updates } from "../../stores/updates.svelte";
   import type { AfterLaunch, Settings } from "../../api";
   import { LOCALES, systemLocale, t } from "../../i18n/index.svelte";
   import { save } from "./save";
@@ -15,7 +13,8 @@
 
 <section id="set-general" class="card col gap-3">
   <h2>{t("settings.sections.general")}</h2>
-  <div class="field">
+  <h3 class="set-sub">{t("settings.sub.basics")}</h3>
+  <div class="field inline">
     <label for="lang">{t("settings.language")}</label>
     <select
       id="lang"
@@ -27,7 +26,14 @@
       {#each LOCALES as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
     </select>
   </div>
-  <div class="field">
+  <Switch
+    label={t("presence.label")}
+    hint={t("presence.hint")}
+    checked={s.discordPresence}
+    onchange={(v) => save({ discordPresence: v })}
+  />
+  <h3 class="set-sub">{t("settings.sub.afterLaunch")}</h3>
+  <div class="field inline">
     <label for="after">{t("settings.afterLaunch")}</label>
     <select
       id="after"
@@ -41,39 +47,14 @@
     </select>
   </div>
   <Switch
-    label={t("settings.closeToTray")}
-    checked={s.closeToTray}
-    onchange={(v) => save({ closeToTray: v })}
-  />
-  <Switch
     label={t("settings.showConsole")}
     checked={s.showConsoleOnLaunch}
     onchange={(v) => save({ showConsoleOnLaunch: v })}
   />
+  <h3 class="set-sub">{t("settings.sub.closing")}</h3>
   <Switch
-    label={t("appUpdate.background")}
-    hint={t("appUpdate.backgroundHint")}
-    checked={s.updateInBackground}
-    onchange={(v) => save({ updateInBackground: v })}
+    label={t("settings.closeToTray")}
+    checked={s.closeToTray}
+    onchange={(v) => save({ closeToTray: v })}
   />
-  <Switch
-    label={t("settings.aerionModUpdates")}
-    hint={t("settings.aerionModUpdatesHint")}
-    checked={s.aerionModUpdates}
-    onchange={(v) => save({ aerionModUpdates: v })}
-  />
-  <div class="row wrap gap-2">
-    <div class="grow">
-      <Switch
-        label={t("appUpdate.autoCheck")}
-        checked={s.checkUpdates}
-        onchange={(v) => save({ checkUpdates: v })}
-      />
-    </div>
-    <button class="btn sm" disabled={updates.checking} onclick={() => updates.check(true)}
-      >{#if updates.checking}<span class="spinner"></span>{:else}<Icon name="refresh" size={14} />{/if}{t(
-        "appUpdate.checkNow",
-      )}</button
-    >
-  </div>
 </section>

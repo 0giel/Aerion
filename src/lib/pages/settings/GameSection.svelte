@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Game: defaults for every instance, shared game options and keys. One section of the Settings page.
+  // Game: defaults for every instance, shared game options and keys. One page of Settings.
   import Icon from "../../components/Icon.svelte";
   import Advanced from "../../components/Advanced.svelte";
   import Switch from "../../components/Switch.svelte";

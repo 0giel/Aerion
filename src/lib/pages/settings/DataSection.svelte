@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Data: export and import everything, the data folder, disk use, Google Drive. One section of the Settings page.
+  // Data: export and import everything, the data folder, disk use, Google Drive. One page of Settings.
   import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
   import StorageCard from "../../components/StorageCard.svelte";
   import { cloud } from "../../stores/cloud.svelte";
@@ -68,6 +68,7 @@
 
 <section id="set-data" class="card col gap-3">
   <h2>{t("settings.sections.data")}</h2>
+  <h3 class="set-sub">{t("settings.sub.folders")}</h3>
   <div class="field">
     <span class="label">{t("settings.dataDir")}</span>
     <div class="row">
@@ -97,6 +98,12 @@
     </div>
     {#if app.info?.portable}<span class="badge accent">{t("settings.portable")}</span>{/if}
   </div>
+  <div class="row">
+    <button class="btn sm" onclick={() => commands.openFolder({ kind: "logs" })}
+      ><Icon name="terminal" size={15} />{t("settings.openLogs")}</button
+    >
+  </div>
+  <h3 class="set-sub">{t("settings.sub.transfer")}</h3>
   <div class="field">
     <span class="label">{t("settings.transfer.label")}</span>
     <div class="row">
@@ -125,12 +132,8 @@
       </div>
     </div>
   {/if}
+  <hr class="set-line" />
   <StorageCard />
-  <div class="row">
-    <button class="btn sm" onclick={() => commands.openFolder({ kind: "logs" })}
-      ><Icon name="terminal" size={15} />{t("settings.openLogs")}</button
-    >
-  </div>
 </section>
 
 <style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Appearance: themes, menu look and place, pages, effects. One section of the Settings page.
+  // Appearance: themes, menu look and place, pages, effects. One page of Settings.
   import Icon from "../../components/Icon.svelte";
   import Switch from "../../components/Switch.svelte";
   import { layout, NAV_LOOKS, NAV_MODES, NAV_SIDES, type NavMode } from "../../stores/layout.svelte";
@@ -85,31 +85,17 @@
 
 <section id="set-appearance" class="card col gap-3">
   <h2>{t("settings.sections.appearance")}</h2>
-  <div class="row wrap between gap-2">
-    <span class="label">{t("settings.themeLabel")}</span>
-    <div class="row wrap gap-2">
-      <button class="btn sm" onclick={() => (galleryOpen = true)}
-        ><Icon name="sparkles" size={15} />{t("gallery.open")}</button
-      >
-      <button class="btn sm" onclick={copyThemeCode}
-        ><Icon name="copy" size={15} />{t("settings.copyThemeCode")}</button
-      >
-      <button class="btn sm" onclick={pasteTheme}
-        ><Icon name="link" size={15} />{t("settings.pasteTheme")}</button
-      >
-      <button class="btn sm" onclick={importTheme}
-        ><Icon name="upload" size={15} />{t("settings.importTheme")}</button
-      >
-      <button class="btn sm" onclick={() => commands.openFolder({ kind: "themes" })}
-        ><Icon name="folder" size={15} />{t("settings.themesFolder")}</button
-      >
-      <button class="btn sm" onclick={() => router.go("themeEditor", { new: "1" })}
-        ><Icon name="plus" size={15} />{t("settings.newTheme")}</button
-      >
-      <button class="btn sm primary" onclick={() => router.go("themeEditor")}
-        ><Icon name="palette" size={15} />{t("settings.editTheme")}</button
-      >
-    </div>
+  <h3 class="set-sub">{t("settings.sub.theme")}</h3>
+  <div class="row wrap gap-2">
+    <button class="btn sm primary" onclick={() => router.go("themeEditor")}
+      ><Icon name="palette" size={15} />{t("settings.editTheme")}</button
+    >
+    <button class="btn sm" onclick={() => (galleryOpen = true)}
+      ><Icon name="sparkles" size={15} />{t("gallery.open")}</button
+    >
+    <button class="btn sm" onclick={() => router.go("themeEditor", { new: "1" })}
+      ><Icon name="plus" size={15} />{t("settings.newTheme")}</button
+    >
   </div>
   <div class="themes">
     {#each themes.all as th (th.id)}
@@ -169,63 +155,28 @@
       </div>
     </div>
   {/if}
-  <hr class="sep" />
-  <div class="row wrap between gap-2">
-    <div class="col layout-text">
-      <span class="label">{t("settings.layoutLabel")}</span>
-      <span class="small muted">{t("settings.layoutHint")}</span>
-    </div>
-    <div class="row wrap gap-2">
-      <button class="btn sm" onclick={() => (ui.customize = "nav")}
-        ><Icon name="sliders" size={15} />{t("settings.customizeMenu")}</button
-      >
-      <button class="btn sm" onclick={() => (ui.customize = "home")}
-        ><Icon name="home" size={15} />{t("settings.customizeHome")}</button
-      >
-    </div>
+  <div class="row wrap gap-2 share">
+    <span class="small muted">{t("settings.sub.themeShare")}:</span>
+    <button class="btn sm ghost" onclick={copyThemeCode}
+      ><Icon name="copy" size={14} />{t("settings.copyThemeCode")}</button
+    >
+    <button class="btn sm ghost" onclick={pasteTheme}
+      ><Icon name="link" size={14} />{t("settings.pasteTheme")}</button
+    >
+    <button class="btn sm ghost" onclick={importTheme}
+      ><Icon name="upload" size={14} />{t("settings.importTheme")}</button
+    >
+    <button class="btn sm ghost" onclick={() => commands.openFolder({ kind: "themes" })}
+      ><Icon name="folder" size={14} />{t("settings.themesFolder")}</button
+    >
   </div>
-  <div class="col gap-3">
-    <div class="field">
-      <span class="label">{t("settings.ui.navLook")}</span>
-      <div class="segmented wrap" role="group" aria-label={t("settings.ui.navLook")}>
-        {#each ["theme", ...NAV_LOOKS] as const as v (v)}
-          <button type="button" aria-pressed={layout.navLook === v} onclick={() => void layout.setLook(v)}
-            >{t(`settings.ui.looks.${v}`)}</button
-          >
-        {/each}
-      </div>
-    </div>
-    <div class="field">
-      <span class="label">{t("settings.ui.navSide")}</span>
-      <div class="segmented wrap" role="group" aria-label={t("settings.ui.navSide")}>
-        {#each NAV_SIDES as v (v)}
-          <button type="button" aria-pressed={layout.navSide === v} onclick={() => void layout.setNavSide(v)}
-            >{t(`settings.ui.sides.${v}`)}</button
-          >
-        {/each}
-      </div>
-    </div>
-    <div class="field">
-      <span class="label">{t("settings.ui.navMode")}</span>
-      <div class="segmented wrap" role="group" aria-label={t("settings.ui.navMode")}>
-        {#each ["theme", ...NAV_MODES] as v (v)}
-          <button
-            type="button"
-            aria-pressed={layout.navMode === v}
-            onclick={() => void layout.setNavMode(v as NavMode | "theme")}
-            >{t(`settings.ui.modes.${v}`)}</button
-          >
-        {/each}
-      </div>
-    </div>
-  </div>
+  <h3 class="set-sub">{t("settings.sub.style")}</h3>
   <div class="field">
-    <span class="label">{t("settings.ui.scale")}</span>
-    <span class="small muted">{t("settings.ui.scaleHint")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.scale")}>
-      {#each [0, 90, 100, 110, 125, 150] as v (v)}
-        <button type="button" aria-pressed={layout.uiScale === v} onclick={() => void layout.setUiScale(v)}
-          >{v === 0 ? t("settings.ui.scaleAuto") : `${v}%`}</button
+    <span class="label">{t("settings.ui.navLook")}</span>
+    <div class="segmented wrap" role="group" aria-label={t("settings.ui.navLook")}>
+      {#each ["theme", ...NAV_LOOKS] as const as v (v)}
+        <button type="button" aria-pressed={layout.navLook === v} onclick={() => void layout.setLook(v)}
+          >{t(`settings.ui.looks.${v}`)}</button
         >
       {/each}
     </div>
@@ -243,6 +194,56 @@
       {/each}
     </div>
   </div>
+  <h3 class="set-sub">{t("settings.sub.menu")}</h3>
+  <div class="row wrap between gap-2">
+    <div class="col layout-text">
+      <span class="label">{t("settings.layoutLabel")}</span>
+      <span class="small muted">{t("settings.layoutHint")}</span>
+    </div>
+    <div class="row wrap gap-2">
+      <button class="btn sm" onclick={() => (ui.customize = "nav")}
+        ><Icon name="sliders" size={15} />{t("settings.customizeMenu")}</button
+      >
+      <button class="btn sm" onclick={() => (ui.customize = "home")}
+        ><Icon name="home" size={15} />{t("settings.customizeHome")}</button
+      >
+    </div>
+  </div>
+  <div class="field">
+    <span class="label">{t("settings.ui.navSide")}</span>
+    <div class="segmented wrap" role="group" aria-label={t("settings.ui.navSide")}>
+      {#each NAV_SIDES as v (v)}
+        <button type="button" aria-pressed={layout.navSide === v} onclick={() => void layout.setNavSide(v)}
+          >{t(`settings.ui.sides.${v}`)}</button
+        >
+      {/each}
+    </div>
+  </div>
+  <div class="field">
+    <span class="label">{t("settings.ui.navMode")}</span>
+    <div class="segmented wrap" role="group" aria-label={t("settings.ui.navMode")}>
+      {#each ["theme", ...NAV_MODES] as v (v)}
+        <button
+          type="button"
+          aria-pressed={layout.navMode === v}
+          onclick={() => void layout.setNavMode(v as NavMode | "theme")}>{t(`settings.ui.modes.${v}`)}</button
+        >
+      {/each}
+    </div>
+  </div>
+  <h3 class="set-sub">{t("settings.sub.size")}</h3>
+  <div class="field">
+    <span class="label">{t("settings.ui.scale")}</span>
+    <span class="small muted">{t("settings.ui.scaleHint")}</span>
+    <div class="segmented wrap" role="group" aria-label={t("settings.ui.scale")}>
+      {#each [0, 90, 100, 110, 125, 150] as v (v)}
+        <button type="button" aria-pressed={layout.uiScale === v} onclick={() => void layout.setUiScale(v)}
+          >{v === 0 ? t("settings.ui.scaleAuto") : `${v}%`}</button
+        >
+      {/each}
+    </div>
+  </div>
+  <h3 class="set-sub">{t("settings.sub.motion")}</h3>
   <div class="field">
     <span class="label">{t("settings.ui.springy")}</span>
     <span class="small muted">{t("settings.ui.springyHint")}</span>
@@ -263,51 +264,21 @@
     onchange={(v) => void layout.setBgParallax(v)}
   />
   <Switch
-    label={t("settings.ui.systemTitleBar")}
-    hint={t("settings.ui.systemTitleBarHint")}
-    checked={layout.systemTitleBar}
-    onchange={(v) => void layout.setSystemTitleBar(v)}
-  />
-  <Switch
-    label={t("presence.label")}
-    hint={t("presence.hint")}
-    checked={s.discordPresence}
-    onchange={(v) => save({ discordPresence: v })}
-  />
-  <Switch
-    label={t("lite.label")}
-    hint={t("lite.hint")}
-    checked={s.liteMode}
-    onchange={(v) => save({ liteMode: v })}
-  />
-  <Switch
     label={t("settings.followCursor")}
     hint={t("settings.followCursorHint")}
     checked={s.followCursor}
     onchange={(v) => save({ followCursor: v })}
   />
-  <hr class="sep" />
+  <h3 class="set-sub">{t("settings.sub.window")}</h3>
+  <Switch
+    label={t("settings.ui.systemTitleBar")}
+    hint={t("settings.ui.systemTitleBarHint")}
+    checked={layout.systemTitleBar}
+    onchange={(v) => void layout.setSystemTitleBar(v)}
+  />
+  <h3 class="set-sub">{t("settings.sub.experimental")}</h3>
   <div class="col layout-text">
-    <span class="label">{t("settings.inGame")}</span>
-    <span class="small muted">{t("settings.inGameHint")}</span>
-  </div>
-  <div class="row wrap gap-2">
-    <button class="btn sm primary" onclick={() => router.go("hud")}
-      ><Icon name="sliders" size={15} />{t("hudEditor.open")}</button
-    >
-  </div>
-  {#each ["colors", "particles", "logo"] as const as key (key)}
-    <Switch
-      label={t(`settings.inGameOptions.${key}`)}
-      checked={s.gameUi[key]}
-      onchange={(v) => save({ gameUi: { ...s.gameUi, [key]: v } })}
-    />
-  {/each}
-  <hr class="sep" />
-  <div class="col layout-text">
-    <span class="label"
-      >{t("widgets.settingsTitle")} <span class="badge warn">{t("widgets.experimental")}</span></span
-    >
+    <span class="label">{t("widgets.settingsTitle")}</span>
     <span class="small muted">{t("widgets.settingsHint")}</span>
   </div>
   <Switch
@@ -334,11 +305,8 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--sp-3);
   }
-  .sep {
-    width: 100%;
-    margin: var(--sp-1) 0;
-    border: 0;
-    border-top: 1px solid var(--c-border);
+  .share {
+    align-items: center;
   }
   .layout-text {
     gap: 0.15rem;

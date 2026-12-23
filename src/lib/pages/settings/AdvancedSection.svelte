@@ -1,11 +1,8 @@
 <script lang="ts">
-  // Advanced: proxy and the Microsoft client ID. One section of the Settings page.
+  // Advanced: proxy and the Microsoft client ID. One page of Settings.
   import { app } from "../../stores/app.svelte";
-  import type { Settings } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
-
-  const s = $derived(app.settings as Settings);
 
   let { proxy = $bindable(), clientId = $bindable() }: { proxy: string; clientId: string } = $props();
 </script>
@@ -13,17 +10,6 @@
 <section id="set-advanced" class="card col gap-3">
   <h2>{t("settings.sections.advanced")}</h2>
   <span class="hint">{t("settings.advancedHint")}</span>
-  <div class="field">
-    <label for="conc">{t("settings.concurrency")}: <strong>{s.downloadConcurrency}</strong></label>
-    <input
-      id="conc"
-      type="range"
-      min="1"
-      max="32"
-      value={s.downloadConcurrency}
-      onchange={(e) => save({ downloadConcurrency: Number((e.target as HTMLInputElement).value) })}
-    />
-  </div>
   <div class="field">
     <label for="proxy">{t("settings.proxy")}</label>
     <div class="row">

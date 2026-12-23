@@ -1,5 +1,5 @@
 <script lang="ts">
-  // About: version, links, licences. One section of the Settings page.
+  // About: version, links, licences. One page of Settings.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { DISCORD_URL, ISSUES_URL, REPO_URL } from "../../links";
   import Icon from "../../components/Icon.svelte";
