@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **First setup in the game (1.16.1, mod 1.22.1):** theme, style, a HUD set and volume when the game
+  starts for the first time; the HUD follows the menu style; the Tools tab in groups.
 - **Share HUD profiles, favourites (1.16, mod 1.22.0):** copy a profile as a code or file, a key
   per profile; star or hide modules in the menu list; menu size and animation; Alt shows distances
   in the HUD layout.

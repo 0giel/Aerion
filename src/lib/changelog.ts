@@ -10,6 +10,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.16.1",
+    notes: {
+      pl: [
+        "Mod Aerion 1.22.1: przy pierwszym uruchomieniu gry krótka wstępna konfiguracja: motyw i styl menu, gotowy zestaw HUD (PvP, przetrwanie i budowanie, minimalny), głośność gry, muzyki i menu, a na końcu podsumowanie. Otworzysz ją znowu w zakładce Wygląd.",
+        "Mod Aerion 1.22.1: moduły HUD z tłem „motyw” wyglądają jak menu w wybranym stylu: szkło, pełny, vanilla albo neon.",
+        "Mod Aerion 1.22.1: zakładka Narzędzia jest podzielona na grupy: Ty i sterowanie, Świat, Dodatki.",
+      ],
+      en: [
+        "Aerion mod 1.22.1: a short first setup when the game starts for the first time: theme and menu style, a ready HUD set (PvP, survival and building, minimal), game, music and menu volume, then a summary. The Look tab opens it again.",
+        "Aerion mod 1.22.1: HUD modules with the “theme” background look like the menu in the chosen style: glass, solid, vanilla or neon.",
+        "Aerion mod 1.22.1: the Tools tab is split into groups: You and controls, World, Extras.",
+      ],
+    },
+  },
+  {
     version: "1.16.0",
     notes: {
       pl: [
