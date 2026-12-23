@@ -64,7 +64,7 @@ abstract class MenuBase extends MenuData {
 	/** Drawing units per GUI pixel: the menu has its own size, whatever the game's GUI scale. */
 	float toUnits = 1f;
 	int unitsW, unitsH;
-	String soundGroup = "all", query = "";
+	String soundGroup = "categories", query = "";
 	/** The particle editor's list: which group, and what was searched for. */
 	String particleGroup = "all", particleFind = "";
 	/** What the particle sliders change: how many there are, or (true) how big each is. */
@@ -1188,16 +1188,51 @@ abstract class MenuBase extends MenuData {
 		return allSounds;
 	}
 
+	private static final Map<String, String> SOUND_GROUP_OF = new HashMap<>();
+
+	/**
+	 * A sound's group on the Sounds page. Creatures split by what the game counts them as: monsters
+	 * are hostile, animals, fish and the like friendly (villagers and golems too, though the game
+	 * files them with boats and arrows), the player on its own; other entities (boats, arrows, TNT)
+	 * go under Other.
+	 */
 	static String groupOf(String id) {
+		return SOUND_GROUP_OF.computeIfAbsent(id, MenuBase::findGroup);
+	}
+
+	private static String findGroup(String id) {
 		String path = id.substring(id.indexOf(':') + 1);
-		int dot = path.indexOf('.');
-		String first = dot < 0 ? path : path.substring(0, dot);
-		return switch (first) {
-			case "block", "entity", "item" -> first;
+		String[] parts = path.split("\\.");
+		return switch (parts[0]) {
+			case "block", "item" -> parts[0];
+			case "entity" -> parts.length < 2 ? "other" : creatureGroup(parts[1]);
 			case "ambient", "weather" -> "ambient";
 			case "music", "music_disc" -> "music";
 			default -> "other";
 		};
+	}
+
+	private static String creatureGroup(String name) {
+		switch (name) {
+			case "player" -> {
+				return "player";
+			}
+			case "hostile" -> {
+				return "hostile";
+			}
+			case "villager", "wandering_trader", "iron_golem", "snow_golem" -> {
+				return "friendly";
+			}
+			default -> {
+			}
+		}
+		Identifier key = Identifier.tryParse("minecraft:" + name);
+		if (key == null) return "other";
+		return BuiltInRegistries.ENTITY_TYPE.getOptional(key).map(type -> switch (type.getCategory()) {
+			case MONSTER -> "hostile";
+			case MISC -> "other";
+			default -> "friendly";
+		}).orElse("other");
 	}
 
 	/** A sound path for people: underscores to spaces, dots to separators, first letter capital. */

@@ -358,7 +358,8 @@ abstract class MenuPages extends MenuModulePages {
 		String q = query.toLowerCase(java.util.Locale.ROOT).trim().replaceAll("[\\s·]+", "_");
 		List<String> out = new ArrayList<>();
 		for (String id : source) {
-			boolean group = soundGroup.equals("all") || soundGroup.equals("recent") || groupOf(id).equals(soundGroup);
+			// Typing on the categories tab searches every sound.
+			boolean group = soundGroup.equals("all") || soundGroup.equals("recent") || soundGroup.equals("categories") || groupOf(id).equals(soundGroup);
 			if (group && (q.isEmpty() || id.replace('.', '_').contains(q))) out.add(id);
 		}
 		return out;
@@ -367,8 +368,11 @@ abstract class MenuPages extends MenuModulePages {
 	void soundsPage() {
 		HudConfig cfg = AerionClient.hud();
 		JsonObject f = cfg.feature("sounds");
-		toggle(Lang.tr("aerion.sound.enable"), HudConfig.bool(f, "enabled", true), v -> f.addProperty("enabled", v));
-		if (HudConfig.bool(f, "enabled", true) && MixinGate.skipped().contains("sounds")) restartHint(true);
+		// The switch is for single sounds only: the game's categories work without it.
+		if (!soundGroup.equals("categories")) {
+			toggle(Lang.tr("aerion.sound.enable"), HudConfig.bool(f, "enabled", true), v -> f.addProperty("enabled", v));
+			if (HudConfig.bool(f, "enabled", true) && MixinGate.skipped().contains("sounds")) restartHint(true);
+		}
 		// Groups, wrapping to a second row when the labels don't fit.
 		int bx = x;
 		for (String group : SOUND_GROUPS) {
@@ -385,6 +389,10 @@ abstract class MenuPages extends MenuModulePages {
 			bx += w + 2;
 		}
 		y += 16;
+		if (soundGroup.equals("categories") && query.isEmpty()) {
+			soundCategories();
+			return;
+		}
 		// Typing goes straight into the search box.
 		String reset = Lang.tr("aerion.sound.resetAll");
 		int resetW = Math.round(Txt.width(reset, SMALL)) + 10, boxW = colW - resetW - 4;
@@ -408,6 +416,25 @@ abstract class MenuPages extends MenuModulePages {
 			if (y + 14 > viewTop && y < viewBottom) soundRow(f, id);
 			y += 14;
 		}
+	}
+
+	/**
+	 * The game's own volume for each kind of sound (the same as in its Music and Sounds options, in
+	 * its words): the quick way to turn down all mobs or all blocks at once. Typing still searches
+	 * single sounds.
+	 */
+	void soundCategories() {
+		note(Lang.tr("aerion.sound.categoriesHint"));
+		var options = net.minecraft.client.Minecraft.getInstance().options;
+		beginCard(null);
+		for (net.minecraft.sounds.SoundSource source : net.minecraft.sounds.SoundSource.values()) {
+			String label = net.minecraft.network.chat.Component.translatable("soundCategory." + source.getName()).getString();
+			slider(label, (int) Math.round(options.getSoundSourceVolume(source) * 100), 100, 0, 100, 5, "%", v -> {
+				options.getSoundSourceOptionInstance(source).set(v / 100.0);
+				gameOptionsChanged = true;
+			});
+		}
+		endCard();
 	}
 
 	void soundRow(JsonObject f, String id) {
