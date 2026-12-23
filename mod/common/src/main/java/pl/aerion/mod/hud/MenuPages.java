@@ -53,37 +53,11 @@ abstract class MenuPages extends MenuModulePages {
 				card = group;
 				beginCard(Lang.tr("aerion.sec." + group));
 			}
-			if (!backgroundUses(menus, o.key) || menuSetting(o.key)) continue;
+			if (!backgroundUses(menus, o.key)) continue;
 			option(menus, o, "menus");
 			if (o.key.equals("scene")) shotRows();
 		}
 		note(Lang.tr("aerion.hint.menus"));
-		endCard();
-	}
-
-	/**
-	 * Aerion's own settings in one place: how the menu opens and sounds, then the first setup
-	 * again and the keys. The looks stay on the game look page.
-	 */
-	void settingsPage() {
-		JsonObject menus = AerionClient.hud().feature("menus");
-		beginCard(Lang.tr("aerion.sec.aerionMenu"));
-		for (Option o : OPTIONS.get("menus")) {
-			if (menuSetting(o.key) && backgroundUses(menus, o.key)) option(menus, o, "menus");
-		}
-		endCard();
-		beginCard(Lang.tr("aerion.sec.general"));
-		beginRow("settingsMore");
-		int w = (colW - 4) / 2;
-		button(x, y, w, ROW, Lang.tr("aerion.setup.again"), false, GuidePage::open);
-		button(x + w + 4, y, colW - w - 4, ROW, Lang.tr("aerion.nav.keys"), false, () -> {
-			go(Section.KEYS, null);
-			// In the live panel the keys open beside the list, where these settings were.
-			if (liveSection != null) liveSection = Section.KEYS;
-		});
-		y += ROW + 2;
-		endRow();
-		note(Lang.tr("aerion.hint.settingsMore"));
 		endCard();
 	}
 

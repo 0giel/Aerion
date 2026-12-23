@@ -376,8 +376,7 @@ abstract class MenuNav extends MenuMods {
 		ny = navItem(nx, ny, Section.GAME, "brush", "aerion.nav.game");
 		ny = navItem(nx, ny, Section.INVENTORY, "inventory", "aerion.nav.inventory");
 		ny = navItem(nx, ny, Section.LOOK, "look", "aerion.nav.look");
-		if (GameMods.available()) ny = navItem(nx, ny, Section.SKINS, "skinLayers", "aerion.nav.skins");
-		navItem(nx, ny + gap, Section.SETTINGS, "settings", "aerion.nav.settings");
+		if (GameMods.available()) navItem(nx, ny, Section.SKINS, "skinLayers", "aerion.nav.skins");
 		if (animationsOn() && navY >= 0) block(nx + 2, Math.round(navY) + 1, 14, 14, accent);
 		for (Runnable r : navTop) r.run();
 		navTop.clear();

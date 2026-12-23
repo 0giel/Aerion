@@ -70,8 +70,8 @@ abstract class MenuLayouts extends MenuNav {
 	void cardsTabs(int left, int top, int winW) {
 		Theme t = AerionClient.theme();
 		Logo.draw(g, t, left + 9, top + 6, 12);
-		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.INVENTORY, Section.LOOK, Section.CLOUD, Section.SETTINGS};
-		String[] icons = {"features", "sounds", "waypoints", "schematics", "mirrors", "keys", "addMods", "brush", "inventory", "look", "cloud", "settings"};
+		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.INVENTORY, Section.LOOK, Section.CLOUD};
+		String[] icons = {"features", "sounds", "waypoints", "schematics", "mirrors", "keys", "addMods", "brush", "inventory", "look", "cloud"};
 		if (!GameMods.available()) {
 			// Cloud (last) first, so the Add mods tab's place is still right.
 			tabs = without(without(tabs, 10), 6);
@@ -498,7 +498,7 @@ abstract class MenuLayouts extends MenuNav {
 			// In three groups, the account and the keys first: what players look for most.
 			default -> {
 				navGroup("you", true);
-				liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.SETTINGS);
+				liveNav(Section.SKINS, Section.KEYS, Section.PROFILES);
 				navGroup("world", false);
 				liveNav(Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS);
 				navGroup("extras", false);
@@ -619,7 +619,6 @@ abstract class MenuLayouts extends MenuNav {
 			case LOOK -> lookPage();
 			case SKINS -> skinsPage();
 			case CLOUD -> cloudPage();
-			case SETTINGS -> settingsPage();
 			default -> {}
 		}
 	}

@@ -27,7 +27,7 @@ import pl.aerion.mod.platform.Gfx;
 
 /** Part of {@link AerionMenu}: The menu's state and the helpers without a page of their own (its fixed data is in {@link MenuData}). */
 abstract class MenuBase extends MenuData {
-	enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, SCHEMATICS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS, CLOUD, SETTINGS }
+	enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, SCHEMATICS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS, CLOUD }
 
 	enum Sub { GENERAL, LOOK, KEY }
 
@@ -228,14 +228,6 @@ abstract class MenuBase extends MenuData {
 	static AerionMenu fromEditor() {
 		AerionMenu m = opened();
 		m.fromEditor = true;
-		return m;
-	}
-
-	/** The menu on its settings page, from the title screen's cog: closing goes back there. */
-	public static AerionMenu settingsFromTitle() {
-		section = Section.SETTINGS;
-		AerionMenu m = new AerionMenu();
-		m.titleMenu = true;
 		return m;
 	}
 
@@ -705,7 +697,6 @@ abstract class MenuBase extends MenuData {
 			case LOOK -> "look";
 			case SKINS -> "skins";
 			case CLOUD -> "cloud";
-			case SETTINGS -> "settings";
 		};
 	}
 
@@ -1073,11 +1064,6 @@ abstract class MenuBase extends MenuData {
 			case "opacity" -> !List.of("lookSolid", "lookBlocky").contains(menuLook());
 			default -> true;
 		};
-	}
-
-	/** The menu's own settings (how it opens, sounds, pause): on the Settings page, not with the looks. */
-	static boolean menuSetting(String key) {
-		return "aerionMenu".equals(menusCard(key)) && !key.equals("look") && !key.equals("opacity");
 	}
 
 	/** Which card of the game menus page an option is on. */

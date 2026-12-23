@@ -795,7 +795,6 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			case LOOK -> lookPage();
 			case SKINS -> skinsPage();
 			case CLOUD -> cloudPage();
-			case SETTINGS -> settingsPage();
 		}
 		g.pop();
 		contentHeight = y - start + 6;
