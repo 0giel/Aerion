@@ -20,6 +20,8 @@ import pl.aerion.mod.platform.Gfx;
 
 /** Part of {@link AerionMenu}: One module's or feature's settings, the tile lists and the quick wheel's slots. */
 abstract class MenuModulePages extends MenuControls {
+	private static final net.minecraft.resources.Identifier FIRE = net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/fire_1.png");
+
 	// --- tiles -------------------------------------------------------------------------------
 
 	/** The section's tiles; a search looks through modules and features together. */
@@ -470,6 +472,7 @@ abstract class MenuModulePages extends MenuControls {
 		}
 		JsonObject f = cfg.feature(detail);
 		if (detail.equals("crosshair")) crosshairPreview(f);
+		if (detail.equals("overlays")) firePreview(f);
 		beginCard(null);
 		if (detail.equals("zoom")) {
 			slider(Lang.tr("aerion.feature.zoomFactor"), HudConfig.num(f, "factor", 4), 4, 2, 10, 1, "x", v -> f.addProperty("factor", v));
@@ -540,6 +543,32 @@ abstract class MenuModulePages extends MenuControls {
 			options.chatOpacity().set(v / 100.0);
 			gameOptionsChanged = true;
 		});
+	}
+
+	/**
+	 * The fire on screen, burning on a sample of sky and ground: as low and as see-through as the
+	 * two sliders say (100 lower puts it entirely below, as in the game).
+	 */
+	void firePreview(JsonObject f) {
+		int h = 48, size = 32;
+		g.gradient(x, y, x + colW, y + h / 2, 0xFF6F9BE8, 0xFFA8C8FF);
+		g.gradient(x, y + h / 2, x + colW, y + h, 0xFF6A9A45, 0xFF4B7D2E);
+		float drop = HudConfig.number(f, "fireDrop", 0, 0, 100) / 100f;
+		int alpha = HudConfig.number(f, "fireOpacity", 90, 0, 100) * 255 / 100;
+		if (drop < 1f && alpha > 0) {
+			int frame = (int) (System.currentTimeMillis() / 50 % 32), top = y + h - size + Math.round(drop * size);
+			g.scissor(x, y, x + colW, y + h);
+			// A row of flames, each a few frames apart so they don't move together.
+			for (int i = 0, fx = x - 6; fx < x + colW; i++, fx += size - 4) {
+				g.push();
+				g.translate(fx, top);
+				g.scale(size / 16f);
+				g.region(FIRE, 0, 0, 16, 16, 0, (frame + i * 11) % 32 * 16, 16, 512, alpha << 24 | 0xFFFFFF);
+				g.pop();
+			}
+			g.endScissor();
+		}
+		y += h + 5;
 	}
 
 	/** The crosshair on a sample of sky and ground. */
