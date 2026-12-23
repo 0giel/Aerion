@@ -13,6 +13,7 @@ import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.sounds.SoundSource;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.ButtonLook;
 import pl.aerion.mod.Colors;
@@ -28,13 +29,13 @@ import pl.aerion.mod.platform.Gfx;
 
 /**
  * Once, on the first title screen (or the first world, when the game goes straight into one): a
- * short first setup in three steps (theme and look, a ready set of HUD modules, the few keys
- * that open everything else). Each choice works at once; "Skip" leaves the rest as it is.
+ * short first setup in four steps (theme and look, a ready set of HUD modules, the volume, and
+ * a summary with the few keys that open everything else). Each choice works at once; "Skip" leaves the rest as it is.
  * Remembered in `aerion-mod/guide-seen`, beside `hud.json`, so one look is enough for every
  * instance.
  */
 public final class GuidePage implements Page {
-	private static final int W = 300, ROW = 19, STEPS = 3;
+	private static final int W = 300, ROW = 17, STEPS = 4;
 
 	private record Hit(int x, int y, int w, int h, Runnable action) {}
 
@@ -58,6 +59,10 @@ public final class GuidePage implements Page {
 	/** The HUD set picked ("keep": as it was) and the modules' state before, to put back. */
 	private String hudSet = "keep";
 	private Map<String, Boolean> before;
+	/** The volume slider being dragged: its key, left edge and width, in units. */
+	private String sliding;
+	private int slideX, slideW;
+	private boolean optionsChanged;
 
 	private GuidePage(boolean fromTitle) {
 		this.fromTitle = fromTitle;
@@ -157,10 +162,11 @@ public final class GuidePage implements Page {
 		List<Step> keys = steps();
 		// One height for every step, so the window doesn't jump between them.
 		int themeRows = t == null || t.choices.isEmpty() ? 0 : (t.choices.size() + 4) / 5;
-		int lookH = 22 + (themeRows > 0 ? 12 + themeRows * 30 : 0) + 12 + 18 + 18;
+		int lookH = 22 + (themeRows > 0 ? 12 + themeRows * 30 : 0) + 12 + 18 + 14;
 		int hudH = 22 + 2 * 52 + 14;
-		int keysH = 22 + keys.size() * ROW + 24;
-		int h = 46 + Math.max(lookH, Math.max(hudH, keysH)) + 30, y0 = (unitsH - h) / 2;
+		int soundH = 22 + 3 * 30;
+		int doneH = 22 + 4 * 13 + 8 + keys.size() * ROW;
+		int h = 46 + Math.max(Math.max(lookH, hudH), Math.max(soundH, doneH)) + 30, y0 = (unitsH - h) / 2;
 		g.push();
 		g.scale(1f / toUnits);
 		Gfx.pixels(p);
@@ -176,13 +182,14 @@ public final class GuidePage implements Page {
 				Draw.rounded(g, dx, y0 + 15, dw, 6, r(3), i == step ? accent : control);
 				dx += dw + 4;
 			}
-			String[] names = {"aerion.setup.look", "aerion.setup.hud", "aerion.setup.keys"};
+			String[] names = {"aerion.setup.look", "aerion.setup.hud", "aerion.setup.sound", "aerion.setup.done"};
 			Txt.draw(g, (step + 1) + "/" + STEPS + " · " + Lang.tr(names[step]), x0 + 12, y0 + 34, 7, muted);
 			int y = y0 + 46;
 			switch (step) {
 				case 0 -> lookStep(g, t, x0 + 12, y);
 				case 1 -> hudStep(g, x0 + 12, y);
-				default -> keysStep(g, keys, x0 + 12, y);
+				case 2 -> soundStep(g, x0 + 12, y);
+				default -> doneStep(g, t, keys, x0 + 12, y);
 			}
 			buttons(g, x0, y0 + h - 26);
 		} finally {
@@ -226,6 +233,8 @@ public final class GuidePage implements Page {
 			Txt.center(g, Lang.tr("aerion.choice." + id), cx + cw / 2f, y + 8, 7.5f, on ? accentText : text);
 			if (!on) hit(cx, y, cw, 16, () -> setLook(id));
 		}
+		// What the picked style is like, in one line.
+		Txt.draw(g, fit(Lang.tr("aerion.setup.styleDesc." + look), inner, 7), x, y + 24, 7, muted);
 	}
 
 	private static void setLook(String id) {
@@ -289,22 +298,95 @@ public final class GuidePage implements Page {
 		AerionClient.saveHud();
 	}
 
-	/** Step 3: the few keys that open everything else. */
-	private void keysStep(Gfx g, List<Step> steps, int x, int y) {
-		Txt.draw(g, Lang.tr("aerion.guide.hint"), x, y + 4, 7, muted);
+	/** Step 3: the game's volume, its music, and the Aerion menu's own sounds. */
+	private void soundStep(Gfx g, int x, int y) {
+		Txt.draw(g, Lang.tr("aerion.setup.soundHint"), x, y + 4, 7, muted);
+		y += 18;
+		var options = Minecraft.getInstance().options;
+		slider(g, "master", Lang.tr("aerion.setup.vol.master"), (int) Math.round(options.getSoundSourceVolume(SoundSource.MASTER) * 100), x, y);
+		slider(g, "music", Lang.tr("aerion.setup.vol.music"), (int) Math.round(options.getSoundSourceVolume(SoundSource.MUSIC) * 100), x, y + 30);
+		slider(g, "menu", Lang.tr("aerion.setup.vol.menu"), menuVolume(), x, y + 60);
+	}
+
+	private static int menuVolume() {
+		HudConfig cfg = AerionClient.hud();
+		if (cfg == null) return 40;
+		if ("soundsOff".equals(HudConfig.opt(cfg.feature("menus"), "sounds", "soundsSoft"))) return 0;
+		try {
+			return Math.max(0, Math.min(100, Integer.parseInt(HudConfig.opt(cfg.feature("menus"), "soundVolume", "40"))));
+		} catch (NumberFormatException e) {
+			return 40;
+		}
+	}
+
+	private void slider(Gfx g, String id, String label, int value, int x, int y) {
+		int w = W - 24;
+		String shown = value + "%";
+		Txt.draw(g, label, x, y + 4, 8, text);
+		Txt.draw(g, shown, x + w - Txt.width(shown, 8), y + 4, 8, accent);
+		float f = value / 100f;
+		boolean hot = id.equals(sliding) || over(x, y + 10, w, 14);
+		Draw.slider(g, x, y + 16, w, 4, f, 9, control, accent, hot ? 0xFFFFFFFF : accent);
+		hit(x, y + 10, w, 14, () -> {
+			sliding = id;
+			slideX = x;
+			slideW = w;
+			slideTo(mouseUx);
+		});
+	}
+
+	/** Sets the dragged slider from the pointer (units); the game's options are saved on release. */
+	private void slideTo(double ux) {
+		if (sliding == null) return;
+		int v = (int) Math.round(Math.max(0, Math.min(1, (ux - slideX) / slideW)) * 20) * 5;
+		var options = Minecraft.getInstance().options;
+		switch (sliding) {
+			case "master" -> {
+				options.getSoundSourceOptionInstance(SoundSource.MASTER).set(v / 100.0);
+				optionsChanged = true;
+			}
+			case "music" -> {
+				options.getSoundSourceOptionInstance(SoundSource.MUSIC).set(v / 100.0);
+				optionsChanged = true;
+			}
+			default -> {
+				HudConfig cfg = AerionClient.hud();
+				if (cfg == null) return;
+				MenuBase.setOption(cfg.feature("menus"), "soundVolume", String.valueOf(v));
+				if (v > 0 && "soundsOff".equals(HudConfig.opt(cfg.feature("menus"), "sounds", "soundsSoft"))) MenuBase.setOption(cfg.feature("menus"), "sounds", "soundsSoft");
+				if (v == 0) MenuBase.setOption(cfg.feature("menus"), "sounds", "soundsOff");
+			}
+		}
+	}
+
+	/** Step 4: what was picked, and the few keys that open everything else. */
+	private void doneStep(Gfx g, Theme t, List<Step> steps, int x, int y) {
+		Txt.draw(g, Lang.tr("aerion.setup.doneHint"), x, y + 4, 7, muted);
 		y += 16;
+		var options = Minecraft.getInstance().options;
+		String[][] rows = {
+			{"aerion.sec.theme", t != null ? t.name : "—"},
+			{"aerion.setup.style", Lang.tr("aerion.choice." + pl.aerion.mod.MenuLook.look())},
+			{"aerion.setup.hud", Lang.tr("aerion.setup.set." + hudSet)},
+			{"aerion.setup.vol.master", Math.round(options.getSoundSourceVolume(SoundSource.MASTER) * 100) + "%"},
+		};
+		for (String[] r : rows) {
+			Icons.draw(g, "check", x, y + 1, 8, accent);
+			Txt.draw(g, Lang.tr(r[0]), x + 12, y + 5, 7.5f, muted);
+			Txt.draw(g, fit(r[1], W / 2 - 20, 7.5f), x + W / 2 - 20, y + 5, 7.5f, text);
+			y += 13;
+		}
+		y += 8;
 		// The keys in one column of chips, as wide as the widest, the words beside them.
 		int chipW = 0;
-		for (Step s : steps) chipW = Math.max(chipW, Math.round(Txt.width(s.key, 8)) + 12);
+		for (Step s : steps) chipW = Math.max(chipW, Math.round(Txt.width(s.key, 7.5f)) + 12);
 		chipW = Math.min(chipW, W / 2);
 		for (Step s : steps) {
-			Draw.rounded(g, x, y, chipW, 15, r(3), control);
-			Txt.center(g, fit(s.key, chipW - 6, 8), x + chipW / 2f, y + 7.5f, 8, text);
-			Txt.draw(g, fit(s.text, W - chipW - 32, 8), x + 8 + chipW, y + 7.5f, 8, text);
+			Draw.rounded(g, x, y, chipW, 14, r(3), control);
+			Txt.center(g, fit(s.key, chipW - 6, 7.5f), x + chipW / 2f, y + 7, 7.5f, text);
+			Txt.draw(g, fit(s.text, W - chipW - 32, 7.5f), x + 8 + chipW, y + 7, 7.5f, text);
 			y += ROW;
 		}
-		List<String> lines = wrap(Lang.tr("aerion.guide.layout"), W - 24, 7);
-		for (int l = 0; l < Math.min(2, lines.size()); l++) Txt.draw(g, lines.get(l), x, y + 5 + l * 9, 7, muted);
 	}
 
 	/** Skip on the left; Back and the one loud button (Next, or Open the menu at the end) on the right. */
@@ -390,10 +472,25 @@ public final class GuidePage implements Page {
 	}
 
 	@Override
-	public void dragged(double x, double y, int screenW, int screenH) {}
+	public void dragged(double x, double y, int screenW, int screenH) {
+		if (sliding == null) return;
+		mouseUx = (float) (x * toUnits);
+		slideTo(mouseUx);
+	}
 
 	@Override
-	public void released() {}
+	public void released() {
+		if (sliding == null) return;
+		if (sliding.equals("menu")) {
+			AerionClient.saveHud();
+			MenuSounds.click();
+		}
+		sliding = null;
+		if (optionsChanged) {
+			Features.saveOptions();
+			optionsChanged = false;
+		}
+	}
 
 	@Override
 	public void scrolled(double x, double y, double amount) {}

@@ -1560,5 +1560,17 @@
  "aerion.setup.next": "Weiter",
  "aerion.setup.back": "Zurück",
  "aerion.setup.again": "Ersteinrichtung",
- "aerion.setup.againHint": "Design, Stil und HUD-Set neu."
+ "aerion.setup.againHint": "Design, Stil und HUD-Set neu.",
+ "aerion.setup.sound": "Ton",
+ "aerion.setup.done": "Fertig",
+ "aerion.setup.soundHint": "Wie laut soll es sein? Du kannst es später in den Spieloptionen ändern.",
+ "aerion.setup.vol.master": "Spiellautstärke",
+ "aerion.setup.vol.music": "Musik",
+ "aerion.setup.vol.menu": "Aerion-Menütöne",
+ "aerion.setup.doneHint": "Alles bereit. Das hast du gewählt, und diese Tasten solltest du kennen.",
+ "aerion.setup.styleDesc.lookTheme": "Design: die Farben des Designs, leicht durchsichtig.",
+ "aerion.setup.styleDesc.lookGlass": "Glas: durchsichtig und modern, mit hellen Kanten.",
+ "aerion.setup.styleDesc.lookSolid": "Voll: volle Farbe, nichts scheint durch.",
+ "aerion.setup.styleDesc.lookBlocky": "Vanilla: grau und eckig, wie Minecrafts eigene Bildschirme.",
+ "aerion.setup.styleDesc.lookNeon": "Neon: dunkel, mit Kanten in deiner Farbe."
 }
