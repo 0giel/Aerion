@@ -619,8 +619,10 @@ abstract class MenuBase extends MenuData {
 
 
 	/** Height of the sidebar's entries with their headings, and of the player at its foot. */
-	static final int NAV_H = 272, FOOT_H = 32;
+	static final int FOOT_H = 32;
 	boolean navCompact;
+	/** The sidebar's row height: lower in a low window, so every row fits. */
+	int navRowH = 16;
 
 	static final String VERSION = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("aerion")
 			.map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("");

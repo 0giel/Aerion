@@ -51,7 +51,8 @@ abstract class MenuPages extends MenuModulePages {
 			String group = menusCard(o.key);
 			if (!group.equals(card)) {
 				card = group;
-				beginCard(Lang.tr("aerion.sec." + group));
+				// Only the menu's look is left of its card here: the rest is on the Settings page.
+				beginCard(Lang.tr("aerion.sec." + (group.equals("aerionMenu") ? "menuStyle" : group)));
 			}
 			if (!backgroundUses(menus, o.key) || menuSetting(o.key)) continue;
 			option(menus, o, "menus");
@@ -65,13 +66,27 @@ abstract class MenuPages extends MenuModulePages {
 	 * Aerion's own settings in one place: how the menu opens and sounds, then the first setup
 	 * again and the keys. The looks stay on the game look page.
 	 */
+	/** Which card of the Settings page a menu option is on. */
+	static String settingsCard(String key) {
+		return switch (key) {
+			case "layout", "scale", "panel" -> "menuWindow";
+			case "openAnim", "animSpeed" -> "menuOpen";
+			case "sounds", "soundVolume" -> "menuSounds";
+			case "onlyUsed" -> "performance";
+			default -> "behavior";
+		};
+	}
+
 	void settingsPage() {
 		JsonObject menus = AerionClient.hud().feature("menus");
-		beginCard(Lang.tr("aerion.sec.aerionMenu"));
-		for (Option o : OPTIONS.get("menus")) {
-			if (menuSetting(o.key) && backgroundUses(menus, o.key)) option(menus, o, "menus");
+		// One small card per thing: the window, how it opens, its sounds, what it does, loading.
+		for (String card : new String[] {"menuWindow", "menuOpen", "menuSounds", "behavior", "performance"}) {
+			beginCard(Lang.tr("aerion.sec." + card));
+			for (Option o : OPTIONS.get("menus")) {
+				if (menuSetting(o.key) && settingsCard(o.key).equals(card) && backgroundUses(menus, o.key)) option(menus, o, "menus");
+			}
+			endCard();
 		}
-		endCard();
 		beginCard(Lang.tr("aerion.sec.general"));
 		beginRow("settingsMore");
 		int w = (colW - 4) / 2;

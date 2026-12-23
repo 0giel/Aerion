@@ -70,13 +70,13 @@ abstract class MenuLayouts extends MenuNav {
 	void cardsTabs(int left, int top, int winW) {
 		Theme t = AerionClient.theme();
 		Logo.draw(g, t, left + 9, top + 6, 12);
-		Section[] tabs = {Section.HUD, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.MIRRORS, Section.KEYS, Section.ADD, Section.GAME, Section.INVENTORY, Section.LOOK, Section.CLOUD, Section.SETTINGS};
-		String[] icons = {"features", "sounds", "waypoints", "schematics", "mirrors", "keys", "addMods", "brush", "inventory", "look", "cloud", "settings"};
-		if (!GameMods.available()) {
-			// Cloud (last) first, so the Add mods tab's place is still right.
-			tabs = without(without(tabs, 10), 6);
-			icons = without(without(icons, 10), 6);
-		}
+		// In the sidebar's order: modules, looks, you, the world, extras.
+		Section[] all = {Section.HUD, Section.GAME, Section.INVENTORY, Section.LOOK, Section.KEYS, Section.SETTINGS, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.ADD, Section.CLOUD, Section.MIRRORS};
+		List<Section> shown = new ArrayList<>();
+		for (Section s : all) if ((s != Section.ADD && s != Section.CLOUD) || GameMods.available()) shown.add(s);
+		Section[] tabs = shown.toArray(new Section[0]);
+		String[] icons = new String[tabs.length];
+		for (int i = 0; i < tabs.length; i++) icons[i] = tabs[i] == Section.HUD ? "features" : navIcon(tabs[i]);
 		String[] labels = new String[tabs.length];
 		int tx = left + 14 + Logo.width(12), room = left + winW - 26 - tx, full = 0;
 		for (int i = 0; i < tabs.length; i++) {

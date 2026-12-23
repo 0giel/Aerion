@@ -345,12 +345,41 @@ abstract class MenuNav extends MenuMods {
 		g.endScissor();
 		g.fill(left + 6, top, left + SIDE, top + h, side);
 		Logo.draw(g, AerionClient.theme(), left + 9, top + 8, 13);
-		// A low window can't hold everything: first the player at the foot goes, then the headings.
-		int need = NAV_H + (newLayout() && !live() ? 18 : 0) + (GameMods.available() ? 36 : 0);
-		boolean foot = h >= need + FOOT_H;
-		navCompact = h < need;
-		int gap = navCompact ? 0 : 5;
+		// The list in five groups, as the side panel's tabs: modules, looks, you, the world, extras.
+		List<Object[]> rows = new ArrayList<>();
+		navGroupRow(rows, "aerion.navhead.mods");
+		if (newLayout() && !live()) rows.add(new Object[] {Section.START, "layout", "aerion.nav.start"});
+		rows.add(new Object[] {Section.HUD, "fps", "aerion.nav.hud"});
+		rows.add(new Object[] {Section.PROFILES, "packs", "aerion.nav.profiles"});
+		rows.add(new Object[] {Section.FEATURES, "features", "aerion.nav.features"});
+		navGroupRow(rows, "aerion.navhead.look");
+		rows.add(new Object[] {Section.GAME, "brush", "aerion.nav.game"});
+		rows.add(new Object[] {Section.INVENTORY, "inventory", "aerion.nav.inventory"});
+		rows.add(new Object[] {Section.LOOK, "look", "aerion.nav.look"});
+		navGroupRow(rows, "aerion.live.group.you");
+		if (GameMods.available()) rows.add(new Object[] {Section.SKINS, "skinLayers", "aerion.nav.skins"});
+		rows.add(new Object[] {Section.KEYS, "keys", "aerion.nav.keys"});
+		rows.add(new Object[] {Section.SETTINGS, "settings", "aerion.nav.settings"});
+		navGroupRow(rows, "aerion.live.group.world");
+		rows.add(new Object[] {Section.SOUNDS, "sounds", "aerion.nav.sounds"});
+		rows.add(new Object[] {Section.WAYPOINTS, "waypoints", "aerion.nav.waypoints"});
+		rows.add(new Object[] {Section.SCHEMATICS, "schematics", "aerion.nav.schematics"});
+		navGroupRow(rows, "aerion.live.group.extras");
+		if (GameMods.available()) rows.add(new Object[] {Section.ADD, "addMods", "aerion.nav.addMods"});
+		if (pl.aerion.mod.features.GameCloud.usable()) rows.add(new Object[] {Section.CLOUD, "cloud", "aerion.nav.cloud"});
+		rows.add(new Object[] {Section.MIRRORS, "mirrors", "aerion.nav.mirrors"});
+		int items = 0, heads = 0;
+		for (Object[] r : rows) if (r.length == 1) heads++; else items++;
+		// A low window can't hold everything: first the player at the foot goes, then the headings,
+		// then the rows get lower (never under 12), so the last one still shows.
+		int full = 30 + 18 + 5 + heads * 10 + (heads - 1) * 5 + items * 18;
+		boolean foot = h >= full + FOOT_H;
+		navCompact = h < full;
+		// Without headings the groups are still apart: a thin line in a small gap.
+		int gap = navCompact ? 4 : 5;
 		int nx = left + 5, ny = top + (navCompact ? 26 : 30);
+		int room = top + h - (foot ? FOOT_H : 4) - (ny + 18) - (heads - 1) * gap;
+		navRowH = navCompact ? Math.max(12, Math.min(16, room / Math.max(1, items) - 2)) : 16;
 		if (animationsOn() && navTargetY >= 0) {
 			navY = navY < 0 ? navTargetY : navY + (navTargetY - navY) * Math.min(1f, dt * 14f);
 			if (Math.abs(navTargetY - navY) < 0.3f) navY = navTargetY;
@@ -358,29 +387,23 @@ abstract class MenuNav extends MenuMods {
 		// Layers, bottom to top: the rows lit under the pointer, the accent block, icons and names.
 		navTop.clear();
 		ny = navSearch(nx, ny) + gap;
-		ny = navHead(nx, ny, "aerion.navhead.mods");
-		if (newLayout() && !live()) ny = navItem(nx, ny, Section.START, "layout", "aerion.nav.start");
-		ny = navItem(nx, ny, Section.HUD, "fps", "aerion.nav.hud");
-		ny = navItem(nx, ny, Section.PROFILES, "packs", "aerion.nav.profiles");
-		ny = navItem(nx, ny, Section.FEATURES, "features", "aerion.nav.features") + gap;
-		ny = navHead(nx, ny, "aerion.navhead.tools");
-		ny = navItem(nx, ny, Section.SOUNDS, "sounds", "aerion.nav.sounds");
-		ny = navItem(nx, ny, Section.WAYPOINTS, "waypoints", "aerion.nav.waypoints");
-		ny = navItem(nx, ny, Section.SCHEMATICS, "schematics", "aerion.nav.schematics");
-		if (pl.aerion.mod.features.GameCloud.usable()) ny = navItem(nx, ny, Section.CLOUD, "cloud", "aerion.nav.cloud");
-		ny = navItem(nx, ny, Section.MIRRORS, "mirrors", "aerion.nav.mirrors");
-		ny = navItem(nx, ny, Section.KEYS, "keys", "aerion.nav.keys");
-		if (GameMods.available()) ny = navItem(nx, ny, Section.ADD, "addMods", "aerion.nav.addMods");
-		ny += gap;
-		ny = navHead(nx, ny, "aerion.navhead.look");
-		ny = navItem(nx, ny, Section.GAME, "brush", "aerion.nav.game");
-		ny = navItem(nx, ny, Section.INVENTORY, "inventory", "aerion.nav.inventory");
-		ny = navItem(nx, ny, Section.LOOK, "look", "aerion.nav.look");
-		if (GameMods.available()) ny = navItem(nx, ny, Section.SKINS, "skinLayers", "aerion.nav.skins");
-		navItem(nx, ny + gap, Section.SETTINGS, "settings", "aerion.nav.settings");
-		if (animationsOn() && navY >= 0) block(nx + 2, Math.round(navY) + 1, 14, 14, accent);
+		boolean firstHead = true;
+		for (Object[] r : rows) {
+			if (r.length == 1) {
+				if (!firstHead) {
+					if (navCompact) g.fill(nx + 4, ny + 1, nx + SIDE - 14, ny + 2, Colors.alpha(muted, 0x40));
+					ny += gap;
+				}
+				firstHead = false;
+				ny = navHead(nx, ny, (String) r[0]);
+			} else {
+				ny = navItem(nx, ny, (Section) r[0], (String) r[1], (String) r[2]);
+			}
+		}
+		if (animationsOn() && navY >= 0) block(nx + 2, Math.round(navY) + 1, 14, navRowH - 2, accent);
 		for (Runnable r : navTop) r.run();
 		navTop.clear();
+		navRowH = 16;
 		if (!foot) return;
 		if (live()) {
 			// As on the panel: the one loud button, to the HUD layout.
@@ -407,6 +430,11 @@ abstract class MenuNav extends MenuMods {
 		String name = Minecraft.getInstance().getUser().getName();
 		Txt.draw(g, ellipsize(name, SIDE - 36), left + 30, py + 6, TEXT, text);
 		Txt.draw(g, "Aerion " + VERSION, left + 30, py + 15, 6f, muted);
+	}
+
+	/** A group's heading in the sidebar's list (a row with only its name key). */
+	static void navGroupRow(List<Object[]> rows, String key) {
+		rows.add(new Object[] {key});
 	}
 
 	int navHead(int nx, int ny, String key) {
@@ -646,7 +674,7 @@ abstract class MenuNav extends MenuMods {
 
 	/** One sidebar entry: `count` (may be empty) stands at its right end. */
 	int navEntry(int nx, int ny, String key, boolean on, String icon, String label, String count, Runnable go) {
-		int w = SIDE - 10, h = 16;
+		int w = SIDE - 10, h = navRowH;
 		boolean over = inside(nx, ny, w, h);
 		float glow = ease(key, over ? 1 : 0);
 		// As in the launcher: the open section's icon sits on an accent block (it slides there), its
@@ -655,11 +683,11 @@ abstract class MenuNav extends MenuMods {
 		if (on) navTargetY = ny;
 		float cover = slide ? Math.max(0f, 1f - Math.abs(navY - ny) / (h + 2f)) : on ? 1f : 0f;
 		if (glow > 0) Draw.rounded(g, nx, ny, w, h, 3, Colors.alpha(control, Math.round(255 * glow)));
-		if (on && !slide) block(nx + 2, ny + 1, 14, 14, accent);
+		if (on && !slide) block(nx + 2, ny + 1, 14, h - 2, accent);
 		int iconColor = Colors.mix(over ? text : muted, accentText, cover), nameColor = on || over ? text : muted;
 		float cw = count.isEmpty() ? 0 : Txt.width(count, SMALL) + 6;
 		navTop.add(() -> {
-			Icons.draw(g, icon, nx + 5, ny + 3, 10, iconColor);
+			Icons.draw(g, icon, nx + 5, ny + (h - 10) / 2f, 10, iconColor);
 			Txt.draw(g, ellipsize(label, Math.round(w - 22 - cw)), nx + 19, ny + h / 2f, TEXT, nameColor);
 			if (!count.isEmpty()) Txt.draw(g, count, nx + w - cw, ny + h / 2f, SMALL, muted);
 		});
