@@ -43,6 +43,7 @@ jobs:
           out="release/mod-v$VERSION"
           mkdir -p "$out"
           for dir in mod/v*/; do
+            [ -f "$dir/gradle.properties" ] || continue # v26_shared has no jar of its own
             mc=$(sed -n 's/^minecraft_version=//p' "$dir/gradle.properties")
             jar=$(ls "$dir"build/libs/aerion-ui-*[0-9].jar | grep -v -- '-sources' | head -1)
             cp "$jar" "src-tauri/resources/aerion-ui-$mc.jar"

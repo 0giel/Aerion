@@ -92,6 +92,16 @@ has no field for a feature; the registry dump's `problems` lists missing texts a
 The settings search finds a new row by itself. A block holding several settings marks each one
 `data-search-row` so the search can show them one by one.
 
+## A launcher command (Rust called from the interface)
+
+1. A function in `src-tauri/src/commands/<area>.rs` with `#[tauri::command]` and
+   `#[specta::specta]`; the work itself belongs in `crates/launcher-core` (no Tauri there).
+2. Its name in `collect_commands![…]` in `src-tauri/src/lib.rs`.
+3. `cargo test -p aerion export_bindings -- --ignored`: `commands.<name>` and its types appear in
+   `src/lib/bindings.ts`; call it from a store or page.
+4. A new error code (`Error` in `crates/launcher-core/src/error.rs`) needs `errors.<code>` in the
+   i18n files; `dictionaries.test.ts` fails without it.
+
 ## A launcher page
 
 1. The page id in `Page` (`src/lib/stores/router.svelte.ts`) and its lazy import in the `pages`
@@ -101,3 +111,29 @@ The settings search finds a new row by itself. A block holding several settings 
    and `nav.<id>` text. Both menus (`Nav.svelte`, `NavClean.svelte`) read that list; what they share
    (current page, springs, the sliding highlight) is in `components/navShared.svelte.ts`.
 4. Texts in the i18n files; new UI follows the theme's CSS variables (no fixed colours or radii).
+
+## A Minecraft version
+
+Each version is a Gradle project that builds one jar: `mod/v<version>` (Aerion) and
+`mod/screens_v<version>` (Aerion Screens), with `minecraft_version` and `minecraft_range` in its
+`gradle.properties`. All of them compile `mod/common`; 26.3 and 26.4 also compile
+`mod/v26_shared` (and `mod/screens_v26_shared`): version code that is the same for both. A file
+that differs between them lives in each version's folder; when a shared file needs a change for
+one version only, move it back into both folders.
+
+1. Copy the closest version's two folders, set `gradle.properties`, add both to
+   `mod/settings.gradle`; for a 26.x version, add it to the `v26_shared` lists in
+   `mod/build.gradle` if that code still fits.
+2. Make it compile: the differences sit in `platform/*` (drawing, input, the game's screens) and
+   `mixin/version/*`, listed in the version's `aerion.mixins.json`.
+3. Launcher: the version in `GAME_VERSIONS` (`crates/launcher-core/src/aerion_mod.rs`) and its jar
+   in `AERION_MOD_JARS` (`src-tauri/src/state.rs`). `scripts/build-mod.sh` and the mod release
+   workflow pick the new folder up by themselves.
+4. Test it in the game: a world, the menu (all tabs), the HUD editor.
+
+## Mod texts
+
+English and Polish live in `mod/common/.../Lang.java`, German in
+`mod/common/src/main/resources/assets/aerion/lang/de_de.json`. `src/lib/i18n/modTexts.test.ts`
+fails when a text lacks a language, German keeps a text the mod no longer has, or a language
+changes the `{placeholders}`.

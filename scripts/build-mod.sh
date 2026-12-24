@@ -31,6 +31,7 @@ mkdir -p src-tauri/resources
 rm -f src-tauri/resources/aerion-ui*.jar
 # One jar per Minecraft version (the remapped one for obfuscated versions).
 for dir in mod/v*/; do
+  [ -f "$dir/gradle.properties" ] || continue # v26_shared: code shared by versions, no jar of its own
   mc=$(sed -n 's/^minecraft_version=//p' "$dir/gradle.properties")
   jar=$(ls "$dir"build/libs/aerion-ui-*[0-9].jar | grep -v -- '-sources' | head -1)
   cp "$jar" "src-tauri/resources/aerion-ui-$mc.jar"
@@ -41,6 +42,7 @@ done
 mkdir -p release/screens
 rm -f release/screens/aerion-screens-*.jar
 for dir in mod/screens_v*/; do
+  [ -f "$dir/gradle.properties" ] || continue
   mc=$(grep '^minecraft_version=' "$dir"gradle.properties | cut -d= -f2)
   jar=$(ls "$dir"build/libs/aerion-screens-*[0-9].jar | grep -v -- '-sources' | head -1)
   cp "$jar" "release/screens/aerion-screens-$mc.jar"

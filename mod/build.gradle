@@ -12,6 +12,10 @@ subprojects {
 
 	afterEvaluate {
 		boolean screens = project.name.startsWith('screens_')
+		// 26.3 and 26.4 share the version code that is the same for both (v26_shared, screens_v26_shared);
+		// a file that differs lives in each version's own folder instead.
+		if (project.name in ['v26_3', 'v26_4']) sourceSets.main.java.srcDir rootProject.file('v26_shared/src/main/java')
+		if (project.name in ['screens_v26_3', 'screens_v26_4']) sourceSets.main.java.srcDir rootProject.file('screens_v26_shared/src/main/java')
 		if (screens) {
 			// Aerion Screens: the protocol, the relay and the windows themselves.
 			sourceSets.main.java.srcDir rootProject.file('screens/src/main/java')
