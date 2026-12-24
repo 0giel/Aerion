@@ -26,6 +26,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
             app::app_info,
+            app::computer_info,
             app::get_settings,
             app::default_settings,
             app::auto_java_plan,

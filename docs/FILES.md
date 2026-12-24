@@ -66,7 +66,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/hud/ProfileBar.svelte`, `ModulePanel.svelte`, `FeaturePanel.svelte` | The HUD page's profile bar, the picked module's settings, the game features |
 | `lib/hud/modules.ts`, `StyleFields.svelte` | HUD module data (fields, samples, presets) and the style editor |
 | `lib/pages/Settings.svelte` | Settings page: the jump list and its sections |
-| `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts` |
+| `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts`; `ComputerCard.svelte` is the "Your computer" card under About |
 | `lib/dashboard/` | Experimental widgets |
 
 ## `mod`

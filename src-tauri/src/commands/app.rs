@@ -65,6 +65,13 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
     })
 }
 
+/// The computer summary at the bottom of Settings (system, processor, memory, graphics card).
+#[tauri::command]
+#[specta::specta]
+pub async fn computer_info() -> CmdResult<launcher_core::util::sys::ComputerInfo> {
+    Ok(launcher_core::util::sys::computer_info().await)
+}
+
 /// Where theme videos are served from on Linux and macOS (see `media_server`); none on
 /// Windows, whose window plays them from the `themeasset` scheme.
 #[tauri::command]

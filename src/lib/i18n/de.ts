@@ -1086,6 +1086,16 @@ const de: Dict = {
       "Verwendet Tauri, Svelte, Rust-Crates, Symbole von Phosphor (MIT) und Lucide (ISC) und die Schrift Unbounded (SIL OFL 1.1). Spieldateien werden von Mojangs Servern geladen.",
     licenses: "Lizenzen der Symbole und der Schrift",
     userAgent: "Netzwerkkennung",
+    computer: {
+      title: "Dein Computer",
+      hint: "Worauf der Launcher läuft. Kopiere es, wenn du ein Problem meldest.",
+      system: "System",
+      cpu: "Prozessor",
+      cores: { one: "{n} Kern", other: "{n} Kerne" },
+      memory: "Arbeitsspeicher",
+      gb: "{n} GB",
+      gpu: "Grafikkarte",
+    },
   },
   themeEditor: {
     previewNote: "Diese Bedienelemente zeigen nur das Thema; hier ändert sich nichts an deinem Launcher.",

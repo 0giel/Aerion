@@ -280,7 +280,8 @@ fn amdgpu() -> Option<GpuInfo> {
     None
 }
 
-async fn gpu() -> Option<GpuInfo> {
+/// The graphics card the performance page and the computer summary show (NVIDIA, then AMD).
+pub(crate) async fn gpu() -> Option<GpuInfo> {
     if let Some(g) = nvidia().await {
         return Some(g);
     }

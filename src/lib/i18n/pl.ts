@@ -1067,6 +1067,16 @@ const pl: Dict = {
       "Wykorzystuje Tauri, Svelte, biblioteki Rust, ikony Phosphor (MIT) i Lucide (ISC) oraz krój Unbounded (SIL OFL 1.1). Pliki gry są pobierane z serwerów Mojang.",
     licenses: "Licencje ikon i kroju pisma",
     userAgent: "Identyfikacja w sieci",
+    computer: {
+      title: "Twój komputer",
+      hint: "Na czym działa launcher. „Kopiuj” przyda się przy zgłaszaniu problemu.",
+      system: "System",
+      cpu: "Procesor",
+      cores: { one: "{n} rdzeń", few: "{n} rdzenie", many: "{n} rdzeni", other: "{n} rdzenia" },
+      memory: "Pamięć RAM",
+      gb: "{n} GB",
+      gpu: "Karta graficzna",
+    },
   },
   themeEditor: {
     previewNote: "Te przyciski tylko pokazują motyw w działaniu — niczego w launcherze nie zmieniają.",

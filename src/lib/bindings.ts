@@ -8,6 +8,8 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	appInfo: () => __TAURI_INVOKE<AppInfo_Serialize>("app_info"),
+	/**  The computer summary at the bottom of Settings (system, processor, memory, graphics card). */
+	computerInfo: () => __TAURI_INVOKE<ComputerInfo_Serialize>("computer_info"),
 	getSettings: () => __TAURI_INVOKE<Settings_Serialize>("get_settings"),
 	/**  The settings a new install starts with: what "reset to default" puts back. */
 	defaultSettings: () => __TAURI_INVOKE<Settings_Serialize>("default_settings"),
@@ -728,6 +730,37 @@ export type CloudWorld_Serialize = {
 	/**  The world's name in the game, when it is on this computer. */
 	name: string | null,
 	state: WorldSync,
+};
+
+/**  What the computer is, shown at the bottom of Settings and copied into bug reports. */
+export type ComputerInfo = ComputerInfo_Serialize | ComputerInfo_Deserialize;
+
+/**  What the computer is, shown at the bottom of Settings and copied into bug reports. */
+export type ComputerInfo_Deserialize = {
+	/**  The system with its version, e.g. "Linux (Ubuntu 24.04)" or "Windows 11 Home". */
+	system: string,
+	/**  The processor's name ("" when unknown). */
+	cpu: string,
+	/**  Logical cores. */
+	cores: number,
+	/**  Physical memory in MiB. */
+	memoryMb: number,
+	/**  The graphics card, when its driver tells (NVIDIA or AMD). */
+	gpu?: string | null,
+};
+
+/**  What the computer is, shown at the bottom of Settings and copied into bug reports. */
+export type ComputerInfo_Serialize = {
+	/**  The system with its version, e.g. "Linux (Ubuntu 24.04)" or "Windows 11 Home". */
+	system: string,
+	/**  The processor's name ("" when unknown). */
+	cpu: string,
+	/**  Logical cores. */
+	cores: number,
+	/**  Physical memory in MiB. */
+	memoryMb: number,
+	/**  The graphics card, when its driver tells (NVIDIA or AMD). */
+	gpu: string | null,
 };
 
 export type ContentEntry = ContentEntry_Serialize | ContentEntry_Deserialize;

@@ -1006,6 +1006,16 @@ const en = {
       "Uses Tauri, Svelte, Rust crates, icons from Phosphor (MIT) and Lucide (ISC) and the Unbounded typeface (SIL OFL 1.1). Game files are downloaded from Mojang's servers.",
     licenses: "Licences of the icons and typeface",
     userAgent: "Network identity",
+    computer: {
+      title: "Your computer",
+      hint: "What the launcher runs on. Copy it when you report a problem.",
+      system: "System",
+      cpu: "Processor",
+      cores: { one: "{n} core", other: "{n} cores" },
+      memory: "Memory (RAM)",
+      gb: "{n} GB",
+      gpu: "Graphics card",
+    },
   },
   themeEditor: {
     previewNote: "These controls only show the theme; nothing here changes your launcher.",

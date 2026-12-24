@@ -6,6 +6,7 @@
   import Logo from "../../components/Logo.svelte";
   import { app } from "../../stores/app.svelte";
   import { t } from "../../i18n/index.svelte";
+  import ComputerCard from "./ComputerCard.svelte";
 
   // The full licence texts are only loaded when someone opens them.
   let licenseText = $state("");
@@ -47,6 +48,7 @@
     {t("settings.userAgent")}: <code class="selectable">{app.info?.userAgent}</code>
   </p>
 </section>
+<ComputerCard />
 
 <style>
   .about .logo {
