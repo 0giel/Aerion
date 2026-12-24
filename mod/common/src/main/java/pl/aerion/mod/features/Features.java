@@ -19,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.hud.HudConfig;
+import pl.aerion.mod.hud.Modules;
 import pl.aerion.mod.mixin.OptionInstanceAccessor;
 import pl.aerion.mod.platform.EditorScreen;
 import pl.aerion.mod.platform.Game;
@@ -31,11 +32,8 @@ import pl.aerion.mod.platform.Game;
 public final class Features {
 	private Features() {}
 
-	/** Every HUD module; each can have a key that switches it on and off. */
-	public static final String[] MODULE_IDS = {
-		"fps", "coords", "direction", "speed", "cps", "keystrokes", "armor", "totems", "items", "potions", "death", "armorWarn", "ping", "clock", "session", "day", "light", "memory", "packs", "minimap", "toggles", "bossbar", "scoreboard", "chatbox", "title", "actionbar",
-		"blockInfo", "fpsGraph", "playerList", "reach", "combo", "stopwatch", "server", "cooldowns", "totemWarn", "text", "horseStats"
-	};
+	/** Every HUD module (see Modules); each can have a key that switches it on and off. */
+	public static final String[] MODULE_IDS = Modules.HUD_IDS;
 
 	private static KeyMapping[] keys;
 	private static KeyMapping editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels, blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot, quickSearch;
@@ -648,8 +646,7 @@ public final class Features {
 
 	// --- The quick wheel ----------------------------------------------------------------------
 	/** What a wheel slot can do, in the order offered in the menu ("none" leaves a slot out). */
-	public static final List<String> WHEEL_ACTIONS = List.of("none", "fullbright", "hitboxes", "chunkBorders", "lightLevels", "perspective", "waypoint", "map",
-			"profile", "mirrors", "streamer", "stopwatch", "stopwatchMode", "packSet", "menuShot");
+	public static final List<String> WHEEL_ACTIONS = Modules.WHEEL_ACTIONS;
 	private static final String[] WHEEL_DEFAULTS = {"fullbright", "hitboxes", "waypoint", "map", "perspective", "streamer"};
 
 	public static boolean isWheelKey(InputConstants.Key key) {

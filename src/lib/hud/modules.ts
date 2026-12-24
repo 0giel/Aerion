@@ -43,6 +43,7 @@ const TEXT_SAMPLE: Record<string, string | number> = {
   reach: "3.12",
 };
 
+/** Every HUD module (the mod's list is mod/…/hud/Modules.java; modules.test.ts checks they match). */
 export const MODULE_IDS = [
   "fps",
   "coords",

@@ -332,7 +332,9 @@ pub struct HudConfig {
     pub animations: Option<bool>,
 }
 
-/// Every module the mod knows: id, on by default, x, y.
+/// Every module the mod knows: id, on by default, x, y. The mod's own list is
+/// `mod/common/src/main/java/pl/aerion/mod/hud/Modules.java`; the test
+/// `same_modules_as_the_mod` fails when the two differ.
 const MODULES: &[(&str, bool, u16, u16)] = &[
     ("fps", true, 8, 10),
     ("coords", true, 8, 110),
@@ -643,6 +645,39 @@ pub async fn save(paths: &Paths, cfg: &HudConfig) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+
+    /// The launcher's module table must match the mod's registry (ids, on/off, place).
+    #[test]
+    fn same_modules_as_the_mod() {
+        let java =
+            include_str!("../../../../mod/common/src/main/java/pl/aerion/mod/hud/Modules.java");
+        let re = regex::Regex::new(r#"hud\("(\w+)", "\w+", (true|false), (\d+), (\d+)"#).unwrap();
+        let mut theirs: Vec<(String, bool, u16, u16)> = re
+            .captures_iter(java)
+            .map(|c| {
+                (
+                    c[1].to_string(),
+                    &c[2] == "true",
+                    c[3].parse().unwrap(),
+                    c[4].parse().unwrap(),
+                )
+            })
+            .collect();
+        let mut ours: Vec<(String, bool, u16, u16)> = super::MODULES
+            .iter()
+            .map(|&(id, on, x, y)| (id.to_string(), on, x, y))
+            .collect();
+        theirs.sort();
+        ours.sort();
+        assert!(
+            !theirs.is_empty(),
+            "no hud(...) entries found in Modules.java"
+        );
+        assert_eq!(
+            ours, theirs,
+            "MODULES here and Modules.java in the mod differ"
+        );
+    }
 
     #[test]
     fn profiles_keep_their_own_layouts() {

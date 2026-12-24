@@ -430,26 +430,9 @@ abstract class MenuBase extends MenuData {
 	static int liveTab;
 	/** The live layout widened to the full window by its button (kept between openings). */
 	static boolean liveWide;
-	/** The panel's rows in groups: the group's name first, then what is in it. */
-	// Small groups, each about one thing, so a module is found by what it is for.
-	static final String[][] HUD_GROUPS = {
-		{"perf", "fps", "fpsGraph", "ping", "memory"},
-		{"time", "clock", "session", "stopwatch", "day"},
-		{"combat", "cps", "keystrokes", "reach", "combo", "cooldowns"},
-		{"gear", "armor", "armorWarn", "totems", "totemWarn", "items", "potions"},
-		{"world", "coords", "direction", "speed", "minimap", "light", "blockInfo", "horseStats", "death"},
-		{"screen", "text", "server", "packs", "playerList", "bossbar", "scoreboard", "chatbox", "title", "actionbar", "toggles"}
-	};
-	static final String[][] GAME_GROUPS = {
-		{"view", "zoom", "freelook", "perspective", "fovKey", "fovLock", "crosshair", "hurtCam", "overlays", "heldItem", "oldAnimations", "motionBlur"},
-		{"control", "toggleSprint", "toggleSneak", "wheel", "hotkeys", "quickMove"},
-		{"light", "fullbright", "lightLevels", "worldLook", "worldColor", "fog", "chunkBorders", "blockOutline", "clearGlass"},
-		{"effects", "effects", "particles", "itemPhysics", "hitColor"},
-		{"players", "hitboxes", "nameTags", "ownName", "skinLayers", "tntTimer"},
-		{"inventory", "invSearch", "shulkerPreview", "tooltips", "food", "mountStats"},
-		{"talk", "chat", "tabList", "toasts", "badges"},
-		{"tools", "packSets", "streamer", "screens", "screenshots", "backgroundFps", "reconnect", "mapMemory"}
-	};
+	/** The panel's rows in groups: the group's name first, then what is in it (from Modules). */
+	static final String[][] HUD_GROUPS = Modules.hudGroups();
+	static final String[][] GAME_GROUPS = Modules.gameGroups();
 	static String[][] hudGroups, gameGroups;
 	/** The row under the pointer (marked on the HUD next frame); the open row's height last frame. */
 	String liveHover;

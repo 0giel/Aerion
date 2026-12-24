@@ -313,7 +313,7 @@ public final class Hud {
 	private static final DateTimeFormatter HOURS = DateTimeFormatter.ofPattern("HH:mm"), DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
 	/** The clock's date formats (the option holds the pattern itself). */
-	static final List<String> DATE_FORMATS = List.of("dd.MM.yyyy", "dd-MM-yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd", "d MMM yyyy", "EEE d MMM");
+	static final List<String> DATE_FORMATS = Modules.DATE_FORMATS;
 
 	/** The custom text with its placeholders filled in; only those it uses are worked out. */
 	static String fill(Ctx c, String line) {
@@ -659,6 +659,7 @@ public final class Hud {
 
 	/** As above; without `elements` the game's own elements (chat, boss bar…) get no stand-ins. */
 	public static void render(Gfx g, boolean preview, boolean elements) {
+		RegistryDump.maybeDump();
 		Minecraft mc = Minecraft.getInstance();
 		HudConfig cfg = AerionClient.hud();
 		if (cfg == null) return;
