@@ -48,6 +48,10 @@ public final class GameChat {
 	private static final java.util.Set<String> BUSY = new java.util.HashSet<>();
 	public static String error;
 
+	/** Text the launcher didn't take back into an empty field (see {@link #returned}). */
+	private static final java.util.Map<String, String> RETURNED = new java.util.HashMap<>();
+	/** When the open talk was last drawn: it counts as seen only while it is on screen. */
+	private static long talkDrawnAt, pageAskedAt;
 	private static long lastLook, signalTime = -1;
 	private static long noticeSeq = -1;
 	private static boolean asking, again;
@@ -114,6 +118,32 @@ public final class GameChat {
 		else DRAFTS.put(uuid, text);
 	}
 
+	/** The open talk is on screen now (drawn within the last second). */
+	static boolean talkVisible() {
+		return open != null && System.currentTimeMillis() - talkDrawnAt < 1000;
+	}
+
+	/** The page draws the talk: when it comes back on screen, it asks again (and so reads it). */
+	public static void drawingTalk() {
+		long now = System.currentTimeMillis();
+		if (now - talkDrawnAt > 1000) loadTalk();
+		talkDrawnAt = now;
+	}
+
+	/** The page is on screen: it asks every 15 s, so a closed launcher shows. */
+	public static void drawingPage() {
+		long now = System.currentTimeMillis();
+		if (now - pageAskedAt > 15_000) {
+			pageAskedAt = now;
+			refresh();
+		}
+	}
+
+	/** A message that couldn't be sent, once, for an empty field to take back. */
+	public static String returned(String friend) {
+		return RETURNED.remove(friend);
+	}
+
 	public static String name(String uuid) {
 		for (Friend f : friends) if (f.uuid().equals(uuid)) return f.name();
 		return uuid.length() > 8 ? uuid.substring(0, 8) : uuid;
@@ -142,7 +172,8 @@ public final class GameChat {
 		GameMods.ask(op("chatState"), a -> {
 			asking = false;
 			read(a);
-			if (open != null && shown && reason == null) loadTalk();
+			// Only a talk on screen is fetched: fetching marks it read.
+			if (talkVisible() && shown && reason == null) loadTalk();
 			if (again) {
 				again = false;
 				refresh();
@@ -198,6 +229,7 @@ public final class GameChat {
 		open = uuid;
 		talk = List.of();
 		error = null;
+		talkDrawnAt = System.currentTimeMillis();
 		loadTalk();
 	}
 
@@ -214,7 +246,9 @@ public final class GameChat {
 		GameMods.ask(r, a -> {
 			if (!friend.equals(open)) return;
 			talkLoading = false;
-			if (GameMods.text(a, "error") != null) return;
+			String code = GameMods.text(a, "error");
+			if ("launcher".equals(code)) reason = "launcher";
+			if (code != null) return;
 			List<Message> list = new ArrayList<>();
 			for (JsonObject m : GameMods.objects(a, "messages")) {
 				String text = clean(GameMods.text(m, "text"));
@@ -226,25 +260,36 @@ public final class GameChat {
 		});
 	}
 
-	/** Sends what was written; only Enter or the Send button get here. */
-	public static void send(String friend, String text) {
+	/**
+	 * Sends what was written; only Enter or the Send button get here. False when it wasn't taken
+	 * (empty, or the one before is still on its way): the field keeps the text then. One the
+	 * launcher doesn't take comes back as the draft, or into the field ({@link #returned}).
+	 */
+	public static boolean send(String friend, String text) {
 		String body = text == null ? "" : text.trim();
-		if (body.isEmpty() || BUSY.contains(friend)) return;
+		if (body.isEmpty() || BUSY.contains(friend)) return false;
 		BUSY.add(friend);
 		error = null;
+		DRAFTS.remove(friend);
 		JsonObject r = op("chatSend");
 		r.addProperty("friend", friend);
 		r.addProperty("text", body);
 		GameMods.ask(r, a -> {
 			BUSY.remove(friend);
-			if (GameMods.text(a, "error") != null) {
+			String code = GameMods.text(a, "error");
+			if (code != null) {
+				if ("launcher".equals(code)) reason = "launcher";
 				error = "aerion.chat.notSent";
-				DRAFTS.put(friend, body);
+				// Not over something written meanwhile.
+				if (!DRAFTS.containsKey(friend)) {
+					DRAFTS.put(friend, body);
+					RETURNED.put(friend, body);
+				}
 				return;
 			}
-			DRAFTS.remove(friend);
 			if (friend.equals(open)) loadTalk();
 		});
+		return true;
 	}
 
 	/** Accepts an invite or turns it down. */
@@ -293,10 +338,12 @@ public final class GameChat {
 		if (time == 0) return;
 		try {
 			JsonObject s = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+			// Only for the account playing: the launcher's chat may run for another one.
+			boolean mine = player().replace("-", "").equalsIgnoreCase(String.valueOf(GameMods.text(s, "account")));
 			if (s.get("notice") instanceof JsonObject n) {
 				long seq = n.get("seq").getAsLong();
 				// The newest one when the game started was already there: not news.
-				if (!first && seq > noticeSeq) tell(n);
+				if (!first && mine && seq > noticeSeq) tell(n);
 				noticeSeq = Math.max(noticeSeq, seq);
 			}
 		} catch (Exception e) {
@@ -310,8 +357,8 @@ public final class GameChat {
 		Minecraft mc = Minecraft.getInstance();
 		String friend = GameMods.text(n, "friend");
 		if (mc.player == null || friend == null) return;
-		// The talk is open in the menu: it shows the message itself.
-		if (friend.equals(open) && pl.aerion.mod.platform.Game.screen() != null) return;
+		// The talk is on screen: it shows the message itself.
+		if (friend.equals(open) && talkVisible()) return;
 		String name = clean(GameMods.text(n, "name"));
 		String text = clean(GameMods.text(n, "text"));
 		net.minecraft.network.chat.MutableComponent line = Component.literal("[Aerion] ").withStyle(ChatFormatting.DARK_AQUA)

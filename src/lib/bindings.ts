@@ -717,6 +717,8 @@ export type ChatMessage_Deserialize = {
 	sent: number,
 	/**  Mine and not yet taken by the server (sent again later). */
 	pending?: boolean,
+	/**  Mine and refused by the server for good (the friendship ended meanwhile): never sent. */
+	failed?: boolean,
 };
 
 export type ChatMessage_Serialize = {
@@ -728,6 +730,8 @@ export type ChatMessage_Serialize = {
 	sent: number,
 	/**  Mine and not yet taken by the server (sent again later). */
 	pending?: boolean,
+	/**  Mine and refused by the server for good (the friendship ended meanwhile): never sent. */
+	failed?: boolean,
 };
 
 export type ChatState = ChatState_Serialize | ChatState_Deserialize;

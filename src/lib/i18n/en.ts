@@ -712,6 +712,7 @@ const en = {
     from: "Message from {name}",
     openTalk: "Open",
     waiting: "waiting to be sent",
+    notSent: "not sent: you are no longer friends",
     noMessages: "Write the first message to {name}.",
     writePlaceholder: "Message to {name}",
     send: "Send",

@@ -110,7 +110,9 @@
     {#each messages as m (m.id)}
       <div class="msg" class:mine={m.mine}>
         <span class="bubble selectable">{m.text}</span>
-        <span class="tiny faint">{m.pending ? t("chat.waiting") : formatRelative(m.sent)}</span>
+        <span class="tiny faint"
+          >{m.failed ? t("chat.notSent") : m.pending ? t("chat.waiting") : formatRelative(m.sent)}</span
+        >
       </div>
     {:else}
       <p class="small muted none">{t("chat.noMessages", { name })}</p>

@@ -28,14 +28,30 @@ const NOTICE_CHARS: usize = 120;
 /// Goes up on every change, so the game sees one even within the same second.
 static REVISION: AtomicU64 = AtomicU64::new(0);
 
-/// The newest message from a friend, for the game's notice: its number, the friend, the text.
-static NOTICE: Mutex<Option<(u64, String, String)>> = Mutex::new(None);
+/// The newest message from a friend, for the game's notice.
+#[derive(Clone)]
+struct Notice {
+    seq: u64,
+    /// The account it was written to: a game playing as another one never sees it.
+    account: String,
+    friend: String,
+    text: String,
+}
+
+static NOTICE: Mutex<Option<Notice>> = Mutex::new(None);
 
 /// Remembers a message that just arrived, for the next [`signal`].
-pub fn notice(friend: &str, text: &str) {
+pub fn notice(app: &AppHandle, friend: &str, text: &str) {
+    let Some(account) = app.state::<AppState>().chat.account().map(|a| a.id) else {
+        return;
+    };
     let seq = REVISION.fetch_add(1, Ordering::Relaxed) + 1;
-    let short: String = text.chars().take(NOTICE_CHARS).collect();
-    *NOTICE.lock().unwrap_or_else(|e| e.into_inner()) = Some((seq, friend.to_owned(), short));
+    *NOTICE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Notice {
+        seq,
+        account,
+        friend: friend.to_owned(),
+        text: text.chars().take(NOTICE_CHARS).collect(),
+    });
 }
 
 /// Tells every running game with the Aerion mod that the chat changed.
@@ -45,21 +61,21 @@ pub fn signal(app: &AppHandle) {
     let account = state.chat.account().map(|a| a.id);
     let notice = {
         let mut kept = NOTICE.lock().unwrap_or_else(|e| e.into_inner());
-        // The chat stopped (switched off, another account): no message stays in the game's folder.
-        if account.is_none() {
+        // The chat stopped or runs for another account now: that message leaves the game's folder.
+        if kept.as_ref().map(|n| &n.account) != account.as_ref() {
             *kept = None;
         }
         kept.clone()
     };
     let lists = state.chat.lists();
-    let notice = notice.map(|(seq, friend, text)| {
+    let notice = notice.map(|n| {
         let name = lists
             .friends
             .iter()
-            .find(|p| p.uuid == friend)
+            .find(|p| p.uuid == n.friend)
             .and_then(|p| p.name.clone())
-            .unwrap_or_else(|| friend.chars().take(8).collect());
-        json!({ "seq": seq, "friend": friend, "name": name, "text": text })
+            .unwrap_or_else(|| n.friend.chars().take(8).collect());
+        json!({ "seq": n.seq, "friend": n.friend, "name": name, "text": n.text })
     });
     let body = json!({
         "rev": rev,

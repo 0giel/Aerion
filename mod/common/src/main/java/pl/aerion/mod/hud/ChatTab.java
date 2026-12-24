@@ -36,12 +36,15 @@ final class ChatTab implements MenuPage {
 
 	@Override
 	public void draw() {
+		// Asks again every 15 s while shown, so a launcher closed or back shows here.
+		GameChat.drawingPage();
 		if (!GameChat.known()) {
 			m.note(Lang.tr("aerion.chat.loading"));
 			return;
 		}
 		String why = GameChat.reason();
 		if (why != null) {
+			keepWhatWasTyped();
 			m.beginCard(null);
 			String text = switch (why) {
 				case "off" -> Lang.tr("aerion.chat.off");
@@ -66,6 +69,17 @@ final class ChatTab implements MenuPage {
 				m.y += 10;
 			}
 		}
+	}
+
+	/** The field can't be seen now: what it holds, or what didn't go out, stays as the draft. */
+	private void keepWhatWasTyped() {
+		if (m.fieldKey == null || !m.fieldKey.startsWith("chat:")) return;
+		String friend = m.fieldKey.substring("chat:".length());
+		if (m.fieldText.isEmpty()) {
+			String back = GameChat.returned(friend);
+			if (back != null) m.fieldText = back;
+		}
+		m.commitField();
 	}
 
 	/** Connected, or "connecting" (what is written then waits and goes later). */
@@ -132,6 +146,7 @@ final class ChatTab implements MenuPage {
 
 	/** The talk: back, the name, Block (pressed twice), the newest messages, and the field. */
 	private void talk(String friend) {
+		GameChat.drawingTalk();
 		String name = GameChat.name(friend);
 		m.beginCard(null);
 		int right = m.x + m.colW, top = m.y;
@@ -200,6 +215,11 @@ final class ChatTab implements MenuPage {
 	private void field(String friend, String name) {
 		String key = "chat:" + friend;
 		boolean typing = key.equals(m.fieldKey);
+		// A message that didn't go out comes back into the empty field (else it waits as the draft).
+		if (typing && m.fieldText.isEmpty()) {
+			String back = GameChat.returned(friend);
+			if (back != null) m.fieldText = back;
+		}
 		String value = typing ? m.fieldText : GameChat.draft(friend);
 		String send = Lang.tr("aerion.chat.send");
 		int sw = Math.round(Txt.width(send, TEXT)) + 24, fw = m.colW - sw - 4, fh = 16;
@@ -216,16 +236,14 @@ final class ChatTab implements MenuPage {
 			m.fieldText = GameChat.draft(friend);
 			m.fieldDone = text -> GameChat.keepDraft(friend, text);
 			m.fieldEnter = text -> {
-				GameChat.send(friend, text);
-				m.fieldText = "";
+				if (GameChat.send(friend, text)) m.fieldText = "";
 			};
 		}, false);
 		boolean busy = GameChat.busy(friend);
 		Runnable go = () -> {
-			String text = key.equals(m.fieldKey) ? m.fieldText : GameChat.draft(friend);
-			if (key.equals(m.fieldKey)) m.fieldText = "";
-			else GameChat.keepDraft(friend, "");
-			GameChat.send(friend, text);
+			boolean inField = key.equals(m.fieldKey);
+			String text = inField ? m.fieldText : GameChat.draft(friend);
+			if (GameChat.send(friend, text) && inField) m.fieldText = "";
 		};
 		boolean canSend = !busy && !value.isBlank();
 		int bx = m.x + m.colW - sw;

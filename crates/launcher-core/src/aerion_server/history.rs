@@ -26,6 +26,9 @@ pub struct ChatMessage {
     /// Mine and not yet taken by the server (sent again later).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub pending: bool,
+    /// Mine and refused by the server for good (the friendship ended meanwhile): never sent.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub failed: bool,
 }
 
 pub struct History {
@@ -110,6 +113,18 @@ impl History {
         }
     }
 
+    /// Marks one of mine as refused for good: not sent again, shown as not sent.
+    pub fn refused(&mut self, friend: &str, id: &str) {
+        if let Some(m) = self
+            .by_friend
+            .get_mut(friend)
+            .and_then(|l| l.iter_mut().find(|m| m.id == id))
+        {
+            m.pending = false;
+            m.failed = true;
+        }
+    }
+
     /// Mine that the server hasn't taken yet, oldest first.
     pub fn pending(&self) -> Vec<(String, ChatMessage)> {
         let mut out: Vec<_> = self
@@ -154,6 +169,7 @@ mod tests {
             text: "hi".into(),
             sent,
             pending: mine,
+            failed: false,
         }
     }
 
@@ -167,11 +183,16 @@ mod tests {
         assert_eq!(h.pending().len(), 1);
         h.delivered("f", "a");
         assert!(h.pending().is_empty());
+        h.add("f", msg("c", 3, true));
+        h.refused("f", "c");
+        assert!(h.pending().is_empty(), "a refused one isn't sent again");
+        assert!(h.of("f")[2].failed);
         h.save().unwrap();
         let again = History::load(dir.path(), "acc");
         let ids: Vec<_> = again.of("f").iter().map(|m| m.id.as_str()).collect();
-        assert_eq!(ids, ["a", "b"]);
-        assert_eq!(again.last()["f"].id, "b");
+        assert_eq!(ids, ["a", "b", "c"]);
+        assert_eq!(again.last()["f"].id, "c");
+        assert!(again.of("f")[2].failed, "kept as not sent after a restart");
         assert_eq!(
             again.unread().get("f"),
             Some(&1),

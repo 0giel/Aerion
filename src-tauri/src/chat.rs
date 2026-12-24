@@ -109,7 +109,7 @@ fn emit(app: &AppHandle, kind: &str, friend: Option<String>, text: Option<String
     if kind == "message"
         && let (Some(f), Some(t)) = (&friend, &text)
     {
-        crate::game_chat::notice(f, t);
+        crate::game_chat::notice(app, f, t);
     }
     crate::game_chat::signal(app);
     let _ = ChatEvent {
@@ -306,6 +306,7 @@ async fn fetch(app: &AppHandle, state: &AppState, account: &Account) -> Result<(
                         text: m.text.clone(),
                         sent: m.sent,
                         pending: false,
+                        failed: false,
                     };
                     if h.add(&m.from, msg) {
                         new.push((m.from.clone(), m.text.clone()));
@@ -326,7 +327,16 @@ async fn fetch(app: &AppHandle, state: &AppState, account: &Account) -> Result<(
     Ok(())
 }
 
-/// Sends what was written while the server was away.
+/// Whether the server refused a message for good (it will never take it: the friendship ended,
+/// the text is wrong…), so it shouldn't hold up the ones after it. A lost connection, a busy
+/// server or an expired session are worth another try.
+fn refused_for_good(e: &launcher_core::Error) -> bool {
+    matches!(e, launcher_core::Error::Http { status, .. }
+        if (400..500).contains(status) && *status != 401 && *status != 429)
+}
+
+/// Sends what was written while the server was away. One the server refuses for good is marked
+/// as not sent and the rest still go.
 async fn flush(app: &AppHandle, state: &AppState, account: &Account) -> Result<()> {
     let pending = state
         .chat
@@ -334,14 +344,26 @@ async fn flush(app: &AppHandle, state: &AppState, account: &Account) -> Result<(
         .unwrap_or_default();
     for (friend, msg) in pending {
         let (to, id, text) = (&friend, &msg.id, &msg.text);
-        call(state, account, |http, server, s| async move {
+        let sent = call(state, account, |http, server, s| async move {
             chat::send(&http, &server, &s, id, to, text).await
         })
-        .await?;
-        state.chat.with_history(&state.paths.data, |h| {
-            h.delivered(&friend, &msg.id);
-            ((), true)
-        });
+        .await;
+        match sent {
+            Ok(()) => {
+                state.chat.with_history(&state.paths.data, |h| {
+                    h.delivered(&friend, &msg.id);
+                    ((), true)
+                });
+            }
+            Err(e) if refused_for_good(&e) => {
+                tracing::debug!(error = %e, "chat: a message was refused, not sending it again");
+                state.chat.with_history(&state.paths.data, |h| {
+                    h.refused(&friend, &msg.id);
+                    ((), true)
+                });
+            }
+            Err(e) => return Err(e),
+        }
         emit(app, "sent", Some(friend.clone()), None);
     }
     Ok(())
@@ -386,6 +408,7 @@ pub fn send(app: &AppHandle, state: &AppState, friend: &str, text: &str) -> Resu
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64),
         pending: true,
+        failed: false,
     };
     state.chat.with_history(&state.paths.data, |h| {
         h.add(friend, msg.clone());
@@ -442,4 +465,29 @@ pub async fn block(state: &AppState, friend: &str, on: bool) -> Result<()> {
     }
     state.chat.poke(Hint::Friends);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn http(status: u16) -> launcher_core::Error {
+        launcher_core::Error::Http {
+            status,
+            url: "u".into(),
+            body: None,
+        }
+    }
+
+    #[test]
+    fn only_a_final_refusal_skips_a_message() {
+        assert!(refused_for_good(&http(400)), "not friends any more");
+        assert!(refused_for_good(&http(403)));
+        assert!(!refused_for_good(&http(401)), "sign in again and retry");
+        assert!(!refused_for_good(&http(429)), "too many, later");
+        assert!(!refused_for_good(&http(503)), "server down, later");
+        assert!(!refused_for_good(&launcher_core::Error::Invalid(
+            "x".into()
+        )));
+    }
 }

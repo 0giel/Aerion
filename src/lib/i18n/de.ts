@@ -775,6 +775,7 @@ const de: Dict = {
     from: "Nachricht von {name}",
     openTalk: "Öffnen",
     waiting: "wartet auf Versand",
+    notSent: "nicht gesendet: ihr seid nicht mehr befreundet",
     noMessages: "Schreib die erste Nachricht an {name}.",
     writePlaceholder: "Nachricht an {name}",
     send: "Senden",
