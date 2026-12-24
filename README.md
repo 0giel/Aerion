@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Records, your computer, Linux extras (1.19, mod 1.25.0):** a Records card in statistics, a
+  computer info card, GameMode/MangoHud switches on Linux; a HUD editor tour in the game.
 - **Search fix (1.18.1, mod 1.24.1):** settings search shows single options again; the game menu
   rebuilt inside for faster new features.
 - **Settings search, button shape, menu layout (1.18, mod 1.24.0):** search and reset in settings; button
