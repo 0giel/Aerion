@@ -23,4 +23,6 @@ python3 -c 'import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); assert c.execute
 mv "$DIR/$NAME.part" "$DIR/$NAME"
 
 ls -1 "$DIR" | grep -E '^aerion-[0-9]+\.db$' | sort -r | tail -n +"$((KEEP + 1))" | while read -r old; do rm -f "$DIR/$old"; done
+# Also by age: what a player deleted must be gone from the copies within 30 days.
+find "$DIR" -maxdepth 1 -name 'aerion-*.db' -mtime +30 -delete
 echo "saved $NAME"

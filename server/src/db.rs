@@ -28,7 +28,65 @@ const MIGRATIONS: &[&str] = &[
         badge TEXT NOT NULL,
         updated INTEGER NOT NULL
     );",
+    // 3: friends, blocks, waiting messages, reports, bans. The other side of a friend row, a
+    // block and a message has no foreign key: it may be someone who isn't here (yet), and a
+    // block must outlive the blocked player deleting their account.
+    "CREATE TABLE friends (
+        owner TEXT NOT NULL REFERENCES accounts(uuid) ON DELETE CASCADE,
+        other TEXT NOT NULL,
+        created INTEGER NOT NULL,
+        PRIMARY KEY (owner, other)
+    );
+    CREATE INDEX friends_by_other ON friends(other);
+    CREATE TABLE blocks (
+        owner TEXT NOT NULL REFERENCES accounts(uuid) ON DELETE CASCADE,
+        other TEXT NOT NULL,
+        created INTEGER NOT NULL,
+        PRIMARY KEY (owner, other)
+    );
+    CREATE TABLE messages (
+        id TEXT PRIMARY KEY,
+        sender TEXT NOT NULL REFERENCES accounts(uuid) ON DELETE CASCADE,
+        recipient TEXT NOT NULL,
+        body TEXT NOT NULL,
+        created INTEGER NOT NULL
+    );
+    CREATE INDEX messages_by_recipient ON messages(recipient, created);
+    CREATE TABLE reports (
+        id INTEGER PRIMARY KEY,
+        reporter TEXT NOT NULL,
+        reported TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        messages TEXT NOT NULL,
+        created INTEGER NOT NULL
+    );
+    CREATE TABLE bans (
+        uuid TEXT PRIMARY KEY,
+        reason TEXT NOT NULL,
+        created INTEGER NOT NULL
+    );",
 ];
+
+/// Forgets what has outlived its time: expired sessions, unanswered invites, undelivered
+/// messages and old reports. Run every hour.
+pub fn clean_up(conn: &Connection, now: i64) -> rusqlite::Result<()> {
+    let days = |d: i64| now - d * 86_400;
+    conn.execute("DELETE FROM sessions WHERE expires <= ?1", [now])?;
+    conn.execute(
+        "DELETE FROM friends AS f WHERE f.created < ?1
+         AND NOT EXISTS (SELECT 1 FROM friends b WHERE b.owner = f.other AND b.other = f.owner)",
+        [days(crate::friends::INVITE_DAYS)],
+    )?;
+    conn.execute(
+        "DELETE FROM messages WHERE created < ?1",
+        [days(crate::messages::KEEP_DAYS)],
+    )?;
+    conn.execute(
+        "DELETE FROM reports WHERE created < ?1",
+        [days(crate::moderation::KEEP_DAYS)],
+    )?;
+    Ok(())
+}
 
 /// Opens (or creates) the database and brings it to the newest schema.
 pub fn open(path: &Path) -> rusqlite::Result<Connection> {
@@ -53,9 +111,20 @@ fn migrate(conn: &mut Connection) -> rusqlite::Result<()> {
 }
 
 /// A consistent copy of the database into `to` while the server keeps running (`VACUUM INTO`,
-/// never a plain file copy, which could catch a half-written page).
+/// never a plain file copy, which could catch a half-written page). Waiting messages are left
+/// out: they are meant to live only until delivered, not for as long as the copies.
 pub fn backup(conn: &Connection, to: &Path) -> rusqlite::Result<()> {
     conn.execute("VACUUM INTO ?1", [to.to_string_lossy()])?;
+    let copy = Connection::open(to)?;
+    let has_messages: bool = copy.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name = 'messages')",
+        [],
+        |r| r.get(0),
+    )?;
+    if has_messages {
+        copy.execute("DELETE FROM messages", [])?;
+        copy.execute("VACUUM", [])?;
+    }
     Ok(())
 }
 

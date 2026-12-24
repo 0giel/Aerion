@@ -44,6 +44,11 @@ pub fn simple_uuid(id: &str) -> Option<String> {
     (s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())).then(|| s.to_ascii_lowercase())
 }
 
+/// A UUID from a request (with or without dashes) in the form the database keeps (dashed).
+pub fn stored_uuid(id: &str) -> Option<String> {
+    simple_uuid(id).and_then(|s| crate::mojang::dashed(&s))
+}
+
 /// Seconds since 1970, as stored in the database.
 pub fn now() -> i64 {
     SystemTime::now()
@@ -159,6 +164,9 @@ pub async fn login_finish(
     let token = random_hex(32);
     let (now, expires) = (now(), now() + state.session_ttl.as_secs() as i64);
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
+    if crate::moderation::banned(&db, &profile.uuid)? {
+        return Err(ApiError::Banned);
+    }
     db.execute(
         "INSERT INTO accounts (uuid, name, created, last_seen) VALUES (?1, ?2, ?3, ?3)
          ON CONFLICT(uuid) DO UPDATE SET name = excluded.name, last_seen = excluded.last_seen",
@@ -200,7 +208,8 @@ impl FromRequestParts<Arc<AppState>> for Player {
         let (uuid, name): (String, String) = db
             .query_row(
                 "SELECT a.uuid, a.name FROM sessions s JOIN accounts a ON a.uuid = s.uuid
-                 WHERE s.token_hash = ?1 AND s.expires > ?2",
+                 WHERE s.token_hash = ?1 AND s.expires > ?2
+                   AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.uuid = a.uuid)",
                 params![hash, now()],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
@@ -245,6 +254,9 @@ pub async fn logout(State(state): State<Arc<AppState>>, player: Player) -> ApiRe
         "DELETE FROM sessions WHERE token_hash = ?1",
         params![player.token_hash],
     )?;
+    drop(db);
+    // Its open streams can't tell sessions apart; they end and the other computers reconnect.
+    state.live.close(&player.uuid);
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -253,8 +265,19 @@ pub async fn delete_me(
     State(state): State<Arc<AppState>>,
     player: Player,
 ) -> ApiResult<StatusCode> {
-    let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
-    db.execute("DELETE FROM accounts WHERE uuid = ?1", params![player.uuid])?;
+    let mut db = state.db.lock().unwrap_or_else(|e| e.into_inner());
+    let tx = db.transaction()?;
+    // What others keep pointing at this player (no foreign key there): invites to them and
+    // messages waiting for them. Blocks against them stay.
+    tx.execute("DELETE FROM friends WHERE other = ?1", params![player.uuid])?;
+    tx.execute(
+        "DELETE FROM messages WHERE recipient = ?1",
+        params![player.uuid],
+    )?;
+    tx.execute("DELETE FROM accounts WHERE uuid = ?1", params![player.uuid])?;
+    tx.commit()?;
+    drop(db);
+    state.live.close(&player.uuid);
     tracing::info!(uuid = %player.uuid, "account deleted");
     Ok(StatusCode::NO_CONTENT)
 }

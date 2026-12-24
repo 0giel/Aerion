@@ -10,7 +10,10 @@ use aerion_server::{app, badges, db};
 const USAGE: &str = "usage:
   aerion-server serve --public-host <host> [--listen 127.0.0.1:8080] [--data ./data]
                      [--badges-url <url>] [--mojang <url>]   (both for test setups)
-  aerion-server backup [--data ./data] [--keep 14]";
+  aerion-server backup [--data ./data] [--keep 14]
+  aerion-server reports [--data ./data]
+  aerion-server ban <uuid> <reason> [--data ./data]
+  aerion-server unban <uuid> [--data ./data]";
 
 /// The value after `--name`, if given.
 fn arg(args: &[String], name: &str) -> Option<String> {
@@ -31,6 +34,9 @@ fn main() {
     let result = match args.first().map(String::as_str) {
         Some("serve") => serve(&args, &data),
         Some("backup") => backup(&args, &data),
+        Some("reports") => reports(&data),
+        Some("ban") => ban(&args, &data, true),
+        Some("unban") => ban(&args, &data, false),
         _ => Err(USAGE.to_owned()),
     };
     if let Err(e) = result {
@@ -63,14 +69,32 @@ fn serve(args: &[String], data: &Path) -> Result<(), String> {
             .map_err(|e| format!("{listen}: {e}"))?;
         tracing::info!(%listen, %host, "Aerion server started");
         tokio::spawn(badges::keep_fresh(state.clone(), state.badges_url.clone()));
+        tokio::spawn(clean_up_hourly(state.clone()));
+        let live = state.clone();
         axum::serve(
             listener,
             app::router(state).into_make_service_with_connect_info::<SocketAddr>(),
         )
-        .with_graceful_shutdown(stopped())
+        .with_graceful_shutdown(async move {
+            stopped().await;
+            // Open streams would hold the shutdown up until systemd gives up.
+            live.live.shut_down();
+        })
         .await
         .map_err(|e| e.to_string())
     })
+}
+
+async fn clean_up_hourly(state: std::sync::Arc<app::AppState>) {
+    loop {
+        {
+            let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
+            if let Err(e) = db::clean_up(&db, aerion_server::auth::now()) {
+                tracing::warn!(error = %e, "clean-up failed");
+            }
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(3600)).await;
+    }
 }
 
 /// Ctrl+C, or systemd stopping the service.
@@ -108,5 +132,34 @@ fn backup(args: &[String], data: &Path) -> Result<(), String> {
         let _ = std::fs::remove_file(p);
     }
     println!("{}", to.display());
+    Ok(())
+}
+
+fn reports(data: &Path) -> Result<(), String> {
+    let conn = db::open(&data.join("aerion.db")).map_err(|e| format!("database: {e}"))?;
+    let lines = aerion_server::moderation::list(&conn).map_err(|e| e.to_string())?;
+    if lines.is_empty() {
+        println!("no reports");
+    }
+    for l in lines {
+        println!("{l}");
+    }
+    Ok(())
+}
+
+fn ban(args: &[String], data: &Path, on: bool) -> Result<(), String> {
+    let uuid = args
+        .get(1)
+        .and_then(|u| aerion_server::auth::stored_uuid(u))
+        .ok_or(USAGE)?;
+    let conn = db::open(&data.join("aerion.db")).map_err(|e| format!("database: {e}"))?;
+    if on {
+        let reason = args.get(2).filter(|r| !r.starts_with("--")).ok_or(USAGE)?;
+        aerion_server::moderation::ban(&conn, &uuid, reason).map_err(|e| e.to_string())?;
+        println!("banned {uuid}");
+    } else {
+        aerion_server::moderation::unban(&conn, &uuid).map_err(|e| e.to_string())?;
+        println!("unbanned {uuid}");
+    }
     Ok(())
 }

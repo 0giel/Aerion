@@ -7,6 +7,9 @@ use std::time::Duration;
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
 use axum::routing::{get, post, put};
+
+use crate::live::Live;
+use crate::{friends, live, messages, moderation};
 use axum::{Json, Router};
 use rusqlite::Connection;
 use tower::limit::GlobalConcurrencyLimitLayer;
@@ -57,6 +60,12 @@ pub struct AppState {
     pub account_limit: RateLimiter,
     /// Requests per address to the public lists (every launcher before a game).
     pub public_limit: RateLimiter,
+    /// Friend invites per account.
+    pub invite_limit: RateLimiter,
+    /// Chat messages per account.
+    pub message_limit: RateLimiter,
+    /// Open launchers waiting for hints.
+    pub live: Live,
     pub public_host: String,
     pub session_ttl: Duration,
     /// Who owns which badges, from the Aerion repository.
@@ -75,6 +84,9 @@ impl AppState {
             login_limit: RateLimiter::per_minute(30),
             account_limit: RateLimiter::per_minute(120),
             public_limit: RateLimiter::per_minute(120),
+            invite_limit: RateLimiter::per_minute(10),
+            message_limit: RateLimiter::per_minute(30),
+            live: Live::default(),
             public_host: config.public_host,
             session_ttl: config.session_ttl,
             badges: BadgeList::default(),
@@ -106,6 +118,19 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/logout", post(auth::logout))
         .route("/v1/me/badge", put(badges::set_mine))
         .route("/v1/badges", get(badges::choices))
+        .route("/v1/friends", get(friends::list))
+        .route(
+            "/v1/friends/{uuid}",
+            put(friends::add).delete(friends::remove),
+        )
+        .route(
+            "/v1/blocks/{uuid}",
+            put(friends::block).delete(friends::unblock),
+        )
+        .route("/v1/messages", get(messages::waiting).post(messages::send))
+        .route("/v1/messages/ack", post(messages::ack))
+        .route("/v1/reports", post(moderation::report))
+        .route("/v1/live", get(live::stream))
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,

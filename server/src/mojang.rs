@@ -67,7 +67,7 @@ impl Mojang {
 }
 
 /// `069a79f444e94726a5befca90e38aaf5` → `069a79f4-44e9-4726-a5be-fca90e38aaf5`.
-fn dashed(id: &str) -> Option<String> {
+pub fn dashed(id: &str) -> Option<String> {
     if id.len() != 32 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }

@@ -14,6 +14,9 @@ pub enum ApiError {
     Unauthorized,
     #[error("too many requests")]
     TooMany,
+    /// The account is banned.
+    #[error("banned")]
+    Banned,
     /// Mojang's session server didn't answer; the player can try again.
     #[error("mojang unavailable")]
     MojangDown,
@@ -30,6 +33,7 @@ impl ApiError {
             Self::BadRequest(code) => (StatusCode::BAD_REQUEST, code),
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
             Self::TooMany => (StatusCode::TOO_MANY_REQUESTS, "too_many"),
+            Self::Banned => (StatusCode::FORBIDDEN, "banned"),
             Self::MojangDown => (StatusCode::BAD_GATEWAY, "mojang_down"),
             Self::Unavailable => (StatusCode::SERVICE_UNAVAILABLE, "unavailable"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),

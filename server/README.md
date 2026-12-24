@@ -1,7 +1,7 @@
 # Aerion server
 
-A small HTTP service the launcher talks to: sign-in with the Minecraft account and the badge each
-player shows; friends and chat are the next stages. One Rust program with one SQLite file. It is not in the
+A small HTTP service the launcher talks to: sign-in with the Minecraft account, the badge each
+player shows, and friends' chat. One Rust program with one SQLite file. It is not in the
 launcher's Cargo workspace, so it builds and is checked on its own (CI job "Aerion server").
 
 ## Sign-in (API v1)
@@ -41,6 +41,41 @@ per address. The address is loose on purpose, as many players share one behind m
 Signed-in requests are limited to 120 a minute per account. The address comes from
 `X-Forwarded-For` only when the request arrives from this machine (the HTTPS proxy in front).
 
+## Friends and chat
+
+All with a session; UUIDs without dashes.
+
+- `GET /v1/friends` → `{friends, incoming, outgoing, blocked}`. `PUT /v1/friends/{uuid}` invites,
+  or accepts an invite (both sides added = friends); `DELETE` ends it, takes an invite back or
+  turns one down. Invites may name players who were never here; the answer is always the same.
+  Unanswered invites go after 30 days. At most 50 waiting invites and 200 friends.
+- `PUT`/`DELETE /v1/blocks/{uuid}`: a block removes the friendship, invites and waiting messages
+  both ways; the blocked player's invites then reach nobody. A block outlives the blocked player
+  deleting their account.
+- `POST /v1/messages {id, to, text}`: only to a friend (checked in the same transaction), up to
+  2000 characters, 30 a minute, 500 waiting per sender. `id` comes from the launcher, so a resend
+  is the same message. `GET /v1/messages` hands out what waits (oldest first, 200 at a time);
+  `POST /v1/messages/ack {ids}` after the launcher has saved them, and only then are they
+  deleted. Undelivered messages go after 30 days. Backups never contain messages. Message text is
+  never logged. Messages are not end-to-end encrypted.
+- `GET /v1/live`: a one-way stream (server-sent events) of hints, `message` and `friends`,
+  with a comment every 25 s. The launcher opens it first and then fetches, so nothing slips in
+  between. At most 3 per account and 500 in all; they end on sign-out, "delete my data" and
+  when the server stops.
+- `POST /v1/reports {uuid, reason, messages}`: the reporter attaches the messages (the server
+  doesn't keep delivered ones). At most 20 a day; kept 180 days.
+
+The owner reads reports and bans on the server:
+
+```sh
+sudo -u aerion /srv/aerion/bin/aerion-server reports --data /srv/aerion/data
+sudo -u aerion /srv/aerion/bin/aerion-server ban <uuid> "<reason>" --data /srv/aerion/data
+sudo -u aerion /srv/aerion/bin/aerion-server unban <uuid> --data /srv/aerion/data
+```
+
+A banned UUID can't sign in or use a session. An hourly clean-up removes expired sessions,
+invites, messages and old reports.
+
 ## Code
 
 | File | What it holds |
@@ -49,11 +84,15 @@ Signed-in requests are limited to 120 a minute per account. The address comes fr
 | `src/app.rs` | Routes, limits, `Config` |
 | `src/auth.rs` | Sign-in, sessions, the `Player` extractor, UUID forms |
 | `src/badges.rs` | The badge list and players' choices |
+| `src/friends.rs` | Invites, friendships, blocks |
+| `src/messages.rs` | Waiting messages |
+| `src/live.rs` | The hint stream |
+| `src/moderation.rs` | Reports and bans |
 | `src/mojang.rs` | The `hasJoined` call |
 | `src/db.rs` | Opening the database, migrations (add a new entry to `MIGRATIONS`, never edit an old one), backup |
 | `src/limits.rs` | Rate limits, the client's address |
 | `src/error.rs` | Error answers |
-| `tests/login.rs`, `tests/badges.rs` | The whole sign-in against a stand-in Mojang, badge choices (`tests/common` sets them up) |
+| `tests/login.rs`, `tests/badges.rs`, `tests/chat.rs` | The whole sign-in against a stand-in Mojang, badge choices, friends and chat (`tests/common` sets them up) |
 | `deploy/` | `deploy.sh` (from a developer's computer) and `install.sh` (on the server) |
 
 ```sh

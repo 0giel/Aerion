@@ -89,3 +89,26 @@ pub async fn start(app: &Router) -> String {
     assert_eq!(status, StatusCode::OK);
     body["nonce"].as_str().unwrap().to_owned()
 }
+
+/// Signs in `name` (Mojang says it is `uuid`); returns the session token.
+pub async fn sign_in_as(mojang: &MockServer, t: &Test, name: &str, uuid: &str) -> String {
+    let (_, started) = call(&t.app, "POST", "/v1/login/start", None, None).await;
+    let nonce = started["nonce"].as_str().unwrap().to_owned();
+    Mock::given(method("GET"))
+        .and(path("/session/minecraft/hasJoined"))
+        .and(query_param("username", name))
+        .and(query_param("serverId", server_id(HOST, &nonce)))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"id": uuid, "name": name})))
+        .mount(mojang)
+        .await;
+    let (status, s) = call(
+        &t.app,
+        "POST",
+        "/v1/login/finish",
+        None,
+        Some(json!({"name": name, "nonce": nonce})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{name} signs in");
+    s["token"].as_str().unwrap().to_owned()
+}

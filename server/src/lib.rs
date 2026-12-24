@@ -8,11 +8,14 @@
 //! - [`limits`]: how many requests one address or account may make;
 //! - [`mojang`]: the one question asked of Mojang's session server;
 //! - [`error`]: the error answers.
-
 pub mod app;
 pub mod auth;
 pub mod badges;
 pub mod db;
 pub mod error;
+pub mod friends;
 pub mod limits;
+pub mod live;
+pub mod messages;
+pub mod moderation;
 pub mod mojang;
