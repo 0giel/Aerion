@@ -4,6 +4,7 @@
 pub mod accounts;
 pub mod app;
 pub mod badges;
+pub mod chat;
 pub mod cloud;
 pub mod instances;
 pub mod launch;

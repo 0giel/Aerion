@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { chat } from "./lib/stores/chat.svelte";
   import { onMount, type Component } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
@@ -97,6 +98,8 @@
 
   onMount(() => {
     const stopFx = initFx();
+    // Friends' chat: notices for new messages on every page.
+    const stopChat = chat.start();
     // Tells the launcher the window is alive; a window that stopped answering was loaded again.
     const stopHeartbeat = startHeartbeat(() => {
       // Once the settings are in, so it speaks the player's language.
@@ -145,6 +148,7 @@
     });
     return () => {
       stopFx();
+      stopChat();
       void unlisten.then((f) => f());
       void stopRequests.then((f) => f());
       void stopCodes.then((f) => f());

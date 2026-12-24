@@ -1,8 +1,8 @@
 //! The badge shown next to the player's name, for the Accounts page: which badges the accounts
-//! here have, the choice (the same one as in the game) and "delete my data" on the Aerion server.
+//! here have and the choice (the same one as in the game). "Delete my data" is in `chat.rs`.
 
 use launcher_core::accounts::AccountKind;
-use launcher_core::aerion_mod::{badge_choice, badges, hud};
+use launcher_core::aerion_mod::{badges, hud};
 use serde::Serialize;
 use specta::Type;
 use tauri::State;
@@ -75,24 +75,4 @@ pub async fn set_my_badge(state: State<'_, AppState>, pick: String) -> CmdResult
     cfg.features.badges.options.insert("mine".into(), pick);
     hud::save(&state.paths, &cfg).await?;
     Ok(crate::badge_sync::now(&state).await)
-}
-
-/// Removes everything the Aerion server keeps about this account.
-#[tauri::command]
-#[specta::specta]
-pub async fn delete_my_server_data(
-    state: State<'_, AppState>,
-    account_id: String,
-) -> CmdResult<()> {
-    let engine = state.engine().await;
-    let client_id = state.settings.read().await.effective_client_id();
-    badge_choice::delete_my_data(
-        &engine,
-        &state.accounts,
-        &state.endpoints,
-        client_id.as_deref(),
-        &account_id,
-    )
-    .await?;
-    Ok(())
 }

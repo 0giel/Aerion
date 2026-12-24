@@ -59,6 +59,8 @@ pub struct AppState {
     pub keyring: Arc<KeyringStore>,
     /// Google Drive backups.
     pub cloud: crate::commands::cloud::CloudRuntime,
+    /// Friends' chat ([`crate::chat`]).
+    pub chat: crate::chat::ChatService,
     pub cf_key: RwLock<Option<String>>,
     pub cf_key_from_env: bool,
     pub login: Mutex<Option<CancellationToken>>,
@@ -126,6 +128,7 @@ impl AppState {
             endpoints: Endpoints::default(),
             keyring,
             cloud: crate::commands::cloud::CloudRuntime::new(),
+            chat: Default::default(),
             cf_key: RwLock::new(cf_key),
             cf_key_from_env,
             login: Mutex::new(None),

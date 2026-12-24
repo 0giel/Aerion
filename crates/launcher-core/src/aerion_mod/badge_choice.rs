@@ -8,8 +8,8 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use crate::accounts::{AccountKind, Accounts};
-use crate::aerion_server::{self as server, Server};
+use crate::accounts::{Account, AccountKind, Accounts};
+use crate::aerion_server::{self as server, Server, Signer};
 use crate::auth::Endpoints;
 use crate::engine::Engine;
 use crate::error::Result;
@@ -64,7 +64,13 @@ pub async fn share(
     };
     let pick = game_pick(&engine.paths).await;
     let mut sent = shared(&engine.paths).await;
-    let server = Server::current();
+    let signer = Signer {
+        http: &engine.http,
+        accounts,
+        ep,
+        client_id,
+        server: Server::current(),
+    };
     let mut changed = false;
     let mut all_sent = true;
     for account in accounts.state().await.accounts {
@@ -80,7 +86,7 @@ pub async fn share(
         if previous == value {
             continue;
         }
-        match send(engine, accounts, ep, client_id, &server, &account, &value).await {
+        match send(&signer, &account, &value).await {
             Ok(()) => {
                 tracing::info!(account = %account.username, badge = %value, "badge choice shared");
                 sent.insert(account.id.clone(), value);
@@ -98,71 +104,12 @@ pub async fn share(
     all_sent
 }
 
-/// A session for the account: the kept one, or a new sign-in (kept for next time).
-async fn session(
-    engine: &Engine,
-    accounts: &Accounts,
-    ep: &Endpoints,
-    client_id: Option<&str>,
-    server: &Server,
-    account: &crate::accounts::Account,
-    renew: bool,
-) -> Result<String> {
-    if !renew && let Some(t) = accounts.aerion_session(&account.id)? {
-        return Ok(t);
-    }
-    let token = accounts
-        .background_token(&account.id, &engine.http, ep, client_id)
-        .await?;
-    let session =
-        server::sign_in(&engine.http, server, &token, &account.id, &account.username).await?;
-    accounts.set_aerion_session(&account.id, Some(&session))?;
-    Ok(session)
-}
-
-/// Runs `call` with a session; when the server no longer knows it, signs in again once.
-async fn with_session<F, Fut>(
-    engine: &Engine,
-    accounts: &Accounts,
-    ep: &Endpoints,
-    client_id: Option<&str>,
-    server: &Server,
-    account: &crate::accounts::Account,
-    call: F,
-) -> Result<()>
-where
-    F: Fn(String) -> Fut,
-    Fut: std::future::Future<Output = Result<()>>,
-{
-    let s = session(engine, accounts, ep, client_id, server, account, false).await?;
-    match call(s).await {
-        Err(e) if server::is_unauthorized(&e) => {
-            let s = session(engine, accounts, ep, client_id, server, account, true).await?;
-            call(s).await
-        }
-        other => other,
-    }
-}
-
-async fn send(
-    engine: &Engine,
-    accounts: &Accounts,
-    ep: &Endpoints,
-    client_id: Option<&str>,
-    server: &Server,
-    account: &crate::accounts::Account,
-    value: &str,
-) -> Result<()> {
-    with_session(
-        engine,
-        accounts,
-        ep,
-        client_id,
-        server,
-        account,
-        |s| async move { server::set_badge(&engine.http, server, &s, value).await },
-    )
-    .await
+async fn send(signer: &Signer<'_>, account: &Account, value: &str) -> Result<()> {
+    signer
+        .with_session(account, |s| async move {
+            server::set_badge(signer.http, &signer.server, &s, value).await
+        })
+        .await
 }
 
 /// "Delete my data" for one account: everything the server keeps goes, the session is
@@ -179,13 +126,20 @@ pub async fn delete_my_data(
         .get(account_id)
         .await
         .ok_or(crate::error::AuthError::NoAccount)?;
-    let server = Server::current();
-    with_session(engine, accounts, ep, client_id, &server, &account, |s| {
-        let server = server.clone();
-        async move { server::delete_me(&engine.http, &server, &s).await }
-    })
-    .await?;
-    accounts.set_aerion_session(account_id, None)?;
+    let signer = Signer {
+        http: &engine.http,
+        accounts,
+        ep,
+        client_id,
+        server: Server::current(),
+    };
+    signer
+        .with_session(&account, |s| {
+            let signer = &signer;
+            async move { server::delete_me(signer.http, &signer.server, &s).await }
+        })
+        .await?;
+    signer.forget(&account)?;
     let owned = super::badges::owners(engine)
         .await
         .and_then(|mut o| o.remove(account_id))

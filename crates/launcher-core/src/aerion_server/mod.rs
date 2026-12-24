@@ -19,13 +19,20 @@ use sha2::{Digest, Sha256};
 use crate::error::{Error, Result};
 use crate::net::client::{Http, check};
 
+pub mod chat;
+pub mod history;
+pub mod live;
+pub mod session;
+
+pub use session::Signer;
+
 /// The public host. Part of every sign-in id, so it must match the server's `--public-host`.
 const HOST: &str = "aerion-serwer.tail322e4f.ts.net";
 /// Mojang's session server, where the launcher announces the join.
 const MOJANG_SESSION: &str = "https://sessionserver.mojang.com";
 /// Changes only together with the server (`server/src/auth.rs`).
 const LOGIN_PREFIX: &str = "aerion-login-v1";
-const TIMEOUT: Duration = Duration::from_secs(8);
+pub(crate) const TIMEOUT: Duration = Duration::from_secs(8);
 
 /// Where the server is. Debug builds take `AERION_SERVER_URL` (e.g. `http://127.0.0.1:8099`, for
 /// a test server) and `AERION_SERVER_HOST`; release builds always use the real one.
@@ -50,7 +57,7 @@ impl Server {
         }
     }
 
-    fn url(&self, path: &str) -> String {
+    pub(crate) fn url(&self, path: &str) -> String {
         format!("{}{path}", self.base.trim_end_matches('/'))
     }
 }

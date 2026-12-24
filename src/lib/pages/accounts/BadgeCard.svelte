@@ -1,8 +1,7 @@
 <script lang="ts">
   // The badge next to the player's name, for accounts that have one: which one others see (the
-  // same choice as "My badge" in the game) and "delete my data" on the Aerion server.
+  // same choice as "My badge" in the game). "Delete my data" is ServerDataCard.
   import Icon from "../../components/Icon.svelte";
-  import { dialogs } from "../../stores/dialogs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage, type MyBadges } from "../../api";
   import { t } from "../../i18n/index.svelte";
@@ -39,26 +38,6 @@
       busy = false;
     }
   }
-
-  async function deleteData() {
-    if (!data || busy) return;
-    const ok = await dialogs.confirm({
-      title: t("accounts.badgeDeleteTitle"),
-      text: t("accounts.badgeDeleteText"),
-      confirmLabel: t("accounts.badgeDelete"),
-      danger: true,
-    });
-    if (!ok) return;
-    busy = true;
-    try {
-      for (const a of data.accounts) await commands.deleteMyServerData(a.accountId);
-      toasts.success(t("accounts.badgeDeleted"));
-    } catch (e) {
-      toasts.error(errorMessage(e));
-    } finally {
-      busy = false;
-    }
-  }
 </script>
 
 {#if data && data.accounts.length}
@@ -81,10 +60,5 @@
       >
     </div>
     <span class="hint">{t("accounts.badgeHint", { names })}</span>
-    <div class="row">
-      <button class="btn sm ghost" disabled={busy} onclick={deleteData}
-        ><Icon name="trash" size={15} />{t("accounts.badgeDelete")}</button
-      >
-    </div>
   </section>
 {/if}
