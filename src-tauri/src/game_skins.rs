@@ -147,6 +147,8 @@ pub async fn accounts(app: &AppHandle) -> Result<Value> {
 /// The game asked to play with another account: the launcher's choice, for the next start.
 pub async fn use_account(app: &AppHandle, account: &str) -> Result<Value> {
     app.state::<AppState>().accounts.select(account).await?;
+    // The chat runs for the selected account.
+    crate::chat::follow(app).await;
     Ok(json!({}))
 }
 

@@ -1,7 +1,8 @@
 // Friends' chat as the interface sees it: the state from the launcher (on/off, connection,
-// friends and invites, the newest message with each friend), refreshed on every chat event, and
-// the friend whose talk is open. A message from a friend whose talk isn't open shows a notice
-// and counts as unread until the talk is opened. The background work is in src-tauri/src/chat.rs.
+// friends and invites, the newest message with each friend, unread counts), refreshed on every
+// chat event, and the friend whose talk is open. A message from a friend whose talk isn't open
+// shows a notice. Unread counts live in the launcher, so a talk read in the game is read here too.
+// The background work is in src-tauri/src/chat.rs.
 import { commands, events, type ChatState } from "../api";
 import { t } from "../i18n/index.svelte";
 import { router } from "./router.svelte";
@@ -11,8 +12,10 @@ class Chat {
   state = $state.raw<ChatState | null>(null);
   /** The friend (UUID) whose talk is open on the Friends page. */
   open = $state<string | null>(null);
-  /** Unread messages per friend, since the launcher started. */
-  unread = $state<Record<string, number>>({});
+  /** Unread messages per friend (read here or in the game). */
+  get unread(): Partial<Record<string, number>> {
+    return this.state?.unread ?? {};
+  }
   /** Bumped on every message event, so an open talk reloads. */
   tick = $state(0);
 
@@ -27,8 +30,8 @@ class Chat {
       if (e.kind === "message" && e.friend) {
         this.tick++;
         const visible = router.page === "friends" && this.open === e.friend;
-        if (!visible) {
-          this.unread = { ...this.unread, [e.friend]: (this.unread[e.friend] ?? 0) + 1 };
+        if (visible) void commands.chatRead(e.friend);
+        else {
           const name = this.name(e.friend);
           toasts.info(t("chat.from", { name }), {
             label: t("chat.openTalk"),
@@ -36,7 +39,8 @@ class Chat {
           });
         }
       }
-      if (e.kind === "sent") this.tick++;
+      // Sent, or written in the game: an open talk shows it.
+      if (e.kind === "sent" || e.kind === "written") this.tick++;
       void this.refresh();
     });
     return () => void stop.then((f) => f());
@@ -53,8 +57,7 @@ class Chat {
   /** Opens the talk with a friend on the Friends page. */
   show(uuid: string) {
     this.open = uuid;
-    const { [uuid]: _, ...rest } = this.unread;
-    this.unread = rest;
+    void commands.chatRead(uuid);
     router.go("friends");
   }
 

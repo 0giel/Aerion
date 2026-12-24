@@ -386,6 +386,8 @@ fn answer_requests(app: &AppHandle, id: &str, until: CancellationToken) {
     let talk = launcher_core::aerion_mod::game_mods::dir(&app.state::<AppState>().paths, id);
     match launcher_core::aerion_mod::game_mods::reset(&talk) {
         Ok(()) => {
+            // The emptied folder gets the chat's state at once (the menu shows Friends from it).
+            crate::game_chat::signal(app);
             tauri::async_runtime::spawn(crate::game_mods::serve(app.clone(), id.to_owned(), until));
         }
         Err(e) => tracing::warn!(error = %e, "the game's menu can't manage mods"),

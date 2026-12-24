@@ -4,6 +4,7 @@ mod badge_sync;
 mod chat;
 mod commands;
 mod content_watch;
+mod game_chat;
 mod game_mods;
 mod game_skins;
 mod games;
@@ -63,6 +64,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             chat_cmd::chat_block,
             chat_cmd::chat_history,
             chat_cmd::chat_send,
+            chat_cmd::chat_read,
             chat_cmd::chat_report,
             chat_cmd::server_data_known,
             chat_cmd::delete_server_data,

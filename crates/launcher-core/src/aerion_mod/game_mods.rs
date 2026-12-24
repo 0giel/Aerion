@@ -12,6 +12,9 @@ use crate::mods::model::ContentKind;
 use crate::paths::Paths;
 
 const REQUEST: &str = ".request.json";
+/// Written by the launcher whenever the chat changes (see `src-tauri/src/game_chat.rs`); the mod
+/// looks at it about once a second and asks for details only when it changed.
+pub const CHAT_SIGNAL: &str = "chat.json";
 const REPLY: &str = ".reply.json";
 const MAX_REQUEST: u64 = 16 * 1024;
 
@@ -90,6 +93,24 @@ pub enum Request {
         #[serde(default)]
         copy: bool,
     },
+    /// Friends' chat (`player`: the playing profile's UUID; the chat answers only for the account
+    /// it runs for): friends, invites, unread counts.
+    ChatState { player: String },
+    /// The talk with one friend; opening it marks it read.
+    ChatTalk { player: String, friend: String },
+    ChatSend {
+        player: String,
+        friend: String,
+        text: String,
+    },
+    /// Accept an invite, or turn it down.
+    ChatAnswer {
+        player: String,
+        friend: String,
+        accept: bool,
+    },
+    /// Block a friend: the friendship ends and the talk is forgotten on both sides.
+    ChatBlock { player: String, friend: String },
     /// Whether the game can be replaced by one with the new mods without closing first
     /// (see `aerion_mod::handover`).
     CanHandOver,
@@ -154,6 +175,12 @@ pub fn reply(dir: &Path, id: &str, body: &impl Serialize) -> Result<()> {
     crate::util::fs::atomic_write_sync(&dir.join(format!("{id}{REPLY}")), &bytes)
 }
 
+/// Tells the game the chat changed ([`CHAT_SIGNAL`]).
+pub fn signal_chat(dir: &Path, body: &impl Serialize) -> Result<()> {
+    let bytes = serde_json::to_vec(body).map_err(|e| crate::Error::parse("chat", e))?;
+    crate::util::fs::atomic_write_sync(&dir.join(CHAT_SIGNAL), &bytes)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -201,6 +228,51 @@ mod tests {
         assert!(d.join("1.reply.json").is_file());
         reset(&d).unwrap();
         assert!(!d.join("1.reply.json").exists());
+    }
+
+    #[test]
+    fn chat_requests_read_as_the_mod_writes_them() {
+        let read = |t: &str| serde_json::from_str::<Request>(t).unwrap();
+        let (p, f) = (String::from("p"), String::from("f"));
+        assert_eq!(
+            read(r#"{"op":"chatState","player":"p"}"#),
+            Request::ChatState { player: p.clone() }
+        );
+        assert_eq!(
+            read(r#"{"op":"chatTalk","player":"p","friend":"f"}"#),
+            Request::ChatTalk {
+                player: p.clone(),
+                friend: f.clone()
+            }
+        );
+        assert_eq!(
+            read(r#"{"op":"chatSend","player":"p","friend":"f","text":"hej"}"#),
+            Request::ChatSend {
+                player: p.clone(),
+                friend: f.clone(),
+                text: "hej".into()
+            }
+        );
+        assert_eq!(
+            read(r#"{"op":"chatAnswer","player":"p","friend":"f","accept":false}"#),
+            Request::ChatAnswer {
+                player: p.clone(),
+                friend: f.clone(),
+                accept: false
+            }
+        );
+        assert_eq!(
+            read(r#"{"op":"chatBlock","player":"p","friend":"f"}"#),
+            Request::ChatBlock {
+                player: p,
+                friend: f
+            }
+        );
+        // The signal file is never taken for a request.
+        let tmp = tempfile::tempdir().unwrap();
+        signal_chat(tmp.path(), &serde_json::json!({"rev": 1})).unwrap();
+        assert!(take(tmp.path()).is_empty());
+        assert!(tmp.path().join(CHAT_SIGNAL).is_file());
     }
 
     #[test]

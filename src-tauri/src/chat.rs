@@ -5,7 +5,8 @@
 //! in the history (`pending`) and go out on the next connection.
 //!
 //! The server calls are in `launcher_core::aerion_server::{chat, live}`, the history in
-//! `launcher_core::aerion_server::history`, the commands in `commands/chat.rs`.
+//! `launcher_core::aerion_server::history`, the commands in `commands/chat.rs`, the game's menu
+//! in `game_chat.rs`. What both of those can do is at the end of this file ("Actions").
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -103,7 +104,14 @@ impl ChatService {
     }
 }
 
+/// Tells the launcher's interface and every running game with the Aerion mod.
 fn emit(app: &AppHandle, kind: &str, friend: Option<String>, text: Option<String>) {
+    if kind == "message"
+        && let (Some(f), Some(t)) = (&friend, &text)
+    {
+        crate::game_chat::notice(f, t);
+    }
+    crate::game_chat::signal(app);
     let _ = ChatEvent {
         kind: kind.to_owned(),
         friend,
@@ -336,5 +344,102 @@ async fn flush(app: &AppHandle, state: &AppState, account: &Account) -> Result<(
         });
         emit(app, "sent", Some(friend.clone()), None);
     }
+    Ok(())
+}
+
+// Actions: the same for the Friends page (`commands/chat.rs`) and the game (`game_chat.rs`).
+
+/// The account the chat runs for, or an error when it is off.
+pub fn running_account(state: &AppState) -> Result<Account> {
+    state
+        .chat
+        .account()
+        .ok_or_else(|| launcher_core::Error::Invalid("the chat is off".into()))
+}
+
+pub fn valid_uuid(uuid: &str) -> Result<()> {
+    if uuid.len() == 32 && uuid.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Ok(())
+    } else {
+        Err(launcher_core::Error::Invalid(format!(
+            "{uuid}: not a player id"
+        )))
+    }
+}
+
+/// Longest message, as the server allows.
+const MAX_CHARS: usize = 2000;
+
+/// Saves the message (as waiting) and sends it at once, or as soon as the server is back.
+pub fn send(app: &AppHandle, state: &AppState, friend: &str, text: &str) -> Result<ChatMessage> {
+    valid_uuid(friend)?;
+    running_account(state)?;
+    let text = text.trim().to_owned();
+    if text.is_empty() || text.chars().count() > MAX_CHARS {
+        return Err(launcher_core::Error::Invalid("message length".into()));
+    }
+    let msg = ChatMessage {
+        id: uuid::Uuid::new_v4().simple().to_string(),
+        mine: true,
+        text,
+        sent: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs() as i64),
+        pending: true,
+    };
+    state.chat.with_history(&state.paths.data, |h| {
+        h.add(friend, msg.clone());
+        ((), true)
+    });
+    state.chat.poke(Hint::Message);
+    emit(app, "written", Some(friend.to_owned()), None);
+    Ok(msg)
+}
+
+/// The talk with a friend was opened (here or in the game): nothing of it is unread any more.
+pub fn read(app: &AppHandle, state: &AppState, friend: &str) {
+    let changed = state
+        .chat
+        .with_history(&state.paths.data, |h| {
+            let c = h.read(friend);
+            (c, c)
+        })
+        .unwrap_or(false);
+    if changed {
+        emit(app, "read", Some(friend.to_owned()), None);
+    }
+}
+
+/// Accepts an invite (adds the friend back), or ends a friendship / turns an invite down.
+pub async fn answer(state: &AppState, friend: &str, accept: bool) -> Result<()> {
+    valid_uuid(friend)?;
+    let acc = running_account(state)?;
+    call(state, &acc, |http, server, s| async move {
+        if accept {
+            chat::add_friend(&http, &server, &s, friend).await
+        } else {
+            chat::remove_friend(&http, &server, &s, friend).await
+        }
+    })
+    .await?;
+    state.chat.poke(Hint::Friends);
+    Ok(())
+}
+
+/// Blocks (and forgets the talk here; the server forgets it too) or unblocks.
+pub async fn block(state: &AppState, friend: &str, on: bool) -> Result<()> {
+    valid_uuid(friend)?;
+    let acc = running_account(state)?;
+    call(state, &acc, |http, server, s| async move {
+        chat::set_blocked(&http, &server, &s, friend, on).await
+    })
+    .await?;
+    if on {
+        state.chat.with_history(&state.paths.data, |h| {
+            h.clear(friend);
+            ((), true)
+        });
+    }
+    state.chat.poke(Hint::Friends);
     Ok(())
 }

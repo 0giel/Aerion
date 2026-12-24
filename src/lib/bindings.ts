@@ -85,6 +85,8 @@ export const commands = {
 	chatHistory: (uuid: string) => __TAURI_INVOKE<ChatMessage_Serialize[]>("chat_history", { uuid }),
 	/**  Saves the message (as waiting) and sends it at once, or as soon as the server is back. */
 	chatSend: (uuid: string, text: string) => __TAURI_INVOKE<ChatMessage_Serialize>("chat_send", { uuid, text }),
+	/**  The talk with a friend was opened: nothing of it is unread any more. */
+	chatRead: (uuid: string) => __TAURI_INVOKE<null>("chat_read", { uuid }),
 	/**  Reports a player with the chosen messages of the talk (the server keeps none). */
 	chatReport: (uuid: string, reason: string, ids: string[]) => __TAURI_INVOKE<null>("chat_report", { uuid, reason, ids }),
 	/**  Whether the selected account has anything on the Aerion server (a kept session). */
@@ -741,6 +743,8 @@ export type ChatState_Deserialize = {
 	lists: FriendLists_Deserialize,
 	/**  The newest message with each friend, by UUID. */
 	last: { [key in string]: ChatMessage_Deserialize },
+	/**  Unread messages per friend (read here or in the game). */
+	unread: { [key in string]: number },
 };
 
 export type ChatState_Serialize = {
@@ -754,6 +758,8 @@ export type ChatState_Serialize = {
 	lists: FriendLists_Serialize,
 	/**  The newest message with each friend, by UUID. */
 	last: { [key in string]: ChatMessage_Serialize },
+	/**  Unread messages per friend (read here or in the game). */
+	unread: { [key in string]: number },
 };
 
 /**  A world backup on the Drive. */

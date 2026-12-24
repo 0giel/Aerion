@@ -1,5 +1,7 @@
 //! The chat history, kept on this computer only (the server forgets a message once delivered):
-//! one file per account, `<data>/chat/<account id>.json`, the newest [`KEEP`] messages per friend.
+//! one file per account, `<data>/chat/<account id>.json`, the newest [`KEEP`] messages per friend,
+//! and beside it `<account id>.unread.json`: how many of each friend's messages nobody has read yet
+//! (in the launcher or in the game, whichever opens the talk first).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -29,6 +31,7 @@ pub struct ChatMessage {
 pub struct History {
     path: PathBuf,
     by_friend: BTreeMap<String, Vec<ChatMessage>>,
+    unread: BTreeMap<String, u32>,
 }
 
 impl History {
@@ -36,13 +39,35 @@ impl History {
         data.join("chat").join(format!("{account_id}.json"))
     }
 
+    fn unread_file(&self) -> PathBuf {
+        self.path.with_extension("unread.json")
+    }
+
     pub fn load(data: &Path, account_id: &str) -> Self {
+        fn read<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {
+            std::fs::read(path)
+                .ok()
+                .and_then(|b| serde_json::from_slice(&b).ok())
+                .unwrap_or_default()
+        }
         let path = Self::file(data, account_id);
-        let by_friend = std::fs::read(&path)
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
-        Self { path, by_friend }
+        let mut h = Self {
+            by_friend: read(&path),
+            path,
+            unread: BTreeMap::new(),
+        };
+        h.unread = read(&h.unread_file());
+        h
+    }
+
+    /// Unread messages per friend (friends with none left out).
+    pub fn unread(&self) -> &BTreeMap<String, u32> {
+        &self.unread
+    }
+
+    /// The talk with a friend was opened; `true` when something was unread.
+    pub fn read(&mut self, friend: &str) -> bool {
+        self.unread.remove(friend).is_some()
     }
 
     pub fn of(&self, friend: &str) -> &[ChatMessage] {
@@ -62,6 +87,9 @@ impl History {
         let list = self.by_friend.entry(friend.to_owned()).or_default();
         if list.iter().any(|m| m.id == msg.id) {
             return false;
+        }
+        if !msg.mine {
+            *self.unread.entry(friend.to_owned()).or_default() += 1;
         }
         list.push(msg);
         list.sort_by_key(|m| m.sent);
@@ -100,6 +128,7 @@ impl History {
     /// Forgets the talk with one friend (after a block, or when asked).
     pub fn clear(&mut self, friend: &str) {
         self.by_friend.remove(friend);
+        self.unread.remove(friend);
     }
 
     pub fn save(&self) -> Result<()> {
@@ -108,7 +137,9 @@ impl History {
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| Error::io(dir, e))?;
         }
-        crate::util::fs::atomic_write_sync(&self.path, &bytes)
+        crate::util::fs::atomic_write_sync(&self.path, &bytes)?;
+        let unread = serde_json::to_vec(&self.unread).map_err(|e| Error::Invalid(e.to_string()))?;
+        crate::util::fs::atomic_write_sync(&self.unread_file(), &unread)
     }
 }
 
@@ -141,5 +172,24 @@ mod tests {
         let ids: Vec<_> = again.of("f").iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids, ["a", "b"]);
         assert_eq!(again.last()["f"].id, "b");
+        assert_eq!(
+            again.unread().get("f"),
+            Some(&1),
+            "only theirs count, kept on disk"
+        );
+    }
+
+    #[test]
+    fn reading_and_clearing_forget_the_unread() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut h = History::load(dir.path(), "acc");
+        h.add("f", msg("a", 1, false));
+        h.add("f", msg("b", 2, false));
+        h.add("g", msg("c", 3, false));
+        assert_eq!(h.unread().get("f"), Some(&2));
+        assert!(h.read("f"));
+        assert!(!h.read("f"), "nothing left to read");
+        h.clear("g");
+        assert!(h.unread().is_empty());
     }
 }

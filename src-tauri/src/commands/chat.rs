@@ -16,9 +16,6 @@ use tauri::{AppHandle, State};
 use super::CmdResult;
 use crate::state::AppState;
 
-/// Longest message, as the server allows.
-const MAX_CHARS: usize = 2000;
-
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatState {
@@ -32,21 +29,16 @@ pub struct ChatState {
     pub lists: FriendLists,
     /// The newest message with each friend, by UUID.
     pub last: BTreeMap<String, ChatMessage>,
+    /// Unread messages per friend (read here or in the game).
+    pub unread: BTreeMap<String, u32>,
 }
 
 fn account(state: &AppState) -> CmdResult<Account> {
-    state
-        .chat
-        .account()
-        .ok_or_else(|| Error::Invalid("the chat is off".into()).into())
+    Ok(crate::chat::running_account(state)?)
 }
 
 fn valid_uuid(uuid: &str) -> CmdResult<()> {
-    if uuid.len() == 32 && uuid.bytes().all(|b| b.is_ascii_hexdigit()) {
-        Ok(())
-    } else {
-        Err(Error::Invalid(format!("{uuid}: not a player id")).into())
-    }
+    Ok(crate::chat::valid_uuid(uuid)?)
 }
 
 #[tauri::command]
@@ -62,9 +54,11 @@ pub async fn chat_state(state: State<'_, AppState>) -> CmdResult<ChatState> {
             .is_some_and(|a| session::can_sign_in(&a)),
         None => false,
     };
-    let last = state
+    let (last, unread) = state
         .chat
-        .with_history(&state.paths.data, |h| (h.last(), false))
+        .with_history(&state.paths.data, |h| {
+            ((h.last(), h.unread().clone()), false)
+        })
         .unwrap_or_default();
     Ok(ChatState {
         enabled,
@@ -73,6 +67,7 @@ pub async fn chat_state(state: State<'_, AppState>) -> CmdResult<ChatState> {
         online: state.chat.online(),
         lists: state.chat.lists(),
         last,
+        unread,
     })
 }
 
@@ -115,51 +110,21 @@ pub async fn chat_invite(state: State<'_, AppState>, name: String) -> CmdResult<
 #[tauri::command]
 #[specta::specta]
 pub async fn chat_accept(state: State<'_, AppState>, uuid: String) -> CmdResult<()> {
-    valid_uuid(&uuid)?;
-    let acc = account(&state)?;
-    let u = &uuid;
-    crate::chat::call(&state, &acc, |http, server, s| async move {
-        chat::add_friend(&http, &server, &s, u).await
-    })
-    .await?;
-    state.chat.poke(Hint::Friends);
-    Ok(())
+    Ok(crate::chat::answer(&state, &uuid, true).await?)
 }
 
 /// Ends a friendship, takes back or turns down an invite.
 #[tauri::command]
 #[specta::specta]
 pub async fn chat_remove(state: State<'_, AppState>, uuid: String) -> CmdResult<()> {
-    valid_uuid(&uuid)?;
-    let acc = account(&state)?;
-    let u = &uuid;
-    crate::chat::call(&state, &acc, |http, server, s| async move {
-        chat::remove_friend(&http, &server, &s, u).await
-    })
-    .await?;
-    state.chat.poke(Hint::Friends);
-    Ok(())
+    Ok(crate::chat::answer(&state, &uuid, false).await?)
 }
 
 /// Blocks (and forgets the talk) or unblocks.
 #[tauri::command]
 #[specta::specta]
 pub async fn chat_block(state: State<'_, AppState>, uuid: String, on: bool) -> CmdResult<()> {
-    valid_uuid(&uuid)?;
-    let acc = account(&state)?;
-    let u = &uuid;
-    crate::chat::call(&state, &acc, |http, server, s| async move {
-        chat::set_blocked(&http, &server, &s, u, on).await
-    })
-    .await?;
-    if on {
-        state.chat.with_history(&state.paths.data, |h| {
-            h.clear(&uuid);
-            ((), true)
-        });
-    }
-    state.chat.poke(Hint::Friends);
-    Ok(())
+    Ok(crate::chat::block(&state, &uuid, on).await?)
 }
 
 #[tauri::command]
@@ -175,31 +140,20 @@ pub async fn chat_history(state: State<'_, AppState>, uuid: String) -> CmdResult
 #[tauri::command]
 #[specta::specta]
 pub async fn chat_send(
+    app: AppHandle,
     state: State<'_, AppState>,
     uuid: String,
     text: String,
 ) -> CmdResult<ChatMessage> {
-    valid_uuid(&uuid)?;
-    account(&state)?;
-    let text = text.trim().to_owned();
-    if text.is_empty() || text.chars().count() > MAX_CHARS {
-        return Err(Error::Invalid("message length".into()).into());
-    }
-    let msg = ChatMessage {
-        id: uuid::Uuid::new_v4().simple().to_string(),
-        mine: true,
-        text,
-        sent: std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs() as i64),
-        pending: true,
-    };
-    state.chat.with_history(&state.paths.data, |h| {
-        h.add(&uuid, msg.clone());
-        ((), true)
-    });
-    state.chat.poke(Hint::Message);
-    Ok(msg)
+    Ok(crate::chat::send(&app, &state, &uuid, &text)?)
+}
+
+/// The talk with a friend was opened: nothing of it is unread any more.
+#[tauri::command]
+#[specta::specta]
+pub async fn chat_read(app: AppHandle, state: State<'_, AppState>, uuid: String) -> CmdResult<()> {
+    crate::chat::read(&app, &state, &uuid);
+    Ok(())
 }
 
 /// Reports a player with the chosen messages of the talk (the server keeps none).
