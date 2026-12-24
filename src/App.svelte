@@ -179,6 +179,7 @@
     themes.lite = app.settings?.liteMode === true;
     document.documentElement.dataset.lite = themes.lite ? "on" : "off";
     document.documentElement.dataset.cards = layout.cardStyle;
+    document.documentElement.dataset.buttons = layout.buttonShape;
     // The menu look reaches the pages too: cards, buttons and fields (app.css, "Menu looks").
     document.documentElement.dataset.look = layout.look;
     document.documentElement.dataset.spring =

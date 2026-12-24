@@ -6,6 +6,10 @@ import { app } from "./app.svelte";
 import { themes } from "../theme/engine.svelte";
 import type { LayoutItem } from "../bindings";
 
+/** Shape of buttons, fields and chips, chosen apart from the menu look ("look" follows it). */
+export const BUTTON_SHAPES = ["look", "square", "rounded", "pill"] as const;
+export type ButtonShape = (typeof BUTTON_SHAPES)[number];
+
 export const HOME_SCENES = ["both", "player", "island"] as const;
 export type HomeScene = (typeof HOME_SCENES)[number];
 
@@ -187,6 +191,10 @@ class Layout {
   setUiScale(percent: number) {
     return this.save({ uiScale: percent });
   }
+  get buttonShape(): ButtonShape {
+    const v = app.settings?.layout.buttonShape as ButtonShape | undefined;
+    return v && BUTTON_SHAPES.includes(v) ? v : "look";
+  }
   get cardStyle(): "soft" | "block" {
     return app.settings?.layout.cardStyle === "block" ? "block" : "soft";
   }
@@ -275,6 +283,9 @@ class Layout {
   }
   setHomeScene(v: HomeScene) {
     return this.save({ homeScene: v });
+  }
+  setButtonShape(v: ButtonShape) {
+    return this.save({ buttonShape: v });
   }
   setCardStyle(v: "soft" | "block") {
     return this.save({ cardStyle: v });

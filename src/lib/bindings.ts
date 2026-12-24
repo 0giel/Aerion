@@ -2125,6 +2125,11 @@ export type LayoutPrefs_Deserialize = {
 	 */
 	cardStyle?: string,
 	/**
+	 *  Shape of buttons, fields and chips, whatever the look: `look` (as the menu look has
+	 *  them; the default), `square`, `rounded` or `pill`.
+	 */
+	buttonShape?: string,
+	/**
 	 *  What the home screen's scene shows: `both` (the player on the island; the default),
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
@@ -2192,6 +2197,11 @@ export type LayoutPrefs_Serialize = {
 	 *  square corners, solid panels and hard shadows, like blocks).
 	 */
 	cardStyle: string,
+	/**
+	 *  Shape of buttons, fields and chips, whatever the look: `look` (as the menu look has
+	 *  them; the default), `square`, `rounded` or `pill`.
+	 */
+	buttonShape: string,
 	/**
 	 *  What the home screen's scene shows: `both` (the player on the island; the default),
 	 *  `player` (the player alone) or `island` (the island alone).

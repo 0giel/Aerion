@@ -2,7 +2,14 @@
   // Appearance: themes, menu look and place, pages, effects. One page of Settings.
   import Icon from "../../components/Icon.svelte";
   import Switch from "../../components/Switch.svelte";
-  import { layout, NAV_LOOKS, NAV_MODES, NAV_SIDES, type NavMode } from "../../stores/layout.svelte";
+  import {
+    layout,
+    NAV_LOOKS,
+    NAV_MODES,
+    NAV_SIDES,
+    type NavMode,
+    BUTTON_SHAPES,
+  } from "../../stores/layout.svelte";
   import { dashboards } from "../../stores/dashboards.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { app } from "../../stores/app.svelte";
@@ -199,6 +206,19 @@
           type="button"
           aria-pressed={layout.cardStyle === v}
           onclick={() => void layout.setCardStyle(v)}>{t(`settings.ui.cardStyles.${v}`)}</button
+        >
+      {/each}
+    </div>
+  </div>
+  <div class="field">
+    <span class="label">{t("settings.ui.buttonShape")}</span>
+    <span class="small muted">{t("settings.ui.buttonShapeHint")}</span>
+    <div class="segmented wrap" role="group" aria-label={t("settings.ui.buttonShape")}>
+      {#each BUTTON_SHAPES as v (v)}
+        <button
+          type="button"
+          aria-pressed={layout.buttonShape === v}
+          onclick={() => void layout.setButtonShape(v)}>{t(`settings.ui.buttonShapes.${v}`)}</button
         >
       {/each}
     </div>

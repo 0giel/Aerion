@@ -1154,3 +1154,26 @@ body.reordering * {
   outline: none;
   border-color: var(--c-accent);
 }
+
+/* ---------- Button shape (Settings → Appearance), chosen apart from the look ----------
+   Buttons, fields, filters and switches take this shape in every look and card shape; "look"
+   (the default) leaves them as the look draws them. Cards keep their own corners. */
+:root[data-buttons="square"]
+  :is(.btn, .icon-btn, .chip, .input, .select, .textarea, .segmented, .switch, .switch-mini) {
+  border-radius: 2px !important;
+}
+:root[data-buttons="square"] :is(.segmented button, .switch .knob, .switch-mini span) {
+  border-radius: 1px !important;
+}
+:root[data-buttons="rounded"] :is(.btn, .icon-btn, .chip, .input, .select, .textarea, .segmented) {
+  border-radius: 8px !important;
+}
+:root[data-buttons="rounded"] .segmented button {
+  border-radius: 6px !important;
+}
+:root[data-buttons="pill"] :is(.btn, .icon-btn, .chip, .input, .select, .segmented, .segmented button) {
+  border-radius: 999px !important;
+}
+:root[data-buttons="pill"] .textarea {
+  border-radius: 14px !important;
+}
