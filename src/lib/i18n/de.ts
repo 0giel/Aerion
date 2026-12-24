@@ -1086,6 +1086,17 @@ const de: Dict = {
       "Verwendet Tauri, Svelte, Rust-Crates, Symbole von Phosphor (MIT) und Lucide (ISC) und die Schrift Unbounded (SIL OFL 1.1). Spieldateien werden von Mojangs Servern geladen.",
     licenses: "Lizenzen der Symbole und der Schrift",
     userAgent: "Netzwerkkennung",
+    linux: {
+      title: "Extras für Linux",
+      hint: "Sie gelten ab dem nächsten Spielstart, in jeder Instanz. Dein eigener Befehl vor dem Spiel funktioniert weiter.",
+      gamemodeHint:
+        "Stellt Prozessor und Grafikkarte beim Spielen auf volle Leistung. Kann ein paar FPS mehr bringen.",
+      mangohudHint: "Eine Einblendung in der Spielecke: FPS, Bildzeit und Auslastung.",
+      missing: "Nicht installiert. Unter Ubuntu und ähnlichen im Terminal: {cmd}",
+      gpu: "Stärkere Grafikkarte",
+      gpuHint:
+        "Das Spiel startet auf der separaten Karte statt der eingebauten. Mehr FPS, aber ein Laptop braucht mehr Akku.",
+    },
     computer: {
       title: "Dein Computer",
       hint: "Worauf der Launcher läuft. Kopiere es, wenn du ein Problem meldest.",

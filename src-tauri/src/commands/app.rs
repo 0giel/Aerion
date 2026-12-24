@@ -72,6 +72,17 @@ pub async fn computer_info() -> CmdResult<launcher_core::util::sys::ComputerInfo
     Ok(launcher_core::util::sys::computer_info().await)
 }
 
+/// What the Linux switches in Settings → Game (GameMode, MangoHud, graphics card) can use here.
+#[tauri::command]
+#[specta::specta]
+pub async fn linux_tools() -> CmdResult<launcher_core::game::linux_tools::LinuxTools> {
+    Ok(
+        tokio::task::spawn_blocking(launcher_core::game::linux_tools::detect)
+            .await
+            .unwrap_or_default(),
+    )
+}
+
 /// Where theme videos are served from on Linux and macOS (see `media_server`); none on
 /// Windows, whose window plays them from the `themeasset` scheme.
 #[tauri::command]

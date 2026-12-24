@@ -10,6 +10,7 @@
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
   import { dflt } from "./defaults.svelte";
+  import LinuxLaunch from "./LinuxLaunch.svelte";
 
   const s = $derived(app.settings as Settings);
 
@@ -127,6 +128,7 @@
         >{/if}
     </div>
   </div>
+  <LinuxLaunch />
   <div class="grid2">
     <div class="field">
       <span class="label">{t("instance.settings.resolution")}</span>

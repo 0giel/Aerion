@@ -10,6 +10,8 @@ export const commands = {
 	appInfo: () => __TAURI_INVOKE<AppInfo_Serialize>("app_info"),
 	/**  The computer summary at the bottom of Settings (system, processor, memory, graphics card). */
 	computerInfo: () => __TAURI_INVOKE<ComputerInfo_Serialize>("computer_info"),
+	/**  What the Linux switches in Settings → Game (GameMode, MangoHud, graphics card) can use here. */
+	linuxTools: () => __TAURI_INVOKE<LinuxTools_Serialize>("linux_tools"),
 	getSettings: () => __TAURI_INVOKE<Settings_Serialize>("get_settings"),
 	/**  The settings a new install starts with: what "reset to default" puts back. */
 	defaultSettings: () => __TAURI_INVOKE<Settings_Serialize>("default_settings"),
@@ -2282,6 +2284,42 @@ export type License_Serialize = {
 	url: string | null,
 };
 
+/**  The player's switches (all off until turned on). */
+export type LinuxLaunch = LinuxLaunch_Serialize | LinuxLaunch_Deserialize;
+
+/**  The player's switches (all off until turned on). */
+export type LinuxLaunch_Deserialize = {
+	gamemode?: boolean,
+	mangohud?: boolean,
+	/**  Start on the second, stronger graphics card when there is one. */
+	dedicatedGpu?: boolean,
+};
+
+/**  The player's switches (all off until turned on). */
+export type LinuxLaunch_Serialize = {
+	gamemode: boolean,
+	mangohud: boolean,
+	/**  Start on the second, stronger graphics card when there is one. */
+	dedicatedGpu: boolean,
+};
+
+/**  What this computer has, for Settings (which switches can work) and for the launch. */
+export type LinuxTools = LinuxTools_Serialize | LinuxTools_Deserialize;
+
+/**  What this computer has, for Settings (which switches can work) and for the launch. */
+export type LinuxTools_Deserialize = {
+	gamemode?: string | null,
+	mangohud?: string | null,
+	secondGpu?: SecondGpu | null,
+};
+
+/**  What this computer has, for Settings (which switches can work) and for the launch. */
+export type LinuxTools_Serialize = {
+	gamemode: string | null,
+	mangohud: string | null,
+	secondGpu: SecondGpu | null,
+};
+
 export type LoaderKind = "vanilla" | "fabric" | "quilt" | "forge" | "neoforge" | 
 /**  Horizon: Minecraft 26.3 rewritten in Rust (see [`crate::horizon`]); no Java, no Java mods. */
 "horizon";
@@ -2818,6 +2856,9 @@ export type SearchQuery_Serialize = {
 	limit: number,
 };
 
+/**  Which kind of second graphics card there is: NVIDIA needs its own offload variables. */
+export type SecondGpu = "nvidia" | "other";
+
 export type ServerStatus = ServerStatus_Serialize | ServerStatus_Deserialize;
 
 export type ServerStatus_Deserialize = {
@@ -2958,6 +2999,8 @@ export type Settings_Deserialize = {
 	envVars?: { [key in string]: string },
 	/**  Command the game runs under, e.g. `gamemoderun` or `mangohud`. */
 	wrapper?: string | null,
+	/**  GameMode, MangoHud and the stronger graphics card on Linux (switches in Settings → Game). */
+	linuxLaunch?: LinuxLaunch_Deserialize,
 	downloadConcurrency?: number,
 	proxy?: string | null,
 	afterLaunch?: AfterLaunch,
@@ -3036,6 +3079,8 @@ export type Settings_Serialize = {
 	envVars: { [key in string]: string },
 	/**  Command the game runs under, e.g. `gamemoderun` or `mangohud`. */
 	wrapper: string | null,
+	/**  GameMode, MangoHud and the stronger graphics card on Linux (switches in Settings → Game). */
+	linuxLaunch: LinuxLaunch_Serialize,
 	downloadConcurrency: number,
 	proxy: string | null,
 	afterLaunch: AfterLaunch,

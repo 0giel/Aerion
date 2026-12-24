@@ -223,6 +223,8 @@ pub struct Settings {
     pub env_vars: BTreeMap<String, String>,
     /// Command the game runs under, e.g. `gamemoderun` or `mangohud`.
     pub wrapper: Option<String>,
+    /// GameMode, MangoHud and the stronger graphics card on Linux (switches in Settings → Game).
+    pub linux_launch: crate::game::linux_tools::LinuxLaunch,
     pub download_concurrency: u32,
     pub proxy: Option<String>,
     pub after_launch: AfterLaunch,
@@ -321,6 +323,7 @@ impl Default for Settings {
             fullscreen: false,
             env_vars: BTreeMap::new(),
             wrapper: None,
+            linux_launch: Default::default(),
             download_concurrency: 12,
             proxy: None,
             after_launch: AfterLaunch::Minimize,
@@ -437,6 +440,7 @@ impl Settings {
         self.game_args = other.game_args.clone();
         self.env_vars = other.env_vars.clone();
         self.wrapper = other.wrapper.clone();
+        self.linux_launch = other.linux_launch.clone();
         self.data_dir = other.data_dir.clone();
         self.java_overrides = other.java_overrides.clone();
         self.client_id = other.client_id.clone();

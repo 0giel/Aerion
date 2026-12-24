@@ -1006,6 +1006,17 @@ const en = {
       "Uses Tauri, Svelte, Rust crates, icons from Phosphor (MIT) and Lucide (ISC) and the Unbounded typeface (SIL OFL 1.1). Game files are downloaded from Mojang's servers.",
     licenses: "Licences of the icons and typeface",
     userAgent: "Network identity",
+    linux: {
+      title: "Linux extras",
+      hint: "They apply from the next game start, in every instance. Your own command before the game still works.",
+      gamemodeHint:
+        "Sets the processor and graphics card to full speed while you play. May give a few more FPS.",
+      mangohudHint: "An overlay in the game's corner: FPS, frame time and computer load.",
+      missing: "Not installed. On Ubuntu and similar, in a terminal: {cmd}",
+      gpu: "Stronger graphics card",
+      gpuHint:
+        "The game starts on the separate card instead of the built-in one. More FPS, but a laptop uses more battery.",
+    },
     computer: {
       title: "Your computer",
       hint: "What the launcher runs on. Copy it when you report a problem.",

@@ -84,12 +84,30 @@ fn merge_args(global: &[String], instance: &[String]) -> Vec<String> {
     global.iter().chain(instance).cloned().collect()
 }
 
-/// The game's environment: launcher defaults, then the global variables, then the instance's.
-fn launch_env(engine: &Engine, settings: &Settings, inst: &Instance) -> Vec<(String, String)> {
-    merge_env(
-        merge_env(default_env(engine.env.os), &settings.env_vars),
-        &inst.env_vars,
-    )
+/// The game's environment: launcher defaults and the Linux switches' variables, then the global
+/// variables, then the instance's (so a variable typed in by hand always wins).
+fn launch_env(
+    engine: &Engine,
+    settings: &Settings,
+    inst: &Instance,
+    linux_env: Vec<(String, String)>,
+) -> Vec<(String, String)> {
+    let mut base = default_env(engine.env.os);
+    base.extend(linux_env);
+    merge_env(merge_env(base, &settings.env_vars), &inst.env_vars)
+}
+
+/// The command prefix and extra variables: the Linux switches (GameMode, MangoHud, the stronger
+/// graphics card) before the instance's or the global wrapper.
+fn wrapper_and_env(settings: &Settings, inst: &Instance) -> (Vec<String>, Vec<(String, String)>) {
+    let own: Vec<String> = inst
+        .wrapper
+        .as_deref()
+        .or(settings.wrapper.as_deref())
+        .map(|w| w.split_whitespace().map(str::to_owned).collect())
+        .unwrap_or_default();
+    let tools = crate::game::linux_tools::detect();
+    crate::game::linux_tools::plan(&settings.linux_launch, &tools, &own)
 }
 
 fn resolution(settings: &Settings, inst: &Instance) -> Option<(u32, u32)> {
@@ -356,6 +374,7 @@ pub async fn plan(
         }
     }
     let (quick_play_world, quick_play_server) = quick_play(&inst, &game_dir, join);
+    let (wrapper, linux_env) = wrapper_and_env(settings, &inst);
     let opts = LaunchOptions {
         game_dir: game_dir.clone(),
         java: java.path.clone(),
@@ -374,13 +393,8 @@ pub async fn plan(
         resolution: resolution(settings, &inst),
         quick_play_world,
         quick_play_server,
-        env: launch_env(engine, settings, &inst),
-        wrapper: inst
-            .wrapper
-            .as_deref()
-            .or(settings.wrapper.as_deref())
-            .map(|w| w.split_whitespace().map(str::to_owned).collect())
-            .unwrap_or_default(),
+        env: launch_env(engine, settings, &inst, linux_env),
+        wrapper,
         auth,
         client_id: settings.client_id.clone(),
     };
@@ -422,7 +436,8 @@ async fn plan_horizon(
             fullscreen: inst.fullscreen.unwrap_or(settings.fullscreen),
             world,
             server,
-            env: launch_env(engine, settings, &inst),
+            // No command prefix here: only the graphics card switch applies.
+            env: launch_env(engine, settings, &inst, wrapper_and_env(settings, &inst).1),
         },
     )?;
     Ok(LaunchPlan {

@@ -66,6 +66,8 @@ export type PackFormat = B.PackFormat;
 export type SavedSkin = B.SavedSkin;
 export type SkinVariant = B.SkinVariant;
 export type Cape = B.Skin_Serialize;
+export type LinuxLaunch = B.LinuxLaunch_Serialize;
+export type LinuxTools = B.LinuxTools_Serialize;
 
 export const LOADERS: LoaderKind[] = ["vanilla", "fabric", "quilt", "forge", "neoforge"];
 

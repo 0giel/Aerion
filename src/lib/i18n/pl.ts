@@ -1067,6 +1067,16 @@ const pl: Dict = {
       "Wykorzystuje Tauri, Svelte, biblioteki Rust, ikony Phosphor (MIT) i Lucide (ISC) oraz krój Unbounded (SIL OFL 1.1). Pliki gry są pobierane z serwerów Mojang.",
     licenses: "Licencje ikon i kroju pisma",
     userAgent: "Identyfikacja w sieci",
+    linux: {
+      title: "Dodatki dla Linuksa",
+      hint: "Działają od następnego uruchomienia gry, w każdej instancji. Własne polecenie przed grą nadal działa.",
+      gamemodeHint: "Na czas gry ustawia procesor i kartę graficzną na pełną moc. Może dać kilka FPS więcej.",
+      mangohudHint: "Nakładka w rogu gry: FPS, czas klatek i obciążenie komputera.",
+      missing: "Nie zainstalowano. Na Ubuntu i podobnych w terminalu: {cmd}",
+      gpu: "Mocniejsza karta graficzna",
+      gpuHint:
+        "Gra uruchomi się na osobnej karcie zamiast wbudowanej. Więcej FPS, ale laptop zużyje więcej baterii.",
+    },
     computer: {
       title: "Twój komputer",
       hint: "Na czym działa launcher. „Kopiuj” przyda się przy zgłaszaniu problemu.",

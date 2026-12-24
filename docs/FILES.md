@@ -22,7 +22,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `net/` | HTTP client, disk cache with ETag, resumable verified downloads |
 | `mojang/` | Version manifest and JSON, rules, libraries, assets, arguments |
 | `java/` | Finding and downloading Java, JVM presets, flag checks |
-| `game/` | Install, launch, log parsing, crash analysis, log sharing |
+| `game/` | Install, launch, log parsing, crash analysis, log sharing; `linux_tools.rs`: GameMode, MangoHud and the stronger graphics card on Linux |
 | `auth/` | Microsoft → Xbox → XSTS → Minecraft sign-in |
 | `accounts.rs` | Accounts; tokens only in the OS keyring |
 | `instances/` | Instances, launch planning, worlds and backups, screenshots, schematics |
@@ -66,7 +66,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/hud/ProfileBar.svelte`, `ModulePanel.svelte`, `FeaturePanel.svelte` | The HUD page's profile bar, the picked module's settings, the game features |
 | `lib/hud/modules.ts`, `StyleFields.svelte` | HUD module data (fields, samples, presets) and the style editor |
 | `lib/pages/Settings.svelte` | Settings page: the jump list and its sections |
-| `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts`; `ComputerCard.svelte` is the "Your computer" card under About |
+| `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts`; `ComputerCard.svelte` is the "Your computer" card under About, `LinuxLaunch.svelte` the Linux extras under Game |
 | `lib/dashboard/` | Experimental widgets |
 
 ## `mod`
