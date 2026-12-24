@@ -137,3 +137,11 @@ English and Polish live in `mod/common/.../Lang.java`, German in
 `mod/common/src/main/resources/assets/aerion/lang/de_de.json`. `src/lib/i18n/modTexts.test.ts`
 fails when a text lacks a language, German keeps a text the mod no longer has, or a language
 changes the `{placeholders}`.
+
+## Mod tests
+
+`mod/common/src/test/java` holds JUnit tests of the mod's pure logic (the module list, hud.json
+defaults and reading, texts), run without the game: `scripts/build-mod.sh` runs them as part of
+the build, or alone with `gradle :v26_4:test` inside `mod/`. Anything that needs the running game
+(drawing, mixins) is checked in the game instead; `AERION_DUMP_REGISTRY=<file>` writes what the
+mod registered, with any missing text, drawing or icon under `problems`.

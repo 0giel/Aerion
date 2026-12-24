@@ -28,6 +28,17 @@ subprojects {
 			base.archivesName = "aerion-ui-${project.minecraft_version}"
 		}
 
+		if (project.name == 'v26_4') {
+			// Mod tests (common/src/test): pure logic, run without the game by ./gradlew :v26_4:test.
+			sourceSets.test.java.srcDir rootProject.file('common/src/test/java')
+			dependencies {
+				testImplementation platform('org.junit:junit-bom:5.14.4')
+				testImplementation 'org.junit.jupiter:junit-jupiter'
+				testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+			}
+			test { useJUnitPlatform() }
+		}
+
 		processResources {
 			def props = [version: project.version, minecraft: project.minecraft_range]
 			inputs.properties props
