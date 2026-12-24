@@ -9,6 +9,7 @@
     NAV_SIDES,
     type NavMode,
     BUTTON_SHAPES,
+    NAV_ARRANGEMENTS,
   } from "../../stores/layout.svelte";
   import { dashboards } from "../../stores/dashboards.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
@@ -193,6 +194,19 @@
       {#each ["theme", ...NAV_LOOKS] as const as v (v)}
         <button type="button" aria-pressed={layout.navLook === v} onclick={() => void layout.setLook(v)}
           >{t(`settings.ui.looks.${v}`)}</button
+        >
+      {/each}
+    </div>
+  </div>
+  <div class="field">
+    <span class="label">{t("settings.ui.navArrangement")}</span>
+    <span class="small muted">{t("settings.ui.navArrangementHint")}</span>
+    <div class="segmented wrap" role="group" aria-label={t("settings.ui.navArrangement")}>
+      {#each NAV_ARRANGEMENTS as v (v)}
+        <button
+          type="button"
+          aria-pressed={layout.navArrangement === v}
+          onclick={() => void layout.setNavArrangement(v)}>{t(`settings.ui.navArrangements.${v}`)}</button
         >
       {/each}
     </div>

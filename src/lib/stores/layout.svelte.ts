@@ -9,6 +9,9 @@ import type { LayoutItem } from "../bindings";
 /** Shape of buttons, fields and chips, chosen apart from the menu look ("look" follows it). */
 export const BUTTON_SHAPES = ["look", "square", "rounded", "pill"] as const;
 export type ButtonShape = (typeof BUTTON_SHAPES)[number];
+/** How the menu is laid out, chosen apart from its look ("look": classic look → classic menu). */
+export const NAV_ARRANGEMENTS = ["look", "classic", "bar"] as const;
+export type NavArrangement = (typeof NAV_ARRANGEMENTS)[number];
 
 export const HOME_SCENES = ["both", "player", "island"] as const;
 export type HomeScene = (typeof HOME_SCENES)[number];
@@ -191,6 +194,15 @@ class Layout {
   setUiScale(percent: number) {
     return this.save({ uiScale: percent });
   }
+  get navArrangement(): NavArrangement {
+    const v = app.settings?.layout.navArrangement as NavArrangement | undefined;
+    return v && NAV_ARRANGEMENTS.includes(v) ? v : "look";
+  }
+  /** The menu actually drawn: the classic one (side panel or slots) or the bar of tabs. */
+  get arrangement(): "classic" | "bar" {
+    const v = this.navArrangement;
+    return v === "look" ? (this.look === "classic" ? "classic" : "bar") : v;
+  }
   get buttonShape(): ButtonShape {
     const v = app.settings?.layout.buttonShape as ButtonShape | undefined;
     return v && BUTTON_SHAPES.includes(v) ? v : "look";
@@ -283,6 +295,9 @@ class Layout {
   }
   setHomeScene(v: HomeScene) {
     return this.save({ homeScene: v });
+  }
+  setNavArrangement(v: NavArrangement) {
+    return this.save({ navArrangement: v });
   }
   setButtonShape(v: ButtonShape) {
     return this.save({ buttonShape: v });

@@ -92,6 +92,9 @@ pub struct LayoutPrefs {
     /// Shape of buttons, fields and chips, whatever the look: `look` (as the menu look has
     /// them; the default), `square`, `rounded` or `pill`.
     pub button_shape: String,
+    /// How the menu is laid out, apart from its look: `look` (the classic look gives the classic
+    /// menu, the others the bar; the default), `classic` (side panel or slots) or `bar` (tabs).
+    pub nav_arrangement: String,
     /// What the home screen's scene shows: `both` (the player on the island; the default),
     /// `player` (the player alone) or `island` (the island alone).
     pub home_scene: String,
@@ -125,6 +128,7 @@ impl Default for LayoutPrefs {
             effects: "theme".into(),
             card_style: "soft".into(),
             button_shape: "look".into(),
+            nav_arrangement: "look".into(),
             home_scene: "both".into(),
             bg_parallax: true,
             system_title_bar: false,

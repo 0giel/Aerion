@@ -315,7 +315,7 @@
 
 <div class="shell">
   {#if router.page !== "onboarding" && app.ready && !app.issues.length}
-    {#if layout.look !== "classic"}
+    {#if layout.arrangement === "bar"}
       <NavClean onpalette={() => (ui.paletteOpen = true)} />
     {:else}
       <Nav onpalette={() => (ui.paletteOpen = true)} />

@@ -2130,6 +2130,11 @@ export type LayoutPrefs_Deserialize = {
 	 */
 	buttonShape?: string,
 	/**
+	 *  How the menu is laid out, apart from its look: `look` (the classic look gives the classic
+	 *  menu, the others the bar; the default), `classic` (side panel or slots) or `bar` (tabs).
+	 */
+	navArrangement?: string,
+	/**
 	 *  What the home screen's scene shows: `both` (the player on the island; the default),
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
@@ -2202,6 +2207,11 @@ export type LayoutPrefs_Serialize = {
 	 *  them; the default), `square`, `rounded` or `pill`.
 	 */
 	buttonShape: string,
+	/**
+	 *  How the menu is laid out, apart from its look: `look` (the classic look gives the classic
+	 *  menu, the others the bar; the default), `classic` (side panel or slots) or `bar` (tabs).
+	 */
+	navArrangement: string,
 	/**
 	 *  What the home screen's scene shows: `both` (the player on the island; the default),
 	 *  `player` (the player alone) or `island` (the island alone).

@@ -114,7 +114,7 @@
               title={t("layout.gap", { name: t(it.key) })}
               onclick={() => toggleGap(it.id)}><Icon name="divider" size={15} /></button
             >
-            {#if layout.look !== "classic"}
+            {#if layout.arrangement === "bar"}
               {@const down = layout.tools.includes(it.id)}
               <button
                 class="icon-btn sm"
@@ -193,7 +193,7 @@
           >
         {/if}
       </div>
-      {#if layout.side === "hotbar" && layout.look === "classic"}
+      {#if layout.side === "hotbar" && layout.arrangement === "classic"}
         <Switch
           label={t("layout.navLabels")}
           hint={t("layout.navLabelsHint")}

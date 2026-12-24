@@ -966,6 +966,13 @@ const de: Dict = {
         soft: "Weich",
         block: "Blöcke",
       },
+      navArrangement: "Menüaufbau",
+      navArrangementHint: "Unabhängig vom Stil: z. B. Slots unten im Neon-Stil.",
+      navArrangements: {
+        look: "Wie der Stil",
+        classic: "Klassisch (Leiste oder Slots)",
+        bar: "Leiste mit Tabs",
+      },
       buttonShape: "Form der Schaltflächen",
       buttonShapeHint: "Schaltflächen, Felder und Filter, unabhängig vom Menüstil.",
       buttonShapes: { look: "Wie der Stil", square: "Eckig", rounded: "Abgerundet", pill: "Pillen" },

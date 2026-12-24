@@ -826,4 +826,85 @@
     right: 0.2rem;
     top: 0.2rem;
   }
+
+  /* ---------- The looks on the classic menu ("Menu layout" apart from the look) ----------
+     The classic menu (side panel or slots) dressed in the chosen look, as the bar of tabs is. */
+  :global(:root[data-look="neon"]) .nav {
+    background: color-mix(in srgb, var(--c-bg) 88%, var(--c-surface));
+    border-color: color-mix(in srgb, var(--c-accent) 30%, transparent);
+    box-shadow: 0 0 24px color-mix(in srgb, var(--c-accent) 14%, transparent);
+  }
+  :global(:root[data-look="neon"]) .items .item[aria-current="page"]::before,
+  :global(:root[data-look="neon"]) .slider::before {
+    background: color-mix(in srgb, var(--c-accent) 16%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--c-accent) 55%, transparent),
+      0 0 16px color-mix(in srgb, var(--c-accent) 40%, transparent);
+  }
+  :global(:root[data-look="neon"]) .items .item[aria-current="page"] :global(.icon) {
+    color: var(--c-accent);
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c-accent) 70%, transparent));
+  }
+  :global(:root[data-look="neon"]) .items .item:hover {
+    color: var(--c-accent);
+  }
+  :global(:root[data-look="neon"]) .logo {
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c-accent) 70%, transparent));
+  }
+  :global(:root[data-look="neon"]) [data-side="hotbar"] .item,
+  :global(:root[data-look="neon"]) [data-side="hotbar"] .account {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 28%, transparent);
+  }
+  :global(:root[data-look="neon"]) [data-side="hotbar"] .items .item[aria-current="page"] {
+    background: color-mix(in srgb, var(--c-accent) 18%, transparent);
+    box-shadow:
+      0 0 0 1px var(--c-accent),
+      0 0 18px color-mix(in srgb, var(--c-accent) 45%, transparent);
+  }
+  :global(:root[data-look="neon"]) [data-side="hotbar"] .items .item[aria-current="page"] :global(.icon) {
+    color: var(--c-accent);
+  }
+
+  :global(:root[data-look="neon"]) [data-side="hotbar"] .labels .items .item[aria-current="page"] .label,
+  :global(:root[data-look="neon"]) [aria-current="page"] > .num {
+    color: var(--c-accent);
+  }
+
+  :global(:root[data-look="glass"]) .nav {
+    background:
+      linear-gradient(155deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 50%),
+      color-mix(in srgb, var(--c-surface) 40%, transparent);
+    border-color: rgb(255 255 255 / 0.14);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 12px 32px rgb(0 0 0 / 0.28);
+  }
+  :global(:root[data-look="glass"]) [data-side="hotbar"] .item,
+  :global(:root[data-look="glass"]) [data-side="hotbar"] .account {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  }
+
+  :global(:root[data-look="clean"]) .nav {
+    background: color-mix(in srgb, var(--c-text) 4%, var(--c-bg));
+    border-color: transparent;
+    box-shadow: none;
+  }
+  :global(:root[data-look="clean"]) [data-side="hotbar"] .item,
+  :global(:root[data-look="clean"]) [data-side="hotbar"] .account {
+    background: color-mix(in srgb, var(--c-text) 6%, transparent);
+    box-shadow: none;
+  }
+
+  :global(:root[data-look="float"]) .nav {
+    background: var(--c-surface);
+    border-color: transparent;
+    box-shadow: var(--shadow-lg);
+  }
+  :global(:root[data-look="float"]) [data-side="hotbar"] .item,
+  :global(:root[data-look="float"]) [data-side="hotbar"] .account {
+    background: var(--c-surface-2);
+    box-shadow: 0 2px 6px rgb(0 0 0 / calc(var(--shadow-a) * 0.8));
+  }
 </style>

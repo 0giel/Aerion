@@ -942,6 +942,13 @@ const pl: Dict = {
       scaleAuto: "Auto",
       cardStyleHint: "Klocki: kanciaste karty i przyciski z twardym cieniem, bez przezroczystości.",
       cardStyles: { soft: "Miękkie", block: "Klocki" },
+      navArrangement: "Ułożenie menu",
+      navArrangementHint: "Osobno od wyglądu: np. sloty na dole w neonie.",
+      navArrangements: {
+        look: "Jak w wyglądzie",
+        classic: "Klasyczne (panel lub sloty)",
+        bar: "Pasek z zakładkami",
+      },
       buttonShape: "Kształt przycisków",
       buttonShapeHint: "Przyciski, pola i filtry, niezależnie od wyglądu menu.",
       buttonShapes: {
