@@ -100,9 +100,14 @@ On 2026-12-24 the pages left the layers: `MenuPages` and `MenuCloud` became one 
 `MenuModulePages` (`ProfilesTab`, `ModuleTab` = one module's or feature's settings and the wheel
 slots; its tile helpers went to `MenuControls`). The layers left: `MenuData` → `MenuBase` →
 `MenuControls` → `MenuNav` → `MenuLayouts` → `AerionMenu`. A method named above as
-`MenuPages.x`, `MenuMods.x` or `MenuModulePages.x` is now in the page's class. Checked in the
-game on 26.4 (every page, module and feature settings, previews, wheel slots, a mod's page,
-skins, live panel tabs), 26.3 and 1.21.11 (pages open, no errors).
+`MenuPages.x`, `MenuMods.x` or `MenuModulePages.x` is now in the page's class. Pages implement
+`MenuPage` and are listed once in `MenuBase.pages` (by section); the full window and the side
+panel both draw from it. Checked in the game on 26.4: every page, module and feature settings
+(options, look, when, place, key), previews, wheel slots, a mod's page, skins, the live panel's
+tabs and Tools, the Tiles, Cards and Classic layouts, the HUD editor's docked settings, the title
+screen's skins and mods windows; input: a key bound and cleared, a profile renamed with Enter, a
+slider dragged and reset. 26.3: Game look, Keys, Sounds, Add mods; 1.21.11: Keys, Account and
+skin, the live panel. No errors in the logs.
   On 2026-12-22 the fixed data (sizes, the feature list, every module's and feature's options,
   `Option`, `Hit`) moved from `MenuBase` into a new bottom layer `MenuData`, so the chain starts
   `MenuData` → `MenuBase` → … (MenuBase 1630 → 1293 lines).

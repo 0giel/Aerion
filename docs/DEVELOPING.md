@@ -69,13 +69,14 @@ has no field for a feature; the registry dump's `problems` lists missing texts a
 
 ## A page of the in-game menu
 
-1. A class `<Name>Tab` in `mod/common/.../hud/`, copied from a small one (`GameTab`): it gets the
-   menu as `m` and draws with its controls (`m.beginCard(…)`, `m.toggle(…)`, `m.option(…)`,
+1. A class `<Name>Tab implements MenuPage` in `mod/common/.../hud/`, copied from a small one
+   (`GameTab`): it gets the menu as `m` and draws with its controls (`m.beginCard(…)`, `m.toggle(…)`, `m.option(…)`,
    `m.y += ROW`, `m.endCard()`). State the page keeps while the menu is open is a field of the
    class; state kept between openings is `static`.
-2. A value in `MenuBase.Section`, one of the page in `MenuBase` (next to the others:
-   `final <Name>Tab <name>Tab = new <Name>Tab((AerionMenu) this);`), and its `draw()` in both
-   `switch (section)` (`AerionMenu.pageBody`, `MenuLayouts.sectionBody`).
+2. A value in `MenuBase.Section`, and in `MenuBase` one of the page next to the others
+   (`final <Name>Tab <name>Tab = new <Name>Tab((AerionMenu) this);`) and its line in `pages`
+   (`Map.entry(Section.<NAME>, <name>Tab)`). Both the full window and the side panel then draw
+   it.
 3. Its place: `navKey` (`MenuBase`), a sidebar row (`rows.add` in `MenuNav`), the cards' tabs and
    the live panel's Tools list (`MenuLayouts`); `aerion.nav.<key>` and `aerion.hint.<key>` in
    `Lang.java` + `de_de.json`; an icon.

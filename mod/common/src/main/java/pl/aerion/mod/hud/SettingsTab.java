@@ -12,7 +12,7 @@ import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Lang;
 
 /** A page of the in-game menu: Aerion's own settings. */
-final class SettingsTab {
+final class SettingsTab implements MenuPage {
 	private final AerionMenu m;
 
 	SettingsTab(AerionMenu m) {
@@ -34,7 +34,8 @@ final class SettingsTab {
 		};
 	}
 
-	void draw() {
+	@Override
+	public void draw() {
 		JsonObject menus = AerionClient.hud().feature("menus");
 		// One small card per thing: the window, how it opens, its sounds, what it does, loading.
 		for (String card : new String[] {"menuWindow", "menuOpen", "menuSounds", "behavior", "performance"}) {

@@ -18,7 +18,7 @@ import pl.aerion.mod.Theme;
 import pl.aerion.mod.Txt;
 
 /** A page of the in-game menu: the look (themes, theme codes, colours). */
-final class LookTab {
+final class LookTab implements MenuPage {
 	private final AerionMenu m;
 
 	LookTab(AerionMenu m) {
@@ -100,7 +100,8 @@ final class LookTab {
 		if (themeSay != null && System.currentTimeMillis() - themeSayAt < 5000) m.note(themeSay);
 	}
 
-	void draw() {
+	@Override
+	public void draw() {
 		HudConfig cfg = AerionClient.hud();
 		m.beginCard(null);
 		m.toggle(Lang.tr("aerion.panel.hud"), cfg.enabled(), v -> cfg.root.addProperty("enabled", v));

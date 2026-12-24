@@ -21,7 +21,7 @@ import pl.aerion.mod.Txt;
 import pl.aerion.mod.platform.Gfx;
 
 /** A page of the in-game menu: the skins window (skin, cape, accounts) and its player preview. */
-final class SkinsTab {
+final class SkinsTab implements MenuPage {
 	private final AerionMenu m;
 
 	SkinsTab(AerionMenu m) {
@@ -119,7 +119,8 @@ final class SkinsTab {
 	 * Skins from the launcher's library and the account's capes, as cards with the look from the
 	 * front; a click puts one on the account. The game itself shows it after a restart.
 	 */
-	void draw() {
+	@Override
+	public void draw() {
 		pl.aerion.mod.features.GameSkins.opened();
 		if (!m.titleSkins) {
 			m.rowKey = "skins:tab";

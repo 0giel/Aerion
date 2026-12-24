@@ -24,7 +24,7 @@ import pl.aerion.mod.Txt;
 import pl.aerion.mod.features.Sounds;
 
 /** A page of the in-game menu: sounds, and the hitbox and particle lists. */
-final class SoundsTab {
+final class SoundsTab implements MenuPage {
 	private final AerionMenu m;
 
 	SoundsTab(AerionMenu m) {
@@ -59,7 +59,8 @@ final class SoundsTab {
 		m.y += hh + 3;
 	}
 
-	void draw() {
+	@Override
+	public void draw() {
 		HudConfig cfg = AerionClient.hud();
 		JsonObject f = cfg.feature("sounds");
 		// The game's categories: whole kinds of sounds at once (shut while searching, so the results show).

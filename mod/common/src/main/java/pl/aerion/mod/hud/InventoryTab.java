@@ -13,7 +13,7 @@ import pl.aerion.mod.Lang;
 import pl.aerion.mod.Txt;
 
 /** A page of the in-game menu: the inventory's colours. */
-final class InventoryTab {
+final class InventoryTab implements MenuPage {
 	private final AerionMenu m;
 
 	InventoryTab(AerionMenu m) {
@@ -21,7 +21,8 @@ final class InventoryTab {
 	}
 
 	/** The inventory's colours, with a preview of an inventory in them on top. */
-	void draw() {
+	@Override
+	public void draw() {
 		HudConfig cfg = AerionClient.hud();
 		JsonObject inv = cfg.feature("inventory");
 		m.beginCard(Lang.tr("aerion.sec.preview"));

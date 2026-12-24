@@ -1,12 +1,7 @@
 package pl.aerion.mod.hud;
 
-import com.google.gson.JsonObject;
 import java.util.Locale;
-import net.minecraft.client.Minecraft;
-import pl.aerion.mod.MixinGate;
-import pl.aerion.mod.features.Crosshair;
 import pl.aerion.mod.features.Features;
-import pl.aerion.mod.platform.Gfx;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;

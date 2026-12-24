@@ -66,6 +66,13 @@ abstract class MenuBase extends MenuData {
 	final SkinsTab skinsTab = new SkinsTab((AerionMenu) this);
 	final ProfilesTab profilesTab = new ProfilesTab((AerionMenu) this);
 	final ModuleTab moduleTab = new ModuleTab((AerionMenu) this);
+	/** The page each section shows (START, HUD and FEATURES are drawn by the menu itself). */
+	final java.util.Map<Section, MenuPage> pages = new java.util.EnumMap<>(java.util.Map.ofEntries(
+			Map.entry(Section.PROFILES, profilesTab), Map.entry(Section.GAME, gameTab), Map.entry(Section.INVENTORY, inventoryTab),
+			Map.entry(Section.LOOK, lookTab), Map.entry(Section.SKINS, skinsTab), Map.entry(Section.KEYS, keysTab),
+			Map.entry(Section.SETTINGS, settingsTab), Map.entry(Section.SOUNDS, soundsTab), Map.entry(Section.WAYPOINTS, waypointsTab),
+			Map.entry(Section.SCHEMATICS, schematicsTab), Map.entry(Section.ADD, addModsTab), Map.entry(Section.CLOUD, cloudTab),
+			Map.entry(Section.MIRRORS, mirrorsTab)));
 
 	final List<Hit> hits = new ArrayList<>();
 	Hit sliding;

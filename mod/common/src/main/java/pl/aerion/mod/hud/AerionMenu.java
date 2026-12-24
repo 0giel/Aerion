@@ -789,19 +789,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 				if (cards()) cardGrid(mainX, mainW);
 				else tiles(mainX, mainW, found(List.of(section == Section.HUD ? Features.MODULE_IDS : FEATURES)));
 			}
-			case SOUNDS -> soundsTab.draw();
-			case WAYPOINTS -> waypointsTab.draw();
-			case SCHEMATICS -> schematicsTab.draw();
-			case MIRRORS -> mirrorsTab.draw();
-			case PROFILES -> profilesTab.draw();
-			case KEYS -> keysTab.draw();
-			case ADD -> addModsTab.draw();
-			case GAME -> gameTab.draw();
-			case INVENTORY -> inventoryTab.draw();
-			case LOOK -> lookTab.draw();
-			case SKINS -> skinsTab.draw();
-			case CLOUD -> cloudTab.draw();
-			case SETTINGS -> settingsTab.draw();
+			default -> pages.get(section).draw();
 		}
 		g.pop();
 		contentHeight = y - start + 6;

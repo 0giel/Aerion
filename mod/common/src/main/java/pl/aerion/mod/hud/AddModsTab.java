@@ -21,7 +21,7 @@ import pl.aerion.mod.Txt;
 import pl.aerion.mod.features.GameMods;
 
 /** A page of the in-game menu: adding mods, resource packs and shaders from Modrinth, and a mod's own page. */
-final class AddModsTab {
+final class AddModsTab implements MenuPage {
 	private final AerionMenu m;
 
 	AddModsTab(AerionMenu m) {
@@ -32,7 +32,8 @@ final class AddModsTab {
 	 * Mods, resource packs and shaders from Modrinth, and what the instance has. Mod Menu, when it
 	 * is there, stays the place for the list of loaded mods and their settings.
 	 */
-	void draw() {
+	@Override
+	public void draw() {
 		if (!m.addOpen) {
 			m.addOpen = true;
 			GameMods.opened();

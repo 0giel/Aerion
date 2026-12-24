@@ -14,7 +14,7 @@ import pl.aerion.mod.Lang;
 import pl.aerion.mod.features.Features;
 
 /** A page of the in-game menu: the game's own screens (look, inventory, pictures for the menu). */
-final class GameTab {
+final class GameTab implements MenuPage {
 	private final AerionMenu m;
 
 	GameTab(AerionMenu m) {
@@ -36,7 +36,8 @@ final class GameTab {
 	}
 
 	/** What the game's own screens look like: themed buttons, background and player, and the inventory. */
-	void draw() {
+	@Override
+	public void draw() {
 		HudConfig cfg = AerionClient.hud();
 		m.lookTab.themePicker();
 		JsonObject menus = cfg.feature("menus");

@@ -17,7 +17,7 @@ import pl.aerion.mod.Txt;
 import pl.aerion.mod.features.Features;
 
 /** A page of the in-game menu: the computer's windows in the world. */
-final class MirrorsTab {
+final class MirrorsTab implements MenuPage {
 	private final AerionMenu m;
 
 	MirrorsTab(AerionMenu m) {
@@ -25,7 +25,8 @@ final class MirrorsTab {
 	}
 
 	/** Windows of the computer in the world: hanging them, laying them out, settings and keys. */
-	void draw() {
+	@Override
+	public void draw() {
 		HudConfig cfg = AerionClient.hud();
 		JsonObject f = cfg.feature("mirrors");
 		m.beginCard(null);

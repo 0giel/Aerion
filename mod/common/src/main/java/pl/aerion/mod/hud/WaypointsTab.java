@@ -19,14 +19,15 @@ import pl.aerion.mod.Txt;
 import pl.aerion.mod.features.Waypoints;
 
 /** A page of the in-game menu: waypoints. */
-final class WaypointsTab {
+final class WaypointsTab implements MenuPage {
 	private final AerionMenu m;
 
 	WaypointsTab(AerionMenu m) {
 		this.m = m;
 	}
 
-	void draw() {
+	@Override
+	public void draw() {
 		HudConfig cfg = AerionClient.hud();
 		JsonObject f = cfg.feature("waypoints");
 		m.beginCard(null);

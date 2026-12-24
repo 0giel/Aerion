@@ -21,7 +21,7 @@ import pl.aerion.mod.Txt;
 import pl.aerion.mod.features.Features;
 
 /** A page of the in-game menu: keys, command keys and pack sets. */
-final class KeysTab {
+final class KeysTab implements MenuPage {
 	private final AerionMenu m;
 
 	KeysTab(AerionMenu m) {
@@ -55,7 +55,8 @@ final class KeysTab {
 		m.note(Lang.tr("aerion.hint.keys"));
 	}
 
-	void draw() {
+	@Override
+	public void draw() {
 		keyboard();
 		if (pickedKey != null) {
 			List<KeyMapping> on = KeyBoard.byKey().getOrDefault(pickedKey, List.of());

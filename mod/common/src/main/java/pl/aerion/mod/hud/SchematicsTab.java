@@ -17,7 +17,7 @@ import pl.aerion.mod.Lang;
 import pl.aerion.mod.Txt;
 
 /** A page of the in-game menu: schematics. */
-final class SchematicsTab {
+final class SchematicsTab implements MenuPage {
 	private final AerionMenu m;
 
 	SchematicsTab(AerionMenu m) {
@@ -33,7 +33,8 @@ final class SchematicsTab {
 		schematicsSayAt = System.currentTimeMillis();
 	}
 
-	void draw() {
+	@Override
+	public void draw() {
 		List<pl.aerion.mod.features.Schematics.Item> all = pl.aerion.mod.features.Schematics.list();
 		m.beginCard(null);
 		if (pl.aerion.mod.features.Schematics.litematica()) {

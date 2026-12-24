@@ -17,7 +17,7 @@ import pl.aerion.mod.Lang;
 import pl.aerion.mod.Txt;
 
 /** A page of the in-game menu: HUD profiles (switching, adding, sharing, keys). */
-final class ProfilesTab {
+final class ProfilesTab implements MenuPage {
 	private final AerionMenu m;
 
 	ProfilesTab(AerionMenu m) {
@@ -62,7 +62,8 @@ final class ProfilesTab {
 	}
 
 	/** HUD profiles: which one is in use, and the active one's name, servers and removal. */
-	void draw() {
+	@Override
+	public void draw() {
 		HudConfig cfg = AerionClient.hud();
 		String active = Profiles.active(cfg);
 		List<String> names = Profiles.names(cfg);

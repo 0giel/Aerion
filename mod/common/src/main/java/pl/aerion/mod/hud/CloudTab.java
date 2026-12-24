@@ -25,7 +25,7 @@ import pl.aerion.mod.features.GameCloud;
  * each world's copies, and worlds from other instances to bring in. Deleting old copies stays in
  * the launcher (it deletes from the player's real Drive).
  */
-final class CloudTab {
+final class CloudTab implements MenuPage {
 	private final AerionMenu m;
 
 	CloudTab(AerionMenu m) {
@@ -37,7 +37,8 @@ final class CloudTab {
 	/** When the page last asked the launcher: on entering, then every 15 s while it is open. */
 	private long cloudAskedAt;
 
-	void draw() {
+	@Override
+	public void draw() {
 		long now = System.currentTimeMillis();
 		if (now - cloudAskedAt > 15_000) {
 			cloudAskedAt = now;
