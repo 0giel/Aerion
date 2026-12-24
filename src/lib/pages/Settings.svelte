@@ -93,6 +93,29 @@
         ),
       ].join(" "),
     );
+  /**
+   * Whether a block of a page matches. A block holding several settings (each marked
+   * `data-search-row`, e.g. the menu choices beside their preview) shows only the matching ones;
+   * a folded block (`<details>`) opens when something inside it matches.
+   */
+  function matches(el: HTMLElement, q: string): boolean {
+    const rows = [...el.querySelectorAll<HTMLElement>("[data-search-row]")];
+    const head = el.querySelector(":scope > summary");
+    let hit: boolean;
+    if (!rows.length || (head && words(head).includes(q))) {
+      for (const r of rows) r.style.display = "";
+      hit = words(el).includes(q);
+    } else {
+      hit = false;
+      for (const r of rows) {
+        const h = words(r).includes(q);
+        r.style.display = h ? "" : "none";
+        hit ||= h;
+      }
+    }
+    if (hit && el instanceof HTMLDetailsElement) el.open = true;
+    return hit;
+  }
   function filter(q: string) {
     if (!bodyEl) return;
     let total = 0;
@@ -102,7 +125,7 @@
       for (const el of card.children as HTMLCollectionOf<HTMLElement>) {
         if (el.tagName === "H2") continue;
         // The small headings only make sense with their whole page.
-        const hit = el.tagName === "H3" ? whole : whole || words(el).includes(q);
+        const hit = el.tagName === "H3" ? whole : whole || matches(el, q);
         el.style.display = hit ? "" : "none";
         if (hit && el.tagName !== "H3") hits++;
       }

@@ -96,7 +96,45 @@ export type NavMode = "fixed" | "hover" | "icons";
 export const NAV_SIDES: NavSide[] = ["theme", "left", "right", "top", "bottom", "hotbar"];
 export const NAV_MODES: NavMode[] = ["fixed", "hover", "icons"];
 
+type LayoutPrefs = NonNullable<typeof app.settings>["layout"];
+
+/**
+ * The look's and menu's choices, each saved in `settings.layout` under its key: the values it may
+ * have and what an unset or unknown value means. To add one: a line here, the field in
+ * `LayoutPrefs` (crates/launcher-core/src/settings.rs) and a row in AppearanceSection.svelte.
+ */
+const CHOICES = {
+  navSide: { values: NAV_SIDES, fallback: "theme" },
+  navLook: { values: ["theme", ...NAV_LOOKS], fallback: "theme" },
+  navMode: { values: ["theme", ...NAV_MODES], fallback: "theme" },
+  navArrangement: { values: NAV_ARRANGEMENTS, fallback: "look" },
+  buttonShape: { values: BUTTON_SHAPES, fallback: "look" },
+  cardStyle: { values: ["soft", "block"], fallback: "soft" },
+  effects: { values: ["theme", "on", "off"], fallback: "theme" },
+  homeScene: { values: HOME_SCENES, fallback: "both" },
+  homePlayer: { values: ["right", "left", "hidden"], fallback: "right" },
+} as const;
+export type ChoiceKey = keyof typeof CHOICES;
+type ChoiceValue<K extends ChoiceKey> = (typeof CHOICES)[K]["values"][number];
+
+/** On/off preferences in `settings.layout` and what they are until the player changes them. */
+const FLAGS = { navFavorites: true, navLabels: true, bgParallax: true, systemTitleBar: false } as const;
+type FlagKey = keyof typeof FLAGS;
+
 class Layout {
+  /** A choice from {@link CHOICES}, read fresh from the settings each time (so pages update). */
+  choice<K extends ChoiceKey>(key: K): ChoiceValue<K> {
+    const { values, fallback } = CHOICES[key];
+    const v = app.settings?.layout[key] as string | undefined;
+    return ((values as readonly string[]).includes(v ?? "") ? v : fallback) as ChoiceValue<K>;
+  }
+  setChoice<K extends ChoiceKey>(key: K, v: ChoiceValue<K>) {
+    return this.save({ [key]: v } as Partial<LayoutPrefs>);
+  }
+  private flag(key: FlagKey): boolean {
+    return app.settings?.layout[key] ?? FLAGS[key];
+  }
+
   get nav(): NavDef[] {
     return merge(NAV, app.settings?.layout.nav ?? []);
   }
@@ -104,21 +142,20 @@ class Layout {
     return merge(HOME, app.settings?.layout.home ?? []);
   }
   get navFavorites(): boolean {
-    return app.settings?.layout.navFavorites ?? true;
+    return this.flag("navFavorites");
   }
   /** Names under the bottom bar's icons. */
   get navLabels(): boolean {
-    return app.settings?.layout.navLabels ?? true;
+    return this.flag("navLabels");
   }
   get player(): PlayerSide {
-    return (app.settings?.layout.homePlayer as PlayerSide) ?? "right";
+    return this.choice("homePlayer");
   }
 
   // Each menu option is the player's own choice, or "theme": whatever the active theme says.
   /** The player's choice for where the menu sits ("theme" follows the theme). */
   get navSide(): NavSide {
-    const v = app.settings?.layout.navSide;
-    return NAV_SIDES.includes(v as NavSide) ? (v as NavSide) : "theme";
+    return this.choice("navSide");
   }
   /** Where the menu actually sits. */
   get side(): Exclude<NavSide, "theme"> {
@@ -126,16 +163,14 @@ class Layout {
   }
   /** The player's menu look, or "theme" to use the theme's. */
   get navLook(): NavLook | "theme" {
-    const v = app.settings?.layout.navLook;
-    return NAV_LOOKS.includes(v as NavLook) ? (v as NavLook) : "theme";
+    return this.choice("navLook");
   }
   /** How the menu actually looks. */
   get look(): NavLook {
     return this.navLook === "theme" ? (themes.active.layout.navLook ?? "classic") : this.navLook;
   }
   get navMode(): NavMode | "theme" {
-    const v = app.settings?.layout.navMode;
-    return NAV_MODES.includes(v as NavMode) ? (v as NavMode) : "theme";
+    return this.choice("navMode");
   }
   get mode(): NavMode {
     return this.navMode === "theme" ? themes.active.layout.navMode : this.navMode;
@@ -156,30 +191,27 @@ class Layout {
     return this.navGaps ?? themes.active.layout.navGaps;
   }
   get effectsPref(): "theme" | "on" | "off" {
-    const v = app.settings?.layout.effects;
-    return v === "on" || v === "off" ? v : "theme";
+    return this.choice("effects");
   }
   /** Springy animations and the other effects are on (before reduced motion is considered). */
   get springy(): boolean {
     return this.effectsPref === "theme" ? themes.active.motion.effects : this.effectsPref === "on";
   }
 
-  /** Cards and buttons: rounded and see-through (`soft`, the default) or block-shaped. */
   /** What the home scene shows: the player on the island, the player alone or the island alone. */
   get homeScene(): HomeScene {
-    const v = app.settings?.layout.homeScene;
-    return HOME_SCENES.includes(v as HomeScene) ? (v as HomeScene) : "both";
+    return this.choice("homeScene");
   }
   /** The background follows the mouse a little. */
   get bgParallax(): boolean {
-    return app.settings?.layout.bgParallax ?? true;
+    return this.flag("bgParallax");
   }
   setBgParallax(on: boolean) {
     return this.save({ bgParallax: on });
   }
   /** The system's window title bar in place of Aerion's own. */
   get systemTitleBar(): boolean {
-    return app.settings?.layout.systemTitleBar ?? false;
+    return this.flag("systemTitleBar");
   }
   setSystemTitleBar(on: boolean) {
     void getCurrentWindow()
@@ -195,8 +227,7 @@ class Layout {
     return this.save({ uiScale: percent });
   }
   get navArrangement(): NavArrangement {
-    const v = app.settings?.layout.navArrangement as NavArrangement | undefined;
-    return v && NAV_ARRANGEMENTS.includes(v) ? v : "look";
+    return this.choice("navArrangement");
   }
   /** The menu actually drawn: the classic one (side panel or slots) or the bar of tabs. */
   get arrangement(): "classic" | "bar" {
@@ -204,14 +235,14 @@ class Layout {
     return v === "look" ? (this.look === "classic" ? "classic" : "bar") : v;
   }
   get buttonShape(): ButtonShape {
-    const v = app.settings?.layout.buttonShape as ButtonShape | undefined;
-    return v && BUTTON_SHAPES.includes(v) ? v : "look";
+    return this.choice("buttonShape");
   }
+  /** Cards and buttons: rounded and see-through (`soft`, the default) or block-shaped. */
   get cardStyle(): "soft" | "block" {
-    return app.settings?.layout.cardStyle === "block" ? "block" : "soft";
+    return this.choice("cardStyle");
   }
 
-  private async save(patch: Partial<NonNullable<typeof app.settings>["layout"]>) {
+  private async save(patch: Partial<LayoutPrefs>) {
     const current = app.settings?.layout;
     if (!current) return;
     await app.saveSettings({ layout: { ...current, ...patch } });
@@ -256,13 +287,13 @@ class Layout {
     return this.save({ navLabels: on });
   }
   setPlayer(side: PlayerSide) {
-    return this.save({ homePlayer: side });
+    return this.setChoice("homePlayer", side);
   }
   setNavSide(v: NavSide) {
-    return this.save({ navSide: v });
+    return this.setChoice("navSide", v);
   }
   setNavMode(v: NavMode | "theme") {
-    return this.save({ navMode: v });
+    return this.setChoice("navMode", v);
   }
   setNavIconSize(v: number) {
     return this.save({ navIconSize: Math.round(v) });
@@ -291,22 +322,22 @@ class Layout {
     return this.save({ navGaps: ids });
   }
   setEffects(v: "theme" | "on" | "off") {
-    return this.save({ effects: v });
+    return this.setChoice("effects", v);
   }
   setHomeScene(v: HomeScene) {
-    return this.save({ homeScene: v });
+    return this.setChoice("homeScene", v);
   }
   setNavArrangement(v: NavArrangement) {
-    return this.save({ navArrangement: v });
+    return this.setChoice("navArrangement", v);
   }
   setButtonShape(v: ButtonShape) {
-    return this.save({ buttonShape: v });
+    return this.setChoice("buttonShape", v);
   }
   setCardStyle(v: "soft" | "block") {
-    return this.save({ cardStyle: v });
+    return this.setChoice("cardStyle", v);
   }
   setLook(v: NavLook | "theme") {
-    return this.save({ navLook: v });
+    return this.setChoice("navLook", v);
   }
   resetNav() {
     return this.save({

@@ -3,6 +3,7 @@
 import { commands, type Settings } from "../../api";
 import { app } from "../../stores/app.svelte";
 import { save } from "./save";
+import { layout, type ChoiceKey } from "../../stores/layout.svelte";
 
 let value = $state<Settings | null>(null);
 let loading = false;
@@ -30,6 +31,18 @@ export function dflt<K extends keyof Settings>(key: K): { isDefault: boolean; on
     isDefault: !d || same(cur, d[key]),
     onreset: () => {
       if (d) void save({ [key]: d[key] } as Partial<Settings>);
+    },
+  };
+}
+
+/** The same for a look or menu choice kept in `settings.layout` (see `CHOICES` in the layout store). */
+export function dfltLayout(key: ChoiceKey): { isDefault: boolean; onreset: () => void } {
+  const d = value?.layout[key];
+  const cur = (app.settings as Settings | null)?.layout[key];
+  return {
+    isDefault: !value || same(cur, d),
+    onreset: () => {
+      if (d !== undefined) void layout.setChoice(key, d as never);
     },
   };
 }

@@ -7,11 +7,7 @@
     NAV_LOOKS,
     NAV_MODES,
     NAV_SIDES,
-    type NavMode,
-    type NavLook,
-    type NavSide,
-    type NavArrangement,
-    type ButtonShape,
+    type ChoiceKey,
     BUTTON_SHAPES,
     NAV_ARRANGEMENTS,
   } from "../../stores/layout.svelte";
@@ -30,7 +26,7 @@
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
   import ResetButton from "./ResetButton.svelte";
-  import { dflt } from "./defaults.svelte";
+  import { dflt, dfltLayout } from "./defaults.svelte";
 
   const s = $derived(app.settings as Settings);
 
@@ -98,18 +94,31 @@
   let { galleryOpen = $bindable() }: { galleryOpen: boolean } = $props();
 </script>
 
-{#snippet seg(label: string, hint: string, items: string[][], current: string, pick: (v: string) => void)}
-  <div class="opt">
+{#snippet seg(
+  label: string,
+  hint: string,
+  items: string[][],
+  current: string,
+  pick: (v: string) => void,
+  key?: ChoiceKey,
+)}
+  <div class="opt" data-search-row>
     <div class="opt-text">
       <span class="opt-name">{label}</span>
       {#if hint}<span class="hint">{hint}</span>{/if}
     </div>
+    {#if key}<ResetButton {...dfltLayout(key)} />{/if}
     <div class="segmented wrap" role="group" aria-label={label}>
       {#each items as [v, name] (v)}
         <button type="button" aria-pressed={current === v} onclick={() => pick(v)}>{name}</button>
       {/each}
     </div>
   </div>
+{/snippet}
+
+<!-- A look or menu choice from the layout store's table: its value, saving and reset come from the key. -->
+{#snippet choice(key: ChoiceKey, label: string, hint: string, items: string[][])}
+  {@render seg(label, hint, items, layout.choice(key), (v) => void layout.setChoice(key, v as never), key)}
 {/snippet}
 
 <section id="set-appearance" class="card col gap-3">
@@ -191,16 +200,16 @@
   <details class="share">
     <summary class="small muted"><Icon name="link" size={14} />{t("settings.sub.themeShare")}</summary>
     <div class="row wrap gap-2">
-      <button class="btn sm ghost" onclick={copyThemeCode}
+      <button data-search-row class="btn sm ghost" onclick={copyThemeCode}
         ><Icon name="copy" size={14} />{t("settings.copyThemeCode")}</button
       >
-      <button class="btn sm ghost" onclick={pasteTheme}
+      <button data-search-row class="btn sm ghost" onclick={pasteTheme}
         ><Icon name="link" size={14} />{t("settings.pasteTheme")}</button
       >
-      <button class="btn sm ghost" onclick={importTheme}
+      <button data-search-row class="btn sm ghost" onclick={importTheme}
         ><Icon name="upload" size={14} />{t("settings.importTheme")}</button
       >
-      <button class="btn sm ghost" onclick={() => commands.openFolder({ kind: "themes" })}
+      <button data-search-row class="btn sm ghost" onclick={() => commands.openFolder({ kind: "themes" })}
         ><Icon name="folder" size={14} />{t("settings.themesFolder")}</button
       >
     </div>
@@ -220,51 +229,45 @@
       </div>
     </div>
     <div class="col gap-3 menu-opts">
-      {@render seg(
+      {@render choice(
+        "navLook",
         t("settings.ui.navLook"),
         "",
         ["theme", ...NAV_LOOKS].map((v) => [v, t(`settings.ui.looks.${v}`)]),
-        layout.navLook,
-        (v) => void layout.setLook(v as NavLook | "theme"),
       )}
-      {@render seg(
+      {@render choice(
+        "navArrangement",
         t("settings.ui.navArrangement"),
         t("settings.ui.navArrangementHint"),
         NAV_ARRANGEMENTS.map((v) => [v, t(`settings.ui.navArrangements.${v}`)]),
-        layout.navArrangement,
-        (v) => void layout.setNavArrangement(v as NavArrangement),
       )}
-      {@render seg(
+      {@render choice(
+        "navSide",
         t("settings.ui.navSide"),
         "",
         NAV_SIDES.map((v) => [v, t(`settings.ui.sides.${v}`)]),
-        layout.navSide,
-        (v) => void layout.setNavSide(v as NavSide),
       )}
-      {@render seg(
+      {@render choice(
+        "navMode",
         t("settings.ui.navMode"),
         "",
         ["theme", ...NAV_MODES].map((v) => [v, t(`settings.ui.modes.${v}`)]),
-        layout.navMode,
-        (v) => void layout.setNavMode(v as NavMode | "theme"),
       )}
     </div>
   </div>
 
   <h3 class="set-sub">{t("settings.sub.shapes")}</h3>
-  {@render seg(
+  {@render choice(
+    "cardStyle",
     t("settings.ui.cardStyle"),
     t("settings.ui.cardStyleHint"),
     ["soft", "block"].map((v) => [v, t(`settings.ui.cardStyles.${v}`)]),
-    layout.cardStyle,
-    (v) => void layout.setCardStyle(v as "soft" | "block"),
   )}
-  {@render seg(
+  {@render choice(
+    "buttonShape",
     t("settings.ui.buttonShape"),
     t("settings.ui.buttonShapeHint"),
     BUTTON_SHAPES.map((v) => [v, t(`settings.ui.buttonShapes.${v}`)]),
-    layout.buttonShape,
-    (v) => void layout.setButtonShape(v as ButtonShape),
   )}
 
   <h3 class="set-sub">{t("settings.sub.sizeMotion")}</h3>
@@ -275,12 +278,11 @@
     String(layout.uiScale),
     (v) => void layout.setUiScale(Number(v)),
   )}
-  {@render seg(
+  {@render choice(
+    "effects",
     t("settings.ui.springy"),
     t("settings.ui.springyHint"),
     ["theme", "on", "off"].map((v) => [v, t(`settings.ui.effects.${v}`)]),
-    layout.effectsPref,
-    (v) => void layout.setEffects(v as "theme" | "on" | "off"),
   )}
   <Switch
     label={t("settings.ui.parallax")}
@@ -383,12 +385,14 @@
   }
   /* Beside the drawing the column is narrow: each choice has its name above its buttons. */
   .menu-opts .opt {
-    flex-direction: column;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    justify-items: start;
     gap: 0.4rem;
   }
-  .menu-opts .opt-text {
-    flex: none;
+  .menu-opts .opt .segmented {
+    grid-column: 1 / -1;
   }
   .layout-text {
     gap: 0.15rem;
