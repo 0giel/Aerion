@@ -667,6 +667,19 @@ const en = {
     keyringMissing:
       "The launcher can't remember your sign-in safely, because the system's password store isn't working. You can still sign in, but you'll have to do it again each time the launcher starts. On Linux, install and unlock GNOME Keyring or KWallet.",
     keyringDetails: "Details",
+    badgeTitle: "Badge by your name",
+    badgeAuto: "Default",
+    badgeHide: "Hide",
+    badgeNames: { creator: "Creator", bugHunter: "Bug hunter", tester: "Tester", contributor: "Contributor" },
+    badgeHint:
+      'Other Aerion players see the badge you pick by {names} within a few minutes. It is the same choice as "My badge" in the game. The Aerion server keeps only the name, UUID and the choice.',
+    badgeShared: "Saved. Others will see it within a few minutes.",
+    badgeLater: "Saved on this computer. The Aerion server isn't answering; the choice is sent later.",
+    badgeDelete: "Delete my data from the server",
+    badgeDeleteTitle: "Delete your data from the Aerion server?",
+    badgeDeleteText:
+      "The server forgets the name, UUID and badge choice. Others will see the default badge. The server's backups drop it within 30 days.",
+    badgeDeleted: "Your data was deleted from the server.",
   },
   console: {
     title: "Console",

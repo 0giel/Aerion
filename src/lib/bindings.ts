@@ -66,6 +66,14 @@ export const commands = {
 	listJava: () => __TAURI_INVOKE<JavaInstall_Serialize[]>("list_java"),
 	testJvmArgs: (java: string, args: string[]) => __TAURI_INVOKE<null>("test_jvm_args", { java, args }),
 	getAccounts: () => __TAURI_INVOKE<AccountsView_Serialize>("get_accounts"),
+	myBadges: () => __TAURI_INVOKE<MyBadges>("my_badges"),
+	/**
+	 *  Saves the choice where the game keeps it and shares it. `false`: saved here, but the server
+	 *  didn't take it yet (tried again while playing).
+	 */
+	setMyBadge: (pick: string) => __TAURI_INVOKE<boolean>("set_my_badge", { pick }),
+	/**  Removes everything the Aerion server keeps about this account. */
+	deleteMyServerData: (accountId: string) => __TAURI_INVOKE<null>("delete_my_server_data", { accountId }),
 	/**
 	 *  For the status bar: services that don't answer, and whether the selected account must sign
 	 *  in again (checked only when the sign-in services answer).
@@ -419,6 +427,13 @@ export const events = {
 
 /* Types */
 export type Account = Account_Serialize | Account_Deserialize;
+
+export type AccountBadges = {
+	accountId: string,
+	username: string,
+	/**  Badge ids as in the list, first = the default one. */
+	badges: string[],
+};
 
 export type AccountKind = "microsoft" | "offline";
 
@@ -2423,6 +2438,13 @@ export type ModpackInfo_Serialize = {
 	versionId: string | null,
 	name: string,
 	versionName: string | null,
+};
+
+export type MyBadges = {
+	/**  `auto` (the list's first), `none` (hidden) or a badge id. */
+	pick: string,
+	/**  Microsoft accounts on this computer that have a badge; empty = nothing to show. */
+	accounts: AccountBadges[],
 };
 
 export type NewInstance = NewInstance_Serialize | NewInstance_Deserialize;

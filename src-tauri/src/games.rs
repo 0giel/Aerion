@@ -546,6 +546,9 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
             ended.clone(),
         ));
         answer_requests(&app, &id, serving);
+        if plan.instance.aerion_mod {
+            crate::badge_sync::while_playing(app.clone(), ended.clone());
+        }
         let (name, loader) = (plan.instance.name.clone(), plan.instance.loader);
         let result = run(plan.spec, tx, stop, move |pid| {
             let _ = pid_tx.send(pid);

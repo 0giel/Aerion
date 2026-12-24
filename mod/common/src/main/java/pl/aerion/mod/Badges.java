@@ -19,7 +19,9 @@ import pl.aerion.mod.hud.HudConfig;
 
 /**
  * Badges next to players' names (above their heads and in the player list). The launcher writes
- * `-Daerion.badges=<file>`: {uuid without dashes: badge id}, fetched from the Aerion repository.
+ * `-Daerion.badges=<file>`: {uuid without dashes: badge id}, from the Aerion repository, and beside
+ * it `badges-all.json` with every badge of a player, the one they show first, or {@link #HIDDEN}
+ * first when they hide it (their choice, shared through the Aerion server).
  * The icons are pictures in the mod's own font ({@code aerion:badges}, from its built-in resource
  * pack); if that pack didn't load, the game's own pixel glyphs stand in.
  */
@@ -42,8 +44,12 @@ public final class Badges {
 
 	private static Path file;
 	private static long modified = Long.MIN_VALUE;
+	/** First in a player's entry when they hide their badge from others. */
+	private static final String HIDDEN = "none";
 	/** Every badge id of every player, the one others see first. */
 	private static volatile Map<UUID, List<String>> players = Map.of();
+	/** Players who hide their badge: others see none (they still pick for themselves). */
+	private static volatile java.util.Set<UUID> hidden = java.util.Set.of();
 
 	private Badges() {}
 
@@ -76,17 +82,22 @@ public final class Badges {
 			modified = m;
 			JsonObject o = JsonParser.parseString(Files.readString(src, StandardCharsets.UTF_8)).getAsJsonObject();
 			Map<UUID, List<String>> next = new HashMap<>();
+			java.util.Set<UUID> hide = new java.util.HashSet<>();
 			for (var e : o.entrySet()) {
 				if (e.getKey().length() != 32) continue;
 				List<String> ids = new ArrayList<>();
 				if (e.getValue().isJsonArray()) for (var x : e.getValue().getAsJsonArray()) ids.add(x.getAsString());
 				else ids.add(e.getValue().getAsString());
+				boolean off = !ids.isEmpty() && HIDDEN.equals(ids.get(0));
 				ids.removeIf(id -> !ICONS.containsKey(id));
 				if (ids.isEmpty()) continue;
 				String k = e.getKey();
-				next.put(new UUID(Long.parseUnsignedLong(k.substring(0, 16), 16), Long.parseUnsignedLong(k.substring(16), 16)), ids);
+				UUID uuid = new UUID(Long.parseUnsignedLong(k.substring(0, 16), 16), Long.parseUnsignedLong(k.substring(16), 16));
+				next.put(uuid, ids);
+				if (off) hide.add(uuid);
 			}
 			players = next;
+			hidden = hide;
 		} catch (java.nio.file.NoSuchFileException e) {
 			modified = -2;
 		} catch (Exception e) {
@@ -109,11 +120,13 @@ public final class Badges {
 		List<String> owned = map.get(player);
 		if (owned == null || !HudConfig.bool(AerionClient.hud().feature("badges"), "enabled", true)) return name;
 		String shown = owned.get(0);
-		// Your own badge can be another of yours, or none; everyone else sees the first.
+		// Your own badge follows your pick at once; everyone else's the one they share.
 		if (player.equals(Minecraft.getInstance().getUser().getProfileId())) {
 			String pick = HudConfig.opt(AerionClient.hud().feature("badges"), "mine", "auto");
-			if ("none".equals(pick)) return name;
+			if (HIDDEN.equals(pick)) return name;
 			if (owned.contains(pick)) shown = pick;
+		} else if (hidden.contains(player)) {
+			return name;
 		}
 		return Component.empty().append((packReady ? ICONS : GLYPHS).get(shown)).append(" ").append(name);
 	}

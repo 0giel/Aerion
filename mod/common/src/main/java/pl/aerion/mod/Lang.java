@@ -142,7 +142,7 @@ public final class Lang {
 			Map.entry("aerion.choice.vertical", new String[] {"Vertical", "Pionowo"}),
 			Map.entry("aerion.badge.mine", new String[] {"My badge", "Moja odznaka"}),
 			Map.entry("aerion.badge.none", new String[] {"You have no badge yet. Report bugs or help test to earn one.", "Nie masz jeszcze odznaki. Zgłaszaj błędy lub pomagaj testować, aby ją zdobyć."}),
-			Map.entry("aerion.badge.hint", new String[] {"Only you see this choice. Other players see your first badge.", "Ten wybór widzisz tylko ty. Inni gracze widzą twoją pierwszą odznakę."}),
+			Map.entry("aerion.badge.hint", new String[] {"Other Aerion players see the badge you pick within a few minutes. \"None\" hides it.", "Inni gracze z Aerionem zobaczą wybraną odznakę w ciągu kilku minut. „Brak” ją ukrywa."}),
 			Map.entry("aerion.choice.auto", new String[] {"Automatic", "Automatycznie"}),
 			Map.entry("aerion.choice.creator", new String[] {"Creator", "Twórca"}),
 			Map.entry("aerion.choice.bugHunter", new String[] {"Bug hunter", "Łowca błędów"}),

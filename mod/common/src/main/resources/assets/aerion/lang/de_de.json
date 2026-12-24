@@ -102,7 +102,7 @@
  "aerion.choice.vertical": "Senkrecht",
  "aerion.badge.mine": "Mein Abzeichen",
  "aerion.badge.none": "Du hast noch kein Abzeichen. Melde Fehler oder hilf beim Testen, um eins zu bekommen.",
- "aerion.badge.hint": "Nur du siehst diese Wahl. Andere Spieler sehen dein erstes Abzeichen.",
+ "aerion.badge.hint": "Andere Aerion-Spieler sehen dein gewähltes Abzeichen in wenigen Minuten. „Keine“ blendet es aus.",
  "aerion.choice.auto": "Automatisch",
  "aerion.choice.creator": "Ersteller",
  "aerion.choice.bugHunter": "Fehlerjäger",

@@ -2,6 +2,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import Icon from "../components/Icon.svelte";
   import SkinFace from "../components/SkinFace.svelte";
+  import BadgeCard from "./accounts/BadgeCard.svelte";
   import { app } from "../stores/app.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
@@ -200,6 +201,8 @@
         <p>{t("accounts.empty")}</p>
       </div>
     {/if}
+
+    {#key view?.accounts.length}<BadgeCard />{/key}
 
     <section class="card col gap-3">
       <h3>{t("accounts.offline")}</h3>

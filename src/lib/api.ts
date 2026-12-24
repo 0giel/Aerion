@@ -12,6 +12,7 @@ export type NewInstance = B.NewInstance;
 export type Settings = B.Settings_Serialize;
 export type AppInfo = B.AppInfo_Serialize;
 export type Account = B.Account_Serialize;
+export type MyBadges = B.MyBadges;
 export type AccountsView = B.AccountsView_Serialize;
 export type TaskInfo = B.TaskInfo_Serialize;
 export type LogLine = B.LogLine_Serialize;

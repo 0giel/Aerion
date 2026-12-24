@@ -719,6 +719,24 @@ const pl: Dict = {
     keyringMissing:
       "Launcher nie może bezpiecznie zapamiętać logowania, bo w systemie nie działa magazyn haseł. Zalogować się możesz, ale po każdym uruchomieniu launchera trzeba będzie zrobić to od nowa. Na Linuksie zainstaluj i odblokuj GNOME Keyring albo KWallet.",
     keyringDetails: "Szczegóły",
+    badgeTitle: "Odznaka przy nicku",
+    badgeAuto: "Domyślna",
+    badgeHide: "Ukryj",
+    badgeNames: {
+      creator: "Twórca",
+      bugHunter: "Łowca błędów",
+      tester: "Tester",
+      contributor: "Współtwórca",
+    },
+    badgeHint:
+      "Inni gracze z Aerionem widzą wybraną odznakę przy nicku {names} w ciągu kilku minut. To ten sam wybór co „Moja odznaka” w grze. Serwer Aeriona zapisuje tylko nick, UUID i wybór.",
+    badgeShared: "Zapisano. Inni zobaczą zmianę w ciągu kilku minut.",
+    badgeLater: "Zapisano na tym komputerze. Serwer Aeriona teraz nie odpowiada, wyślę wybór później.",
+    badgeDelete: "Usuń moje dane z serwera",
+    badgeDeleteTitle: "Usunąć dane z serwera Aeriona?",
+    badgeDeleteText:
+      "Serwer zapomni nick, UUID i wybór odznaki. Inni będą widzieć odznakę domyślną. Kopie zapasowe serwera znikną w ciągu 30 dni.",
+    badgeDeleted: "Dane usunięte z serwera.",
   },
   console: {
     title: "Konsola",

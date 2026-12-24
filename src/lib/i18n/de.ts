@@ -724,6 +724,25 @@ const de: Dict = {
     keyringMissing:
       "Der Launcher kann deine Anmeldung nicht sicher speichern, weil der Passwortspeicher des Systems nicht funktioniert. Anmelden kannst du dich trotzdem, aber nach jedem Start des Launchers erneut. Unter Linux installiere und entsperre GNOME Keyring oder KWallet.",
     keyringDetails: "Details",
+    badgeTitle: "Abzeichen beim Namen",
+    badgeAuto: "Standard",
+    badgeHide: "Ausblenden",
+    badgeNames: {
+      creator: "Ersteller",
+      bugHunter: "Fehlerjäger",
+      tester: "Tester",
+      contributor: "Mitwirkender",
+    },
+    badgeHint:
+      "Andere Aerion-Spieler sehen das gewählte Abzeichen bei {names} in wenigen Minuten. Es ist dieselbe Wahl wie „Mein Abzeichen“ im Spiel. Der Aerion-Server speichert nur Name, UUID und die Wahl.",
+    badgeShared: "Gespeichert. Andere sehen es in wenigen Minuten.",
+    badgeLater:
+      "Auf diesem Computer gespeichert. Der Aerion-Server antwortet gerade nicht; die Wahl wird später gesendet.",
+    badgeDelete: "Meine Daten vom Server löschen",
+    badgeDeleteTitle: "Deine Daten vom Aerion-Server löschen?",
+    badgeDeleteText:
+      "Der Server vergisst Name, UUID und Abzeichen-Wahl. Andere sehen das Standardabzeichen. Die Sicherungen des Servers verlieren es innerhalb von 30 Tagen.",
+    badgeDeleted: "Deine Daten wurden vom Server gelöscht.",
   },
   console: {
     title: "Konsole",

@@ -1,5 +1,6 @@
 //! Aerion desktop app: Tauri shell around `launcher_core`.
 
+mod badge_sync;
 mod commands;
 mod content_watch;
 mod game_mods;
@@ -22,7 +23,7 @@ use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events}
 use crate::state::AppState;
 
 pub fn specta_builder() -> Builder<tauri::Wry> {
-    use commands::{accounts, app, instances, launch, mods, versions};
+    use commands::{accounts, app, badges, instances, launch, mods, versions};
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
             app::app_info,
@@ -51,6 +52,9 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             versions::list_java,
             versions::test_jvm_args,
             accounts::get_accounts,
+            badges::my_badges,
+            badges::set_my_badge,
+            badges::delete_my_server_data,
             accounts::service_status,
             accounts::login_microsoft,
             accounts::cancel_login,

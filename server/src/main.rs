@@ -9,6 +9,7 @@ use aerion_server::{app, badges, db};
 
 const USAGE: &str = "usage:
   aerion-server serve --public-host <host> [--listen 127.0.0.1:8080] [--data ./data]
+                     [--badges-url <url>] [--mojang <url>]   (both for test setups)
   aerion-server backup [--data ./data] [--keep 14]";
 
 /// The value after `--name`, if given.
@@ -46,7 +47,14 @@ fn serve(args: &[String], data: &Path) -> Result<(), String> {
         .map_err(|e| format!("--listen: {e}"))?;
     std::fs::create_dir_all(data).map_err(|e| format!("{}: {e}", data.display()))?;
     let conn = db::open(&data.join("aerion.db")).map_err(|e| format!("database: {e}"))?;
-    let state = app::AppState::new(conn, app::Config::new(&host));
+    let mut config = app::Config::new(&host);
+    if let Some(url) = arg(args, "--badges-url") {
+        config.badges_url = url;
+    }
+    if let Some(url) = arg(args, "--mojang") {
+        config.mojang = url;
+    }
+    let state = app::AppState::new(conn, config);
 
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async move {
