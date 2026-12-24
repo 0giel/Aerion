@@ -8,9 +8,14 @@
     NAV_MODES,
     NAV_SIDES,
     type NavMode,
+    type NavLook,
+    type NavSide,
+    type NavArrangement,
+    type ButtonShape,
     BUTTON_SHAPES,
     NAV_ARRANGEMENTS,
   } from "../../stores/layout.svelte";
+  import LayoutPreview from "./LayoutPreview.svelte";
   import { dashboards } from "../../stores/dashboards.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { app } from "../../stores/app.svelte";
@@ -93,6 +98,20 @@
   let { galleryOpen = $bindable() }: { galleryOpen: boolean } = $props();
 </script>
 
+{#snippet seg(label: string, hint: string, items: string[][], current: string, pick: (v: string) => void)}
+  <div class="opt">
+    <div class="opt-text">
+      <span class="opt-name">{label}</span>
+      {#if hint}<span class="hint">{hint}</span>{/if}
+    </div>
+    <div class="segmented wrap" role="group" aria-label={label}>
+      {#each items as [v, name] (v)}
+        <button type="button" aria-pressed={current === v} onclick={() => pick(v)}>{name}</button>
+      {/each}
+    </div>
+  </div>
+{/snippet}
+
 <section id="set-appearance" class="card col gap-3">
   <h2>{t("settings.sections.appearance")}</h2>
   <h3 class="set-sub">{t("settings.sub.theme")}</h3>
@@ -111,6 +130,7 @@
     {#each themes.all as th (th.id)}
       <button
         class="theme"
+        title={themes.isBuiltin(th.id) ? `${th.name} · ${t("themeEditor.builtIn")}` : th.name}
         aria-pressed={!s.themeFollowSystem && s.theme === th.id}
         onclick={() => save({ theme: th.id, themeFollowSystem: false })}
       >
@@ -126,11 +146,7 @@
             <span class="pill" style:background={th.colors.accent}></span>
           </span>
         </span>
-        <span class="row between tname"
-          ><span class="truncate">{th.name}</span>{#if themes.isBuiltin(th.id)}<span class="tiny faint"
-              >{t("themeEditor.builtIn")}</span
-            >{/if}</span
-        >
+        <span class="tname truncate">{th.name}</span>
       </button>
     {/each}
   </div>
@@ -172,134 +188,100 @@
       </div>
     </div>
   {/if}
-  <div class="row wrap gap-2 share">
-    <span class="small muted">{t("settings.sub.themeShare")}:</span>
-    <button class="btn sm ghost" onclick={copyThemeCode}
-      ><Icon name="copy" size={14} />{t("settings.copyThemeCode")}</button
-    >
-    <button class="btn sm ghost" onclick={pasteTheme}
-      ><Icon name="link" size={14} />{t("settings.pasteTheme")}</button
-    >
-    <button class="btn sm ghost" onclick={importTheme}
-      ><Icon name="upload" size={14} />{t("settings.importTheme")}</button
-    >
-    <button class="btn sm ghost" onclick={() => commands.openFolder({ kind: "themes" })}
-      ><Icon name="folder" size={14} />{t("settings.themesFolder")}</button
-    >
-  </div>
-  <h3 class="set-sub">{t("settings.sub.style")}</h3>
-  <div class="field">
-    <span class="label">{t("settings.ui.navLook")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.navLook")}>
-      {#each ["theme", ...NAV_LOOKS] as const as v (v)}
-        <button type="button" aria-pressed={layout.navLook === v} onclick={() => void layout.setLook(v)}
-          >{t(`settings.ui.looks.${v}`)}</button
-        >
-      {/each}
-    </div>
-  </div>
-  <div class="field">
-    <span class="label">{t("settings.ui.navArrangement")}</span>
-    <span class="small muted">{t("settings.ui.navArrangementHint")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.navArrangement")}>
-      {#each NAV_ARRANGEMENTS as v (v)}
-        <button
-          type="button"
-          aria-pressed={layout.navArrangement === v}
-          onclick={() => void layout.setNavArrangement(v)}>{t(`settings.ui.navArrangements.${v}`)}</button
-        >
-      {/each}
-    </div>
-  </div>
-  <div class="field">
-    <span class="label">{t("settings.ui.cardStyle")}</span>
-    <span class="small muted">{t("settings.ui.cardStyleHint")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.cardStyle")}>
-      {#each ["soft", "block"] as const as v (v)}
-        <button
-          type="button"
-          aria-pressed={layout.cardStyle === v}
-          onclick={() => void layout.setCardStyle(v)}>{t(`settings.ui.cardStyles.${v}`)}</button
-        >
-      {/each}
-    </div>
-  </div>
-  <div class="field">
-    <span class="label">{t("settings.ui.buttonShape")}</span>
-    <span class="small muted">{t("settings.ui.buttonShapeHint")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.buttonShape")}>
-      {#each BUTTON_SHAPES as v (v)}
-        <button
-          type="button"
-          aria-pressed={layout.buttonShape === v}
-          onclick={() => void layout.setButtonShape(v)}>{t(`settings.ui.buttonShapes.${v}`)}</button
-        >
-      {/each}
-    </div>
-  </div>
-  <h3 class="set-sub">{t("settings.sub.menu")}</h3>
-  <div class="row wrap between gap-2">
-    <div class="col layout-text">
-      <span class="label">{t("settings.layoutLabel")}</span>
-      <span class="small muted">{t("settings.layoutHint")}</span>
-    </div>
+  <details class="share">
+    <summary class="small muted"><Icon name="link" size={14} />{t("settings.sub.themeShare")}</summary>
     <div class="row wrap gap-2">
-      <button class="btn sm" onclick={() => (ui.customize = "nav")}
-        ><Icon name="sliders" size={15} />{t("settings.customizeMenu")}</button
+      <button class="btn sm ghost" onclick={copyThemeCode}
+        ><Icon name="copy" size={14} />{t("settings.copyThemeCode")}</button
       >
-      <button class="btn sm" onclick={() => (ui.customize = "home")}
-        ><Icon name="home" size={15} />{t("settings.customizeHome")}</button
+      <button class="btn sm ghost" onclick={pasteTheme}
+        ><Icon name="link" size={14} />{t("settings.pasteTheme")}</button
+      >
+      <button class="btn sm ghost" onclick={importTheme}
+        ><Icon name="upload" size={14} />{t("settings.importTheme")}</button
+      >
+      <button class="btn sm ghost" onclick={() => commands.openFolder({ kind: "themes" })}
+        ><Icon name="folder" size={14} />{t("settings.themesFolder")}</button
       >
     </div>
-  </div>
-  <div class="field">
-    <span class="label">{t("settings.ui.navSide")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.navSide")}>
-      {#each NAV_SIDES as v (v)}
-        <button type="button" aria-pressed={layout.navSide === v} onclick={() => void layout.setNavSide(v)}
-          >{t(`settings.ui.sides.${v}`)}</button
+  </details>
+
+  <h3 class="set-sub">{t("settings.sub.menu")}</h3>
+  <div class="menu-box">
+    <div class="col gap-2 prev-col">
+      <LayoutPreview />
+      <div class="row wrap gap-2">
+        <button class="btn sm" onclick={() => (ui.customize = "nav")}
+          ><Icon name="sliders" size={15} />{t("settings.customizeMenu")}</button
         >
-      {/each}
+        <button class="btn sm" onclick={() => (ui.customize = "home")}
+          ><Icon name="home" size={15} />{t("settings.customizeHome")}</button
+        >
+      </div>
+    </div>
+    <div class="col gap-3 menu-opts">
+      {@render seg(
+        t("settings.ui.navLook"),
+        "",
+        ["theme", ...NAV_LOOKS].map((v) => [v, t(`settings.ui.looks.${v}`)]),
+        layout.navLook,
+        (v) => void layout.setLook(v as NavLook | "theme"),
+      )}
+      {@render seg(
+        t("settings.ui.navArrangement"),
+        t("settings.ui.navArrangementHint"),
+        NAV_ARRANGEMENTS.map((v) => [v, t(`settings.ui.navArrangements.${v}`)]),
+        layout.navArrangement,
+        (v) => void layout.setNavArrangement(v as NavArrangement),
+      )}
+      {@render seg(
+        t("settings.ui.navSide"),
+        "",
+        NAV_SIDES.map((v) => [v, t(`settings.ui.sides.${v}`)]),
+        layout.navSide,
+        (v) => void layout.setNavSide(v as NavSide),
+      )}
+      {@render seg(
+        t("settings.ui.navMode"),
+        "",
+        ["theme", ...NAV_MODES].map((v) => [v, t(`settings.ui.modes.${v}`)]),
+        layout.navMode,
+        (v) => void layout.setNavMode(v as NavMode | "theme"),
+      )}
     </div>
   </div>
-  <div class="field">
-    <span class="label">{t("settings.ui.navMode")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.navMode")}>
-      {#each ["theme", ...NAV_MODES] as v (v)}
-        <button
-          type="button"
-          aria-pressed={layout.navMode === v}
-          onclick={() => void layout.setNavMode(v as NavMode | "theme")}>{t(`settings.ui.modes.${v}`)}</button
-        >
-      {/each}
-    </div>
-  </div>
-  <h3 class="set-sub">{t("settings.sub.size")}</h3>
-  <div class="field">
-    <span class="label">{t("settings.ui.scale")}</span>
-    <span class="small muted">{t("settings.ui.scaleHint")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.scale")}>
-      {#each [0, 90, 100, 110, 125, 150] as v (v)}
-        <button type="button" aria-pressed={layout.uiScale === v} onclick={() => void layout.setUiScale(v)}
-          >{v === 0 ? t("settings.ui.scaleAuto") : `${v}%`}</button
-        >
-      {/each}
-    </div>
-  </div>
-  <h3 class="set-sub">{t("settings.sub.motion")}</h3>
-  <div class="field">
-    <span class="label">{t("settings.ui.springy")}</span>
-    <span class="small muted">{t("settings.ui.springyHint")}</span>
-    <div class="segmented wrap" role="group" aria-label={t("settings.ui.springy")}>
-      {#each ["theme", "on", "off"] as const as v (v)}
-        <button
-          type="button"
-          aria-pressed={layout.effectsPref === v}
-          onclick={() => void layout.setEffects(v)}>{t(`settings.ui.effects.${v}`)}</button
-        >
-      {/each}
-    </div>
-  </div>
+
+  <h3 class="set-sub">{t("settings.sub.shapes")}</h3>
+  {@render seg(
+    t("settings.ui.cardStyle"),
+    t("settings.ui.cardStyleHint"),
+    ["soft", "block"].map((v) => [v, t(`settings.ui.cardStyles.${v}`)]),
+    layout.cardStyle,
+    (v) => void layout.setCardStyle(v as "soft" | "block"),
+  )}
+  {@render seg(
+    t("settings.ui.buttonShape"),
+    t("settings.ui.buttonShapeHint"),
+    BUTTON_SHAPES.map((v) => [v, t(`settings.ui.buttonShapes.${v}`)]),
+    layout.buttonShape,
+    (v) => void layout.setButtonShape(v as ButtonShape),
+  )}
+
+  <h3 class="set-sub">{t("settings.sub.sizeMotion")}</h3>
+  {@render seg(
+    t("settings.ui.scale"),
+    t("settings.ui.scaleHint"),
+    [0, 90, 100, 110, 125, 150].map((v) => [String(v), v === 0 ? t("settings.ui.scaleAuto") : `${v}%`]),
+    String(layout.uiScale),
+    (v) => void layout.setUiScale(Number(v)),
+  )}
+  {@render seg(
+    t("settings.ui.springy"),
+    t("settings.ui.springyHint"),
+    ["theme", "on", "off"].map((v) => [v, t(`settings.ui.effects.${v}`)]),
+    layout.effectsPref,
+    (v) => void layout.setEffects(v as "theme" | "on" | "off"),
+  )}
   <Switch
     label={t("settings.ui.parallax")}
     hint={t("settings.ui.parallaxHint")}
@@ -351,28 +333,70 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--sp-3);
   }
-  .share {
+  .share summary {
+    display: inline-flex;
     align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+  }
+  .share[open] summary {
+    margin-bottom: var(--sp-2);
+  }
+  /* A choice in one line: its name and hint on the left, the buttons on the right. */
+  .opt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2) var(--sp-4);
+  }
+  .opt-text {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .opt-name {
+    color: var(--c-text);
+  }
+  .opt .segmented {
+    flex: 0 1 auto;
+  }
+  /* Menu: the drawing of the window beside its choices; under them when the page is narrow. */
+  .menu-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-4);
+    align-items: flex-start;
+  }
+  .prev-col {
+    flex: none;
+    width: 13rem;
+  }
+  .prev-col .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .menu-opts {
+    flex: 1 1 22rem;
+    min-width: 0;
   }
   .layout-text {
     gap: 0.15rem;
   }
-  /* Beside buttons it takes the free width; in a column a flex-basis would become a height. */
-  .row > .layout-text {
-    flex: 1 1 14rem;
-  }
   .themes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-    gap: var(--sp-3);
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    gap: var(--sp-2);
   }
   .theme {
     display: flex;
     flex-direction: column;
     gap: 0.45rem;
-    padding: 0.4rem;
+    padding: 0.3rem;
     border: 1px solid var(--c-border);
     border-radius: var(--r-lg);
+    gap: 0.3rem;
     background: var(--c-surface-2);
     cursor: pointer;
     text-align: left;
@@ -385,7 +409,7 @@
   .swatch {
     display: grid;
     place-items: center;
-    height: 5rem;
+    height: 3.4rem;
     border-radius: calc(var(--r-lg) - 0.3rem);
     background-size: cover;
   }
@@ -414,6 +438,6 @@
   .tname {
     padding: 0 0.3rem 0.15rem;
     font-weight: 560;
-    font-size: 0.9rem;
+    font-size: 0.82rem;
   }
 </style>
