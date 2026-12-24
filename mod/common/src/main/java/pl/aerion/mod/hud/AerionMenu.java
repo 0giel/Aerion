@@ -750,7 +750,8 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			Txt.draw(g, Lang.tr("aerion.find.hint"), mainX, top + 25, SMALL, muted);
 			head = 34;
 		} else {
-			head = detail != null ? pageHead(mainX, top + 6, mainW - 18) : listHead(mainX, top + 7);
+			// Room on the right for the close button, and the shrink-to-panel one in the live layout.
+			head = detail != null ? pageHead(mainX, top + 6, mainW - (live() ? 34 : 18)) : listHead(mainX, top + 7);
 			if (detail == null && (section == Section.HUD || section == Section.FEATURES)) searchBox(left + winW - 134, top + 6, 110);
 		}
 
