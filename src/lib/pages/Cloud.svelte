@@ -3,6 +3,7 @@
   // the Drive, and every world with its copies.
   import CloudCard from "../components/CloudCard.svelte";
   import CloudWorlds from "../components/CloudWorlds.svelte";
+  import Icon from "../components/Icon.svelte";
   import { cloud } from "../stores/cloud.svelte";
   import type { CloudSpace } from "../bindings";
   import { formatDecimal, t } from "../i18n/index.svelte";
@@ -37,6 +38,20 @@
       <span class="spinner"></span>
     {:else if !cloud.status.available}
       <p class="hint">{t("cloud.unavailable")}</p>
+    {:else if !cloud.status.connected && !cloud.connecting}
+      <!-- Not connected yet: what it gives, then one button. -->
+      <section class="card intro">
+        <span class="intro-icon"><Icon name="cloud" size={26} /></span>
+        <h2>{t("cloud.introTitle")}</h2>
+        <ul class="col gap-2">
+          {#each [["refresh", "cloud.introAfter"], ["globe", "cloud.introAnywhere"], ["lock", "cloud.introPrivate"]] as [icon, key] (key)}
+            <li class="row gap-2"><Icon name={icon} size={16} /><span class="small">{t(key)}</span></li>
+          {/each}
+        </ul>
+        <button class="btn primary" onclick={() => cloud.connect()}
+          ><Icon name="cloud" size={16} />{t("cloud.connect")}</button
+        >
+      </section>
     {:else}
       <section class="card col gap-3">
         <CloudCard />
@@ -74,6 +89,38 @@
 <style>
   .wrapw {
     max-width: 56rem;
+  }
+  .intro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-3);
+    padding: var(--sp-5);
+  }
+  .intro h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+  }
+  .intro ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--c-text-muted);
+  }
+  .intro li :global(svg) {
+    flex: none;
+    color: var(--c-accent);
+  }
+  .intro-icon {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: var(--r-md);
+    background: var(--c-accent);
+    color: var(--c-bg);
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
   }
   .space {
     padding-top: var(--sp-2);

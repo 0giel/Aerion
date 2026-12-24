@@ -1232,6 +1232,11 @@ const de: Dict = {
     notConnected: "Nicht verbunden",
     title: "Welt-Backups in der Cloud",
     connect: "Mit Google Drive verbinden",
+    introTitle: "Deine Welten sicher in Google Drive",
+    introAfter: "Nach dem Schließen des Spiels laden sich geänderte Welten von selbst hoch.",
+    introAnywhere: "Du bekommst sie auf jedem Computer zurück, auch ältere Kopien.",
+    introPrivate:
+      "Alles landet in einem Aerion-Ordner in deinem Drive. Der Launcher sieht keine anderen Dateien.",
     connected: "Mit Google Drive verbunden",
     connectedAs: "Verbunden: {email}",
     reconnect: "Erneut verbinden",
