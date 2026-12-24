@@ -8,14 +8,18 @@
   import { DEFAULT_SKIN } from "../api";
   import Logo from "./Logo.svelte";
   import InstanceIcon from "./InstanceIcon.svelte";
-  import { tick } from "svelte";
   import { layout } from "../stores/layout.svelte";
-  import { themes } from "../theme/engine.svelte";
   import { dashboards } from "../stores/dashboards.svelte";
   import { ui } from "../stores/ui.svelte";
-  import { router, type Page } from "../stores/router.svelte";
+  import { router } from "../stores/router.svelte";
   import { app } from "../stores/app.svelte";
   import { t } from "../i18n/index.svelte";
+  import {
+    CurrentButton,
+    isActive as active,
+    menuSprings,
+    runningCount as running,
+  } from "./navShared.svelte";
 
   let { onpalette }: { onpalette: () => void } = $props();
 
@@ -26,39 +30,22 @@
   const hotbar = $derived(side === "hotbar");
   const horizontal = $derived(side === "top" || side === "bottom" || hotbar);
   const mode = $derived(horizontal ? "fixed" : layout.mode);
-  const spring = $derived(layout.springy && themes.active.motion.enabled && !themes.reducedMotion);
+  const spring = $derived(menuSprings());
   let hovered = $state(false);
   let itemsEl = $state<HTMLElement>();
-  let slide = $state<{ x: number; y: number; w: number; h: number } | null>(null);
 
   let collapsed = $state(readCollapsed());
   // Hover mode is a slim rail that opens under the cursor; icons mode never opens.
   const shut = $derived(mode === "fixed" ? collapsed : mode === "icons" || !hovered);
 
-  function measure() {
-    const el = itemsEl?.querySelector<HTMLElement>('.item[aria-current="page"]');
-    slide = el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null;
-  }
-  $effect(() => {
-    // Re-measure whenever something that moves the active button changes.
-    void [
-      router.page,
-      router.params.id,
-      items.length,
-      shut,
-      side,
-      layout.iconSize,
-      layout.gaps,
-      dashboards.pages.length,
-    ];
-    void tick().then(measure);
-  });
-  $effect(() => {
-    if (!itemsEl) return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(itemsEl);
-    return () => ro.disconnect();
-  });
+  // The sliding highlight follows the current page's button; measured again when anything that
+  // moves that button changes.
+  const current = new CurrentButton(
+    () => itemsEl,
+    '.item[aria-current="page"]',
+    () => [items.length, shut, side, layout.iconSize, layout.gaps, dashboards.pages.length],
+  );
+  const slide = $derived(current.rect);
   function readCollapsed() {
     try {
       return localStorage.getItem("nav.collapsed") === "1";
@@ -75,11 +62,7 @@
     }
   }
 
-  const active = (p: Page) =>
-    router.page === p ||
-    (p === "instances" && router.page === "instance") ||
-    (p === "settings" && router.page === "themeEditor");
-  const runningCount = $derived(Object.keys(app.running).length);
+  const runningCount = $derived(running());
 
   // Hotbar: keys 1–9 pick a slot, like in the game (not while typing), and the wheel over the bar
   // moves the selection.

@@ -3,7 +3,6 @@
   // icon and word down a side), the rest under "More", the tools (search, console, settings,
   // account) as small icons. No panel, no frame: the current page is a soft pill.
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { tick } from "svelte";
   import { DISCORD_URL, REPO_URL } from "../links";
   import { DEFAULT_SKIN } from "../api";
   import Icon from "./Icon.svelte";
@@ -12,12 +11,17 @@
   import Logo from "./Logo.svelte";
   import { layout, type NavDef } from "../stores/layout.svelte";
   import { reorderable } from "../reorder";
-  import { themes } from "../theme/engine.svelte";
   import { dashboards } from "../stores/dashboards.svelte";
   import { ui } from "../stores/ui.svelte";
   import { router, type Page } from "../stores/router.svelte";
   import { app } from "../stores/app.svelte";
   import { t } from "../i18n/index.svelte";
+  import {
+    CurrentButton,
+    isActive as active,
+    menuSprings,
+    runningCount as running,
+  } from "./navShared.svelte";
 
   let { onpalette }: { onpalette: () => void } = $props();
 
@@ -33,14 +37,9 @@
   );
   const main = $derived(pages.slice(0, SHOWN));
   const rest = $derived(pages.slice(SHOWN));
-  const spring = $derived(layout.springy && themes.active.motion.enabled && !themes.reducedMotion);
+  const spring = $derived(menuSprings());
   const account = $derived(app.selectedAccount);
-  const runningCount = $derived(Object.keys(app.running).length);
-
-  const active = (p: Page) =>
-    router.page === p ||
-    (p === "instances" && router.page === "instance") ||
-    (p === "settings" && router.page === "themeEditor");
+  const runningCount = $derived(running());
   const restActive = $derived(rest.some((i) => active(i.page)) || router.page === "dashboard");
 
   // The foot's small buttons: search, "customize menu" and the pages the player put down there.
@@ -72,22 +71,13 @@
   let accountEl = $state<HTMLElement>();
   let moreEl = $state<HTMLElement>();
   let tabsEl = $state<HTMLElement>();
-  let pill = $state<{ x: number; y: number; w: number; h: number } | null>(null);
-
-  function measure() {
-    const el = tabsEl?.querySelector<HTMLElement>('.tab[aria-current="page"]');
-    pill = el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null;
-  }
-  $effect(() => {
-    void [router.page, router.params.id, main.length, rest.length, side, slim, t("nav.home")];
-    void tick().then(measure);
-  });
-  $effect(() => {
-    if (!tabsEl) return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(tabsEl);
-    return () => ro.disconnect();
-  });
+  // The pill follows the current page's tab (also when the language changes the words' width).
+  const current = new CurrentButton(
+    () => tabsEl,
+    '.tab[aria-current="page"]',
+    () => [main.length, rest.length, side, slim, t("nav.home")],
+  );
+  const pill = $derived(current.rect);
 
   /** A right click anywhere on the menu: edit it (order, hidden pages, dividers). */
   function customize(e: MouseEvent) {
