@@ -149,6 +149,7 @@ pub fn default_settings() -> Settings {
 #[tauri::command]
 #[specta::specta]
 pub async fn save_settings(
+    app: AppHandle,
     state: State<'_, AppState>,
     mut settings: Settings,
 ) -> CmdResult<Settings> {
@@ -182,6 +183,10 @@ pub async fn save_settings(
     }
     settings.save(&state.paths).await?;
     *state.settings.write().await = settings.clone();
+    if previous.aerion_server != settings.aerion_server {
+        // The chat starts or stops with the Aerion server switch.
+        crate::chat::follow(&app).await;
+    }
     Ok(settings)
 }
 
@@ -392,6 +397,7 @@ pub struct ImportedSettings {
 #[tauri::command]
 #[specta::specta]
 pub async fn import_settings(
+    app: AppHandle,
     state: State<'_, AppState>,
     src: String,
 ) -> CmdResult<ImportedSettings> {
@@ -404,7 +410,7 @@ pub async fn import_settings(
         launcher_core::transfer::import(&paths, std::path::Path::new(&src), &current)
     })
     .await?;
-    let settings = save_settings(state, settings).await?;
+    let settings = save_settings(app, state, settings).await?;
     Ok(ImportedSettings { settings, summary })
 }
 

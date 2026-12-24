@@ -116,7 +116,10 @@ fn emit(app: &AppHandle, kind: &str, friend: Option<String>, text: Option<String
 /// can use it; stops it otherwise.
 pub async fn follow(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let on = state.settings.read().await.chat;
+    let on = {
+        let s = state.settings.read().await;
+        s.aerion_server && s.chat
+    };
     let selected = state.accounts.state().await.selected;
     let account = match selected {
         Some(id) => state.accounts.get(&id).await,

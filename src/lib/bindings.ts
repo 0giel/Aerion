@@ -3145,6 +3145,11 @@ export type Settings_Deserialize = {
 	wrapper?: string | null,
 	/**  GameMode, MangoHud and the stronger graphics card on Linux (switches in Settings → Game). */
 	linuxLaunch?: LinuxLaunch_Deserialize,
+	/**
+	 *  Everything that talks to the Aerion server (badge choices, friends' chat). Off: the
+	 *  launcher never contacts it. Settings → Advanced.
+	 */
+	aerionServer?: boolean,
 	/**  Friends' chat through the Aerion server (Friends page); off until the player turns it on. */
 	chat?: boolean,
 	downloadConcurrency?: number,
@@ -3227,6 +3232,11 @@ export type Settings_Serialize = {
 	wrapper: string | null,
 	/**  GameMode, MangoHud and the stronger graphics card on Linux (switches in Settings → Game). */
 	linuxLaunch: LinuxLaunch_Serialize,
+	/**
+	 *  Everything that talks to the Aerion server (badge choices, friends' chat). Off: the
+	 *  launcher never contacts it. Settings → Advanced.
+	 */
+	aerionServer: boolean,
 	/**  Friends' chat through the Aerion server (Friends page); off until the player turns it on. */
 	chat: boolean,
 	downloadConcurrency: number,

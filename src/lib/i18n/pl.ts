@@ -1024,6 +1024,9 @@ const pl: Dict = {
       springyHint: "Sprężyste kliknięcia, fale i przechylane karty. „Z motywu” słucha ustawienia systemu.",
     },
     advancedHint: "Dla doświadczonych: sieć, logowanie Microsoft i inne rzadko zmieniane opcje.",
+    aerionServer: "Serwer Aeriona (test)",
+    aerionServerHint:
+      "Czat ze znajomymi i odznaka widoczna dla innych. Wyłączone: launcher nie łączy się z serwerem.",
     javaAdvancedHint: "Preset JVM, automatyczna Java, własna Java dla wersji",
     gameAdvancedHint: "Pamięć początkowa, argumenty JVM i gry, polecenie opakowujące, zmienne środowiskowe",
     inGame: "W grze (mod Aeriona)",

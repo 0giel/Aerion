@@ -150,7 +150,7 @@ pub async fn delete_my_data(
         choice(&game_pick(&engine.paths).await, &owned),
     );
     let _ = crate::util::fs::write_json(shared_file(&engine.paths), &sent).await;
-    super::badges::refresh(engine).await;
+    super::badges::refresh(engine, true).await;
     Ok(())
 }
 

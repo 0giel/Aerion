@@ -1044,6 +1044,9 @@ const de: Dict = {
       springyHint: "Federnde Klicks, Wellen und kippende Karten. „Vom Thema“ folgt der Systemeinstellung.",
     },
     advancedHint: "Für erfahrene Nutzer: Netzwerk, Microsoft-Anmeldung und andere selten geänderte Optionen.",
+    aerionServer: "Aerion-Server (Test)",
+    aerionServerHint:
+      "Chat mit Freunden und das Abzeichen, das andere sehen. Aus: Der Launcher verbindet sich nie mit dem Server.",
     javaAdvancedHint: "JVM-Voreinstellung, automatisches Java, Java pro Version",
     gameAdvancedHint: "Anfangsspeicher, JVM- und Spielargumente, Wrapper-Befehl, Umgebungsvariablen",
     inGame: "Im Spiel (Aerion-Mod)",

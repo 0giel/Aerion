@@ -13,10 +13,18 @@ use crate::state::AppState;
 const EVERY: Duration = Duration::from_secs(3 * 60);
 
 /// Shares this computer's choice, then writes the newest choices of everyone for the mod.
-/// `false` when the choice couldn't be sent (the server or Mojang didn't answer).
+/// `false` when the choice couldn't be sent (the server or Mojang didn't answer). With the
+/// Aerion server switch off only the badge list is refreshed and nothing is sent.
 pub async fn now(state: &AppState) -> bool {
     let engine = state.engine().await;
-    let client_id = state.settings.read().await.effective_client_id();
+    let (on, client_id) = {
+        let s = state.settings.read().await;
+        (s.aerion_server, s.effective_client_id())
+    };
+    if !on {
+        launcher_core::aerion_mod::badges::refresh(&engine, false).await;
+        return false;
+    }
     let sent = launcher_core::aerion_mod::badge_choice::share(
         &engine,
         &state.accounts,
@@ -24,7 +32,7 @@ pub async fn now(state: &AppState) -> bool {
         client_id.as_deref(),
     )
     .await;
-    launcher_core::aerion_mod::badges::refresh(&engine).await;
+    launcher_core::aerion_mod::badges::refresh(&engine, true).await;
     sent
 }
 

@@ -107,13 +107,18 @@ fn parse(bytes: &[u8]) -> Option<BTreeMap<String, Vec<String>>> {
 }
 
 /// Bring the mod's copy up to date; on any failure the previous copy stays. Waits at most
-/// [`WAIT`] for the list and the choices together.
-pub async fn refresh(engine: &Engine) {
+/// [`WAIT`] for the list and the choices together. Without `use_server` (the Aerion server
+/// switch is off) nobody's choice is applied: everyone shows their first badge.
+pub async fn refresh(engine: &Engine, use_server: bool) {
     let server = crate::aerion_server::Server::current();
-    let (map, fresh) = tokio::join!(
-        owners(engine),
-        crate::aerion_server::badge_choices(&engine.http, &server, WAIT)
-    );
+    let choices_now = async {
+        if use_server {
+            crate::aerion_server::badge_choices(&engine.http, &server, WAIT).await
+        } else {
+            Ok(BTreeMap::new())
+        }
+    };
+    let (map, fresh) = tokio::join!(owners(engine), choices_now);
     let Some(mut map) = map else {
         tracing::debug!("badges: list not available, keeping the last copy");
         return;

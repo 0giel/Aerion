@@ -203,7 +203,7 @@
       </div>
     {/if}
 
-    {#key view?.accounts.length}<BadgeCard />{/key}
+    {#if app.settings?.aerionServer}{#key view?.accounts.length}<BadgeCard />{/key}{/if}
     {#key view?.selected}<ServerDataCard />{/key}
 
     <section class="card col gap-3">

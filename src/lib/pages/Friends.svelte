@@ -204,7 +204,7 @@
     </button>
   </form>
 
-  <ChatCard {skins} />
+  {#if app.settings?.aerionServer}<ChatCard {skins} />{/if}
 
   {#if !friends.length}
     <div class="empty card">

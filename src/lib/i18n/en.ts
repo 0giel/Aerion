@@ -961,6 +961,9 @@ const en = {
       springyHint: "Springy clicks, ripples and tilting cards. ‘From theme’ follows the system setting.",
     },
     advancedHint: "For experienced users: network, Microsoft sign-in and other rarely changed options.",
+    aerionServer: "Aerion server (test)",
+    aerionServerHint:
+      "Chat with friends and the badge others see. Off: the launcher never contacts the server.",
     javaAdvancedHint: "JVM preset, automatic Java, Java per version",
     gameAdvancedHint: "Initial memory, JVM and game arguments, wrapper command, environment variables",
     inGame: "In game (Aerion mod)",
