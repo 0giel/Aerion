@@ -10,6 +10,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.19.0",
+    notes: {
+      pl: [
+        "Zawartość instancji: jeden przycisk aktualizacji, a rzadsze narzędzia są w menu „⋯”.",
+        "Statystyki mają kartę Rekordy, Wydajność pokazuje FPS z ostatniej gry zamiast pustego panelu, a strona Chmury najpierw wyjaśnia, co daje.",
+        "Ustawienia → O programie: karta „Twój komputer” (system, procesor, pamięć, karta graficzna) z przyciskiem Kopiuj, przydatna przy zgłaszaniu błędów.",
+        "Na Linuksie: GameMode, MangoHud i mocniejsza karta graficzna jako przełączniki w Ustawienia → Gra.",
+        "Mod Aerion 1.25.0: krótki samouczek przy pierwszym otwarciu edytora HUD (można go włączyć ponownie z pomocy pod H), a przełącznik w nagłówku strony nie zasłania już przycisku pomniejszania.",
+      ],
+      en: [
+        'Instance content: one update button, rarer tools in a "⋯" menu.',
+        "Statistics have a Records card, Performance shows the last game's FPS instead of an empty panel, and the Cloud page first explains what it does.",
+        'Settings → About: a "Your computer" card (system, processor, memory, graphics card) with a Copy button, handy for bug reports.',
+        "On Linux: GameMode, MangoHud and the stronger graphics card as switches in Settings → Game.",
+        "Aerion mod 1.25.0: a short tour the first time the HUD editor opens (start it again from the help under H), and the page header's switch no longer covers the shrink button.",
+      ],
+    },
+  },
+  {
     version: "1.18.1",
     notes: {
       pl: [
