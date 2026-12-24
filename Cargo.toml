@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/launcher-core", "src-tauri"]
-# Built for Windows on its own (see installer/Cargo.toml).
-exclude = ["installer"]
+# Built on their own: the Windows installer (installer/) and the Aerion server (server/).
+exclude = ["installer", "server"]
 
 [workspace.package]
 version = "1.18.1"

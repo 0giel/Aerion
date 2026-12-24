@@ -10,6 +10,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `src-tauri/` | Thin desktop layer: commands, tasks, window |
 | `src/` | The interface (Svelte 5) |
 | `mod/` | The Aerion mod for Fabric (Java) |
+| `server/` | The Aerion server (sign-in now; badges, friends, chat later): a crate of its own, see `server/README.md` |
 | `scripts/` | Builds and releases |
 | `docs/` | Documentation |
 | `release/` | Output of `release.sh` (not committed) |
