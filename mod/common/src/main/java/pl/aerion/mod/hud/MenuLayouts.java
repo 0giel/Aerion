@@ -615,13 +615,13 @@ abstract class MenuLayouts extends MenuNav {
 			case WAYPOINTS -> waypointsTab.draw();
 			case SCHEMATICS -> schematicsTab.draw();
 			case MIRRORS -> mirrorsTab.draw();
-			case PROFILES -> profilesPage();
+			case PROFILES -> profilesTab.draw();
 			case KEYS -> keysTab.draw();
-			case ADD -> addPage();
+			case ADD -> addModsTab.draw();
 			case GAME -> gameTab.draw();
 			case INVENTORY -> inventoryTab.draw();
 			case LOOK -> lookTab.draw();
-			case SKINS -> skinsPage();
+			case SKINS -> skinsTab.draw();
 			case CLOUD -> cloudTab.draw();
 			case SETTINGS -> settingsTab.draw();
 			default -> {}

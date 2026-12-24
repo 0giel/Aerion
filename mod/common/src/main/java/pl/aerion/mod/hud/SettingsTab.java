@@ -3,8 +3,6 @@ package pl.aerion.mod.hud;
 import static pl.aerion.mod.hud.MenuData.*;
 import static pl.aerion.mod.hud.MenuBase.*;
 import static pl.aerion.mod.hud.MenuControls.*;
-import static pl.aerion.mod.hud.MenuModulePages.*;
-import static pl.aerion.mod.hud.MenuMods.*;
 import static pl.aerion.mod.hud.MenuNav.*;
 import static pl.aerion.mod.hud.MenuLayouts.*;
 import static pl.aerion.mod.hud.AerionMenu.*;
@@ -42,7 +40,7 @@ final class SettingsTab {
 		for (String card : new String[] {"menuWindow", "menuOpen", "menuSounds", "behavior", "performance"}) {
 			m.beginCard(Lang.tr("aerion.sec." + card));
 			for (Option o : OPTIONS.get("menus")) {
-				if (menuSetting(o.key) && settingsCard(o.key).equals(card) && backgroundUses(menus, o.key)) m.option(menus, o, "menus");
+				if (menuSetting(o.key) && settingsCard(o.key).equals(card) && backgroundUses(menus, o.key)) m.moduleTab.option(menus, o, "menus");
 			}
 			m.endCard();
 		}

@@ -17,7 +17,7 @@ import pl.aerion.mod.features.Features;
 import pl.aerion.mod.features.GameMods;
 
 /** Part of {@link AerionMenu}: Start page, module preview and settings beside the list, sidebar, search and going between pages. */
-abstract class MenuNav extends MenuMods {
+abstract class MenuNav extends MenuControls {
 	// --- start page (new layout) ---------------------------------------------------------------
 
 	/** Search, the HUD profiles with their layouts, quick switches and what was changed lately. */
@@ -304,15 +304,15 @@ abstract class MenuNav extends MenuMods {
 					keysTab.keyTab();
 					endSectionCard();
 				} else {
-					featureGeneral(cfg);
+					moduleTab.featureGeneral(cfg);
 				}
 			} else {
 				JsonObject m = cfg.module(detail);
 				sectionCard(open);
 				switch (open) {
-					case "options" -> moduleOptions(m);
-					case "behavior" -> moduleBehavior(m);
-					case "place" -> modulePlace(m);
+					case "options" -> moduleTab.moduleOptions(m);
+					case "behavior" -> moduleTab.moduleBehavior(m);
+					case "place" -> moduleTab.modulePlace(m);
 					case "key" -> keysTab.keyTab();
 					default -> lookTab.moduleLook(cfg, m);
 				}

@@ -1,5 +1,12 @@
 package pl.aerion.mod.hud;
 
+import com.google.gson.JsonObject;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import pl.aerion.mod.MixinGate;
+import pl.aerion.mod.features.Crosshair;
+import pl.aerion.mod.features.Features;
+import pl.aerion.mod.platform.Gfx;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -37,7 +44,7 @@ abstract class MenuControls extends MenuBase {
 			for (Piece p : l.pieces()) {
 				int px = x + p.x();
 				if (p.picture() != null) {
-					drawPicture(p.picture(), px, ly + (l.h() - p.h()) / 2, p.w(), p.h(), p.link());
+					addModsTab.drawPicture(p.picture(), px, ly + (l.h() - p.h()) / 2, p.w(), p.h(), p.link());
 					continue;
 				}
 				int color = switch (p.style()) {
@@ -934,5 +941,79 @@ abstract class MenuControls extends MenuBase {
 		if (bytes < 1024) return bytes + " B";
 		if (bytes < 1024 * 1024) return Math.round(bytes / 1024.0) + " KB";
 		return String.format(java.util.Locale.ROOT, "%.1f MB", bytes / 1048576.0);
+	}
+
+	// --- tiles -------------------------------------------------------------------------------
+
+
+
+	/** The section's tiles; a search looks through modules and features together. */
+	List<String> found(List<String> section) {
+		if (query.isEmpty()) return section;
+		String q = query.toLowerCase(Locale.ROOT);
+		List<String> out = new ArrayList<>();
+		List<String> all = new ArrayList<>(List.of(Features.MODULE_IDS));
+		all.addAll(List.of(FEATURES));
+		for (String id : all) {
+			if (id.toLowerCase(Locale.ROOT).contains(q) || name(id).toLowerCase(Locale.ROOT).contains(q)) out.add(id);
+		}
+		return out;
+	}
+
+	boolean searchable() {
+		return detail == null && capturing == null && section != Section.KEYS && section != Section.LOOK && section != Section.GAME && section != Section.SETTINGS && section != Section.INVENTORY && section != Section.WAYPOINTS && section != Section.MIRRORS && section != Section.PROFILES;
+	}
+
+	/** Typing goes straight here, so there is nothing to click first. */
+	void searchBox(int bx, int by, int w) {
+		Draw.rounded(g, bx, by, w, 14, 3, tile);
+		Icons.draw(g, "search", bx + 4, by + 3, 8, muted);
+		if (query.isEmpty()) Txt.draw(g, Lang.tr("aerion.search"), bx + 15, by + 7, SMALL, muted);
+		else Txt.draw(g, query + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : ""), bx + 15, by + 7, SMALL, text);
+	}
+
+	void filters(int left) {
+		int bx = left;
+		for (String f : new String[] {"all", "on", "off"}) {
+			String label = Lang.tr("aerion.filter." + f);
+			int w = Math.round(Txt.width(label, SMALL)) + 14;
+			boolean on = f.equals(listFilter), over = inside(bx, y, w, 14);
+			// The chosen filter is marked softly; the accent is kept for what switches things on.
+			Draw.rounded(g, bx, y, w, 14, 3, on ? picked() : over ? control : tile);
+			Txt.center(g, label, bx + w / 2f, y + 7, SMALL, on || over ? text : muted);
+			hit(bx, y, w, 14, fr -> {
+				listFilter = f;
+				scroll = 0;
+			}, false);
+			bx += w + 3;
+		}
+		y += 20;
+	}
+
+	void commitField() {
+		if (fieldKey == null) return;
+		fieldKey = null;
+		fieldDone.accept(fieldText);
+	}
+
+	/** A text setting: click to type, Enter (or a click elsewhere) keeps it, Esc drops it. */
+	void textRow(String key, String label, String value, String placeholder, Consumer<String> done) {
+		beginRow("field:" + key);
+		Txt.draw(g, label, x, y + ROW / 2f, TEXT, text);
+		int bx = controlX(), w = x + colW - bx;
+		boolean typing = key.equals(fieldKey), over = inside(bx, y + 1, w, ROW - 3);
+		Draw.control(g, bx, y + 1, w, ROW - 3, 3, typing ? accent : over ? track : line, typing ? tile : control);
+		String shown = typing ? fieldText + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : value;
+		boolean empty = !typing && value.isEmpty();
+		// While typing, the end (where the letters go) stays in view.
+		String fit = typing ? tail(shown, w - 10, SMALL) : ellipsize(empty ? placeholder : shown, w - 10);
+		Txt.draw(g, fit, bx + 5, y + 1 + (ROW - 3) / 2f, SMALL, empty ? muted : text);
+		hit(bx, y + 1, w, ROW - 3, f -> {
+			fieldKey = key;
+			fieldText = value;
+			fieldDone = done;
+		}, false);
+		y += ROW;
+		endRow();
 	}
 }

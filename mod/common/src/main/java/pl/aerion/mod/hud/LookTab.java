@@ -3,8 +3,6 @@ package pl.aerion.mod.hud;
 import static pl.aerion.mod.hud.MenuData.*;
 import static pl.aerion.mod.hud.MenuBase.*;
 import static pl.aerion.mod.hud.MenuControls.*;
-import static pl.aerion.mod.hud.MenuModulePages.*;
-import static pl.aerion.mod.hud.MenuMods.*;
 import static pl.aerion.mod.hud.MenuNav.*;
 import static pl.aerion.mod.hud.MenuLayouts.*;
 import static pl.aerion.mod.hud.AerionMenu.*;

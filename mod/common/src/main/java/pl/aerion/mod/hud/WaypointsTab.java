@@ -3,8 +3,6 @@ package pl.aerion.mod.hud;
 import static pl.aerion.mod.hud.MenuData.*;
 import static pl.aerion.mod.hud.MenuBase.*;
 import static pl.aerion.mod.hud.MenuControls.*;
-import static pl.aerion.mod.hud.MenuModulePages.*;
-import static pl.aerion.mod.hud.MenuMods.*;
 import static pl.aerion.mod.hud.MenuNav.*;
 import static pl.aerion.mod.hud.MenuLayouts.*;
 import static pl.aerion.mod.hud.AerionMenu.*;
@@ -35,7 +33,7 @@ final class WaypointsTab {
 		m.toggle(Lang.tr("aerion.waypoint.show"), HudConfig.bool(f, "enabled", false), v -> f.addProperty("enabled", v));
 		if (HudConfig.bool(f, "enabled", false) && MixinGate.skipped().contains("waypoints")) m.restartHint(true);
 		for (Option o : List.of(Option.select("labels", "aim", "aim", "always"), Option.toggle("beam", true), Option.toggle("distance", true), Option.toggle("minimap", true), Option.toggle("death", true), Option.toggle("nether", true), Option.number("scale", 100, 40, 300))) {
-			m.option(f, o, "waypoints");
+			m.moduleTab.option(f, o, "waypoints");
 		}
 		m.endCard();
 		var player = Minecraft.getInstance().player;

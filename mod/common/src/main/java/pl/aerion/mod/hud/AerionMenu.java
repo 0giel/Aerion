@@ -25,20 +25,19 @@ import pl.aerion.mod.platform.Gfx;
  *
  * <p>The code is split into layers, each one extending the one before (split 2026-12-20, when this
  * file had grown past 7000 lines; nothing was changed but where the code lives):
- * {@link MenuData} (sizes, feature list, every option, split off 2026-12-22) → {@link MenuBase}
- * (state, static helpers) → {@link MenuControls} (rows, switches,
- * sliders, descriptions) → {@link MenuModulePages} (one module's settings, tiles, wheel slots) →
- * {@link MenuMods} (adding mods, skins) → {@link MenuNav} (start page, preview, sidebar, search) →
- * {@link MenuLayouts} (cards and live layouts) → this class (opening, input, the window). A lower
- * layer that needs a method of a higher one calls it through an abstract declaration at the end of
- * MenuBase.
+ * {@link MenuData} (sizes, feature list, every option) → {@link MenuBase} (state, static helpers)
+ * → {@link MenuControls} (rows, switches, sliders, descriptions, tiles) → {@link MenuNav} (start
+ * page, preview, sidebar, search) → {@link MenuLayouts} (cards and live layouts) → this class
+ * (opening, input, the window). A lower layer that needs a method of a higher one calls it
+ * through an abstract declaration at the end of MenuBase.
  *
- * <p>Pages are classes of their own, outside the layers (2026-12-24): {@code CloudTab},
- * {@code GameTab}, {@code SettingsTab}, {@code InventoryTab}, {@code LookTab}, {@code SoundsTab},
- * {@code MirrorsTab}, {@code WaypointsTab}, {@code KeysTab}, {@code SchematicsTab}. Each gets this
- * menu as {@code m} and draws with its controls ({@code m.button(...)}, {@code m.y += ROW});
- * MenuBase holds one of each, made with the menu, and {@code sectionBody}/{@code pageBody} call
- * its {@code draw()}.
+ * <p>Pages are classes of their own, outside the layers (2026-12-24): {@code ModuleTab} (one
+ * module's or feature's settings), {@code ProfilesTab}, {@code GameTab}, {@code InventoryTab},
+ * {@code LookTab}, {@code KeysTab}, {@code SettingsTab}, {@code SkinsTab}, {@code SoundsTab},
+ * {@code WaypointsTab}, {@code SchematicsTab}, {@code AddModsTab}, {@code CloudTab},
+ * {@code MirrorsTab}. Each gets this menu as {@code m} and draws with its controls
+ * ({@code m.button(...)}, {@code m.y += ROW}); MenuBase holds one of each, made with the menu, and
+ * {@code sectionBody}/{@code pageBody} call its {@code draw()}. A new page: docs/DEVELOPING.md.
  */
 public final class AerionMenu extends MenuLayouts implements Page {
 	public AerionMenu() {}
@@ -307,7 +306,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 				expanded = null;
 				scroll = 0;
 			} else if (section == Section.ADD && (infoHit != null || infoItem != null)) {
-				closeInfo();
+				addModsTab.closeInfo();
 			} else if (live() && panelSection()) {
 				closePanelSection();
 			} else if (live() && !panelMode()) {
@@ -719,8 +718,8 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		Draw.roundedGradient(g, left, top, winW, winH, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
 		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, winW - 12, Colors.alpha(text, 0x18));
 		if (fromTitle) {
-			if (titleSkins) skinsSidebar(left, top, winH);
-			else modsSidebar(left, top, winH);
+			if (titleSkins) skinsTab.skinsSidebar(left, top, winH);
+			else addModsTab.modsSidebar(left, top, winH);
 			Draw.vline(g, left + SIDE, top + 1, winH - 2, line);
 		} else if (!docked) {
 			sidebar(left, top, winH);
@@ -783,7 +782,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		g.push();
 		g.translate((1f - slideIn) * 14f, 0);
 		if (searching) resultsPage();
-		else if (detail != null) detailBody();
+		else if (detail != null) moduleTab.detailBody();
 		else switch (section) {
 			case START -> startPage();
 			case HUD, FEATURES -> {
@@ -794,13 +793,13 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			case WAYPOINTS -> waypointsTab.draw();
 			case SCHEMATICS -> schematicsTab.draw();
 			case MIRRORS -> mirrorsTab.draw();
-			case PROFILES -> profilesPage();
+			case PROFILES -> profilesTab.draw();
 			case KEYS -> keysTab.draw();
-			case ADD -> addPage();
+			case ADD -> addModsTab.draw();
 			case GAME -> gameTab.draw();
 			case INVENTORY -> inventoryTab.draw();
 			case LOOK -> lookTab.draw();
-			case SKINS -> skinsPage();
+			case SKINS -> skinsTab.draw();
 			case CLOUD -> cloudTab.draw();
 			case SETTINGS -> settingsTab.draw();
 		}

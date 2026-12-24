@@ -3,8 +3,6 @@ package pl.aerion.mod.hud;
 import static pl.aerion.mod.hud.MenuData.*;
 import static pl.aerion.mod.hud.MenuBase.*;
 import static pl.aerion.mod.hud.MenuControls.*;
-import static pl.aerion.mod.hud.MenuModulePages.*;
-import static pl.aerion.mod.hud.MenuMods.*;
 import static pl.aerion.mod.hud.MenuNav.*;
 import static pl.aerion.mod.hud.MenuLayouts.*;
 import static pl.aerion.mod.hud.AerionMenu.*;
@@ -52,7 +50,7 @@ final class GameTab {
 				m.beginCard(Lang.tr("aerion.sec." + (group.equals("aerionMenu") ? "menuStyle" : group)));
 			}
 			if (!backgroundUses(menus, o.key) || menuSetting(o.key)) continue;
-			m.option(menus, o, "menus");
+			m.moduleTab.option(menus, o, "menus");
 			if (o.key.equals("scene")) shotRows();
 		}
 		m.note(Lang.tr("aerion.hint.menus"));

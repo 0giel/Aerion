@@ -62,6 +62,10 @@ abstract class MenuBase extends MenuData {
 	final WaypointsTab waypointsTab = new WaypointsTab((AerionMenu) this);
 	final KeysTab keysTab = new KeysTab((AerionMenu) this);
 	final SchematicsTab schematicsTab = new SchematicsTab((AerionMenu) this);
+	final AddModsTab addModsTab = new AddModsTab((AerionMenu) this);
+	final SkinsTab skinsTab = new SkinsTab((AerionMenu) this);
+	final ProfilesTab profilesTab = new ProfilesTab((AerionMenu) this);
+	final ModuleTab moduleTab = new ModuleTab((AerionMenu) this);
 
 	final List<Hit> hits = new ArrayList<>();
 	Hit sliding;
@@ -1374,10 +1378,8 @@ abstract class MenuBase extends MenuData {
 	abstract void hit(int hx, int hy, int w, int h, DoubleConsumer action, boolean slider);
 	abstract boolean inside(int cx, int cy, int w, int h);
 	abstract void toggle(String label, boolean on, Consumer<Boolean> set);
-	// MenuModulePages
+	// MenuControls (tiles)
 	abstract void filters(int left);
-	// MenuMods
-	abstract void drawPicture(String file, int px, int py, int w, int h, String link);
 	// MenuNav
 	abstract int navEntry(int nx, int ny, String key, boolean on, String icon, String label, String count, Runnable go);
 	abstract int navHead(int nx, int ny, String key);

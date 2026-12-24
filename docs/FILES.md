@@ -79,7 +79,8 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../hud/HudModules.java` | The drawing of each HUD module; the text modules (FPS, ping, coordinates…) |
 | `common/.../hud/Armor.java`, `Effects.java`, `Counter.java`, `Cooldowns.java`, `Keystrokes.java`, `BlockInfo.java`, `FpsGraph.java`, `PlayerList.java`, `Minimap.java` | The bigger HUD modules, one per file |
 | `common/.../hud/HudEditor.java` | Layout screen (Right Shift) |
-| `common/.../hud/AerionMenu.java` | Mods menu |
+| `common/.../hud/AerionMenu.java` | Mods menu: opening, input, the window. Under it, each extending the one before: `MenuData` (sizes, options), `MenuBase` (state, helpers), `MenuControls` (rows, switches, sliders, tiles), `MenuNav` (start page, sidebar, search), `MenuLayouts` (cards and live layouts) |
+| `common/.../hud/*Tab.java` | One page of the mods menu each (`SoundsTab`, `KeysTab`, `ModuleTab` = one module's settings…), drawing with the menu's controls through `m` |
 | `common/.../hud/HudConfig.java` | `hud.json` and defaults (keep in step with `aerion_mod/hud.rs`) |
 | `common/.../hud/Minimap.java`, `Compass.java`, `Cps.java` | Parts of modules |
 | `common/.../features/` | Zoom, freelook, hitboxes, sounds, overlays, crosshair, light numbers, block outline, chat, time and weather, hit colour, screen background, waypoints |
@@ -91,6 +92,8 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `screens/.../screens/client/` | Aerion Screens in the game: windows (`Mirrors`, `X11Source`, `Win32Source`, `PortalSource`), sharing and sound, its own menus (`ui/`), keys and settings (`config/aerion-screens-client.json`) |
 | `screens_v26_4/`, `screens_v26_3/`, `screens_v1_21_11/` | What differs per game version in Aerion Screens |
 | `v26_4/`, `v26_3/`, `v1_21_11/` | What differs per version: `platform/` and `mixin/version/` |
+| `v26_shared/`, `screens_v26_shared/` | Version code that is the same for 26.3 and 26.4, compiled into both |
+| `common/src/test/` | Mod tests without the game (JUnit), run by the mod build |
 | `common/src/main/resources/assets/aerion/` | Generated font and icon images, logo |
 
 ## `scripts`

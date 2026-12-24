@@ -3,8 +3,6 @@ package pl.aerion.mod.hud;
 import static pl.aerion.mod.hud.MenuData.*;
 import static pl.aerion.mod.hud.MenuBase.*;
 import static pl.aerion.mod.hud.MenuControls.*;
-import static pl.aerion.mod.hud.MenuModulePages.*;
-import static pl.aerion.mod.hud.MenuMods.*;
 import static pl.aerion.mod.hud.MenuNav.*;
 import static pl.aerion.mod.hud.MenuLayouts.*;
 import static pl.aerion.mod.hud.AerionMenu.*;
@@ -60,7 +58,7 @@ final class MirrorsTab {
 			}
 		}
 		m.beginCard(Lang.tr("aerion.sec.settings"));
-		for (Option o : OPTIONS.get("mirrors")) m.option(f, o, "mirrors");
+		for (Option o : OPTIONS.get("mirrors")) m.moduleTab.option(f, o, "mirrors");
 		m.endCard();
 		m.beginCard(Lang.tr("aerion.nav.keys"));
 		m.keysTab.keyRow(Lang.tr("key.aerion.mirrors"), Features.key("mirrors"));

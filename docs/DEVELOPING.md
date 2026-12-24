@@ -67,6 +67,19 @@ the key list, the defaults and the options page all read from there.
 **Checks:** `cargo test -p launcher-core knows_every_feature_of_the_mod` fails when `HudFeatures`
 has no field for a feature; the registry dump's `problems` lists missing texts and icons.
 
+## A page of the in-game menu
+
+1. A class `<Name>Tab` in `mod/common/.../hud/`, copied from a small one (`GameTab`): it gets the
+   menu as `m` and draws with its controls (`m.beginCard(…)`, `m.toggle(…)`, `m.option(…)`,
+   `m.y += ROW`, `m.endCard()`). State the page keeps while the menu is open is a field of the
+   class; state kept between openings is `static`.
+2. A value in `MenuBase.Section`, one of the page in `MenuBase` (next to the others:
+   `final <Name>Tab <name>Tab = new <Name>Tab((AerionMenu) this);`), and its `draw()` in both
+   `switch (section)` (`AerionMenu.pageBody`, `MenuLayouts.sectionBody`).
+3. Its place: `navKey` (`MenuBase`), a sidebar row (`rows.add` in `MenuNav`), the cards' tabs and
+   the live panel's Tools list (`MenuLayouts`); `aerion.nav.<key>` and `aerion.hint.<key>` in
+   `Lang.java` + `de_de.json`; an icon.
+
 ## A launcher setting
 
 **An on/off or a value at the top of the settings** (`Settings` in

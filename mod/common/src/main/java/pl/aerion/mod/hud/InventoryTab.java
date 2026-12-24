@@ -3,8 +3,6 @@ package pl.aerion.mod.hud;
 import static pl.aerion.mod.hud.MenuData.*;
 import static pl.aerion.mod.hud.MenuBase.*;
 import static pl.aerion.mod.hud.MenuControls.*;
-import static pl.aerion.mod.hud.MenuModulePages.*;
-import static pl.aerion.mod.hud.MenuMods.*;
 import static pl.aerion.mod.hud.MenuNav.*;
 import static pl.aerion.mod.hud.MenuLayouts.*;
 import static pl.aerion.mod.hud.AerionMenu.*;
@@ -31,7 +29,7 @@ final class InventoryTab {
 		m.endCard();
 		m.beginCard(Lang.tr("aerion.feature.inventory"));
 		m.toggle(Lang.tr("aerion.panel.enabled"), HudConfig.bool(inv, "enabled", true), v -> inv.addProperty("enabled", v));
-		for (Option o : OPTIONS.get("inventory")) m.option(inv, o, "inventory");
+		for (Option o : OPTIONS.get("inventory")) m.moduleTab.option(inv, o, "inventory");
 		m.note(Lang.tr("aerion.desc.inventory"));
 		m.endCard();
 	}
