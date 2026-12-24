@@ -280,11 +280,11 @@ abstract class MenuModulePages extends MenuControls {
 		if (about != null) description(about);
 		if (sub == Sub.GENERAL && isFeature(detail) && enabled(cfg, detail) && MixinGate.skipped().contains(detail)) restartHint(false);
 		if (sub == Sub.KEY) {
-			keyTab();
+			keysTab.keyTab();
 		} else if (isFeature(detail)) {
 			featureGeneral(cfg);
 		} else if (sub == Sub.LOOK) {
-			moduleLook(cfg, cfg.module(detail));
+			lookTab.moduleLook(cfg, cfg.module(detail));
 		} else {
 			moduleGeneral(cfg.module(detail));
 		}
@@ -463,15 +463,15 @@ abstract class MenuModulePages extends MenuControls {
 
 	void featureGeneral(HudConfig cfg) {
 		if (detail.equals("hotkeys")) {
-			hotkeysBody();
+			keysTab.hotkeysBody();
 			return;
 		}
 		if (detail.equals("particles")) {
-			particlesBody(cfg.feature("particles"));
+			soundsTab.particlesBody(cfg.feature("particles"));
 			return;
 		}
 		if (detail.equals("packSets")) {
-			packSetsBody();
+			keysTab.packSetsBody();
 			return;
 		}
 		JsonObject f = cfg.feature(detail);
@@ -519,7 +519,7 @@ abstract class MenuModulePages extends MenuControls {
 		endCard();
 		if (List.of("freelook", "fullbright", "hitboxes", "overlays").contains(detail)) note(Lang.tr("aerion.panel.serverWarning"));
 		if (detail.equals("fog")) note(Lang.tr("aerion.fog.serverWarning"));
-		if (detail.equals("hitboxes")) entityList(f);
+		if (detail.equals("hitboxes")) soundsTab.entityList(f);
 	}
 
 	/** Which of your badges shows next to your own name (others see the first one on the list). */

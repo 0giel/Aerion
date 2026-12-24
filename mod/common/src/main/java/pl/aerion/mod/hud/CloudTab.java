@@ -1,5 +1,14 @@
 package pl.aerion.mod.hud;
 
+import static pl.aerion.mod.hud.MenuData.*;
+import static pl.aerion.mod.hud.MenuBase.*;
+import static pl.aerion.mod.hud.MenuControls.*;
+import static pl.aerion.mod.hud.MenuModulePages.*;
+import static pl.aerion.mod.hud.MenuMods.*;
+import static pl.aerion.mod.hud.MenuNav.*;
+import static pl.aerion.mod.hud.MenuLayouts.*;
+import static pl.aerion.mod.hud.AerionMenu.*;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -18,138 +27,144 @@ import pl.aerion.mod.features.GameCloud;
  * each world's copies, and worlds from other instances to bring in. Deleting old copies stays in
  * the launcher (it deletes from the player's real Drive).
  */
-abstract class MenuCloud extends MenuPages {
+final class CloudTab {
+	private final AerionMenu m;
+
+	CloudTab(AerionMenu m) {
+		this.m = m;
+	}
+
 	private static final int SAVED = 0xFF5EE0A8, SENDING = 0xFF8AB4FF, WAITING = 0xFFF5C451, ERROR = 0xFFFF6B6B;
 
 	/** When the page last asked the launcher: on entering, then every 15 s while it is open. */
 	private long cloudAskedAt;
 
-	void cloudPage() {
+	void draw() {
 		long now = System.currentTimeMillis();
 		if (now - cloudAskedAt > 15_000) {
 			cloudAskedAt = now;
 			GameCloud.refresh();
 		}
 		if (!GameCloud.usable()) {
-			note(Lang.tr("aerion.cloud.noLauncher"));
+			m.note(Lang.tr("aerion.cloud.noLauncher"));
 			return;
 		}
 		if (!GameCloud.shown()) {
-			note(Lang.tr(GameCloud.known() ? "aerion.cloud.unavailable" : "aerion.cloud.loading"));
+			m.note(Lang.tr(GameCloud.known() ? "aerion.cloud.unavailable" : "aerion.cloud.loading"));
 			return;
 		}
 		if (GameCloud.needsConnect()) {
-			beginCard(null);
-			description(Lang.tr("aerion.cloud.tipConnect"));
+			m.beginCard(null);
+			m.description(Lang.tr("aerion.cloud.tipConnect"));
 			String label = Lang.tr(GameCloud.connecting() ? "aerion.cloud.connecting" : "aerion.cloud.connect");
-			button(x, y, Math.round(Txt.width(label, TEXT)) + 20, 15, label, true, GameCloud::connect);
-			y += 19;
-			endCard();
+			m.button(m.x, m.y, Math.round(Txt.width(label, TEXT)) + 20, 15, label, true, GameCloud::connect);
+			m.y += 19;
+			m.endCard();
 			return;
 		}
 		GameCloud.Overview o = GameCloud.overview();
 		boolean old = GameCloud.overviewFailed();
 
-		beginCard(Lang.tr("aerion.cloud.drive"));
+		m.beginCard(Lang.tr("aerion.cloud.drive"));
 		if (o != null && o.email() != null) {
-			Icons.draw(g, "cloudCheck", x, y + 2, 9, SAVED);
-			Txt.draw(g, ellipsize(o.email(), colW - 14, SMALL), x + 13, y + 6.5f, SMALL, text);
-			y += 15;
+			Icons.draw(m.g, "cloudCheck", m.x, m.y + 2, 9, SAVED);
+			Txt.draw(m.g, ellipsize(o.email(), m.colW - 14, SMALL), m.x + 13, m.y + 6.5f, SMALL, m.text);
+			m.y += 15;
 		}
 		if (o != null && o.used() >= 0) spaceBar(o);
-		else if (old) note(Lang.tr("aerion.cloud.updateLauncher"));
-		else if (o == null) note(Lang.tr("aerion.cloud.loading"));
+		else if (old) m.note(Lang.tr("aerion.cloud.updateLauncher"));
+		else if (o == null) m.note(Lang.tr("aerion.cloud.loading"));
 		if (!old) {
-			toggle(Lang.tr("aerion.cloud.every"), GameCloud.every(), GameCloud::setEvery);
-			note(Lang.tr("aerion.cloud.everyHint"));
+			m.toggle(Lang.tr("aerion.cloud.every"), GameCloud.every(), GameCloud::setEvery);
+			m.note(Lang.tr("aerion.cloud.everyHint"));
 		}
-		endCard();
+		m.endCard();
 
 		// The worlds here: all of them from the launcher, or (an older one) just the chosen ones.
 		List<GameCloud.Local> local = new ArrayList<>();
 		if (o != null) local.addAll(o.local());
 		else if (old) for (String f : GameCloud.chosen()) local.add(new GameCloud.Local(f, f, 0));
-		beginCard(Lang.tr("aerion.cloud.here"));
-		if (local.isEmpty()) note(Lang.tr(o == null && !old ? "aerion.cloud.loading" : "aerion.cloud.noWorlds"));
+		m.beginCard(Lang.tr("aerion.cloud.here"));
+		if (local.isEmpty()) m.note(Lang.tr(o == null && !old ? "aerion.cloud.loading" : "aerion.cloud.noWorlds"));
 		for (GameCloud.Local w : local) worldRow(w, o);
-		endCard();
-		note(Lang.tr(GameCloud.autoUpload() ? "aerion.cloud.goesAfter" : "aerion.cloud.sendInLauncher"));
+		m.endCard();
+		m.note(Lang.tr(GameCloud.autoUpload() ? "aerion.cloud.goesAfter" : "aerion.cloud.sendInLauncher"));
 		if (GameCloud.error != null) {
-			for (String row : wrap(Lang.tr(GameCloud.error), colW)) {
-				Txt.draw(g, row, x, y + 5, SMALL, ERROR);
-				y += 10;
+			for (String row : wrap(Lang.tr(GameCloud.error), m.colW)) {
+				Txt.draw(m.g, row, m.x, m.y + 5, SMALL, ERROR);
+				m.y += 10;
 			}
-			y += 3;
+			m.y += 3;
 		}
 
 		Set<String> here = new HashSet<>();
 		for (GameCloud.Local w : local) here.add(w.folder());
 		List<GameCloud.Backup> other = o == null && !old ? List.of() : GameCloud.elsewhere(here);
 		if (!other.isEmpty()) {
-			beginCard(Lang.tr("aerion.cloud.fromDrive"));
+			m.beginCard(Lang.tr("aerion.cloud.fromDrive"));
 			for (GameCloud.Backup b : other) otherRow(b);
-			endCard();
+			m.endCard();
 		}
-		note(Lang.tr("aerion.cloud.pruneInLauncher"));
+		m.note(Lang.tr("aerion.cloud.pruneInLauncher"));
 	}
 
 	/** The Drive's space: everything else on it, then Aerion's copies (in the accent colour). */
 	private void spaceBar(GameCloud.Overview o) {
 		long limit = o.limit(), used = o.used(), mine = o.aerion();
 		int h = 6;
-		Draw.rounded(g, x, y + 2, colW, h, 3, track);
+		Draw.rounded(m.g, m.x, m.y + 2, m.colW, h, 3, m.track);
 		if (limit > 0) {
-			int others = Math.round(colW * Math.min(1f, Math.max(0, used - mine) / (float) limit));
-			int ours = Math.min(colW - others, Math.max(mine > 0 ? 3 : 0, Math.round(colW * (mine / (float) limit))));
-			if (others > 0) Draw.rounded(g, x, y + 2, others, h, 3, Colors.mix(track, text, 0.3f));
-			if (ours > 0) Draw.rounded(g, x + others, y + 2, ours, h, 3, accent);
+			int others = Math.round(m.colW * Math.min(1f, Math.max(0, used - mine) / (float) limit));
+			int ours = Math.min(m.colW - others, Math.max(mine > 0 ? 3 : 0, Math.round(m.colW * (mine / (float) limit))));
+			if (others > 0) Draw.rounded(m.g, m.x, m.y + 2, others, h, 3, Colors.mix(m.track, m.text, 0.3f));
+			if (ours > 0) Draw.rounded(m.g, m.x + others, m.y + 2, ours, h, 3, m.accent);
 		}
-		y += h + 6;
+		m.y += h + 6;
 		String left = Lang.tr("aerion.cloud.spaceAerion").replace("{}", bytes(mine));
 		String right = limit > 0
 				? Lang.tr("aerion.cloud.spaceFree").replace("{free}", bytes(Math.max(0, limit - used))).replace("{total}", bytes(limit))
 				: Lang.tr("aerion.cloud.spaceNoLimit");
 		float rw = Txt.width(right, SMALL);
-		Txt.draw(g, ellipsize(left, Math.round(colW - rw - 8), SMALL), x, y + 4, SMALL, text);
-		Txt.draw(g, right, x + colW - rw, y + 4, SMALL, muted);
-		y += 13;
+		Txt.draw(m.g, ellipsize(left, Math.round(m.colW - rw - 8), SMALL), m.x, m.y + 4, SMALL, m.text);
+		Txt.draw(m.g, right, m.x + m.colW - rw, m.y + 4, SMALL, m.muted);
+		m.y += 13;
 		long free = limit - used;
 		if (limit > 0 && (free < 1L << 30 || free * 20 < limit)) {
-			for (String row : wrap(Lang.tr("aerion.cloud.spaceLow"), colW)) {
-				Txt.draw(g, row, x, y + 5, SMALL, WAITING);
-				y += 10;
+			for (String row : wrap(Lang.tr("aerion.cloud.spaceLow"), m.colW)) {
+				Txt.draw(m.g, row, m.x, m.y + 5, SMALL, WAITING);
+				m.y += 10;
 			}
-			y += 3;
+			m.y += 3;
 		}
 	}
 
 	/** One world here: its state, its copies (the clock opens them), and its switch. */
 	private void worldRow(GameCloud.Local w, GameCloud.Overview o) {
 		String folder = w.folder();
-		beginRow("cloud:" + folder);
-		int rowY = y, right = x + colW, rh = ROW + 8;
+		m.beginRow("cloud:" + folder);
+		int rowY = m.y, right = m.x + m.colW, rh = ROW + 8;
 		boolean on = GameCloud.on(folder);
 		GameCloud.Sync st = on ? GameCloud.sync(folder) : null;
 		String icon = st == null ? "cloud" : st == GameCloud.Sync.SYNCED ? "cloudCheck" : "cloudUp";
-		int color = st == null ? muted : switch (st) {
+		int color = st == null ? m.muted : switch (st) {
 			case SYNCED -> SAVED;
 			case UPLOADING -> SENDING;
 			default -> WAITING;
 		};
-		Icons.draw(g, icon, x, rowY + 7, 10, color);
+		Icons.draw(m.g, icon, m.x, rowY + 7, 10, color);
 		long[] c = o == null || o.copies() == null ? null : o.copies().get(folder);
 		boolean copies = c != null && c[0] > 0;
 		String meta = state(folder, st);
 		if (copies) meta += "  \u00b7  " + Lang.tr("aerion.cloud.copies").replace("{n}", String.valueOf(c[0])).replace("{size}", bytes(c[1]));
 		else if (w.size() > 0) meta += "  \u00b7  " + bytes(w.size());
-		int textW = colW - 15 - (copies ? 50 : 30);
-		Txt.draw(g, ellipsize(w.name(), textW, TEXT), x + 15, rowY + 7, TEXT, text);
-		Txt.draw(g, ellipsize(meta, textW, SMALL), x + 15, rowY + 17, SMALL, muted);
-		if (copies) iconButton(right - 46, rowY + 5, 14, "clock", () -> history(w));
-		switchAt("cloud:" + folder, right - 21, rowY + 7, on);
-		if (!GameCloud.changing(folder)) hit(right - 25, rowY + 3, 26, 18, f -> GameCloud.toggle(folder), false);
-		y += rh;
-		endRow();
+		int textW = m.colW - 15 - (copies ? 50 : 30);
+		Txt.draw(m.g, ellipsize(w.name(), textW, TEXT), m.x + 15, rowY + 7, TEXT, m.text);
+		Txt.draw(m.g, ellipsize(meta, textW, SMALL), m.x + 15, rowY + 17, SMALL, m.muted);
+		if (copies) m.iconButton(right - 46, rowY + 5, 14, "clock", () -> history(w));
+		m.switchAt("cloud:" + folder, right - 21, rowY + 7, on);
+		if (!GameCloud.changing(folder)) m.hit(right - 25, rowY + 3, 26, 18, f -> GameCloud.toggle(folder), false);
+		m.y += rh;
+		m.endRow();
 	}
 
 	private static String state(String folder, GameCloud.Sync st) {
@@ -175,23 +190,23 @@ abstract class MenuCloud extends MenuPages {
 
 	/** A world on the Drive this instance doesn't have, with a button that brings it in. */
 	private void otherRow(GameCloud.Backup b) {
-		beginRow("cloudOther:" + b.id());
-		int rowY = y, right = x + colW, rh = ROW + 8;
-		Icons.draw(g, "cloud", x, rowY + 7, 10, muted);
+		m.beginRow("cloudOther:" + b.id());
+		int rowY = m.y, right = m.x + m.colW, rh = ROW + 8;
+		Icons.draw(m.g, "cloud", m.x, rowY + 7, 10, m.muted);
 		boolean busy = GameCloud.downloading(b);
 		String label = Lang.tr(busy ? "aerion.cloud.downloading" : "aerion.cloud.download");
-		int bw = Math.round(Txt.width(label, SMALL)) + 14, textW = colW - 15 - bw - 6;
+		int bw = Math.round(Txt.width(label, SMALL)) + 14, textW = m.colW - 15 - bw - 6;
 		String from = (b.instanceName() == null ? "" : b.instanceName() + "  \u00b7  ") + GameCloud.ago(b.created());
-		Txt.draw(g, ellipsize(b.worldName(), textW, TEXT), x + 15, rowY + 7, TEXT, text);
-		Txt.draw(g, ellipsize(from, textW, SMALL), x + 15, rowY + 17, SMALL, muted);
+		Txt.draw(m.g, ellipsize(b.worldName(), textW, TEXT), m.x + 15, rowY + 7, TEXT, m.text);
+		Txt.draw(m.g, ellipsize(from, textW, SMALL), m.x + 15, rowY + 17, SMALL, m.muted);
 		if (GameCloud.busy()) {
-			Draw.rounded(g, right - bw, rowY + 5, bw, 14, 3, control);
-			Txt.center(g, label, right - bw / 2f, rowY + 12, SMALL, muted);
+			Draw.rounded(m.g, right - bw, rowY + 5, bw, 14, 3, m.control);
+			Txt.center(m.g, label, right - bw / 2f, rowY + 12, SMALL, m.muted);
 		} else {
-			smallButton(right - bw, rowY + 5, bw, 14, label, false, () -> GameCloud.download(b, () -> cloudAskedAt = 0));
+			m.smallButton(right - bw, rowY + 5, bw, 14, label, false, () -> GameCloud.download(b, () -> cloudAskedAt = 0));
 		}
-		y += rh;
-		endRow();
+		m.y += rh;
+		m.endRow();
 	}
 
 	/** Sizes up to gigabytes, one decimal. */

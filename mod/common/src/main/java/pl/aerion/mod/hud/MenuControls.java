@@ -929,4 +929,10 @@ abstract class MenuControls extends MenuBase {
 		}
 		y += 15;
 	}
+
+	static String size(long bytes) {
+		if (bytes < 1024) return bytes + " B";
+		if (bytes < 1024 * 1024) return Math.round(bytes / 1024.0) + " KB";
+		return String.format(java.util.Locale.ROOT, "%.1f MB", bytes / 1048576.0);
+	}
 }

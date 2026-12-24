@@ -301,7 +301,7 @@ abstract class MenuNav extends MenuMods {
 			if (isFeature(detail)) {
 				if (open.equals("key")) {
 					sectionCard("key");
-					keyTab();
+					keysTab.keyTab();
 					endSectionCard();
 				} else {
 					featureGeneral(cfg);
@@ -313,8 +313,8 @@ abstract class MenuNav extends MenuMods {
 					case "options" -> moduleOptions(m);
 					case "behavior" -> moduleBehavior(m);
 					case "place" -> modulePlace(m);
-					case "key" -> keyTab();
-					default -> moduleLook(cfg, m);
+					case "key" -> keysTab.keyTab();
+					default -> lookTab.moduleLook(cfg, m);
 				}
 				endSectionCard();
 			}

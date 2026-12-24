@@ -611,19 +611,19 @@ abstract class MenuLayouts extends MenuNav {
 	/** The page of a section, as in the full window. */
 	void sectionBody() {
 		switch (section) {
-			case SOUNDS -> soundsPage();
-			case WAYPOINTS -> waypointsPage();
-			case SCHEMATICS -> schematicsPage();
-			case MIRRORS -> mirrorsPage();
+			case SOUNDS -> soundsTab.draw();
+			case WAYPOINTS -> waypointsTab.draw();
+			case SCHEMATICS -> schematicsTab.draw();
+			case MIRRORS -> mirrorsTab.draw();
 			case PROFILES -> profilesPage();
-			case KEYS -> keysPage();
+			case KEYS -> keysTab.draw();
 			case ADD -> addPage();
-			case GAME -> gamePage();
-			case INVENTORY -> inventoryPage();
-			case LOOK -> lookPage();
+			case GAME -> gameTab.draw();
+			case INVENTORY -> inventoryTab.draw();
+			case LOOK -> lookTab.draw();
 			case SKINS -> skinsPage();
-			case CLOUD -> cloudPage();
-			case SETTINGS -> settingsPage();
+			case CLOUD -> cloudTab.draw();
+			case SETTINGS -> settingsTab.draw();
 			default -> {}
 		}
 	}

@@ -28,10 +28,17 @@ import pl.aerion.mod.platform.Gfx;
  * {@link MenuData} (sizes, feature list, every option, split off 2026-12-22) → {@link MenuBase}
  * (state, static helpers) → {@link MenuControls} (rows, switches,
  * sliders, descriptions) → {@link MenuModulePages} (one module's settings, tiles, wheel slots) →
- * {@link MenuPages} (look, sounds, hitboxes, particles, waypoints, keys) → {@link MenuMods} (adding
- * mods, skins) → {@link MenuNav} (start page, preview, sidebar, search) → {@link MenuLayouts}
- * (cards and live layouts) → this class (opening, input, the window). A lower layer that needs a
- * method of a higher one calls it through an abstract declaration at the end of MenuBase.
+ * {@link MenuMods} (adding mods, skins) → {@link MenuNav} (start page, preview, sidebar, search) →
+ * {@link MenuLayouts} (cards and live layouts) → this class (opening, input, the window). A lower
+ * layer that needs a method of a higher one calls it through an abstract declaration at the end of
+ * MenuBase.
+ *
+ * <p>Pages are classes of their own, outside the layers (2026-12-24): {@code CloudTab},
+ * {@code GameTab}, {@code SettingsTab}, {@code InventoryTab}, {@code LookTab}, {@code SoundsTab},
+ * {@code MirrorsTab}, {@code WaypointsTab}, {@code KeysTab}, {@code SchematicsTab}. Each gets this
+ * menu as {@code m} and draws with its controls ({@code m.button(...)}, {@code m.y += ROW});
+ * MenuBase holds one of each, made with the menu, and {@code sectionBody}/{@code pageBody} call
+ * its {@code draw()}.
  */
 public final class AerionMenu extends MenuLayouts implements Page {
 	public AerionMenu() {}
@@ -383,7 +390,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 	public void filesDropped(java.util.List<java.nio.file.Path> paths) {
 		if (section != Section.SCHEMATICS || detail != null) return;
 		int n = pl.aerion.mod.features.Schematics.add(paths);
-		schematicsSay(Lang.tr(n > 0 ? "aerion.schematics.added" : "aerion.schematics.noneAdded").replace("{}", String.valueOf(n)));
+		schematicsTab.schematicsSay(Lang.tr(n > 0 ? "aerion.schematics.added" : "aerion.schematics.noneAdded").replace("{}", String.valueOf(n)));
 	}
 
 	void bindCommand(InputConstants.Key key) {
@@ -783,19 +790,19 @@ public final class AerionMenu extends MenuLayouts implements Page {
 				if (cards()) cardGrid(mainX, mainW);
 				else tiles(mainX, mainW, found(List.of(section == Section.HUD ? Features.MODULE_IDS : FEATURES)));
 			}
-			case SOUNDS -> soundsPage();
-			case WAYPOINTS -> waypointsPage();
-			case SCHEMATICS -> schematicsPage();
-			case MIRRORS -> mirrorsPage();
+			case SOUNDS -> soundsTab.draw();
+			case WAYPOINTS -> waypointsTab.draw();
+			case SCHEMATICS -> schematicsTab.draw();
+			case MIRRORS -> mirrorsTab.draw();
 			case PROFILES -> profilesPage();
-			case KEYS -> keysPage();
+			case KEYS -> keysTab.draw();
 			case ADD -> addPage();
-			case GAME -> gamePage();
-			case INVENTORY -> inventoryPage();
-			case LOOK -> lookPage();
+			case GAME -> gameTab.draw();
+			case INVENTORY -> inventoryTab.draw();
+			case LOOK -> lookTab.draw();
 			case SKINS -> skinsPage();
-			case CLOUD -> cloudPage();
-			case SETTINGS -> settingsPage();
+			case CLOUD -> cloudTab.draw();
+			case SETTINGS -> settingsTab.draw();
 		}
 		g.pop();
 		contentHeight = y - start + 6;

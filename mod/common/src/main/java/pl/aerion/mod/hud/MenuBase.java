@@ -51,6 +51,18 @@ abstract class MenuBase extends MenuData {
 	/** The key picked on the keyboard: the list shows only its actions (null = Aerion's keys). */
 	static String pickedKey;
 
+	// The pages with a class of their own (each keeps its state for as long as this menu is open).
+	final CloudTab cloudTab = new CloudTab((AerionMenu) this);
+	final GameTab gameTab = new GameTab((AerionMenu) this);
+	final SettingsTab settingsTab = new SettingsTab((AerionMenu) this);
+	final InventoryTab inventoryTab = new InventoryTab((AerionMenu) this);
+	final LookTab lookTab = new LookTab((AerionMenu) this);
+	final SoundsTab soundsTab = new SoundsTab((AerionMenu) this);
+	final MirrorsTab mirrorsTab = new MirrorsTab((AerionMenu) this);
+	final WaypointsTab waypointsTab = new WaypointsTab((AerionMenu) this);
+	final KeysTab keysTab = new KeysTab((AerionMenu) this);
+	final SchematicsTab schematicsTab = new SchematicsTab((AerionMenu) this);
+
 	final List<Hit> hits = new ArrayList<>();
 	Hit sliding;
 	boolean changed, clipping, gameOptionsChanged;
@@ -1364,13 +1376,6 @@ abstract class MenuBase extends MenuData {
 	abstract void toggle(String label, boolean on, Consumer<Boolean> set);
 	// MenuModulePages
 	abstract void filters(int left);
-	// MenuPages
-	abstract void entityList(JsonObject f);
-	abstract void hotkeysBody();
-	abstract void keyTab();
-	abstract void moduleLook(HudConfig cfg, JsonObject m);
-	abstract void packSetsBody();
-	abstract void particlesBody(JsonObject f);
 	// MenuMods
 	abstract void drawPicture(String file, int px, int py, int w, int h, String link);
 	// MenuNav

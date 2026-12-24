@@ -94,6 +94,10 @@ in this document still apply; look for them in these files. The records the laye
 small classes with the same fields and accessors. Checked on 26.4: panel, tabs, Tools sections,
 module settings, full window, Game look, Add mods with a mod's page, waypoints, skins, keys,
 quick search, HUD layout with its settings panel, title screen menu; builds for all three versions.
+On 2026-12-24 the pages left the layers: `MenuPages` and `MenuCloud` became one class per page
+(`GameTab`, `SettingsTab`, `InventoryTab`, `LookTab`, `SoundsTab`, `MirrorsTab`, `WaypointsTab`,
+`KeysTab`, `SchematicsTab`, `CloudTab`), each holding the menu as `m`; a method named above as
+`MenuPages.x` is now in the page's class.
   On 2026-12-22 the fixed data (sizes, the feature list, every module's and feature's options,
   `Option`, `Hit`) moved from `MenuBase` into a new bottom layer `MenuData`, so the chain starts
   `MenuData` → `MenuBase` → … (MenuBase 1630 → 1293 lines).
