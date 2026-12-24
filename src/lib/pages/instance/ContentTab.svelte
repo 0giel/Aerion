@@ -51,6 +51,18 @@
   );
   let entries = $state.raw<ContentEntry[]>([]);
   let filter = $state("");
+  /** The "⋯" menu beside the update button: rarer tools (find the broken mod, undo, identify, folder). */
+  let toolsOpen = $state(false);
+  let toolsWrap: HTMLElement | undefined = $state();
+  const canBisect = $derived(
+    kind === "mod" &&
+      !bisect.views[instance.id] &&
+      entries.filter((e) => e.kind === "mod" && e.enabled).length > 1,
+  );
+  function tool(run: () => unknown) {
+    toolsOpen = false;
+    void run();
+  }
   let loading = $state(true);
   let updates = $state.raw<UpdateInfo[] | null>(null);
   let checking = $state(false);
@@ -298,6 +310,15 @@
   }
 </script>
 
+<svelte:window
+  onclick={(e) => {
+    if (toolsOpen && toolsWrap && !toolsWrap.contains(e.target as Node)) toolsOpen = false;
+  }}
+  onkeydown={(e) => {
+    if (toolsOpen && e.key === "Escape") toolsOpen = false;
+  }}
+/>
+
 <div class="content col gap-3">
   {#if horizon}<p class="small muted">{t("instance.content.horizonNote")}</p>{/if}
   <div class="row wrap between">
@@ -309,50 +330,56 @@
       {/each}
     </div>
     <div class="row wrap">
-      <!-- Nothing to update or identify in an empty instance. -->
-      {#if entries.length}
+      <!-- One update button: check, or update everything once something is found. -->
+      {#if updates?.length && !bisect.views[instance.id]}
+        <button class="btn sm primary" onclick={updateAll}
+          ><Icon name="download" size={15} />{t("instance.content.updateAll", { n: updates.length })}</button
+        >
+      {:else if entries.length}
         <button class="btn sm" onclick={checkUpdates} disabled={checking}
           ><Icon name="refresh" size={15} />{checking
             ? t("instance.content.checking")
             : t("instance.content.checkUpdates")}</button
         >
       {/if}
-      {#if updates?.length && !bisect.views[instance.id]}
-        <button class="btn sm primary" onclick={updateAll}
-          ><Icon name="download" size={15} />{t("instance.content.updateAll", { n: updates.length })}</button
-        >
-      {/if}
-      {#if kind === "mod" && !bisect.views[instance.id] && entries.filter((e) => e.kind === "mod" && e.enabled).length > 1}
-        <button
-          class="btn sm"
-          title={t("bisect.startHint")}
-          disabled={!!app.running[instance.id]}
-          onclick={() => bisect.start(instance.id)}><Icon name="bug" size={15} />{t("bisect.start")}</button
-        >
-      {/if}
-      {#if !bisect.views[instance.id]}
+      <div class="menu-wrap" bind:this={toolsWrap}>
         <button
           class="icon-btn sm"
-          title={t("instance.content.undo")}
-          aria-label={t("instance.content.undo")}
-          onclick={undo}><Icon name="undo" size={16} /></button
+          title={t("common.more")}
+          aria-label={t("common.more")}
+          aria-expanded={toolsOpen}
+          onclick={() => (toolsOpen = !toolsOpen)}><Icon name="more" size={16} /></button
         >
-      {/if}
-      {#if entries.length}
-        <button
-          class="icon-btn sm"
-          title={t("instance.content.identify")}
-          aria-label={t("instance.content.identify")}
-          onclick={identify}><Icon name="search" size={16} /></button
-        >
-      {/if}
-      <button
-        class="icon-btn sm"
-        title={t("common.openFolder")}
-        aria-label={t("common.openFolder")}
-        onclick={() => commands.openFolder({ kind: "content", id: instance.id, content: kind })}
-        ><Icon name="folder" size={16} /></button
-      >
+        {#if toolsOpen}
+          <div class="menu card raised" role="menu">
+            {#if canBisect}
+              <button
+                role="menuitem"
+                title={t("bisect.startHint")}
+                disabled={!!app.running[instance.id]}
+                onclick={() => tool(() => bisect.start(instance.id))}
+                ><Icon name="bug" size={16} />{t("bisect.start")}</button
+              >
+            {/if}
+            {#if !bisect.views[instance.id]}
+              <button role="menuitem" onclick={() => tool(undo)}
+                ><Icon name="undo" size={16} />{t("instance.content.undo")}</button
+              >
+            {/if}
+            {#if entries.length}
+              <button role="menuitem" onclick={() => tool(identify)}
+                ><Icon name="search" size={16} />{t("instance.content.identify")}</button
+              >
+            {/if}
+            <button
+              role="menuitem"
+              onclick={() =>
+                tool(() => commands.openFolder({ kind: "content", id: instance.id, content: kind }))}
+              ><Icon name="folder" size={16} />{t("common.openFolder")}</button
+            >
+          </div>
+        {/if}
+      </div>
     </div>
   </div>
 
@@ -598,6 +625,41 @@
   .upd {
     border: 0;
     cursor: pointer;
+  }
+  .menu-wrap {
+    position: relative;
+  }
+  .menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.3rem);
+    z-index: 10;
+    min-width: 15rem;
+    white-space: nowrap;
+    padding: 0.35rem;
+    background: var(--c-surface);
+    display: flex;
+    flex-direction: column;
+    animation: fade-up var(--dur) var(--ease);
+  }
+  .menu button {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.65rem;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .menu button:hover:not(:disabled) {
+    background: var(--c-hover);
+  }
+  .menu button:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
   .filter {
     width: min(18rem, 100%);
