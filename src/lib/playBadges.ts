@@ -118,3 +118,46 @@ export function months(plays: Play[], now = new Date()): [number, number, number
   }
   return out;
 }
+
+export interface Records {
+  /** The longest session: its length and start (unix seconds). */
+  longest: { secs: number; start: number } | null;
+  /** Average session length (seconds). */
+  average: number;
+  /** Most days in a row with at least one session. */
+  streak: number;
+  /** The hour (0–23) in which most play time started, or null without plays. */
+  hour: number | null;
+}
+
+const dayNumber = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+
+/** Records for the Statistics page, in local time. */
+export function records(plays: Play[]): Records {
+  const real = plays.filter((p) => p.secs > 0);
+  if (!real.length) return { longest: null, average: 0, streak: 0, hour: null };
+  let longest = real[0];
+  const hours = new Array<number>(24).fill(0);
+  const days = new Set<number>();
+  let total = 0;
+  for (const p of real) {
+    if (p.secs > longest.secs) longest = p;
+    total += p.secs;
+    const d = new Date(p.start * 1000);
+    hours[d.getHours()] += p.secs;
+    days.add(dayNumber(d));
+  }
+  const sorted = [...days].sort((a, b) => a - b);
+  let streak = 1;
+  let run = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    run = sorted[i] === sorted[i - 1] + 1 ? run + 1 : 1;
+    streak = Math.max(streak, run);
+  }
+  return {
+    longest: { secs: longest.secs, start: longest.start },
+    average: Math.round(total / real.length),
+    streak,
+    hour: hours.indexOf(Math.max(...hours)),
+  };
+}

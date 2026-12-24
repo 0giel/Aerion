@@ -5,8 +5,8 @@
   import { router } from "../stores/router.svelte";
   import { commands, imgUrl, loaderLabel, type LoaderKind } from "../api";
   import type { Stats_Serialize as Stats } from "../bindings";
-  import { formatDecimal, formatPlayTime, i18n, t } from "../i18n/index.svelte";
-  import { badges, months, servers, weekdays, type Play } from "../playBadges";
+  import { formatDate, formatDecimal, formatPlayTime, i18n, t } from "../i18n/index.svelte";
+  import { badges, months, records, servers, weekdays, type Play } from "../playBadges";
 
   let stats = $state.raw<Stats | null>(null);
   let failed = $state(false);
@@ -32,6 +32,7 @@
   const maxMonth = $derived(Math.max(0, ...year.map((m) => m[2])));
   const topServers = $derived(plays ? servers(plays).slice(0, 8) : []);
   const maxServer = $derived(topServers[0]?.secs ?? 0);
+  const rec = $derived(plays?.length ? records(plays) : null);
   const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
   const monthName = (y: number, m: number) =>
     new Date(y, m, 1).toLocaleDateString(i18n.locale, { month: "short" }).replace(".", "");
@@ -122,93 +123,125 @@
             {/each}
           </div>
         </section>
+        <div class="stack">
+          <section class="card col gap-3">
+            <h3>{t("stats.servers")}</h3>
+            {#if !topServers.length}
+              <p class="small muted">{t("stats.noServers")}</p>
+            {:else}
+              <ol class="bars">
+                {#each topServers as sv (sv.host)}
+                  <li class="bar-row static" title="{sv.host}: {hours(sv.secs)}">
+                    <span class="label truncate">{sv.host}</span>
+                    <span class="track"
+                      ><span class="fill" style:width="{share(sv.secs, maxServer)}%"></span></span
+                    >
+                    <span class="num">{hours(sv.secs)}</span>
+                  </li>
+                {/each}
+              </ol>
+            {/if}
+          </section>
+          {#if rec?.longest}
+            <section class="card col gap-3">
+              <h3>{t("stats.records.title")}</h3>
+              <dl class="records">
+                <div>
+                  <dt class="small muted">{t("stats.records.longest")}</dt>
+                  <dd>
+                    <strong>{formatPlayTime(rec.longest.secs)}</strong>
+                    <span class="tiny muted">{formatDate(rec.longest.start)}</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt class="small muted">{t("stats.records.average")}</dt>
+                  <dd><strong>{formatPlayTime(rec.average)}</strong></dd>
+                </div>
+                <div>
+                  <dt class="small muted">{t("stats.records.streak")}</dt>
+                  <dd><strong>{t("stats.records.streakDays", { n: rec.streak })}</strong></dd>
+                </div>
+                {#if rec.hour !== null}
+                  <div>
+                    <dt class="small muted">{t("stats.records.hour")}</dt>
+                    <dd><strong>{t("stats.records.hourValue", { h: rec.hour })}</strong></dd>
+                  </div>
+                {/if}
+              </dl>
+            </section>
+          {/if}
+        </div>
+      {/if}
+      <div class="stack">
         <section class="card col gap-3">
-          <h3>{t("stats.servers")}</h3>
-          {#if !topServers.length}
-            <p class="small muted">{t("stats.noServers")}</p>
+          <h3>{t("stats.mostPlayed")}</h3>
+          {#if !topInstances.length}
+            <p class="small muted">{t("stats.noPlayYet")}</p>
           {:else}
             <ol class="bars">
-              {#each topServers as sv (sv.host)}
-                <li class="bar-row static" title="{sv.host}: {hours(sv.secs)}">
-                  <span class="label truncate">{sv.host}</span>
-                  <span class="track"
-                    ><span class="fill" style:width="{share(sv.secs, maxServer)}%"></span></span
+              {#each topInstances as i (i.id)}
+                <li>
+                  <button
+                    class="bar-row"
+                    title={t("stats.instanceTip", { name: i.name, time: hours(i.playSecs), n: i.launches })}
+                    onclick={() => router.go("instance", { id: i.id })}
                   >
-                  <span class="num">{hours(sv.secs)}</span>
+                    <InstanceIcon
+                      name={i.name}
+                      loader={i.loader as LoaderKind}
+                      icon={i.icon}
+                      id={i.id}
+                      size={26}
+                    />
+                    <span class="label truncate">{i.name}</span>
+                    <span class="track"
+                      ><span class="fill" style:width="{share(i.playSecs, maxInstance)}%"></span></span
+                    >
+                    <span class="num">{hours(i.playSecs)}</span>
+                  </button>
                 </li>
               {/each}
             </ol>
           {/if}
         </section>
-      {/if}
-      <section class="card col gap-3">
-        <h3>{t("stats.mostPlayed")}</h3>
-        {#if !topInstances.length}
-          <p class="small muted">{t("stats.noPlayYet")}</p>
-        {:else}
+
+        <section class="card col gap-3">
+          <h3>{t("stats.versions")}</h3>
           <ol class="bars">
-            {#each topInstances as i (i.id)}
-              <li>
-                <button
-                  class="bar-row"
-                  title={t("stats.instanceTip", { name: i.name, time: hours(i.playSecs), n: i.launches })}
-                  onclick={() => router.go("instance", { id: i.id })}
+            {#each versions as v (v.key)}
+              <li
+                class="bar-row static"
+                title={t("stats.groupTip", { name: v.key, time: hours(v.playSecs), n: v.instances })}
+              >
+                <span class="label truncate">{v.key}</span>
+                <span class="track"
+                  ><span class="fill" style:width="{share(v.playSecs, maxVersion)}%"></span></span
                 >
-                  <InstanceIcon
-                    name={i.name}
-                    loader={i.loader as LoaderKind}
-                    icon={i.icon}
-                    id={i.id}
-                    size={26}
-                  />
-                  <span class="label truncate">{i.name}</span>
-                  <span class="track"
-                    ><span class="fill" style:width="{share(i.playSecs, maxInstance)}%"></span></span
-                  >
-                  <span class="num">{hours(i.playSecs)}</span>
-                </button>
+                <span class="num">{hours(v.playSecs)}</span>
               </li>
             {/each}
           </ol>
-        {/if}
-      </section>
-
-      <section class="card col gap-3">
-        <h3>{t("stats.versions")}</h3>
-        <ol class="bars">
-          {#each versions as v (v.key)}
-            <li
-              class="bar-row static"
-              title={t("stats.groupTip", { name: v.key, time: hours(v.playSecs), n: v.instances })}
-            >
-              <span class="label truncate">{v.key}</span>
-              <span class="track"
-                ><span class="fill" style:width="{share(v.playSecs, maxVersion)}%"></span></span
+          <h3>{t("stats.loaders")}</h3>
+          <ol class="bars">
+            {#each loaders as l (l.key)}
+              <li
+                class="bar-row static"
+                title={t("stats.groupTip", {
+                  name: loaderLabel(l.key),
+                  time: hours(l.playSecs),
+                  n: l.instances,
+                })}
               >
-              <span class="num">{hours(v.playSecs)}</span>
-            </li>
-          {/each}
-        </ol>
-        <h3>{t("stats.loaders")}</h3>
-        <ol class="bars">
-          {#each loaders as l (l.key)}
-            <li
-              class="bar-row static"
-              title={t("stats.groupTip", {
-                name: loaderLabel(l.key),
-                time: hours(l.playSecs),
-                n: l.instances,
-              })}
-            >
-              <span class="label truncate">{loaderLabel(l.key)}</span>
-              <span class="track"
-                ><span class="fill" style:width="{share(l.playSecs, maxLoader)}%"></span></span
-              >
-              <span class="num">{hours(l.playSecs)}</span>
-            </li>
-          {/each}
-        </ol>
-      </section>
+                <span class="label truncate">{loaderLabel(l.key)}</span>
+                <span class="track"
+                  ><span class="fill" style:width="{share(l.playSecs, maxLoader)}%"></span></span
+                >
+                <span class="num">{hours(l.playSecs)}</span>
+              </li>
+            {/each}
+          </ol>
+        </section>
+      </div>
 
       <section class="card col gap-3 wide">
         <h3>{t("stats.topMods")}</h3>
@@ -266,6 +299,24 @@
   }
   .wide {
     grid-column: 1 / -1;
+  }
+  /* Cards stacked in one column of the grid, so short cards don't leave a hole beside a tall one. */
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+    min-width: 0;
+  }
+  .records {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sp-3);
+    margin: 0;
+  }
+  .records dd {
+    margin: 0.15rem 0 0;
+    display: flex;
+    flex-direction: column;
   }
   .bars {
     list-style: none;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badges, months, servers, weekdays, type Play } from "./playBadges";
+import { badges, months, records, servers, weekdays, type Play } from "./playBadges";
 
 const at = (y: number, mo: number, d: number, h: number) => new Date(y, mo, d, h).getTime() / 1000;
 const play = (start: number, hours: number, srv: [string, number][] = []): Play => ({
@@ -44,5 +44,24 @@ describe("play badges", () => {
     expect(m).toHaveLength(12);
     expect(m[11]).toEqual([2026, 11, 3600]);
     expect(m.reduce((n, x) => n + x[2], 0)).toBe(3600);
+  });
+});
+
+describe("records", () => {
+  it("is empty without plays", () => {
+    expect(records([])).toEqual({ longest: null, average: 0, streak: 0, hour: null });
+  });
+  it("finds the longest session, the average, the streak and the hour", () => {
+    const r = records([
+      { start: at(2026, 11, 1, 20), secs: 3600, servers: [] },
+      { start: at(2026, 11, 2, 20), secs: 7200, servers: [] },
+      { start: at(2026, 11, 3, 9), secs: 600, servers: [] },
+      { start: at(2026, 11, 10, 20), secs: 1200, servers: [] },
+      { start: at(2026, 11, 11, 20), secs: 0, servers: [] },
+    ]);
+    expect(r.longest).toEqual({ secs: 7200, start: at(2026, 11, 2, 20) });
+    expect(r.average).toBe(3150);
+    expect(r.streak).toBe(3);
+    expect(r.hour).toBe(20);
   });
 });
