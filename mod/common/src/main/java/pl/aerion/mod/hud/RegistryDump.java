@@ -68,12 +68,14 @@ public final class RegistryDump {
 				if (pl.aerion.mod.Lang.english(key) == null) p.add("no text " + key);
 			}
 			if (!Hud.MODULES.containsKey(id)) p.add("no drawing for module " + id + " (HudModules)");
+			if (!pl.aerion.mod.Icons.has(id)) p.add("no icon for module " + id + " (scripts/build-mod-assets.py)");
 		}
 		for (String id : Hud.MODULES.keySet()) {
 			if (!java.util.List.of(Modules.HUD_IDS).contains(id)) p.add("drawing without a Modules entry: " + id);
 		}
 		for (String id : Modules.FEATURE_IDS) {
 			if (pl.aerion.mod.Lang.english("aerion.feature." + id) == null) p.add("no text aerion.feature." + id);
+			if (!pl.aerion.mod.Icons.has(id)) p.add("no icon for feature " + id + " (scripts/build-mod-assets.py)");
 		}
 		return p;
 	}

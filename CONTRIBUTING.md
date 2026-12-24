@@ -41,6 +41,8 @@ Features (start here): `docs/FEATURES.md` · plan: `docs/PLAN.md` · decisions: 
 - `LAUNCHER_DEV_OFFLINE=1` (debug builds only) enables offline accounts without a Microsoft login.
 - `AERION_HOME=/some/dir` relocates all launcher data (useful for clean-state tests; the old `LUNCHER_HOME` still works).
 
+Adding a HUD module, a game feature, a setting or a page: see `docs/DEVELOPING.md`.
+
 ## Architecture
 - `crates/launcher-core` — the whole engine, **no Tauri dependency**: `net` (HTTP client, disk
   JSON cache with ETag, parallel resumable verified downloader), `mojang` (manifest, version JSON +

@@ -40,6 +40,11 @@ public final class Icons {
 		return loaded;
 	}
 
+	/** Whether the icon atlas has a picture for {@code name} (scripts/build-mod-assets.py makes them). */
+	public static boolean has(String name) {
+		return ready() && INDEX.containsKey(name);
+	}
+
 	public static void draw(Gfx g, String name, float x, float y, float size, int argb) {
 		if (!ready()) return;
 		Integer i = INDEX.get(name);

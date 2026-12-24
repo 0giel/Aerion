@@ -1,6 +1,6 @@
 # Project files
 
-What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBUTING.md).
+What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBUTING.md); how to add a module, feature, setting or page: [DEVELOPING.md](DEVELOPING.md).
 
 ## Top level
 
@@ -74,7 +74,9 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | Path | What it does |
 |---|---|
 | `common/.../hud/Hud.java` | HUD engine: shared types, helpers, placing and drawing modules |
-| `common/.../hud/HudModules.java` | Every HUD module by id; the text modules (FPS, ping, coordinates…) |
+| `common/.../hud/Modules.java` | Every HUD module and game feature described once: id, group, defaults, options (the menu, keys and defaults read it) |
+| `common/.../hud/RegistryDump.java` | With `AERION_DUMP_REGISTRY=<file>`: writes the registry and what a module/feature is missing (texts, drawing, icon) |
+| `common/.../hud/HudModules.java` | The drawing of each HUD module; the text modules (FPS, ping, coordinates…) |
 | `common/.../hud/Armor.java`, `Effects.java`, `Counter.java`, `Cooldowns.java`, `Keystrokes.java`, `BlockInfo.java`, `FpsGraph.java`, `PlayerList.java`, `Minimap.java` | The bigger HUD modules, one per file |
 | `common/.../hud/HudEditor.java` | Layout screen (Right Shift) |
 | `common/.../hud/AerionMenu.java` | Mods menu |

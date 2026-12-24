@@ -646,6 +646,32 @@ pub async fn save(paths: &Paths, cfg: &HudConfig) -> Result<()> {
 #[cfg(test)]
 mod tests {
 
+    /// Every game feature and setting in the mod's registry must have a field in `HudFeatures`:
+    /// the launcher would drop an unknown one from hud.json the next time it saves.
+    #[test]
+    fn knows_every_feature_of_the_mod() {
+        let java =
+            include_str!("../../../../mod/common/src/main/java/pl/aerion/mod/hud/Modules.java");
+        let re = regex::Regex::new(r#"(?:feature|setting)\("(\w+)""#).unwrap();
+        // Kept in files of their own by the mod (CommandKeys, PackSets), not in hud.json.
+        const OWN_FILES: &[&str] = &["hotkeys", "packSets"];
+        let json = serde_json::to_value(super::HudFeatures::default()).unwrap();
+        let ours = json.as_object().unwrap();
+        let missing: Vec<&str> = re
+            .captures_iter(java)
+            .map(|c| c.get(1).unwrap().as_str())
+            .filter(|id| !ours.contains_key(*id) && !OWN_FILES.contains(id))
+            .collect();
+        assert!(
+            re.is_match(java),
+            "no feature(...) entries found in Modules.java"
+        );
+        assert!(
+            missing.is_empty(),
+            "HudFeatures has no field for {missing:?}"
+        );
+    }
+
     /// The launcher's module table must match the mod's registry (ids, on/off, place).
     #[test]
     fn same_modules_as_the_mod() {
