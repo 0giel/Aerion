@@ -10,6 +10,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.18.0",
+    notes: {
+      pl: [
+        "Ustawienia mają wyszukiwarkę, przy każdym zmienionym ustawieniu jest przycisk powrotu do domyślnego, a w menu konta są szybkie ustawienia.",
+        "Wygląd: kształt przycisków i ułożenie menu wybierasz osobno od wyglądu, np. kwadratowe przyciski albo klasyczne sloty w neonie. Zakładka Wygląd jest ułożona na nowo i ma podgląd menu.",
+        "Poprawki: kategorie modów po polsku, liczby z przecinkiem, czytelny komunikat o haśle w systemie, kliknięcie wersji moda otwiera listę wersji.",
+        "Mod Aerion 1.24.0: podgląd ognia w ustawieniach niskiego ognia, a dźwięki są podzielone na rodzaje (wrogie, przyjazne, gracz i inne) w rozwijanych grupach.",
+      ],
+      en: [
+        "Settings have a search box, each changed setting has a button back to the default, and the account menu has quick settings.",
+        "Look: button shape and menu layout are chosen apart from the look, e.g. square buttons or classic slots in neon. The Appearance page is laid out anew with a menu preview.",
+        "Fixes: mod categories in your language, local decimal numbers, a clear password-store message, clicking a mod's version opens its versions.",
+        "Aerion mod 1.24.0: a fire preview in the low fire settings, and sounds are split by kind (hostile, friendly, player and more) in folding groups.",
+      ],
+    },
+  },
+  {
     version: "1.17.0",
     notes: {
       pl: [

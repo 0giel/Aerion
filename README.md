@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Settings search, button shape, menu layout (1.18, mod 1.24.0):** search and reset in settings; button
+  shape and menu layout apart from the look; fire preview and sounds by kind in the game.
 - **Settings in pages (1.17, mod 1.23.0):** the launcher's settings in grouped pages; Aerion settings
   from a cog on the title screen; the game menu and module lists in smaller groups.
 - **First setup in the game (1.16.1, mod 1.22.1):** theme, style, a HUD set and volume when the game
