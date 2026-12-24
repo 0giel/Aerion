@@ -79,6 +79,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../hud/HudModules.java` | The drawing of each HUD module; the text modules (FPS, ping, coordinates…) |
 | `common/.../hud/Armor.java`, `Effects.java`, `Counter.java`, `Cooldowns.java`, `Keystrokes.java`, `BlockInfo.java`, `FpsGraph.java`, `PlayerList.java`, `Minimap.java` | The bigger HUD modules, one per file |
 | `common/.../hud/HudEditor.java` | Layout screen (Right Shift) |
+| `common/.../hud/EditorTour.java` | The four-step tour the first time the layout screen opens |
 | `common/.../hud/AerionMenu.java` | Mods menu: opening, input, the window. Under it, each extending the one before: `MenuData` (sizes, options), `MenuBase` (state, helpers), `MenuControls` (rows, switches, sliders, tiles), `MenuNav` (start page, sidebar, search), `MenuLayouts` (cards and live layouts) |
 | `common/.../hud/*Tab.java` | One page of the mods menu each (`SoundsTab`, `KeysTab`, `ModuleTab` = one module's settings…), drawing with the menu's controls through `m` |
 | `common/.../hud/HudConfig.java` | `hud.json` and defaults (keep in step with `aerion_mod/hud.rs`) |

@@ -65,6 +65,10 @@ public final class HudEditor implements Page {
 	private AerionMenu panel;
 	/** The pointer went down on the panel: its drags and release are the panel's. */
 	private boolean panelGesture;
+	/** The first-time tour, while it shows (null: none), and where its targets were drawn this frame. */
+	private EditorTour tour;
+	private boolean tourChecked;
+	private int[] menuBox, toolsBox, barBox;
 
 	/** Open (or move to) the settings of `id` in the side panel. */
 	private void openPanel(String id) {
@@ -228,6 +232,18 @@ public final class HudEditor implements Page {
 			Hud.namedElements = null;
 		}
 		tip = null;
+		barBox = null;
+		if (!tourChecked) {
+			tourChecked = true;
+			tour = EditorTour.first(tourModule());
+		}
+		if (tour != null) {
+			// The tour picks its module for the step that shows the module's bar, and nothing else.
+			help = false;
+			profilesOpen = false;
+			picked.clear();
+			selected = tour.wantsBar() ? tour.module : null;
+		}
 		if (selected != null && !Hud.BOUNDS.containsKey(selected)) selected = null;
 		picked.removeIf(id -> !Hud.BOUNDS.containsKey(id));
 		boolean busy = dragging != null || corner >= 0 || banding || groupStart != null;
@@ -277,7 +293,31 @@ public final class HudEditor implements Page {
 		if (group()) groupBar(g, t, accent, mouseX, mouseY);
 		else if (selected != null) moduleBar(g, t, accent, Hud.BOUNDS.get(selected), mouseX, mouseY);
 		drawPanel(g, mouseX, mouseY);
-		drawTip(g);
+		if (tour != null) tour.render(g, t, accent, screenW, screenH, barBox, menuBox, toolsBox, mouseX, mouseY);
+		else drawTip(g);
+	}
+
+	/**
+	 * The module the tour points at: FPS or the coordinates when shown, else the biggest one that
+	 * is still small (a box over much of the screen, like the chat's place, would hide the point).
+	 */
+	private String tourModule() {
+		for (String id : new String[] {"fps", "coords"}) if (Hud.BOUNDS.containsKey(id)) return id;
+		String best = null;
+		long area = -1, most = (long) screenW * screenH / 12;
+		for (var e : Hud.BOUNDS.entrySet()) {
+			long a = (long) e.getValue()[2] * e.getValue()[3];
+			if (a > area && a <= most) {
+				area = a;
+				best = e.getKey();
+			}
+		}
+		return best;
+	}
+
+	private void endTour() {
+		tour = null;
+		selected = null;
 	}
 
 	/** The name of the icon under the pointer, in a small box under it. */
@@ -310,6 +350,7 @@ public final class HudEditor implements Page {
 		String label = Lang.tr("aerion.editor.menu");
 		int w = Math.max(84, Math.round(Txt.width(label, 8.5f)) + 30), h = 18;
 		int bx = (screenW - w) / 2, by = cy - 2;
+		menuBox = new int[] {bx, by, w, h};
 		boolean over = mouseX >= bx && mouseY >= by && mouseX < bx + w && mouseY < by + h;
 		int ink = button(g, t, bx, by, w, h, over, false);
 		Txt.center(g, label, screenW / 2f, by + h / 2f, 8.5f, ink);
@@ -321,7 +362,7 @@ public final class HudEditor implements Page {
 	 * like the game's buttons and the Aerion menu; a switched-on one is filled with the buttons'
 	 * colour. Returns the colour for its text and icon.
 	 */
-	private static int button(Gfx g, Theme t, int x, int y, int w, int h, boolean over, boolean on) {
+	static int button(Gfx g, Theme t, int x, int y, int w, int h, boolean over, boolean on) {
 		if (t == null) {
 			Draw.control(g, x, y, w, h, 3, over || on ? 0xFF7AA2FF : 0x40FFFFFF, on ? 0xFF7AA2FF : over ? 0xE6303A50 : 0xE61A1A1A);
 			return 0xFFFFFFFF;
@@ -405,6 +446,7 @@ public final class HudEditor implements Page {
 		int size = 14, count = 3 + (undo.isEmpty() ? 0 : 1) + (redo.isEmpty() ? 0 : 1);
 		int chipW = profileChipWidth();
 		int y = screenH / 2 + 20, x = (screenW - count * size - (count - 1) * 3 - 3 - chipW) / 2;
+		toolsBox = new int[] {x, y, count * size + (count - 1) * 3 + 3 + chipW, size};
 		x = tool(g, t, accent, x, y, size, "help", help, mouseX, mouseY, () -> help = !help);
 		x = tool(g, t, accent, x, y, size, "items", showVanilla, mouseX, mouseY, () -> showVanilla = !showVanilla);
 		if (!undo.isEmpty()) x = tool(g, t, accent, x, y, size, "undo", false, mouseX, mouseY, this::undo);
@@ -414,9 +456,21 @@ public final class HudEditor implements Page {
 		if (!help || profilesOpen) return;
 		int boxW = Math.min(228, screenW - 8);
 		String[] rows = wrap(Lang.tr(Hud.BOUNDS.isEmpty() ? "aerion.editor.empty" : "aerion.editor.hint"), boxW - 8, 7.5f);
-		int boxH = rows.length * 10 + 8, boxX = (screenW - boxW) / 2, boxY = y + size + 4;
+		// Under the text: the first-time tour again.
+		String again = Lang.tr("aerion.tour.again");
+		int boxH = rows.length * 10 + 8 + 14, boxX = (screenW - boxW) / 2, boxY = y + size + 4;
+		// No room under the tools (a big GUI scale): above the Modules button, else as low as it fits.
+		if (boxY + boxH > screenH - 2) {
+			int above = (menuBox != null ? menuBox[1] : y) - boxH - 4;
+			boxY = above >= 2 ? above : Math.max(2, screenH - boxH - 2);
+		}
 		Draw.rounded(g, boxX, boxY, boxW, boxH, 3, 0xE6000000);
 		for (int i = 0; i < rows.length; i++) Txt.draw(g, rows[i], boxX + 4, boxY + 9 + i * 10, 7.5f, 0xFFFFFFFF);
+		int aw = Math.round(Txt.width(again, 7.5f)) + 12, ax = boxX + 4, ay = boxY + boxH - 16;
+		boolean overAgain = mouseX >= ax && mouseY >= ay && mouseX < ax + aw && mouseY < ay + 12;
+		int ink = button(g, t, ax, ay, aw, 12, overAgain, false);
+		Txt.center(g, again, ax + aw / 2f, ay + 6, 7.5f, ink);
+		buttons.add(new Button(ax, ay, aw, 12, () -> tour = EditorTour.again(tourModule())));
 	}
 
 	private int tool(Gfx g, Theme t, int accent, int x, int y, int size, String icon, boolean on, int mx, int my, Runnable action) {
@@ -436,6 +490,7 @@ public final class HudEditor implements Page {
 		int textW = Math.round(Txt.width(size, 7.5f)) + 8, barW = textW + icons * 15, barH = 13;
 		int x = Math.max(2, Math.min(screenW - barW - 2, b[0]));
 		int y = b[1] - barH - 3 >= 0 ? b[1] - barH - 3 : b[1] + b[3] + 3;
+		barBox = new int[] {x, y, barW, barH};
 		int surface = t != null ? t.surface : 0xFF1A1A1A;
 		Draw.rounded(g, x, y, barW, barH, 3, Colors.alpha(surface, 0xF0));
 		Txt.center(g, size, x + textW / 2f, y + barH / 2f, 7.5f, t != null ? t.text : 0xFFFFFFFF);
@@ -669,7 +724,7 @@ public final class HudEditor implements Page {
 		changed = true;
 	}
 
-	private static String[] wrap(String s, int width, float size) {
+	static String[] wrap(String s, int width, float size) {
 		List<String> rows = new ArrayList<>();
 		StringBuilder row = new StringBuilder();
 		for (String word : s.split(" ")) {
@@ -728,6 +783,11 @@ public final class HudEditor implements Page {
 	// --- input -------------------------------------------------------------------------------
 	@Override
 	public boolean pressed(double x, double y, int button) {
+		if (tour != null) {
+			if (button == InputConstants.MOUSE_BUTTON_LEFT) tour.pressed(x, y);
+			if (tour.done()) endTour();
+			return false;
+		}
 		if (panel != null && panel.contains(x, y)) {
 			panelGesture = true;
 			return panel.pressed(x, y, button);
@@ -1065,6 +1125,7 @@ public final class HudEditor implements Page {
 
 	@Override
 	public void scrolled(double x, double y, double amount) {
+		if (tour != null) return;
 		if (panel != null && panel.contains(x, y)) panel.scrolled(x, y, amount);
 		else if (dragging == null) {
 			String id = at(x, y);
@@ -1080,6 +1141,11 @@ public final class HudEditor implements Page {
 		// The panel first: typing in it, and Esc puts it away before leaving the layout.
 		if (panel != null && panel.keyPressed(key)) return true;
 		int k = key.getValue();
+		if (tour != null) {
+			boolean used = tour.keyPressed(k);
+			if (tour.done()) endTour();
+			return used;
+		}
 		if (ctrl()) {
 			// Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo, Ctrl+A pick all, Ctrl+C / Ctrl+V copy and paste a look.
 			if (k == InputConstants.KEY_Z && shift() || k == InputConstants.KEY_Y) {

@@ -26,6 +26,11 @@ public final class Gfx {
 		g.fill(x1, y1, x2, y2, argb);
 	}
 
+	/** What is drawn after this goes over everything drawn before it, text included. */
+	public void layer() {
+		g.nextStratum();
+	}
+
 	public void gradient(int x1, int y1, int x2, int y2, int top, int bottom) {
 		g.fillGradient(x1, y1, x2, y2, top, bottom);
 	}
