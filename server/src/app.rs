@@ -20,7 +20,7 @@ use crate::mojang::Mojang;
 pub const MAX_BODY: usize = 16 * 1024;
 
 pub struct Config {
-    /// The public host players reach the server at, e.g. `aerion-serwer.tail322e4f.ts.net`.
+    /// The public host players reach the server at, e.g. `aerion.example.net`.
     /// Part of every sign-in id, so it must match what the launcher has.
     pub public_host: String,
     /// Mojang's session server (or a stand-in in tests).
