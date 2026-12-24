@@ -1603,6 +1603,7 @@ const pl: Dict = {
     aerionHistory: "Pamięć Aeriona, ostatnia minuta",
     games: "Uruchomione gry",
     noGame: "Uruchom grę, aby zobaczyć jej FPS, procesor i pamięć.",
+    lastQuick: "Ostatnio: {name}, średnio {fps} FPS. Podsumowanie jest niżej.",
     gameDetail: "Procesor {cpu}% · procesy: {n}",
     fps: "FPS",
     fpsHistory: "FPS, ostatnia minuta",

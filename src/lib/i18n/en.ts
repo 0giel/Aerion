@@ -1527,6 +1527,7 @@ const en = {
     aerionHistory: "Aerion's memory, last minute",
     games: "Running games",
     noGame: "Start a game to see its FPS, processor and memory.",
+    lastQuick: "Last time: {name}, {fps} FPS on average. The summary is below.",
     gameDetail: "Processor {cpu}% · {n} processes",
     fps: "FPS",
     fpsHistory: "FPS, last minute",

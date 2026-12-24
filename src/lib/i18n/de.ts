@@ -1638,6 +1638,7 @@ const de: Dict = {
     aerionHistory: "Speicher von Aerion, letzte Minute",
     games: "Laufende Spiele",
     noGame: "Starte ein Spiel, um FPS, Prozessor und Speicher zu sehen.",
+    lastQuick: "Zuletzt: {name}, im Schnitt {fps} FPS. Die Zusammenfassung steht unten.",
     gameDetail: "Prozessor {cpu}% · {n} Prozesse",
     fps: "FPS",
     fpsHistory: "FPS, letzte Minute",

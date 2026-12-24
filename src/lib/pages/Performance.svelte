@@ -268,9 +268,20 @@
     <section class="col gap-3">
       <h2 class="section-title">{t("perf.games")}</h2>
       {#if !snap.games.length}
-        <div class="empty card">
-          <Icon name="play" size={28} />
-          <span class="small">{t("perf.noGame")}</span>
+        <!-- One row, not a big empty panel; the last game's FPS when there is one. -->
+        <div class="idle card">
+          <span class="idle-icon"><Icon name="play" size={18} /></span>
+          <div class="col grow" style="min-width:0">
+            <span class="small">{t("perf.noGame")}</span>
+            {#if sessions[0]?.fpsAvg}
+              <span class="tiny muted"
+                >{t("perf.lastQuick", {
+                  name: sessions[0].instanceName,
+                  fps: n0.format(sessions[0].fpsAvg),
+                })}</span
+              >
+            {/if}
+          </div>
           <button class="btn sm" onclick={() => router.go("instances")}>{t("nav.instances")}</button>
         </div>
       {:else}
@@ -319,9 +330,9 @@
       <section class="col gap-3">
         <div class="row between wrap">
           <h2 class="section-title">{t("perf.lastGames")}</h2>
-          <div class="row gap-1 wrap">
+          <div class="row gap-1">
             {#if sessions.length > 1}
-              <select class="input sm" bind:value={picked} aria-label={t("perf.lastGames")}>
+              <select class="input sm pick" bind:value={picked} aria-label={t("perf.lastGames")}>
                 {#each sessions as s, i (s.ended + s.instanceId)}
                   <option value={i}>{s.instanceName} · {formatRelative(s.ended)}</option>
                 {/each}
@@ -526,13 +537,26 @@
     gap: var(--sp-4);
     margin-top: var(--sp-2);
   }
-  .empty {
+  .idle {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: var(--sp-2);
-    padding: var(--sp-4);
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
     color: var(--c-text-muted);
+  }
+  .pick {
+    width: auto;
+    max-width: 20rem;
+  }
+  .idle-icon {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border-radius: var(--r-sm);
+    background: var(--c-accent-soft);
+    color: var(--c-accent);
   }
   .top {
     display: flex;
