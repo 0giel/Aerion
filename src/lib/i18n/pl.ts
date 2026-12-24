@@ -10,7 +10,11 @@ const pl: Dict = {
   nav: {
     cloud: "Chmura",
     signIn: "Zaloguj się",
-    accountMenu: { manage: "Dodaj lub zarządzaj kontami" },
+    accountMenu: {
+      manage: "Dodaj lub zarządzaj kontami",
+      quick: "Szybkie ustawienia",
+      allSettings: "Wszystkie ustawienia",
+    },
     toolsDrag: "przeciągnij, żeby zmienić kolejność",
     github: "Aerion na GitHubie",
     discord: "Aerion na Discordzie",
@@ -841,6 +845,9 @@ const pl: Dict = {
     },
   },
   settings: {
+    search: "Szukaj…",
+    searchNone: "Nic nie znaleziono.",
+    resetDefault: "Przywróć domyślne",
     sharedOptions: "Wspólne ustawienia gry",
     sharedOptionsHint:
       "Sterowanie, grafika, dźwięk i reszta ustawień gry są wspólne dla instancji, które z nich korzystają: zmiana w jednej grze pojawi się w pozostałych, a nowa instancja zaczyna od nich. Paczki zasobów i serwery zostają przy każdej instancji.",

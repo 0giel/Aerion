@@ -120,6 +120,13 @@ pub async fn get_settings(state: State<'_, AppState>) -> CmdResult<Settings> {
     Ok(state.settings.read().await.clone())
 }
 
+/// The settings a new install starts with: what "reset to default" puts back.
+#[tauri::command]
+#[specta::specta]
+pub fn default_settings() -> Settings {
+    Settings::default()
+}
+
 /// Save settings; rebuilds the HTTP stack when network options change.
 #[tauri::command]
 #[specta::specta]

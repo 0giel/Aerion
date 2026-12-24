@@ -1,13 +1,15 @@
 <script lang="ts">
   // The account button's menu: switch accounts in one click, plus the rarely opened pages
-  // about the player (statistics, performance), so they don't need a place in the menu.
+  // about the player (statistics, performance), so they don't need a place in the menu, and a few
+  // settings changed often enough to have them a click away.
   import Icon from "./Icon.svelte";
   import SkinFace from "./SkinFace.svelte";
   import { router, type Page } from "../stores/router.svelte";
   import { app } from "../stores/app.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { ui } from "../stores/ui.svelte";
-  import { commands, DEFAULT_SKIN, errorMessage, type Account } from "../api";
+  import { commands, DEFAULT_SKIN, errorMessage, type Account, type AfterLaunch } from "../api";
+  import { save } from "../pages/settings/save";
   import { t } from "../i18n/index.svelte";
 
   let { anchor, open = $bindable(false) }: { anchor: HTMLElement | undefined; open?: boolean } = $props();
@@ -50,6 +52,13 @@
   function go(p: Page) {
     open = false;
     router.go(p);
+  }
+
+  const AFTER: AfterLaunch[] = ["keep", "minimize", "hide", "close"];
+  /** "After a game starts" steps to the next choice on each click. */
+  function nextAfter() {
+    const cur = app.settings?.afterLaunch ?? "keep";
+    void save({ afterLaunch: AFTER[(AFTER.indexOf(cur) + 1) % AFTER.length] });
   }
 
   async function use(a: Account) {
@@ -100,6 +109,41 @@
         ui.tour = true;
       }}><Icon name="sparkles" size={17} /><span>{t("tour.menu")}</span></button
     >
+    {#if app.settings}
+      <hr />
+      <span class="head">{t("nav.accountMenu.quick")}</span>
+      <button
+        role="menuitemcheckbox"
+        aria-checked={app.settings.liteMode}
+        onclick={() => save({ liteMode: !app.settings?.liteMode })}
+        ><Icon name="cpu" size={17} /><span class="grow">{t("lite.label")}</span><span
+          class="mini"
+          class:on={app.settings.liteMode}><span></span></span
+        ></button
+      >
+      <button
+        role="menuitemcheckbox"
+        aria-checked={app.settings.discordPresence}
+        onclick={() => save({ discordPresence: !app.settings?.discordPresence })}
+        ><Icon name="discord" size={17} /><span class="grow">{t("presence.label")}</span><span
+          class="mini"
+          class:on={app.settings.discordPresence}><span></span></span
+        ></button
+      >
+      <button role="menuitem" onclick={nextAfter}
+        ><Icon name="play" size={17} /><span class="who"
+          ><span>{t("settings.afterLaunch")}</span><small
+            >{t(`settings.afterLaunchOptions.${app.settings.afterLaunch}`)}</small
+          ></span
+        ></button
+      >
+      <button
+        role="menuitem"
+        aria-current={router.page === "settings" ? "page" : undefined}
+        onclick={() => go("settings")}
+        ><Icon name="settings" size={17} /><span>{t("nav.accountMenu.allSettings")}</span></button
+      >
+    {/if}
   </div>
 {/if}
 
@@ -139,6 +183,45 @@
   }
   button :global(.icon) {
     color: var(--c-text-muted);
+  }
+  .head {
+    padding: 0.3rem 0.6rem 0.1rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--c-text-faint);
+  }
+  .grow {
+    flex: 1;
+  }
+  /* A small switch: on or off at a glance, the whole row is what is clicked. */
+  .mini {
+    flex: none;
+    position: relative;
+    width: 2rem;
+    height: 1.15rem;
+    border-radius: 99px;
+    border: 1px solid var(--c-border);
+    background: var(--c-surface-3);
+    transition: background var(--dur) var(--ease);
+  }
+  .mini.on {
+    background: var(--c-accent);
+  }
+  .mini span {
+    position: absolute;
+    top: 50%;
+    left: 0.13rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: #fff;
+    transform: translateY(-50%);
+    transition: left var(--dur) var(--ease);
+  }
+  .mini.on span {
+    left: calc(100% - 0.93rem);
   }
   .acc {
     padding: 0.4rem 0.6rem;

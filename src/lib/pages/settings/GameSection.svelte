@@ -9,6 +9,7 @@
   import { commands, errorMessage, type Instance, type Settings } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
+  import { dflt } from "./defaults.svelte";
 
   const s = $derived(app.settings as Settings);
 
@@ -160,6 +161,7 @@
       <Switch
         label={t("settings.fullscreenDefault")}
         checked={s.fullscreen}
+        {...dflt("fullscreen")}
         onchange={(v) => save({ fullscreen: v })}
       />
     </div>

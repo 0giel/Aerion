@@ -9,6 +9,8 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	appInfo: () => __TAURI_INVOKE<AppInfo_Serialize>("app_info"),
 	getSettings: () => __TAURI_INVOKE<Settings_Serialize>("get_settings"),
+	/**  The settings a new install starts with: what "reset to default" puts back. */
+	defaultSettings: () => __TAURI_INVOKE<Settings_Serialize>("default_settings"),
 	/**
 	 *  What the automatic Java settings would pick for an instance (or a typical modded one), for
 	 *  the settings pages; the real Java version is only known at launch.

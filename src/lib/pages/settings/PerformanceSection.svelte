@@ -5,6 +5,8 @@
   import type { Settings } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
+  import ResetButton from "./ResetButton.svelte";
+  import { dflt } from "./defaults.svelte";
 
   const s = $derived(app.settings as Settings);
 </script>
@@ -16,11 +18,15 @@
     label={t("lite.label")}
     hint={t("lite.hint")}
     checked={s.liteMode}
+    {...dflt("liteMode")}
     onchange={(v) => save({ liteMode: v })}
   />
   <h3 class="set-sub">{t("settings.sub.downloads")}</h3>
   <div class="field">
-    <label for="conc">{t("settings.concurrency")}: <strong>{s.downloadConcurrency}</strong></label>
+    <div class="label-row">
+      <label for="conc">{t("settings.concurrency")}: <strong>{s.downloadConcurrency}</strong></label>
+      <ResetButton {...dflt("downloadConcurrency")} />
+    </div>
     <input
       id="conc"
       type="range"

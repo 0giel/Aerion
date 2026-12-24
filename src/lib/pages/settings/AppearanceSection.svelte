@@ -16,6 +16,8 @@
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
+  import ResetButton from "./ResetButton.svelte";
+  import { dflt } from "./defaults.svelte";
 
   const s = $derived(app.settings as Settings);
 
@@ -127,12 +129,16 @@
   <Switch
     label={t("settings.followSystem")}
     checked={s.themeFollowSystem}
+    {...dflt("themeFollowSystem")}
     onchange={(v) => save({ themeFollowSystem: v })}
   />
   {#if s.themeFollowSystem}
     <div class="grid2">
       <div class="field">
-        <label for="tl"><Icon name="sun" size={14} /> {t("settings.lightTheme")}</label>
+        <div class="label-row">
+          <label for="tl"><Icon name="sun" size={14} /> {t("settings.lightTheme")}</label>
+          <ResetButton {...dflt("themeLight")} />
+        </div>
         <select
           id="tl"
           class="select"
@@ -143,7 +149,10 @@
         </select>
       </div>
       <div class="field">
-        <label for="td"><Icon name="moon" size={14} /> {t("settings.darkTheme")}</label>
+        <div class="label-row">
+          <label for="td"><Icon name="moon" size={14} /> {t("settings.darkTheme")}</label>
+          <ResetButton {...dflt("themeDark")} />
+        </div>
         <select
           id="td"
           class="select"
@@ -267,6 +276,7 @@
     label={t("settings.followCursor")}
     hint={t("settings.followCursorHint")}
     checked={s.followCursor}
+    {...dflt("followCursor")}
     onchange={(v) => save({ followCursor: v })}
   />
   <h3 class="set-sub">{t("settings.sub.window")}</h3>
@@ -284,6 +294,7 @@
   <Switch
     label={t("widgets.enable")}
     checked={s.experimentalWidgets}
+    {...dflt("experimentalWidgets")}
     onchange={(v) => save({ experimentalWidgets: v })}
   />
   {#if s.experimentalWidgets}
@@ -291,6 +302,7 @@
       label={t("widgets.homeDashboard")}
       hint={t("widgets.homeDashboardHint")}
       checked={s.homeDashboard}
+      {...dflt("homeDashboard")}
       onchange={(v) => save({ homeDashboard: v })}
     />
     <div class="row wrap gap-2">

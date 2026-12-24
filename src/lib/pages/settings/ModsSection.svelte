@@ -6,6 +6,8 @@
   import { commands, errorMessage, type ModSource, type Settings } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
+  import { dflt } from "./defaults.svelte";
+  import ResetButton from "./ResetButton.svelte";
 
   const s = $derived(app.settings as Settings);
   let cfKey = $state("");
@@ -31,7 +33,10 @@
 <section id="set-mods" class="card col gap-3">
   <h2>{t("settings.sections.mods")}</h2>
   <div class="field">
-    <span class="label">{t("settings.modSource")}</span>
+    <div class="label-row">
+      <span class="label">{t("settings.modSource")}</span>
+      <ResetButton {...dflt("modSource")} />
+    </div>
     <div class="segmented" role="group">
       {#each [["modrinth", "Modrinth"], ["curseforge", "CurseForge"], ["both", t("mods.sourceBoth")]] as [v, l] (v)}<button
           aria-pressed={s.modSource === v}

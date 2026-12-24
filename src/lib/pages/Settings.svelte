@@ -24,6 +24,8 @@
   import { router } from "../stores/router.svelte";
   import type { Settings } from "../api";
   import { t } from "../i18n/index.svelte";
+  import { tick } from "svelte";
+  import { loadDefaults } from "./settings/defaults.svelte";
 
   const s = $derived(app.settings as Settings);
   // Shared by Data (an import refills them) and Advanced (where they are typed).
@@ -65,9 +67,56 @@
   let current = $state(last);
   let pageEl = $state<HTMLElement>();
   function show(id: string) {
+    query = "";
     current = last = id;
     pageEl?.scrollTo({ top: 0 });
   }
+  loadDefaults();
+
+  // Search: every page at once, each cut down to the rows that match (with their controls, so a
+  // setting can be changed right there). Polish letters may be typed or not ("jezyk" finds "Język").
+  let query = $state("");
+  let bodyEl = $state<HTMLElement>();
+  let found = $state(1);
+  const plain = (v: string) =>
+    v
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ł/g, "l");
+  const words = (el: Element) =>
+    plain(
+      [
+        el.textContent,
+        ...[...el.querySelectorAll("[aria-label],[placeholder]")].map(
+          (c) => `${c.getAttribute("aria-label") ?? ""} ${c.getAttribute("placeholder") ?? ""}`,
+        ),
+      ].join(" "),
+    );
+  function filter(q: string) {
+    if (!bodyEl) return;
+    let total = 0;
+    for (const card of bodyEl.querySelectorAll<HTMLElement>(":scope > *")) {
+      const whole = plain(card.querySelector("h2")?.textContent ?? "").includes(q);
+      let hits = 0;
+      for (const el of card.children as HTMLCollectionOf<HTMLElement>) {
+        if (el.tagName === "H2") continue;
+        // The small headings only make sense with their whole page.
+        const hit = el.tagName === "H3" ? whole : whole || words(el).includes(q);
+        el.style.display = hit ? "" : "none";
+        if (hit && el.tagName !== "H3") hits++;
+      }
+      card.style.display = hits ? "" : "none";
+      total += hits;
+    }
+    found = total;
+  }
+  $effect(() => {
+    const q = plain(query.trim());
+    // Again after a change, since a row drawn anew comes back without being cut.
+    void app.settings;
+    if (q) void tick().then(() => filter(q));
+  });
   // Opened for one page (e.g. from the status bar's synced-folder warning).
   $effect(() => {
     const sec = router.params.section;
@@ -79,13 +128,28 @@
   <div class="frame">
     <header class="page-header"><h1>{t("settings.title")}</h1></header>
     <nav class="toc" aria-label={t("settings.title")}>
+      <label class="search">
+        <Icon name="search" size={15} />
+        <input
+          type="search"
+          placeholder={t("settings.search")}
+          aria-label={t("settings.search")}
+          bind:value={query}
+          onkeydown={(e) => {
+            if (e.key === "Escape" && query) {
+              e.stopPropagation();
+              query = "";
+            }
+          }}
+        />
+      </label>
       {#each groups as g (g.id)}
         <div class="group">
           <span class="group-name">{t(`settings.groups.${g.id}`)}</span>
           <div class="items">
             {#each g.pages as [id, icon] (id)}<button
                 class="chip"
-                aria-pressed={current === id}
+                aria-pressed={!query && current === id}
                 onclick={() => show(id)}
                 ><Icon name={icon} size={15} /><span>{t(`settings.sections.${id}`)}</span></button
               >{/each}
@@ -94,19 +158,36 @@
       {/each}
     </nav>
     {#if s}
-      <div class="col gap-4 body">
-        {#if current === "general"}<GeneralSection />
-        {:else if current === "appearance"}<AppearanceSection bind:galleryOpen />
-        {:else if current === "performance"}<PerformanceSection />
-        {:else if current === "updates"}<UpdatesSection />
-        {:else if current === "java"}<JavaSection />
-        {:else if current === "game"}<GameSection bind:sharedKeysOpen />
-        {:else if current === "ingame"}<InGameSection />
-        {:else if current === "mods"}<ModsSection />
-        {:else if current === "data"}<DataSection bind:proxy bind:clientId />
-        {:else if current === "advanced"}<AdvancedSection bind:proxy bind:clientId />
-        {:else}<AboutSection />{/if}
-      </div>
+      {#if query.trim()}
+        <div class="col gap-4 body" bind:this={bodyEl}>
+          <GeneralSection />
+          <AppearanceSection bind:galleryOpen />
+          <PerformanceSection />
+          <UpdatesSection />
+          <JavaSection />
+          <GameSection bind:sharedKeysOpen />
+          <InGameSection />
+          <ModsSection />
+          <DataSection bind:proxy bind:clientId />
+          <AdvancedSection bind:proxy bind:clientId />
+          <AboutSection />
+        </div>
+        {#if !found}<p class="muted">{t("settings.searchNone")}</p>{/if}
+      {:else}
+        <div class="col gap-4 body">
+          {#if current === "general"}<GeneralSection />
+          {:else if current === "appearance"}<AppearanceSection bind:galleryOpen />
+          {:else if current === "performance"}<PerformanceSection />
+          {:else if current === "updates"}<UpdatesSection />
+          {:else if current === "java"}<JavaSection />
+          {:else if current === "game"}<GameSection bind:sharedKeysOpen />
+          {:else if current === "ingame"}<InGameSection />
+          {:else if current === "mods"}<ModsSection />
+          {:else if current === "data"}<DataSection bind:proxy bind:clientId />
+          {:else if current === "advanced"}<AdvancedSection bind:proxy bind:clientId />
+          {:else}<AboutSection />{/if}
+        </div>
+      {/if}
     {/if}
   </div>
 </div>
@@ -114,6 +195,29 @@
 <KeybindEditor bind:open={sharedKeysOpen} instanceId={null} title={t("keybinds.sharedTitle")} />
 
 <style>
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: var(--sp-2);
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    background: var(--c-surface-2);
+    color: var(--c-text-faint);
+  }
+  .search:focus-within {
+    border-color: var(--c-accent);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--c-text);
+    font: inherit;
+  }
   .toc {
     position: sticky;
     top: calc(-1 * var(--sp-5));
@@ -215,6 +319,16 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-2) var(--sp-4);
+  }
+  /* A row's name takes the room, so its "put the default back" sits by the control. */
+  .settings :global(.field.inline > label) {
+    flex: 1;
+  }
+  .settings :global(.label-row) {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1.6rem;
   }
   .settings :global(.field.inline .select) {
     width: min(18rem, 100%);

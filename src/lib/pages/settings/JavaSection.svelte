@@ -10,6 +10,8 @@
   import { autoSummary } from "../../javaAuto";
   import type { AutoPlan } from "../../bindings";
   import { save } from "./save";
+  import ResetButton from "./ResetButton.svelte";
+  import { dflt } from "./defaults.svelte";
 
   const s = $derived(app.settings as Settings);
   let javas = $state.raw<JavaInstall[]>([]);
@@ -40,13 +42,17 @@
     label={t("javaAuto.label")}
     hint={t("javaAuto.hint")}
     checked={javaAuto}
+    {...dflt("javaAuto")}
     onchange={(v) => save({ javaAuto: v })}
   />
   {#if javaAuto && autoPlan}
     <div class="small muted">{javaAutoSummary(autoPlan)}</div>
   {/if}
   <div class="field">
-    <span class="label">{t("settings.defaultMemory")}</span>
+    <div class="label-row">
+      <span class="label">{t("settings.defaultMemory")}</span>
+      <ResetButton {...dflt("maxMemoryMb")} />
+    </div>
     <div class="segmented" role="group" aria-label={t("settings.defaultMemory")}>
       <button type="button" aria-pressed={s.maxMemoryMb === null} onclick={() => save({ maxMemoryMb: null })}
         >{t("instance.settings.memoryAuto", {
@@ -69,7 +75,10 @@
   </div>
   <Advanced hint={t("settings.javaAdvancedHint")}>
     <div class="field">
-      <span class="label">{t("settings.jvmPreset")}</span>
+      <div class="label-row">
+        <span class="label">{t("settings.jvmPreset")}</span>
+        <ResetButton {...dflt("jvmPreset")} />
+      </div>
       <div class="segmented" role="group">
         {#each ["standard", "performance", "lowMemory"] as p (p)}<button
             aria-pressed={s.jvmPreset === p}
@@ -82,6 +91,7 @@
       label={t("settings.autoJava")}
       hint={t("settings.autoJavaHint")}
       checked={s.javaAutoInstall}
+      {...dflt("javaAutoInstall")}
       onchange={(v) => save({ javaAutoInstall: v })}
     />
     <div class="field">

@@ -10,7 +10,7 @@ const en = {
   nav: {
     cloud: "Cloud",
     signIn: "Sign in",
-    accountMenu: { manage: "Add or manage accounts" },
+    accountMenu: { manage: "Add or manage accounts", quick: "Quick settings", allSettings: "All settings" },
     toolsDrag: "drag to reorder",
     github: "Aerion on GitHub",
     discord: "Aerion on Discord",
@@ -792,6 +792,9 @@ const en = {
     },
   },
   settings: {
+    search: "Search…",
+    searchNone: "Nothing found.",
+    resetDefault: "Reset to default",
     sharedOptions: "Shared game settings",
     sharedOptionsHint:
       "Controls, video, sound and the rest of the game's settings follow you between the instances that use them: a change made in one game appears in the others, and a new instance starts with them. Resource packs and servers stay with each instance.",

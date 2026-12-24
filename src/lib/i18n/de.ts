@@ -11,7 +11,11 @@ const de: Dict = {
   nav: {
     cloud: "Cloud",
     signIn: "Anmelden",
-    accountMenu: { manage: "Konten hinzufügen oder verwalten" },
+    accountMenu: {
+      manage: "Konten hinzufügen oder verwalten",
+      quick: "Schnelleinstellungen",
+      allSettings: "Alle Einstellungen",
+    },
     toolsDrag: "zum Umsortieren ziehen",
     github: "Aerion auf GitHub",
     discord: "Aerion auf Discord",
@@ -852,6 +856,9 @@ const de: Dict = {
     },
   },
   settings: {
+    search: "Suchen…",
+    searchNone: "Nichts gefunden.",
+    resetDefault: "Auf Standard zurücksetzen",
     sharedOptions: "Gemeinsame Spieleinstellungen",
     sharedOptionsHint:
       "Steuerung, Grafik, Ton und die übrigen Spieleinstellungen folgen dir zwischen den Instanzen, die sie nutzen: Eine Änderung in einem Spiel erscheint in den anderen, und eine neue Instanz startet damit. Ressourcenpakete und Server bleiben bei jeder Instanz.",

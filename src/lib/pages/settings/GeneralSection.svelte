@@ -5,6 +5,8 @@
   import type { AfterLaunch, Settings } from "../../api";
   import { LOCALES, systemLocale, t } from "../../i18n/index.svelte";
   import { save } from "./save";
+  import ResetButton from "./ResetButton.svelte";
+  import { dflt } from "./defaults.svelte";
 
   const s = $derived(app.settings as Settings);
 
@@ -16,6 +18,7 @@
   <h3 class="set-sub">{t("settings.sub.basics")}</h3>
   <div class="field inline">
     <label for="lang">{t("settings.language")}</label>
+    <ResetButton {...dflt("language")} />
     <select
       id="lang"
       class="select"
@@ -30,11 +33,13 @@
     label={t("presence.label")}
     hint={t("presence.hint")}
     checked={s.discordPresence}
+    {...dflt("discordPresence")}
     onchange={(v) => save({ discordPresence: v })}
   />
   <h3 class="set-sub">{t("settings.sub.afterLaunch")}</h3>
   <div class="field inline">
     <label for="after">{t("settings.afterLaunch")}</label>
+    <ResetButton {...dflt("afterLaunch")} />
     <select
       id="after"
       class="select"
@@ -49,12 +54,14 @@
   <Switch
     label={t("settings.showConsole")}
     checked={s.showConsoleOnLaunch}
+    {...dflt("showConsoleOnLaunch")}
     onchange={(v) => save({ showConsoleOnLaunch: v })}
   />
   <h3 class="set-sub">{t("settings.sub.closing")}</h3>
   <Switch
     label={t("settings.closeToTray")}
     checked={s.closeToTray}
+    {...dflt("closeToTray")}
     onchange={(v) => save({ closeToTray: v })}
   />
 </section>

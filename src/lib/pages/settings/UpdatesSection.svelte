@@ -7,6 +7,7 @@
   import type { Settings } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
+  import { dflt } from "./defaults.svelte";
 
   const s = $derived(app.settings as Settings);
 </script>
@@ -19,6 +20,7 @@
       <Switch
         label={t("appUpdate.autoCheck")}
         checked={s.checkUpdates}
+        {...dflt("checkUpdates")}
         onchange={(v) => save({ checkUpdates: v })}
       />
     </div>
@@ -32,6 +34,7 @@
     label={t("appUpdate.background")}
     hint={t("appUpdate.backgroundHint")}
     checked={s.updateInBackground}
+    {...dflt("updateInBackground")}
     onchange={(v) => save({ updateInBackground: v })}
   />
   <h3 class="set-sub">{t("settings.sub.modsUpd")}</h3>
@@ -39,12 +42,14 @@
     label={t("settings.aerionModUpdates")}
     hint={t("settings.aerionModUpdatesHint")}
     checked={s.aerionModUpdates}
+    {...dflt("aerionModUpdates")}
     onchange={(v) => save({ aerionModUpdates: v })}
   />
   <Switch
     label={t("settings.checkModUpdates")}
     hint={t("settings.checkModUpdatesHint")}
     checked={s.checkModUpdates}
+    {...dflt("checkModUpdates")}
     onchange={(v) => save({ checkModUpdates: v })}
   />
 </section>
