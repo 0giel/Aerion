@@ -71,9 +71,9 @@ abstract class MenuLayouts extends MenuNav {
 		Theme t = AerionClient.theme();
 		Logo.draw(g, t, left + 9, top + 6, 12);
 		// In the sidebar's order: modules, looks, you, the world, extras.
-		Section[] all = {Section.HUD, Section.GAME, Section.INVENTORY, Section.LOOK, Section.KEYS, Section.SETTINGS, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.ADD, Section.CLOUD, Section.MIRRORS};
+		Section[] all = {Section.HUD, Section.GAME, Section.INVENTORY, Section.LOOK, Section.FRIENDS, Section.KEYS, Section.SETTINGS, Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS, Section.ADD, Section.CLOUD, Section.MIRRORS};
 		List<Section> shown = new ArrayList<>();
-		for (Section s : all) if ((s != Section.ADD && s != Section.CLOUD) || GameMods.available()) shown.add(s);
+		for (Section s : all) if (s == Section.FRIENDS ? pl.aerion.mod.features.GameChat.shown() : (s != Section.ADD && s != Section.CLOUD) || GameMods.available()) shown.add(s);
 		Section[] tabs = shown.toArray(new Section[0]);
 		String[] icons = new String[tabs.length];
 		for (int i = 0; i < tabs.length; i++) icons[i] = tabs[i] == Section.HUD ? "features" : navIcon(tabs[i]);
@@ -502,7 +502,7 @@ abstract class MenuLayouts extends MenuNav {
 			// In three groups, the account and the keys first: what players look for most.
 			default -> {
 				navGroup("you", true);
-				liveNav(Section.SKINS, Section.KEYS, Section.PROFILES, Section.SETTINGS);
+				liveNav(Section.SKINS, Section.FRIENDS, Section.KEYS, Section.PROFILES, Section.SETTINGS);
 				navGroup("world", false);
 				liveNav(Section.SOUNDS, Section.WAYPOINTS, Section.SCHEMATICS);
 				navGroup("extras", false);
@@ -1040,6 +1040,7 @@ abstract class MenuLayouts extends MenuNav {
 	void liveNav(Section... list) {
 		for (Section s : list) {
 			if ((s == Section.ADD || s == Section.SKINS || s == Section.CLOUD) && !GameMods.available()) continue;
+			if (s == Section.FRIENDS && !pl.aerion.mod.features.GameChat.shown()) continue;
 			int rh = 25;
 			boolean over = inside(x - 4, y, colW + 8, rh), open = s == section && panelSection();
 			float glow = ease("liveNav" + s, over ? 1 : 0);

@@ -42,7 +42,15 @@ pub fn notice(friend: &str, text: &str) {
 pub fn signal(app: &AppHandle) {
     let state = app.state::<AppState>();
     let rev = REVISION.fetch_add(1, Ordering::Relaxed) + 1;
-    let notice = NOTICE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let account = state.chat.account().map(|a| a.id);
+    let notice = {
+        let mut kept = NOTICE.lock().unwrap_or_else(|e| e.into_inner());
+        // The chat stopped (switched off, another account): no message stays in the game's folder.
+        if account.is_none() {
+            *kept = None;
+        }
+        kept.clone()
+    };
     let lists = state.chat.lists();
     let notice = notice.map(|(seq, friend, text)| {
         let name = lists
@@ -55,7 +63,7 @@ pub fn signal(app: &AppHandle) {
     });
     let body = json!({
         "rev": rev,
-        "account": state.chat.account().map(|a| a.id),
+        "account": account,
         "notice": notice,
     });
     for game in state.games.running() {

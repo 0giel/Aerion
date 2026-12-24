@@ -358,6 +358,7 @@ abstract class MenuNav extends MenuControls {
 		rows.add(new Object[] {Section.LOOK, "look", "aerion.nav.look"});
 		navGroupRow(rows, "aerion.live.group.you");
 		if (GameMods.available()) rows.add(new Object[] {Section.SKINS, "skinLayers", "aerion.nav.skins"});
+		if (pl.aerion.mod.features.GameChat.shown()) rows.add(new Object[] {Section.FRIENDS, "friends", "aerion.nav.friends"});
 		rows.add(new Object[] {Section.KEYS, "keys", "aerion.nav.keys"});
 		rows.add(new Object[] {Section.SETTINGS, "settings", "aerion.nav.settings"});
 		navGroupRow(rows, "aerion.live.group.world");
@@ -504,6 +505,7 @@ abstract class MenuNav extends MenuControls {
 		if (hit.test(Lang.tr("aerion.nav.layout"))) out.add(new Result(Lang.tr("aerion.nav.layout"), "", this::toLayout, null));
 		for (Section s : Section.values()) {
 			if ((s == Section.ADD || s == Section.SKINS) && !GameMods.available()) continue;
+			if (s == Section.FRIENDS && !pl.aerion.mod.features.GameChat.shown()) continue;
 			String label = Lang.tr("aerion.nav." + navKey(s));
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null), null));
 		}

@@ -27,7 +27,7 @@ import pl.aerion.mod.platform.Gfx;
 
 /** Part of {@link AerionMenu}: The menu's state and the helpers without a page of their own (its fixed data is in {@link MenuData}). */
 abstract class MenuBase extends MenuData {
-	enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, SCHEMATICS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS, CLOUD, SETTINGS }
+	enum Section { START, HUD, PROFILES, FEATURES, SOUNDS, WAYPOINTS, SCHEMATICS, MIRRORS, KEYS, ADD, GAME, INVENTORY, LOOK, SKINS, CLOUD, SETTINGS, FRIENDS }
 
 	enum Sub { GENERAL, LOOK, KEY }
 
@@ -53,6 +53,7 @@ abstract class MenuBase extends MenuData {
 
 	// The pages with a class of their own (each keeps its state for as long as this menu is open).
 	final CloudTab cloudTab = new CloudTab((AerionMenu) this);
+	final ChatTab chatTab = new ChatTab((AerionMenu) this);
 	final GameTab gameTab = new GameTab((AerionMenu) this);
 	final SettingsTab settingsTab = new SettingsTab((AerionMenu) this);
 	final InventoryTab inventoryTab = new InventoryTab((AerionMenu) this);
@@ -72,6 +73,7 @@ abstract class MenuBase extends MenuData {
 			Map.entry(Section.LOOK, lookTab), Map.entry(Section.SKINS, skinsTab), Map.entry(Section.KEYS, keysTab),
 			Map.entry(Section.SETTINGS, settingsTab), Map.entry(Section.SOUNDS, soundsTab), Map.entry(Section.WAYPOINTS, waypointsTab),
 			Map.entry(Section.SCHEMATICS, schematicsTab), Map.entry(Section.ADD, addModsTab), Map.entry(Section.CLOUD, cloudTab),
+			Map.entry(Section.FRIENDS, chatTab),
 			Map.entry(Section.MIRRORS, mirrorsTab)));
 
 	final List<Hit> hits = new ArrayList<>();
@@ -80,6 +82,8 @@ abstract class MenuBase extends MenuData {
 	/** The text field being typed in (its row key), what it holds, and where it goes on Enter. */
 	String fieldKey, fieldText = "";
 	Consumer<String> fieldDone;
+	/** For a field where Enter does something else than keeping the text (sending a message): null for others. */
+	Consumer<String> fieldEnter;
 	/** The waypoint whose name is being typed. */
 	Waypoints.Point naming;
 	/** The first key replaces the suggested name. */
@@ -511,6 +515,7 @@ abstract class MenuBase extends MenuData {
 			case ADD -> "addMods";
 			case SKINS -> "skinLayers";
 			case CLOUD -> "cloud";
+			case FRIENDS -> "friends";
 			default -> "settings";
 		};
 	}
@@ -718,6 +723,7 @@ abstract class MenuBase extends MenuData {
 			case LOOK -> "look";
 			case SKINS -> "skins";
 			case CLOUD -> "cloud";
+			case FRIENDS -> "friends";
 			case SETTINGS -> "settings";
 		};
 	}

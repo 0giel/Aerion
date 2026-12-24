@@ -1,4 +1,4 @@
-64 6 384 1280
+64 6 384 1344
 fps
 coords
 direction
@@ -119,3 +119,6 @@ cloudUp
 schematics
 folder
 star
+friends
+send
+blockUser
