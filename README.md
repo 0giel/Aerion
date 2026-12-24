@@ -40,6 +40,8 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Search fix (1.18.1, mod 1.24.1):** settings search shows single options again; the game menu
+  rebuilt inside for faster new features.
 - **Settings search, button shape, menu layout (1.18, mod 1.24.0):** search and reset in settings; button
   shape and menu layout apart from the look; fire preview and sounds by kind in the game.
 - **Settings in pages (1.17, mod 1.23.0):** the launcher's settings in grouped pages; Aerion settings

@@ -10,6 +10,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.18.1",
+    notes: {
+      pl: [
+        "Wyszukiwarka w ustawieniach znowu pokazuje pojedyncze opcje w blokach i sama otwiera zwinięte sekcje.",
+        "Przy wyborach w zakładce Wygląd jest przycisk powrotu do domyślnego.",
+        "Mod Aerion 1.24.1: menu w grze jest przebudowane od środka, żeby nowe rzeczy dało się szybciej dodawać. Wygląda i działa tak samo.",
+      ],
+      en: [
+        "Settings search again shows single options inside blocks and opens folded sections by itself.",
+        "The choices on the Appearance page have a button back to the default.",
+        "Aerion mod 1.24.1: the game menu is rebuilt inside so new things can be added faster. It looks and works the same.",
+      ],
+    },
+  },
+  {
     version: "1.18.0",
     notes: {
       pl: [
