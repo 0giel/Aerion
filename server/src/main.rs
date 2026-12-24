@@ -5,7 +5,7 @@
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 
-use aerion_server::{app, db};
+use aerion_server::{app, badges, db};
 
 const USAGE: &str = "usage:
   aerion-server serve --public-host <host> [--listen 127.0.0.1:8080] [--data ./data]
@@ -54,6 +54,7 @@ fn serve(args: &[String], data: &Path) -> Result<(), String> {
             .await
             .map_err(|e| format!("{listen}: {e}"))?;
         tracing::info!(%listen, %host, "Aerion server started");
+        tokio::spawn(badges::keep_fresh(state.clone(), state.badges_url.clone()));
         axum::serve(
             listener,
             app::router(state).into_make_service_with_connect_info::<SocketAddr>(),

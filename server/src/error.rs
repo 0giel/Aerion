@@ -17,6 +17,9 @@ pub enum ApiError {
     /// Mojang's session server didn't answer; the player can try again.
     #[error("mojang unavailable")]
     MojangDown,
+    /// Something this answer needs isn't loaded yet (the badge list after a start).
+    #[error("unavailable")]
+    Unavailable,
     #[error("internal: {0}")]
     Internal(String),
 }
@@ -28,6 +31,7 @@ impl ApiError {
             Self::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized"),
             Self::TooMany => (StatusCode::TOO_MANY_REQUESTS, "too_many"),
             Self::MojangDown => (StatusCode::BAD_GATEWAY, "mojang_down"),
+            Self::Unavailable => (StatusCode::SERVICE_UNAVAILABLE, "unavailable"),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
         }
     }

@@ -6,13 +6,14 @@ use std::time::Duration;
 
 use axum::extract::DefaultBodyLimit;
 use axum::http::StatusCode;
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use rusqlite::Connection;
 use tower::limit::GlobalConcurrencyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
 
 use crate::auth::{self, Challenges};
+use crate::badges::{self, BadgeList};
 use crate::limits::RateLimiter;
 use crate::mojang::Mojang;
 
@@ -29,6 +30,8 @@ pub struct Config {
     pub challenge_ttl: Duration,
     /// How long a session lasts before signing in again.
     pub session_ttl: Duration,
+    /// Where the badge list comes from (fetched by [`badges::keep_fresh`]).
+    pub badges_url: String,
 }
 
 impl Config {
@@ -38,6 +41,7 @@ impl Config {
             mojang: crate::mojang::SESSION_SERVER.to_owned(),
             challenge_ttl: Duration::from_secs(120),
             session_ttl: Duration::from_secs(30 * 24 * 3600),
+            badges_url: badges::LIST_URL.to_owned(),
         }
     }
 }
@@ -51,8 +55,15 @@ pub struct AppState {
     pub login_limit: RateLimiter,
     /// Requests per signed-in account.
     pub account_limit: RateLimiter,
+    /// Requests per address to the public lists (every launcher before a game).
+    pub public_limit: RateLimiter,
     pub public_host: String,
     pub session_ttl: Duration,
+    /// Who owns which badges, from the Aerion repository.
+    pub badges: BadgeList,
+    pub badges_url: String,
+    /// For fetching the badge list.
+    pub http: reqwest::Client,
 }
 
 impl AppState {
@@ -63,8 +74,16 @@ impl AppState {
             challenges: Challenges::new(config.challenge_ttl),
             login_limit: RateLimiter::per_minute(30),
             account_limit: RateLimiter::per_minute(120),
+            public_limit: RateLimiter::per_minute(120),
             public_host: config.public_host,
             session_ttl: config.session_ttl,
+            badges: BadgeList::default(),
+            badges_url: config.badges_url,
+            http: reqwest::Client::builder()
+                .timeout(Duration::from_secs(15))
+                .user_agent(concat!("aerion-server/", env!("CARGO_PKG_VERSION")))
+                .build()
+                .expect("HTTP client"),
         })
     }
 }
@@ -85,6 +104,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/login/finish", post(auth::login_finish))
         .route("/v1/me", get(auth::me).delete(auth::delete_me))
         .route("/v1/logout", post(auth::logout))
+        .route("/v1/me/badge", put(badges::set_mine))
+        .route("/v1/badges", get(badges::choices))
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,

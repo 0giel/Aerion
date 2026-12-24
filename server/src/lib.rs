@@ -11,6 +11,7 @@
 
 pub mod app;
 pub mod auth;
+pub mod badges;
 pub mod db;
 pub mod error;
 pub mod limits;

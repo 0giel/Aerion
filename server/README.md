@@ -1,7 +1,7 @@
 # Aerion server
 
-A small HTTP service the launcher will talk to: sign-in with the Minecraft account now; badges,
-friends and chat are the next stages. One Rust program with one SQLite file. It is not in the
+A small HTTP service the launcher talks to: sign-in with the Minecraft account and the badge each
+player shows; friends and chat are the next stages. One Rust program with one SQLite file. It is not in the
 launcher's Cargo workspace, so it builds and is checked on its own (CI job "Aerion server").
 
 ## Sign-in (API v1)
@@ -19,8 +19,22 @@ server never sees a Microsoft or Minecraft token:
 4. Then `Authorization: Bearer <token>`: `GET /v1/me`, `POST /v1/logout` (ends this session),
    `DELETE /v1/me` ("delete my data": the account and all its sessions).
 
-`GET /v1/status` → `{service, version, api}`. Errors are `{error: <code>}` with codes
-`bad_request`, `unauthorized`, `too_many_requests`, `mojang_unavailable` and `internal`.
+`GET /v1/status` → `{service, version, api}`. Errors are `{error: <code>}`: `unauthorized`,
+`too_many`, `mojang_down`, `unavailable`, `internal`, or a reason for a bad request (such as
+`bad_name`, `not_your_badge`).
+
+## Badges
+
+Who has which badges stays in `data/badges.json` in the repository (fetched every 10 minutes,
+the last good copy kept). The server only keeps which one a player shows:
+
+- `PUT /v1/me/badge {badge}`: one of the player's own badges, `none` (hidden for everyone) or
+  `auto` (the list's first, the saved choice removed).
+- `GET /v1/badges` (public, cached a minute): `{choices: {uuid without dashes: badge or "none"}}`,
+  only choices that still match the list.
+
+The launcher puts the chosen badge first in the files it writes for the mod, so every version
+of the mod shows it without knowing about this server.
 
 Limits: requests up to 16 KB and 20 s, at most 64 at once. Sign-in is limited to 30 a minute
 per address. The address is loose on purpose, as many players share one behind mobile networks.
@@ -33,12 +47,13 @@ Signed-in requests are limited to 120 a minute per account. The address comes fr
 |---|---|
 | `src/main.rs` | `serve` and `backup` commands |
 | `src/app.rs` | Routes, limits, `Config` |
-| `src/auth.rs` | Sign-in, sessions, the `Player` extractor |
+| `src/auth.rs` | Sign-in, sessions, the `Player` extractor, UUID forms |
+| `src/badges.rs` | The badge list and players' choices |
 | `src/mojang.rs` | The `hasJoined` call |
 | `src/db.rs` | Opening the database, migrations (add a new entry to `MIGRATIONS`, never edit an old one), backup |
 | `src/limits.rs` | Rate limits, the client's address |
 | `src/error.rs` | Error answers |
-| `tests/login.rs` | The whole sign-in against a stand-in Mojang |
+| `tests/login.rs`, `tests/badges.rs` | The whole sign-in against a stand-in Mojang, badge choices (`tests/common` sets them up) |
 | `deploy/` | `deploy.sh` (from a developer's computer) and `install.sh` (on the server) |
 
 ```sh

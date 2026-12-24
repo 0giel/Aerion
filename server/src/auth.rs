@@ -37,6 +37,13 @@ pub fn server_id(host: &str, nonce: &str) -> String {
     hex::encode(digest)[..40].to_owned()
 }
 
+/// A UUID with or without dashes → 32 lower-case hex digits (as the launcher and the badge list
+/// write it). The database keeps Mojang's dashed form.
+pub fn simple_uuid(id: &str) -> Option<String> {
+    let s: String = id.chars().filter(|&c| c != '-').collect();
+    (s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit())).then(|| s.to_ascii_lowercase())
+}
+
 /// Seconds since 1970, as stored in the database.
 pub fn now() -> i64 {
     SystemTime::now()
@@ -218,13 +225,17 @@ impl FromRequestParts<Arc<AppState>> for Player {
 pub struct Me {
     uuid: String,
     name: String,
+    /// The saved badge choice (`none` = hidden), `null` = the list's first.
+    badge: Option<String>,
 }
 
-pub async fn me(player: Player) -> Json<Me> {
-    Json(Me {
+pub async fn me(State(state): State<Arc<AppState>>, player: Player) -> ApiResult<Json<Me>> {
+    let badge = crate::badges::mine(&state, &player.uuid)?;
+    Ok(Json(Me {
         uuid: player.uuid,
         name: player.name,
-    })
+        badge,
+    }))
 }
 
 /// Ends this session only (other devices stay signed in).
@@ -258,6 +269,8 @@ mod tests {
         assert_eq!(a.len(), 40);
         assert_eq!(a, server_id("aerion.example", "abc"));
         assert_ne!(a, server_id("other.example", "abc"));
+        // The launcher's test has the same value: both sides must agree.
+        assert_eq!(a, "25303ea2e48bb1b1bf41923ba70c29b0bd384ddd");
     }
 
     #[test]

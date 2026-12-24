@@ -22,6 +22,12 @@ const MIGRATIONS: &[&str] = &[
         expires INTEGER NOT NULL
     );
     CREATE INDEX sessions_by_account ON sessions(uuid);",
+    // 2: which of their badges a player shows (`none` = hidden); no row = the list's first.
+    "CREATE TABLE badge_choices (
+        uuid TEXT PRIMARY KEY REFERENCES accounts(uuid) ON DELETE CASCADE,
+        badge TEXT NOT NULL,
+        updated INTEGER NOT NULL
+    );",
 ];
 
 /// Opens (or creates) the database and brings it to the newest schema.
