@@ -892,7 +892,7 @@ const en = {
       cardStyleHint: "Blocks: square cards and buttons with hard shadows, no see-through panels.",
       cardStyles: { soft: "Soft", block: "Blocks" },
       navArrangement: "Menu layout",
-      navArrangementHint: "Apart from the look. Classic: side panel or slots; bar: tabs.",
+      navArrangementHint: "Classic: side panel or slots. Bar: tabs.",
       previewLabel: "Menu preview",
       navArrangements: { look: "As the look", classic: "Classic", bar: "Bar" },
       buttonShape: "Button shape",

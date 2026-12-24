@@ -86,10 +86,14 @@
   [data-kind="bar"].across .pv-nav {
     justify-content: center;
   }
-  [data-side="hotbar"] .pv-nav {
+  [data-kind="classic"][data-side="hotbar"] .pv-nav {
     height: auto;
     padding: 0.18rem;
     gap: 0.15rem;
+  }
+  [data-kind="bar"][data-side="hotbar"] .pv-nav {
+    border-radius: 1rem;
+    padding: 0.2rem 0.5rem;
   }
   .pv-it {
     flex: none;
@@ -107,7 +111,7 @@
     width: 0.9rem;
     height: 0.32rem;
   }
-  [data-side="hotbar"] .pv-it {
+  [data-kind="classic"][data-side="hotbar"] .pv-it {
     width: 0.7rem;
     height: 0.7rem;
     border-radius: 2px;

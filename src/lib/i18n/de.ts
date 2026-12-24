@@ -969,7 +969,7 @@ const de: Dict = {
         block: "Blöcke",
       },
       navArrangement: "Menüaufbau",
-      navArrangementHint: "Unabhängig vom Stil. Klassisch: Seitenleiste oder Slots; Leiste: Tabs.",
+      navArrangementHint: "Klassisch: Seitenleiste oder Slots. Leiste: Tabs.",
       previewLabel: "Menüvorschau",
       navArrangements: { look: "Wie der Stil", classic: "Klassisch", bar: "Leiste" },
       buttonShape: "Form der Schaltflächen",

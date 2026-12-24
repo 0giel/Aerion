@@ -918,7 +918,7 @@ const pl: Dict = {
         right: "Prawo",
         top: "Góra",
         bottom: "Dół",
-        hotbar: "Pasek",
+        hotbar: "Hotbar",
       },
       navLook: "Wygląd menu",
       looks: {
@@ -945,7 +945,7 @@ const pl: Dict = {
       cardStyleHint: "Klocki: kanciaste karty i przyciski z twardym cieniem, bez przezroczystości.",
       cardStyles: { soft: "Miękkie", block: "Klocki" },
       navArrangement: "Ułożenie menu",
-      navArrangementHint: "Osobno od wyglądu. Klasyczne: panel z boku lub sloty; pasek: zakładki.",
+      navArrangementHint: "Klasyczne: panel z boku lub sloty. Pasek: zakładki.",
       previewLabel: "Podgląd menu",
       navArrangements: { look: "Jak w wyglądzie", classic: "Klasyczne", bar: "Pasek" },
       buttonShape: "Kształt przycisków",

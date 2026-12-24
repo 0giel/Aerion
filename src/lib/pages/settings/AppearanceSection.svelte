@@ -381,6 +381,15 @@
     flex: 1 1 22rem;
     min-width: 0;
   }
+  /* Beside the drawing the column is narrow: each choice has its name above its buttons. */
+  .menu-opts .opt {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .menu-opts .opt-text {
+    flex: none;
+  }
   .layout-text {
     gap: 0.15rem;
   }
