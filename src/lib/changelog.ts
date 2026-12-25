@@ -10,6 +10,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.20.1",
+    notes: {
+      pl: [
+        "Nowa strona Znajomi: jedna lista, a rozmowa otwiera się obok niej.",
+        "Przy włączonym czacie ktoś trafia do znajomych dopiero, gdy przyjmie zaproszenie.",
+        "W grze Shift+Tab otwiera i zamyka Znajomych (mod Aerion 1.27.0).",
+        "Menu Znajomych w grze: twarze, czytelniejsze rozmowy, otwierają się na najnowszych wiadomościach.",
+        "Poprawka: obie osoby widzą wiadomości w tej samej kolejności, nawet gdy któryś zegar źle chodzi.",
+      ],
+      en: [
+        "A new Friends page: one list, with the talk opening beside it.",
+        "With the chat on, someone is your friend only once they accept your invitation.",
+        "In the game, Shift+Tab opens and closes your friends (Aerion mod 1.27.0).",
+        "The friends menu in the game: faces, clearer talks that open at the newest message.",
+        "Fix: both friends see messages in the same order, even when a clock is wrong.",
+      ],
+    },
+  },
+  {
     version: "1.20.0",
     notes: {
       pl: [
