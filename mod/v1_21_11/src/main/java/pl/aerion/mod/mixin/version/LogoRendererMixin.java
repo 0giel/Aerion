@@ -28,7 +28,7 @@ abstract class LogoRendererMixin {
 			return;
 		}
 		if (box == null) return;
-		// The game's own logo (256 wide in the middle, 44 high from `top`), brought into the island.
+		// The game's own logo (256 wide in the middle, 44 high from `top`), brought where the layout has it.
 		float k = box[2] / 256f;
 		aerion$moved = new Gfx(g);
 		aerion$moved.push();

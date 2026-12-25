@@ -13,7 +13,7 @@ public final class Splash {
 	/** False leaves the game's own yellow splash, e.g. with theme colours off. */
 	public static boolean draw(Gfx g, int width, String text, float alpha) {
 		Theme t = AerionClient.colors();
-		// On the title screen's island: in its place, also without the theme's colours.
+		// In Aerion's layouts of the title screen: in its place, also without the theme's colours.
 		if (TitleHead.noSplash()) return true;
 		int[] at = TitleHead.splash();
 		if (at == null && t == null || text == null || text.isEmpty()) return false;
@@ -25,11 +25,12 @@ public final class Splash {
 		int a = Math.round(Math.max(0f, Math.min(1f, alpha)) * 255);
 		int height = Minecraft.getInstance().getWindow().getGuiScaledHeight();
 		g.push();
-		if (at != null) g.translate(at[0], at[1]);
+		// A long one under a logo in the corner starts at the edge instead of beyond it.
+		if (at != null) g.translate(Math.max(at[0], 8 + fit * Txt.width(text, SIZE) / 2), at[1]);
 		else g.translate(width / 2f, height / 4f + 34);
 		g.scale(scale);
 		Txt.center(g, text, 0.6f, 0.6f, SIZE, Colors.alpha(0xFF000000, a * 0x70 / 0xFF));
-		Txt.center(g, text, 0, 0, SIZE, Colors.alpha(t != null ? t.accent : 0xFFFFFF55, a));
+		Txt.center(g, text, 0, 0, SIZE, Colors.alpha(t == null ? 0xFFFFFF55 : at != null ? Colors.mix(t.accent, 0xFFFFFFFF, 0.6f) : t.accent, a));
 		g.pop();
 		return true;
 	}

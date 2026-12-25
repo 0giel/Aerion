@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class RecentPlayTest {
 	private static RecentPlay.Entry entry(String name, long at) {
-		return new RecentPlay.Entry(false, name, name, "", at, null);
+		return new RecentPlay.Entry(false, name, name, "", at, null, null, 0);
 	}
 
 	@Test

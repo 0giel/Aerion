@@ -1,7 +1,7 @@
 package pl.aerion.mod.title;
 
 /**
- * Where the logo and the splash go this frame, when not in the middle: set by {@link TitleIsland} just
+ * Where the logo and the splash go this frame, when not in the middle: set by {@link TitleMenu} just
  * before the title screen draws them, and good for once (other screens draw the same logo in its usual place).
  */
 public final class TitleHead {

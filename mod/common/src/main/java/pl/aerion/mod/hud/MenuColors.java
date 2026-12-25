@@ -3,7 +3,7 @@ package pl.aerion.mod.hud;
 import pl.aerion.mod.Colors;
 import pl.aerion.mod.Theme;
 
-/** The Aerion menu's colours, for what is drawn in its style outside of it too (the title screen's island). */
+/** The Aerion menu's colours, for what is drawn in its style outside of it too (the title screen's cards). */
 public record MenuColors(int surface, int tile, int control, int line, int text, int muted, int accent, int accentText, int glass, float corners) {
 	/** The theme's colours before the look: surface, sidebar, tile, control, line, track, text, muted. */
 	static int[] base(Theme t) {

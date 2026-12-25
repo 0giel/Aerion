@@ -122,11 +122,31 @@ public final class MenuShots {
 		return p.pick(8, 1, false).getType() == HitResult.Type.MISS;
 	}
 
+	/** Who wants the next clean frame, also one behind an open screen (see {@link #next}). */
+	private static java.util.function.Consumer<Game.Frame> wanted;
+
+	/** Hands over the next frame of the world alone, drawn without the HUD and the hand. */
+	public static void next(java.util.function.Consumer<Game.Frame> then) {
+		if (framing || turning) return;
+		wanted = then;
+		framing = true;
+		Minecraft.getInstance().gameRenderer.setRenderBlockOutline(false);
+	}
+
 	/** Right after the world is drawn, before the HUD. */
 	public static void afterLevel() {
 		if (!framing || turning) return;
 		Minecraft mc = Minecraft.getInstance();
+		var then = wanted;
 		done(mc);
+		if (then != null) {
+			try {
+				Game.grabFrame(then);
+			} catch (RuntimeException e) {
+				AerionClient.warnOnce("menu-shot", e);
+			}
+			return;
+		}
 		boolean byItself = askedAuto;
 		try {
 			Game.grabFrame(f -> save(f, byItself));
@@ -137,6 +157,7 @@ public final class MenuShots {
 
 	private static void done(Minecraft mc) {
 		framing = false;
+		wanted = null;
 		mc.gameRenderer.setRenderBlockOutline(true);
 	}
 

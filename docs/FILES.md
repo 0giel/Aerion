@@ -83,8 +83,10 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../hud/HudEditor.java` | Layout screen (Right Shift) |
 | `common/.../hud/EditorTour.java` | The four-step tour the first time the layout screen opens |
 | `common/.../hud/AerionMenu.java` | Mods menu: opening, input, the window. Under it, each extending the one before: `MenuData` (sizes, options), `MenuBase` (state, helpers), `MenuControls` (rows, switches, sliders, tiles), `MenuNav` (start page, sidebar, search), `MenuLayouts` (cards and live layouts), `MenuIslands` (the islands layout) |
-| `common/.../title/TitleIsland.java` | Title screen, islands layout: where everything stands |
-| `common/.../title/IslandParts.java` | How that panel and the buttons on it are drawn |
+| `common/.../title/TitleMenu.java` | Title screen layouts: finds the game's buttons, moves them, adds what was played last |
+| `common/.../title/CardsLayout.java`, `CenterLayout.java` | The two layouts: where everything stands |
+| `common/.../title/TitleParts.java` | How the cards, "Continue" and the buttons with icons are drawn |
+| `common/.../title/LastSeen.java`, `CardPictures.java` | Pictures of worlds and servers taken at the pause menu, and made into cards |
 | `common/.../title/RecentPlay.java` | Worlds and servers played last, and going back to one |
 | `common/.../title/TitleHead.java` | Where the logo and splash go when not in the middle |
 | `common/.../hud/MenuColors.java` | The Aerion menu's colours in the picked look, also for what is drawn outside the menu |

@@ -17,7 +17,7 @@ import pl.aerion.mod.Motion;
 import pl.aerion.mod.Theme;
 import pl.aerion.mod.platform.Game;
 import pl.aerion.mod.platform.Gfx;
-import pl.aerion.mod.title.IslandParts;
+import pl.aerion.mod.title.TitleParts;
 
 /** Buttons: a flat themed body instead of the stone sprite; hover and focus use the accent. */
 @Mixin(AbstractButton.class)
@@ -37,6 +37,10 @@ abstract class AbstractButtonMixin {
 	@Inject(method = "renderDefaultSprite", at = @At("HEAD"), cancellable = true)
 	private void aerion$button(GuiGraphics g, CallbackInfo ci) {
 		Draw.current = new Gfx(g);
+		if (TitleParts.body(Draw.current, (AbstractButton) (Object) this)) {
+			ci.cancel();
+			return;
+		}
 		// While the buttons change between Aerion's and the game's, Aerion's fade over the game's.
 		float styled = pl.aerion.mod.ButtonLook.styled();
 		Theme t = AerionClient.colors();
@@ -50,14 +54,10 @@ abstract class AbstractButtonMixin {
 		// The highlight eases in and out instead of snapping.
 		aerion$hover = motion ? aerion$hover + Math.max(-dt / 0.13f, Math.min(dt / 0.13f, target - aerion$hover)) : target;
 		float k = Motion.smooth(aerion$hover);
-		// The island on the title screen slides in as one, with its buttons.
-		float shown = motion && !IslandParts.has(b) ? aerion$enter(b, now) : 1f;
+		// Aerion's layouts of the title screen arrive as one, with their buttons.
+		float shown = motion && !TitleParts.has(b) ? aerion$enter(b, now) : 1f;
 
 		int a = Math.round(b.getAlpha() * shown * styled * 255);
-		if (styled >= 1f && IslandParts.body(new Gfx(g), b, k, a)) {
-			ci.cancel();
-			return;
-		}
 		int body;
 		int edge;
 		pl.aerion.mod.ButtonLook.Palette look = pl.aerion.mod.ButtonLook.of(t);
@@ -137,13 +137,13 @@ abstract class AbstractButtonMixin {
 	/** Labels in smooth text; anything too long or in an unknown script stays with the game. */
 	@Inject(method = "renderDefaultLabel", at = @At("HEAD"), cancellable = true)
 	private void aerion$label(ActiveTextCollector out, CallbackInfo ci) {
-		if (AerionClient.buttons() == null || Draw.current == null) return;
-		AbstractButton b = (AbstractButton) (Object) this;
-		int a = Math.round(b.getAlpha() * 255);
-		if (IslandParts.label(Draw.current, b, a)) {
+		if (Draw.current != null && TitleParts.label(Draw.current, (AbstractButton) (Object) this)) {
 			ci.cancel();
 			return;
 		}
+		if (AerionClient.buttons() == null || Draw.current == null) return;
+		AbstractButton b = (AbstractButton) (Object) this;
+		int a = Math.round(b.getAlpha() * 255);
 		if (Draw.label(Draw.current, b.getMessage().getString(), b.getX(), b.getY(), b.getWidth(), b.getHeight(), b.isActive(), a)) ci.cancel();
 	}
 }

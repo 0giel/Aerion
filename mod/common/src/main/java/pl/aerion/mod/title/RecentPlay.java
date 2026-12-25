@@ -4,8 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,7 +13,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -37,24 +34,38 @@ import pl.aerion.mod.platform.Game;
 public final class RecentPlay {
 	private RecentPlay() {}
 
-	/** One to go back to; `detail` is a world's game mode, `picture` 64x64 ARGB pixels or null. */
-	public record Entry(boolean server, String id, String name, String detail, long at, int[] picture) {}
+	/**
+	 * One to go back to; `detail` is a world's game mode. For its picture: `shot`, a file of how it looked last
+	 * ({@link LastSeen}), and `icon`, the game's own small PNG; either may be null.
+	 */
+	public record Entry(boolean server, String id, String name, String detail, long at, Path shot, byte[] icon, long pictureAt) {
+		/** Changes when the picture does. */
+		String pictureKey() {
+			return server + id + " " + pictureAt + (shot != null);
+		}
+	}
 
-	static final int MAX = 5, PICTURE = 64;
+	static final int MAX = 5;
 	private static final int MAX_SERVERS = 8;
 	private static final long AGAIN_MS = 1_000;
 
-	private static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
+	static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
 		Thread t = new Thread(r, "Aerion recent worlds");
 		t.setDaemon(true);
 		return t;
 	});
 
 	private static volatile List<Entry> entries = List.of();
+	private static volatile boolean ready;
 	private static long asked;
 
 	public static List<Entry> entries() {
 		return entries;
+	}
+
+	/** Whether the list was read at all: before that an empty one says nothing. */
+	static boolean ready() {
+		return ready;
 	}
 
 	/** Reads the list again; the earlier one stays until the new one is there. */
@@ -79,6 +90,7 @@ public final class RecentPlay {
 				AerionClient.warnOnce("recent-servers", e);
 			}
 			entries = newest(all, MAX);
+			ready = true;
 		});
 	}
 
@@ -95,7 +107,7 @@ public final class RecentPlay {
 			if (s.isDisabled() || !s.primaryActionActive()) continue;
 			String mode = (s.isHardcore() ? net.minecraft.network.chat.Component.translatable("gameMode.hardcore") : s.getGameMode().getShortDisplayName()).getString();
 			byte[] icon = Files.isRegularFile(s.getIcon()) ? Files.readAllBytes(s.getIcon()) : null;
-			out.add(new Entry(false, s.getLevelId(), s.getLevelName(), mode, s.getLastPlayed(), picture(icon)));
+			out.add(entry(false, s.getLevelId(), s.getLevelName(), mode, s.getLastPlayed(), icon, icon == null ? 0 : s.getIcon().toFile().lastModified()));
 		}
 	}
 
@@ -109,19 +121,15 @@ public final class RecentPlay {
 			ServerData saved = list.get(ip);
 			// The name and picture as they are in the player's list now.
 			String name = saved != null ? saved.name : o.get("name").getAsString();
-			out.add(new Entry(true, ip, name, "", o.get("at").getAsLong(), picture(saved == null ? null : saved.getIconBytes())));
+			byte[] icon = saved == null ? null : saved.getIconBytes();
+			out.add(entry(true, ip, name, "", o.get("at").getAsLong(), icon, icon == null ? 0 : java.util.Arrays.hashCode(icon)));
 		}
 	}
 
-	private static int[] picture(byte[] png) {
-		if (png == null) return null;
-		try {
-			BufferedImage img = ImageIO.read(new ByteArrayInputStream(png));
-			if (img == null || img.getWidth() != PICTURE || img.getHeight() != PICTURE) return null;
-			return img.getRGB(0, 0, PICTURE, PICTURE, null, 0, PICTURE);
-		} catch (IOException e) {
-			return null;
-		}
+	private static Entry entry(boolean server, String id, String name, String detail, long at, byte[] icon, long iconAt) {
+		Path shot = LastSeen.file(server, id);
+		boolean seen = Files.isRegularFile(shot);
+		return new Entry(server, id, name, detail, at, seen ? shot : null, icon, seen ? shot.toFile().lastModified() : iconAt);
 	}
 
 	// --- servers --------------------------------------------------------------------------------
@@ -163,7 +171,7 @@ public final class RecentPlay {
 	}
 
 	/** Worlds opened to friends have another address each time, and Realms their own page. */
-	private static boolean worthNoting(ServerData s) {
+	static boolean worthNoting(ServerData s) {
 		return s != null && s.ip != null && !s.ip.isBlank() && !s.isLan() && !s.isRealm() && !s.ip.toLowerCase(java.util.Locale.ROOT).contains(".e4mc.link");
 	}
 

@@ -11,6 +11,7 @@ import pl.aerion.mod.hud.Page;
 import pl.aerion.mod.platform.EditorScreen;
 import pl.aerion.mod.platform.Game;
 import pl.aerion.mod.platform.Gfx;
+import pl.aerion.mod.title.TitleMenu;
 
 /**
  * The title screen's look in a panel on its right, the screen itself still showing (live):
@@ -136,12 +137,12 @@ public final class MenuStylePage implements Page {
 		// Where the title screen has its buttons.
 		y = heading(g, Lang.tr("aerion.opt.menus.title"), x, y);
 		c0 = y = cardStart(g, "title", x, y, w);
-		boolean island = "islands".equals(opt("title", "islands"));
-		y = segments(g, x, y, w, new String[] {"islands", "classic"}, island ? "islands" : "classic", mouseX, mouseY, v -> {
+		String layout = TitleMenu.layout();
+		y = segments(g, x, y, w, new String[] {"cards", "center", "classic"}, layout, mouseX, mouseY, v -> {
 			set("title", v);
 			relayout();
 		});
-		if (island) y = toggle(g, Lang.tr("aerion.look.recent"), x, y, w, !"0".equals(opt("recent", "1")), mouseX, mouseY, v -> {
+		if (!layout.equals("classic")) y = toggle(g, Lang.tr("aerion.look.recent"), x, y, w, !"0".equals(opt("recent", "1")), mouseX, mouseY, v -> {
 			set("recent", v ? "1" : "0");
 			relayout();
 		});

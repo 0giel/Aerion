@@ -18,7 +18,8 @@ import pl.aerion.mod.TitleCard;
 import pl.aerion.mod.platform.EditorScreen;
 import pl.aerion.mod.platform.Game;
 import pl.aerion.mod.platform.Painter;
-import pl.aerion.mod.title.TitleIsland;
+import pl.aerion.mod.title.LastSeen;
+import pl.aerion.mod.title.TitleMenu;
 
 /** A button to Aerion's HUD layout and menu in the corner of the title and pause screens; on the title screen also "Host a world" on the player's card. */
 @Mixin({TitleScreen.class, PauseScreen.class})
@@ -83,9 +84,12 @@ abstract class MenuButtonMixin extends Screen {
 		boolean together = row.get(row.size() - 1).getX() - row.get(0).getX() <= (row.size() - 1) * 28;
 		if (together) for (var wd : row) wd.setX(wd.getX() - 12);
 		int x = row.get(row.size() - 1).getX() + 24;
-		Screen self = this;
 		iconButton("mods", "navMods", Lang.tr("aerion.menu.mods"), Lang.tr("aerion.menu.modsHint"), x, y,
-				() -> Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.modsFromTitle(), self)));
+				this::openMods);
+	}
+
+	private void openMods() {
+		Game.setScreen(new EditorScreen(pl.aerion.mod.hud.AerionMenu.modsFromTitle(), this));
 	}
 
 	/**
@@ -136,15 +140,15 @@ abstract class MenuButtonMixin extends Screen {
 	}
 
 	/**
-	 * The islands layout: the panel is drawn first, so what the game (and other mods) already put on the
-	 * screen is added again after it; the island then finds its buttons among the screen's by itself.
+	 * One of Aerion's layouts: its background is drawn first, so what the game (and other mods) already put on
+	 * the screen is added again after it; the layout then finds the buttons among the screen's by itself.
 	 */
-	private void island(TitleIsland island) {
+	private void arrange(TitleMenu menu) {
 		var before = java.util.List.copyOf(children());
 		// The game fades all its buttons alike; the first one tells how far that is.
 		var first = before.stream().filter(c -> c instanceof net.minecraft.client.gui.components.AbstractWidget).map(c -> (net.minecraft.client.gui.components.AbstractWidget) c).findFirst();
-		addRenderableWidget(Painter.of(g -> island.draw(g, children(), first.map(b -> b.getAlpha()).orElse(1f))));
-		for (Button b : island.buttons()) addRenderableWidget(b);
+		addRenderableWidget(Painter.of(g -> menu.draw(g, children(), first.map(b -> b.getAlpha()).orElse(1f))));
+		for (Button b : menu.buttons()) addRenderableWidget(b);
 		for (var child : before) {
 			if (child instanceof net.minecraft.client.gui.components.AbstractWidget wd) {
 				removeWidget(wd);
@@ -187,10 +191,16 @@ abstract class MenuButtonMixin extends Screen {
 		Screen self = this;
 		if (self instanceof TitleScreen) {
 			hideButtons();
-			modsButton();
 		}
-		TitleIsland island = self instanceof TitleScreen ? TitleIsland.of(self, width, height) : null;
-		if (island != null) island(island);
+		TitleMenu menu = self instanceof TitleScreen ? TitleMenu.of(self, width, height) : null;
+		if (menu != null) {
+			// A button like the others here, not a small icon.
+			if (pl.aerion.mod.features.GameMods.available()) addRenderableWidget(Button.builder(Component.literal(Lang.tr("aerion.menu.mods")), b -> openMods())
+					.bounds(width / 2 - 50, height / 2, 100, 20)
+					.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(Lang.tr("aerion.menu.modsHint")))).build());
+			arrange(menu);
+		} else if (self instanceof TitleScreen) modsButton();
+		if (self instanceof PauseScreen) LastSeen.paused();
 		if (self instanceof TitleScreen) {
 			titleCorner();
 		} else {
@@ -201,13 +211,13 @@ abstract class MenuButtonMixin extends Screen {
 					.build());
 		}
 		java.util.List<int[]> own = new java.util.ArrayList<>();
-		// The buttons in the middle are about to go onto the island: nothing there is in the player's way.
-		if (island == null) for (var child : children()) {
+		// The buttons in the middle are about to be moved by the layout: nothing there is in the player's way.
+		if (menu == null) for (var child : children()) {
 			if (child instanceof net.minecraft.client.gui.components.AbstractWidget wd && Game.visible(wd)) {
 				own.add(new int[] {wd.getX(), wd.getY(), wd.getWidth(), wd.getHeight()});
 			}
 		}
-		int[] card = self instanceof TitleScreen && MenuLook.player() ? TitleCard.place(island != null ? Math.max(island.right() + 8, width * 55 / 100) : width / 2 + 106, width, height, own) : null;
+		int[] card = self instanceof TitleScreen && MenuLook.player() ? TitleCard.place(menu != null ? menu.playerFrom() : width / 2 + 106, width, height, own) : null;
 		if (card != null) {
 			// The skin and cape button is in the top right corner (titleCorner).
 			int[] b = TitleCard.button(card);
@@ -226,9 +236,9 @@ abstract class MenuButtonMixin extends Screen {
 			}));
 			addRenderableWidget(model);
 			addRenderableWidget(host);
-			if (island != null) {
-				island.leave(model);
-				island.leave(host);
+			if (menu != null) {
+				menu.leave(model);
+				menu.leave(host);
 			}
 		}
 	}
