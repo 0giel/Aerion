@@ -232,6 +232,7 @@ public final class AerionClient implements ClientModInitializer {
 		}
 		try {
 			pl.aerion.mod.features.GameChat.tick();
+			pl.aerion.mod.features.FriendsKey.tick(Minecraft.getInstance());
 		} catch (RuntimeException e) {
 			warnOnce("game-chat", e);
 		}

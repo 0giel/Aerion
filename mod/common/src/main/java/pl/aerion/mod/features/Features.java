@@ -77,8 +77,9 @@ public final class Features {
 			packSet = new KeyMapping("key.aerion.packSet", InputConstants.UNKNOWN.getValue(), cat);
 			menuShot = new KeyMapping("key.aerion.menuShot", InputConstants.UNKNOWN.getValue(), cat);
 			quickSearch = new KeyMapping("key.aerion.quickSearch", InputConstants.KEY_H, cat);
+			FriendsKey.key = new KeyMapping("key.aerion.friends", InputConstants.KEY_TAB, cat);
 			List<KeyMapping> all = new ArrayList<>(List.of(editor, zoom, freelook, fullbright, fullbrightUp, fullbrightDown, fovLock, hitboxes, overlays, sounds, crosshair, hurtCam, lightLevels,
-					blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot, quickSearch));
+					blockOutline, chat, perspective, fovKey, worldLook, hitColor, screens, waypointAdd, map, profile, chunkBorders, ownName, tntTimer, streamer, wheel, shulkerPeek, stopwatch, stopwatchMode, packSet, menuShot, quickSearch, FriendsKey.key));
 			for (String id : MODULE_IDS) {
 				KeyMapping k = new KeyMapping("key.aerion.module." + id, InputConstants.UNKNOWN.getValue(), cat);
 				MODULE_KEYS.put(id, k);
@@ -159,6 +160,7 @@ public final class Features {
 			case "packSets" -> packSet;
 			case "menuShot" -> menuShot;
 			case "quickSearch" -> quickSearch;
+			case "friends" -> FriendsKey.key;
 			case "mirrors" -> pl.aerion.screens.client.ScreensClient.key("mirrors");
 			case "mirrorGrab" -> pl.aerion.screens.client.ScreensClient.key("mirrorGrab");
 			case "mirrorType" -> pl.aerion.screens.client.ScreensClient.key("mirrorType");

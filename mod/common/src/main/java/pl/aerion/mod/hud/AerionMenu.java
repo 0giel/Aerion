@@ -226,6 +226,14 @@ public final class AerionMenu extends MenuLayouts implements Page {
 			capturingCmd = null;
 			return true;
 		}
+		if (section == Section.FRIENDS && pl.aerion.mod.features.FriendsKey.closes(key)) {
+			// An unsent message stays as the draft, as with Esc.
+			if (fieldKey != null) commitField();
+			exit(() -> {
+				if (pl.aerion.mod.platform.Game.screen() instanceof pl.aerion.mod.platform.EditorScreen s) s.onClose();
+			});
+			return true;
+		}
 		if (finding) {
 			int k = key.getValue();
 			if (k == InputConstants.KEY_BACKSPACE) {

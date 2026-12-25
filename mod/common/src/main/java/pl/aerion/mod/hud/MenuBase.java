@@ -244,6 +244,14 @@ abstract class MenuBase extends MenuData {
 		return new AerionMenu();
 	}
 
+	/** On the Friends page (its own keys). */
+	public static AerionMenu friends() {
+		section = Section.FRIENDS;
+		liveTab = 3;
+		liveSection = Section.FRIENDS;
+		return new AerionMenu();
+	}
+
 	/** The whole menu, from the title screen. */
 	public static AerionMenu fromTitleMenu() {
 		AerionMenu m = opened();

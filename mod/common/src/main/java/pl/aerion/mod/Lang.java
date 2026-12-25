@@ -1582,6 +1582,7 @@ public final class Lang {
 			Map.entry("aerion.toggle.sprinting", new String[] {"Sprinting", "Bieg"}),
 			Map.entry("aerion.toggle.sneaking", new String[] {"Sneaking", "Skradanie"}),
 			Map.entry("key.aerion.quickSearch", new String[] {"Quick search", "Szybkie szukanie"}),
+			Map.entry("key.aerion.friends", new String[] {"Friends (with Shift)", "Znajomi (z Shiftem)"}),
 			Map.entry("key.aerion.stopwatchMode", new String[] {"Stopwatch: stopwatch / countdown", "Stoper: stoper / odliczanie"}),
 			Map.entry("aerion.choice.stopwatchMode", new String[] {"Stopwatch ↔ countdown", "Stoper ↔ odliczanie"}),
 			Map.entry("aerion.style.outlineColor", new String[] {"Outline color", "Kolor obrysu"}),
