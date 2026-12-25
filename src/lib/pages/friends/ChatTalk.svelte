@@ -1,14 +1,15 @@
 <script lang="ts">
-  // The talk with one friend: the history kept on this computer, a box to write, and the
-  // friend's menu (report, block, remove). Messages are plain text, never HTML.
+  // The talk with one friend: the history kept on this computer, a box to write, and report and
+  // block (removing is in the friend's row). Messages are plain text, never HTML.
   import Icon from "../../components/Icon.svelte";
+  import SkinFace from "../../components/SkinFace.svelte";
   import { chat } from "../../stores/chat.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage, type ChatMessage } from "../../api";
   import { formatRelative, t } from "../../i18n/index.svelte";
 
-  let { uuid, name }: { uuid: string; name: string } = $props();
+  let { uuid, name, skinUrl }: { uuid: string; name: string; skinUrl: string } = $props();
 
   let messages = $state.raw<ChatMessage[]>([]);
   let text = $state("");
@@ -74,30 +75,17 @@
     await commands.chatBlock(uuid, true).catch((err) => toasts.error(errorMessage(err)));
     chat.open = null;
   }
-
-  async function remove() {
-    const ok = await dialogs.confirm({
-      title: t("chat.removeTitle", { name }),
-      confirmLabel: t("chat.remove"),
-      danger: true,
-    });
-    if (!ok) return;
-    await commands.chatRemove(uuid).catch((err) => toasts.error(errorMessage(err)));
-    chat.open = null;
-  }
 </script>
 
-<div class="talk col">
+<div class="talk card col">
   <div class="head row">
+    <SkinFace {skinUrl} size={30} />
     <strong class="grow truncate">{name}</strong>
     <button class="icon-btn" title={t("chat.report")} aria-label={t("chat.report")} onclick={report}
       ><Icon name="flag" size={16} /></button
     >
     <button class="icon-btn" title={t("chat.block")} aria-label={t("chat.block")} onclick={block}
       ><Icon name="block" size={16} /></button
-    >
-    <button class="icon-btn" title={t("chat.remove")} aria-label={t("chat.remove")} onclick={remove}
-      ><Icon name="trash" size={16} /></button
     >
     <button
       class="icon-btn"
@@ -138,13 +126,14 @@
     min-width: 0;
   }
   .head {
-    gap: var(--sp-1);
+    gap: var(--sp-2);
   }
   .messages {
     display: flex;
     flex-direction: column;
     gap: var(--sp-2);
-    height: 20rem;
+    /* What is left under the page's title and over a bottom menu: the field stays in view. */
+    height: clamp(10rem, calc(100vh - 21rem), 40rem);
     overflow-y: auto;
     padding: var(--sp-2);
     border-radius: var(--r-md);

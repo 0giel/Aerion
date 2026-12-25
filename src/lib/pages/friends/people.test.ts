@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import type { Friend_Serialize as Friend } from "../../bindings";
+import { mergePeople, sortPeople } from "./people";
+
+const BEA = "22222222222222222222222222222222";
+const local = (name: string, uuid: string | null): Friend => ({
+  name,
+  uuid,
+  skinUrl: null,
+  address: null,
+  instanceId: null,
+  added: 0,
+});
+const lists = (over: Partial<Parameters<typeof mergePeople>[1] & object> = {}) => ({
+  friends: [],
+  incoming: [],
+  outgoing: [],
+  blocked: [],
+  ...over,
+});
+
+describe("people on the Friends page", () => {
+  it("shows someone on both lists once, whatever the form of the UUID", () => {
+    const dashed = "22222222-2222-2222-2222-222222222222";
+    const people = mergePeople([local("Bea", dashed)], lists({ friends: [{ uuid: BEA, name: "Bea" }] }));
+    expect(people).toHaveLength(1);
+    expect(people[0]).toMatchObject({ uuid: BEA, chat: "friend" });
+  });
+
+  it("keeps offline names and adds chat-only people", () => {
+    const people = mergePeople(
+      [local("Offline", null)],
+      lists({ incoming: [{ uuid: BEA, name: null }], blocked: ["3".repeat(32)] }),
+    );
+    expect(people.map((p) => [p.name, p.chat])).toEqual([
+      ["Offline", null],
+      ["22222222", "incoming"],
+    ]);
+  });
+
+  it("marks a blocked person on the local list, and shows no chat while it is off", () => {
+    expect(mergePeople([local("Bea", BEA)], lists({ blocked: [BEA] }))[0].chat).toBe("blocked");
+    expect(mergePeople([local("Bea", BEA)], null)[0].chat).toBeNull();
+  });
+
+  it("puts invites first, then unread, hosting and the newest talk", () => {
+    const people = mergePeople(
+      ["Zed", "Ann", "Host", "Talk", "New"].map((n) => local(n, null)),
+      null,
+    );
+    people.find((p) => p.name === "Zed")!.chat = "incoming";
+    const sorted = sortPeople(
+      people,
+      (p) => (p.name === "New" ? 2 : 0),
+      (p) => p.name === "Host",
+      (p) => (p.name === "Talk" ? 100 : 0),
+    );
+    expect(sorted.map((p) => p.name)).toEqual(["Zed", "New", "Host", "Talk", "Ann"]);
+  });
+});

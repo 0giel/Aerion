@@ -1,121 +1,88 @@
 <script lang="ts">
-  // Friends: nicknames with faces from their skins, and the address a friend shares when hosting
-  // a world (the Aerion mod's "Host a world" → e4mc), to join in one click. This list stays on
-  // this computer. The chat through the Aerion server is its own card (friends/ChatCard.svelte).
+  // Friends: one list of people, and beside it the talk with the chosen one. The local list
+  // (nicknames, hosting addresses; friends/local.ts) stays on this computer; the chat through the
+  // Aerion server (friends/ChatBar.svelte, ChatTalk.svelte) is off until switched on. The two
+  // are merged into one row per person (friends/people.ts).
   import Icon from "../components/Icon.svelte";
-  import SkinFace from "../components/SkinFace.svelte";
   import { chat } from "../stores/chat.svelte";
-  import ChatCard from "./friends/ChatCard.svelte";
   import { app } from "../stores/app.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
-  import { ui } from "../stores/ui.svelte";
   import { commands, DEFAULT_SKIN, errorMessage } from "../api";
-  import type { Friend_Serialize as Friend, ServerStatus_Serialize as ServerStatus } from "../bindings";
+  import type { ServerStatus_Serialize as ServerStatus } from "../bindings";
   import { formatRelative, t } from "../i18n/index.svelte";
+  import ChatBar from "./friends/ChatBar.svelte";
+  import ChatTalk from "./friends/ChatTalk.svelte";
+  import FriendRow from "./friends/FriendRow.svelte";
+  import * as local from "./friends/local";
+  import { mergePeople, sortPeople, type Person } from "./friends/people";
 
   const friends = $derived(app.settings?.friends ?? []);
+  const server = $derived(!!app.settings?.aerionServer);
+  const chatOn = $derived(server && !!chat.state?.enabled);
+  const lists = $derived(chatOn ? chat.state!.lists : null);
+  const talking = $derived(chatOn && !!chat.open);
   let name = $state("");
   let adding = $state(false);
   /** Live status per address: a status, `false` when nobody answers, absent while unknown. */
   let status = $state.raw<Record<string, ServerStatus | false>>({});
 
-  async function saveFriends(next: Friend[]) {
+  const statusOf = (p: Person) => (p.local?.address ? status[p.local.address] : undefined);
+  const unreadOf = (p: Person) => (p.uuid ? (chat.unread[p.uuid] ?? 0) : 0);
+  const lastOf = (p: Person) => (chatOn && p.uuid ? chat.state?.last[p.uuid] : undefined);
+  const people = $derived(
+    sortPeople(
+      mergePeople(friends, lists),
+      unreadOf,
+      (p) => !!statusOf(p),
+      (p) => lastOf(p)?.sent ?? 0,
+    ),
+  );
+
+  const run = (p: Promise<unknown>) => p.catch((e) => toasts.error(errorMessage(e)));
+
+  async function invite(n: string) {
     try {
-      await app.saveSettings({ friends: next });
+      const real = await commands.chatInvite(n);
+      toasts.success(t("chat.invited", { name: real }));
     } catch (e) {
       toasts.error(errorMessage(e));
     }
   }
-  const update = (n: string, patch: Partial<Friend>) =>
-    saveFriends(friends.map((f) => (f.name === n ? { ...f, ...patch } : f)));
 
+  /** One field: onto the local list, and with the chat on also an invite to it. */
   async function add(e?: Event) {
     e?.preventDefault();
     const n = name.trim();
     if (!n || adding) return;
-    if (!/^[A-Za-z0-9_]{1,16}$/.test(n)) {
+    if (!local.validName(n)) {
       toasts.error(t("friends.badName"));
       return;
     }
-    if (friends.some((f) => f.name.toLowerCase() === n.toLowerCase())) {
+    const known = people.find((p) => p.name.toLowerCase() === n.toLowerCase());
+    if (known?.local && (!chatOn || known.chat)) {
       toasts.info(t("friends.already", { name: n }));
       return;
     }
     adding = true;
     try {
-      const p = await commands.lookupPlayer(n).catch(() => undefined);
-      if (p === null) {
-        const ok = await dialogs.confirm({
-          title: t("friends.unknownTitle", { name: n }),
-          text: t("friends.unknownText"),
-          confirmLabel: t("friends.addAnyway"),
-        });
-        if (!ok) return;
-      }
-      const friend: Friend = {
-        name: p?.name ?? n,
-        uuid: p?.uuid ?? null,
-        skinUrl: p?.skinUrl ?? null,
-        address: null,
-        instanceId: null,
-        added: Math.floor(Date.now() / 1000),
-      };
-      await saveFriends([...friends, friend]);
+      if (!known?.local && !(await local.addByName(n))) return;
+      if (chatOn && !known?.chat) await invite(n);
       name = "";
     } finally {
       adding = false;
     }
   }
 
-  /** The "more" menu closes on a click anywhere but its own button (and after choosing an item). */
-  function closeMenus(e: MouseEvent) {
-    const target = e.target as Element | null;
-    for (const d of document.querySelectorAll<HTMLDetailsElement>("details.more[open]")) {
-      const onItsButton = !!target?.closest("summary") && d.contains(target);
-      if (!onItsButton) d.open = false;
-    }
-  }
-
-  async function remove(f: Friend) {
+  async function removeFromChat(p: Person) {
     const ok = await dialogs.confirm({
-      title: t("friends.removeTitle", { name: f.name }),
-      confirmLabel: t("common.delete"),
+      title: t("chat.removeTitle", { name: p.name }),
+      confirmLabel: t("chat.remove"),
       danger: true,
     });
-    if (ok) await saveFriends(friends.filter((x) => x.name !== f.name));
-  }
-
-  async function refreshSkin(f: Friend) {
-    const p = await commands.lookupPlayer(f.name).catch(() => null);
-    if (p) await update(f.name, { name: p.name, uuid: p.uuid, skinUrl: p.skinUrl });
-  }
-
-  /** The address from the clipboard, or typed in when the clipboard can't be read. */
-  async function setAddress(f: Friend, fromClipboard: boolean) {
-    let text: string | null = null;
-    if (fromClipboard) text = await navigator.clipboard.readText().catch(() => null);
-    let address = text ? await commands.parseFriendAddress(text) : null;
-    if (!address) {
-      const typed = await dialogs.prompt({
-        title: t("friends.addressTitle", { name: f.name }),
-        text: t("friends.addressText"),
-        value: f.address ?? "",
-        placeholder: "abc-def.eu.e4mc.link",
-      });
-      if (typed === null) return;
-      if (!typed.trim()) {
-        await update(f.name, { address: null });
-        return;
-      }
-      address = await commands.parseFriendAddress(typed);
-      if (!address) {
-        toasts.error(t("friends.badAddress"));
-        return;
-      }
-    }
-    await update(f.name, { address });
-    void ping(address);
+    if (!ok) return;
+    await run(commands.chatRemove(p.uuid!));
+    if (chat.open === p.uuid) chat.open = null;
   }
 
   async function ping(address: string) {
@@ -134,284 +101,276 @@
     return () => clearInterval(timer);
   });
 
-  const joinable = $derived(app.instances);
-  const instanceFor = (f: Friend) =>
-    joinable.find((i) => i.id === f.instanceId) ?? app.lastInstance ?? joinable[0] ?? null;
-
-  async function join(f: Friend) {
-    const inst = instanceFor(f);
-    if (!inst || !f.address) return;
-    if (!app.selectedAccount) {
-      ui.accountHelp = "auth.noAccount";
-      return;
-    }
-    try {
-      await commands.joinServer(inst.id, f.address);
-      toasts.info(t("friends.joining", { name: f.name, instance: inst.name }));
-    } catch (e) {
-      toasts.error(errorMessage(e));
-    }
+  async function address(p: Person, fromClipboard: boolean) {
+    const set = await local.setAddress(p.local ?? local.entry(p.name, p.uuid), fromClipboard);
+    if (set) void ping(set);
   }
 
-  /** Faces for the chat: from this list, else looked up once by name. */
+  /** Faces of chat people not on the local list, looked up once by name. */
   let looked = $state.raw<Record<string, string | null>>({});
-  const skins = $derived({
-    ...looked,
-    ...Object.fromEntries(friends.filter((f) => f.uuid).map((f) => [f.uuid!, f.skinUrl])),
-  });
   $effect(() => {
-    const l = chat.state?.lists;
-    const people = [...(l?.friends ?? []), ...(l?.incoming ?? [])];
     for (const p of people) {
-      if (!p.name || p.uuid in skins) continue;
-      looked = { ...looked, [p.uuid]: null };
+      if (p.local || !p.uuid || p.uuid in looked) continue;
+      const uuid = p.uuid;
+      looked = { ...looked, [uuid]: null };
       void commands
         .lookupPlayer(p.name)
-        .then((x) => (looked = { ...looked, [p.uuid]: x?.skinUrl ?? null }))
+        .then((x) => (looked = { ...looked, [uuid]: x?.skinUrl ?? null }))
         .catch(() => {});
     }
   });
+  const skinOf = (p: Person) => p.local?.skinUrl ?? (p.uuid ? looked[p.uuid] : null) ?? DEFAULT_SKIN;
+  const openPerson = $derived(people.find((p) => p.uuid === chat.open));
 
-  // Online friends first, then by name.
-  const sorted = $derived(
-    [...friends].sort((a, b) => {
-      const on = (f: Friend) => (f.address && status[f.address] ? 0 : 1);
-      return on(a) - on(b) || a.name.localeCompare(b.name);
-    }),
-  );
+  /** The one line under a name: what matters most about this person right now. */
+  function about(p: Person): { line: string; tone: "muted" | "ok" | "plain" } {
+    if (p.chat === "incoming") return { line: t("chat.wantsFriend"), tone: "plain" };
+    const st = statusOf(p);
+    if (st)
+      return { line: t("friends.hosting", { online: st.online, max: st.max, ping: st.pingMs }), tone: "ok" };
+    const last = lastOf(p);
+    if (p.chat === "friend")
+      return last
+        ? { line: last.text, tone: unreadOf(p) ? "plain" : "muted" }
+        : { line: t("chat.sayHi"), tone: "muted" };
+    if (p.chat === "outgoing") return { line: t("chat.invitedShort"), tone: "muted" };
+    if (p.chat === "blocked") return { line: t("chat.isBlocked"), tone: "muted" };
+    if (!p.local?.address) return { line: t("friends.noAddressShort"), tone: "muted" };
+    return { line: st === false ? t("friends.notHosting") : p.local.address, tone: "muted" };
+  }
+
+  /** The "more" menu closes on a click anywhere but its own button (and after choosing an item). */
+  function closeMenus(e: MouseEvent) {
+    const target = e.target as Element | null;
+    for (const d of document.querySelectorAll<HTMLDetailsElement>("details.more[open]")) {
+      const onItsButton = !!target?.closest("summary") && d.contains(target);
+      if (!onItsButton) d.open = false;
+    }
+  }
 </script>
 
 <svelte:window onclick={closeMenus} />
 
 <div class="page friends">
-  <header class="page-header">
-    <h1>{t("friends.title")}</h1>
-    <span class="small muted">{t("friends.subtitle")}</span>
-  </header>
+  <div class="inner" class:talking>
+    <header class="page-header">
+      <h1>{t("friends.title")}</h1>
+      <span class="small muted">{chatOn ? t("friends.subtitleChat") : t("friends.subtitle")}</span>
+    </header>
 
-  <form class="add card row gap-2" onsubmit={add}>
-    <input
-      class="input grow"
-      bind:value={name}
-      maxlength="16"
-      placeholder={t("friends.namePlaceholder")}
-      aria-label={t("friends.namePlaceholder")}
-      autocomplete="off"
-      spellcheck="false"
-    />
-    <button class="btn primary" disabled={!name.trim() || adding}>
-      {#if adding}<span class="spinner sm"></span>{:else}<Icon name="plus" size={15} />{/if}{t("friends.add")}
-    </button>
-  </form>
+    <div class="columns">
+      <div class="side col">
+        <form class="add card row gap-2" onsubmit={add}>
+          <input
+            class="input grow"
+            bind:value={name}
+            maxlength="16"
+            placeholder={t("friends.namePlaceholder")}
+            aria-label={t("friends.namePlaceholder")}
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button class="btn" class:primary={!talking} disabled={!name.trim() || adding}>
+            {#if adding}<span class="spinner sm"></span>{:else}<Icon name="plus" size={15} />{/if}
+            {chatOn && !talking ? t("friends.addInvite") : t("friends.add")}
+          </button>
+        </form>
 
-  {#if app.settings?.aerionServer}<ChatCard {skins} />{/if}
+        {#if chatOn}<ChatBar />{/if}
 
-  {#if !friends.length}
-    <div class="empty card">
-      <Icon name="user" size={32} />
-      <p class="muted">{t("friends.empty")}</p>
-    </div>
-  {:else}
-    <div class="list">
-      {#each sorted as f (f.name)}
-        {@const st = f.address ? status[f.address] : undefined}
-        {@const inst = instanceFor(f)}
-        <article class="friend card" class:online={!!st}>
-          <div class="who">
-            <span class="face-wrap">
-              <SkinFace skinUrl={f.skinUrl ?? DEFAULT_SKIN} size={44} />
-              {#if f.address}<span class="dot" class:on={!!st} class:off={st === false}></span>{/if}
-            </span>
-            <div class="col min0">
-              <strong class="truncate">{f.name}</strong>
-              {#if chat.isFriend(f.uuid)}<span class="tiny muted">{t("chat.onChat")}</span>{/if}
-              {#if !f.address}
-                <span class="tiny muted">{t("friends.noAddress")}</span>
-              {:else if st}
-                <span class="tiny ok truncate" title={st.motd}
-                  >{t("friends.hosting", { online: st.online, max: st.max, ping: st.pingMs })}</span
+        {#each people as p (p.key)}
+          {@const f = p.local}
+          {@const st = statusOf(p)}
+          {@const inst = f ? local.instanceFor(f) : null}
+          {@const info = about(p)}
+          <FriendRow
+            name={p.name}
+            skinUrl={skinOf(p)}
+            line={info.line}
+            tone={info.tone}
+            dot={f?.address ? (st ? "on" : st === false ? "off" : "unknown") : null}
+            unread={unreadOf(p)}
+            active={talking && chat.open === p.uuid}
+            compact={talking}
+            onopen={p.chat === "friend" ? () => chat.show(p.uuid!) : undefined}
+          >
+            {#snippet actions()}
+              {#if p.chat === "incoming" && !talking}
+                <button class="btn sm" onclick={() => run(commands.chatAccept(p.uuid!))}
+                  >{t("chat.accept")}</button
                 >
-              {:else if st === false}
-                <span class="tiny muted truncate" title={f.address}>{t("friends.notHosting")}</span>
-              {:else}
-                <span class="tiny muted truncate">{f.address}</span>
+                <button class="btn sm ghost" onclick={() => run(commands.chatRemove(p.uuid!))}
+                  >{t("chat.decline")}</button
+                >
+              {:else if p.chat === "incoming"}
+                <button
+                  class="icon-btn"
+                  title={t("chat.accept")}
+                  aria-label={t("chat.accept")}
+                  onclick={() => run(commands.chatAccept(p.uuid!))}><Icon name="check" size={14} /></button
+                >
+                <button
+                  class="icon-btn"
+                  title={t("chat.decline")}
+                  aria-label={t("chat.decline")}
+                  onclick={() => run(commands.chatRemove(p.uuid!))}><Icon name="x" size={14} /></button
+                >
+              {:else if !talking}
+                {#if p.chat === "friend"}
+                  <button class="btn sm" onclick={() => chat.show(p.uuid!)}
+                    ><Icon name="chat" size={14} />{t("chat.write")}</button
+                  >
+                {/if}
+                {#if f?.address}
+                  <button
+                    class="btn sm"
+                    disabled={!inst || app.isBusy(inst.id)}
+                    onclick={() => local.join(f)}
+                    title={f.address}><Icon name="play" size={14} />{t("friends.join")}</button
+                  >
+                {:else}
+                  <button class="btn sm ghost" onclick={() => address(p, true)} title={t("friends.pasteHint")}
+                    ><Icon name="link" size={14} />{t("friends.paste")}</button
+                  >
+                {/if}
+              {:else if f?.address}
+                <button
+                  class="icon-btn"
+                  disabled={!inst || app.isBusy(inst.id)}
+                  onclick={() => local.join(f)}
+                  title={t("friends.join")}
+                  aria-label={t("friends.join")}><Icon name="play" size={14} /></button
+                >
               {/if}
-            </div>
-          </div>
-
-          <div class="actions">
-            {#if chat.isFriend(f.uuid)}
-              <button class="btn sm ghost" onclick={() => chat.show(f.uuid!)}
-                ><Icon name="chat" size={14} />{t("chat.write")}</button
-              >
-            {/if}
-            <button class="btn sm ghost" onclick={() => setAddress(f, true)} title={t("friends.pasteHint")}
-              ><Icon name="link" size={14} />{t("friends.paste")}</button
-            >
-            {#if f.address && joinable.length > 1}
-              <select
-                class="input sm pick"
-                aria-label={t("friends.instance")}
-                value={inst?.id ?? ""}
-                onchange={(e) => update(f.name, { instanceId: e.currentTarget.value })}
-              >
-                {#each joinable as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
-              </select>
-            {/if}
-            <button
-              class="btn sm primary"
-              disabled={!f.address || !inst || (inst && app.isBusy(inst.id))}
-              onclick={() => join(f)}
-              title={f.address ? f.address : t("friends.noAddress")}
-              ><Icon name="play" size={14} />{t("friends.join")}</button
-            >
-            <details class="more">
-              <summary class="icon-btn" aria-label={t("friends.more")}><Icon name="more" size={16} /></summary
-              >
-              <div class="menu card">
-                <button class="btn sm ghost" onclick={() => setAddress(f, false)}
-                  ><Icon name="pencil" size={14} />{t("friends.editAddress")}</button
+            {/snippet}
+            {#snippet menu()}
+              <!-- Without an address the row itself offers to paste one (unless compact). -->
+              {#if talking || f?.address}
+                <button class="btn sm ghost" onclick={() => address(p, true)} title={t("friends.pasteHint")}
+                  ><Icon name="link" size={14} />{t("friends.paste")}</button
                 >
-                {#if f.address}
-                  <button class="btn sm ghost" onclick={() => update(f.name, { address: null })}
-                    ><Icon name="x" size={14} />{t("friends.clearAddress")}</button
+              {/if}
+              <button class="btn sm ghost" onclick={() => address(p, false)}
+                ><Icon name="pencil" size={14} />{t("friends.editAddress")}</button
+              >
+              {#if f?.address}
+                <button class="btn sm ghost" onclick={() => local.update(f, { address: null })}
+                  ><Icon name="x" size={14} />{t("friends.clearAddress")}</button
+                >
+                {#if app.instances.length > 1}
+                  <select
+                    class="input sm"
+                    aria-label={t("friends.instance")}
+                    value={inst?.id ?? ""}
+                    onclick={(e) => e.stopPropagation()}
+                    onchange={(e) => local.update(f, { instanceId: e.currentTarget.value })}
                   >
+                    {#each app.instances as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
+                  </select>
                 {/if}
-                {#if f.uuid}
-                  <button class="btn sm ghost" onclick={() => refreshSkin(f)}
-                    ><Icon name="refresh" size={14} />{t("friends.refreshSkin")}</button
-                  >
-                {/if}
-                <button class="btn sm ghost danger" onclick={() => remove(f)}
-                  ><Icon name="trash" size={14} />{t("common.delete")}</button
+              {/if}
+              {#if f?.uuid}
+                <button class="btn sm ghost" onclick={() => local.refreshSkin(f)}
+                  ><Icon name="refresh" size={14} />{t("friends.refreshSkin")}</button
+                >
+              {/if}
+              {#if chatOn && f?.uuid && !p.chat}
+                <button class="btn sm ghost" onclick={() => invite(p.name)}
+                  ><Icon name="chat" size={14} />{t("friends.inviteToChat")}</button
+                >
+              {/if}
+              {#if p.chat === "friend"}
+                <button class="btn sm ghost danger" onclick={() => removeFromChat(p)}
+                  ><Icon name="x" size={14} />{t("chat.remove")}</button
+                >
+              {:else if p.chat === "outgoing"}
+                <button class="btn sm ghost" onclick={() => run(commands.chatRemove(p.uuid!))}
+                  ><Icon name="x" size={14} />{t("chat.cancelInvite")}</button
+                >
+              {:else if p.chat === "blocked"}
+                <button class="btn sm ghost" onclick={() => run(commands.chatBlock(p.uuid!, false))}
+                  ><Icon name="block" size={14} />{t("chat.unblock")}</button
+                >
+              {/if}
+              {#if f}
+                <button class="btn sm ghost danger" onclick={() => local.remove(f)}
+                  ><Icon name="trash" size={14} />{t("friends.removeLocal")}</button
                 >
                 <span class="tiny faint">{t("friends.added", { when: formatRelative(f.added) })}</span>
-              </div>
-            </details>
+              {/if}
+            {/snippet}
+          </FriendRow>
+        {:else}
+          <div class="empty card">
+            <Icon name="user" size={32} />
+            <p class="muted">{t("friends.empty")}</p>
           </div>
-        </article>
-      {/each}
-    </div>
-  {/if}
+        {/each}
 
-  <section class="how card col gap-2">
-    <h2 class="section-title">{t("friends.howTitle")}</h2>
-    <ol class="small muted">
-      <li>{t("friends.how1")}</li>
-      <li>{t("friends.how2")}</li>
-      <li>{t("friends.how3")}</li>
-    </ol>
-  </section>
+        {#if server && !chatOn}<ChatBar />{/if}
+
+        <details class="how card" open={!people.length}>
+          <summary class="section-title">{t("friends.howTitle")}</summary>
+          <ol class="small muted">
+            <li>{t("friends.how1")}</li>
+            <li>{t("friends.how2")}</li>
+            <li>{t("friends.how3")}</li>
+          </ol>
+        </details>
+      </div>
+
+      {#if talking}
+        {#key chat.open}
+          <ChatTalk
+            uuid={chat.open!}
+            name={openPerson?.name ?? chat.name(chat.open!)}
+            skinUrl={openPerson ? skinOf(openPerson) : DEFAULT_SKIN}
+          />
+        {/key}
+      {/if}
+    </div>
+  </div>
 </div>
 
 <style>
-  .friends {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-4);
-  }
-  /* A readable column: a name and its buttons stay within one glance and one short move. */
-  .friends > :global(*) {
+  /* A readable column in the middle; with a talk open, the list and the talk side by side. */
+  .inner {
     max-width: 54rem;
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+  .inner.talking {
+    max-width: 72rem;
   }
   .page-header {
     flex-wrap: wrap;
     align-items: baseline;
   }
+  .columns {
+    display: grid;
+    gap: var(--sp-4);
+    align-items: start;
+  }
+  .talking .columns {
+    grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
+  }
+  /* Too narrow for both: the talk takes the list's place (closing it brings the list back). */
+  @container (max-width: 44rem) {
+    .talking .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .talking .side {
+      display: none;
+    }
+  }
+  .side {
+    min-width: 0;
+  }
   .add {
     padding: var(--sp-2);
   }
-  .list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-  }
-  .friend {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-3);
-    flex-wrap: wrap;
-    transition: border-color var(--dur) var(--ease);
-  }
-  /* A card with its menu open stands above the cards under it; otherwise they paint over the menu. */
-  .friend:has(details[open]) {
-    z-index: 10;
-  }
-  .friend.online {
-    border-color: color-mix(in srgb, var(--c-success) 45%, var(--c-border));
-  }
-  .who {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
+  .add input {
     min-width: 0;
-    flex: 1 1 14rem;
-  }
-  .min0 {
-    min-width: 0;
-  }
-  .face-wrap {
-    position: relative;
-    display: inline-flex;
-  }
-  .dot {
-    position: absolute;
-    right: -3px;
-    bottom: -3px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    border: 2px solid var(--c-surface);
-    background: var(--c-text-faint);
-  }
-  .dot.on {
-    background: var(--c-success);
-  }
-  .ok {
-    color: var(--c-success);
-  }
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-1);
-    flex-wrap: wrap;
-  }
-  .pick {
-    max-width: 11rem;
-  }
-  .more {
-    position: relative;
-  }
-  .more summary {
-    list-style: none;
-    cursor: pointer;
-  }
-  .more summary::-webkit-details-marker {
-    display: none;
-  }
-  .menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 4px);
-    z-index: 5;
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    padding: var(--sp-1);
-    min-width: 12rem;
-    /* A solid panel: the row underneath must not show through. */
-    background: var(--c-surface-2);
-    backdrop-filter: none;
-    box-shadow: var(--shadow-md);
-  }
-  .menu .btn {
-    justify-content: flex-start;
-  }
-  .menu .faint {
-    padding: 4px 8px 2px;
   }
   .empty {
     display: grid;
@@ -420,8 +379,11 @@
     padding: var(--sp-5);
     color: var(--c-text-faint);
   }
+  .how summary {
+    cursor: pointer;
+  }
   .how ol {
-    margin: 0;
+    margin: var(--sp-2) 0 0;
     padding-left: 1.2rem;
     display: flex;
     flex-direction: column;
