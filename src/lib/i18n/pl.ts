@@ -325,6 +325,14 @@ const pl: Dict = {
     createAndPlay: "Utwórz i graj",
   },
   instance: {
+    banner: {
+      change: "Zmień baner",
+      island: "Wyspa",
+      shot: "Zrzut z gry",
+      own: "Własny obrazek…",
+      noShots: "Brak zrzutów ekranu. Zrób jeden w grze klawiszem F2.",
+      title: "Baner instancji",
+    },
     tabContent: "Zawartość",
     tabSettings: "Ustawienia",
     tabLogs: "Logi",
@@ -937,6 +945,9 @@ const pl: Dict = {
       cardStyle: "Kształt kart",
       parallax: "Tło porusza się za myszką",
       parallaxHint: "Lekko, tylko gdy działają animacje.",
+      newLayout: "Nowe instancje (test)",
+      newLayoutHint:
+        "Instancje jako lista z podglądem wybranej, a na stronie instancji zakładki w kolumnie z boku. Do tego nowe nagłówki stron.",
       systemTitleBar: "Pasek systemowy okna",
       systemTitleBarHint: "Zwykły pasek systemu zamiast paska Aerion.",
       scale: "Skala interfejsu",

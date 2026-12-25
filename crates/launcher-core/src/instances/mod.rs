@@ -7,6 +7,7 @@
 //! instances/<id>/minecraft/      the game directory (mods, config, saves, ...)
 //! ```
 
+pub mod banner;
 pub mod launch;
 pub mod options;
 pub mod schematics;
@@ -83,6 +84,9 @@ pub struct Instance {
     /// The island the player stands on in the launcher's home screen while this instance is
     /// chosen: one of [`ISLANDS`]; `None` = picked from the instance's name.
     pub island: Option<String>,
+    /// What the instance's preview shows behind its name instead of the island: see [`banner`].
+    #[serde(default)]
+    pub banner: Option<String>,
     /// Pinned by the user: listed first and shown under "Favourites".
     pub favorite: bool,
     pub group: Option<String>,
@@ -126,6 +130,7 @@ impl Default for Instance {
             game_dir: None,
             icon: None,
             island: None,
+            banner: None,
             favorite: false,
             group: None,
             tags: vec![],
@@ -449,6 +454,8 @@ impl InstanceManager {
         }
         // The game folder only moves through `move_game_dir`.
         edited.game_dir = current.game_dir;
+        // The banner only changes through `set_banner` and `import_banner`.
+        edited.banner = current.banner;
         edited.created_at = current.created_at;
         edited.play_time_secs = current.play_time_secs;
         edited.launches = current.launches;

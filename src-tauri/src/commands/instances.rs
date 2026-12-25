@@ -104,6 +104,30 @@ pub async fn import_instance_icon(
         .await?)
 }
 
+/// The picture behind the instance's preview: `shot:<screenshot>`, or `None` for its island.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_instance_banner(
+    state: State<'_, AppState>,
+    id: String,
+    banner: Option<String>,
+) -> CmdResult<Instance> {
+    Ok(state.instances.set_banner(&id, banner).await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn import_instance_banner(
+    state: State<'_, AppState>,
+    id: String,
+    path: String,
+) -> CmdResult<Instance> {
+    Ok(state
+        .instances
+        .import_banner(&id, std::path::Path::new(&path))
+        .await?)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn delete_instance(state: State<'_, AppState>, id: String) -> CmdResult<()> {

@@ -332,6 +332,14 @@ const de: Dict = {
     createAndPlay: "Erstellen & spielen",
   },
   instance: {
+    banner: {
+      change: "Banner ändern",
+      island: "Insel",
+      shot: "Screenshot aus dem Spiel",
+      own: "Eigenes Bild…",
+      noShots: "Noch keine Screenshots. Mach im Spiel mit F2 einen.",
+      title: "Instanz-Banner",
+    },
     tabContent: "Inhalt",
     tabSettings: "Einstellungen",
     tabLogs: "Logs",
@@ -958,6 +966,9 @@ const de: Dict = {
       cardStyle: "Kartenform",
       parallax: "Hintergrund folgt der Maus",
       parallaxHint: "Leicht, nur wenn Animationen laufen.",
+      newLayout: "Neue Instanzen-Seite (Test)",
+      newLayoutHint:
+        "Instanzen als Liste mit Vorschau, auf der Instanzseite die Reiter in einer Spalte am Rand. Dazu neue Seitenüberschriften.",
       systemTitleBar: "System-Titelleiste",
       systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",
       scale: "Größe der Oberfläche",

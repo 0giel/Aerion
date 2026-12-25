@@ -70,6 +70,8 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             instances::set_instance_favorite,
             instances::set_instance_icon,
             instances::import_instance_icon,
+            instances::set_instance_banner,
+            instances::import_instance_banner,
             instances::move_instance_game_dir,
             instances::detect_external_instances,
             instances::inspect_external_folder,

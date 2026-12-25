@@ -4,6 +4,8 @@
   import InstanceIcon from "../components/InstanceIcon.svelte";
   import ImportLaunchersModal from "./ImportLaunchersModal.svelte";
   import PasteCodeModal from "./instance/PasteCodeModal.svelte";
+  import InstanceSplit from "./instance/InstanceSplit.svelte";
+  import { layout } from "../stores/layout.svelte";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
   import { ui } from "../stores/ui.svelte";
@@ -55,11 +57,13 @@
   let menu = $state<{ inst: Instance; x: number; y: number } | null>(null);
   function openMenu(e: MouseEvent, inst: Instance) {
     e.preventDefault();
+    // Opened with the keyboard there is no pointer: put it under the control instead.
+    const at = e.clientX || e.clientY ? null : (e.currentTarget as Element).getBoundingClientRect();
     // Keep the menu inside the window.
     menu = {
       inst,
-      x: Math.min(e.clientX, window.innerWidth - 232),
-      y: Math.min(e.clientY, window.innerHeight - 300),
+      x: Math.min(at?.left ?? e.clientX, window.innerWidth - 232),
+      y: Math.min(at?.bottom ?? e.clientY, window.innerHeight - 300),
     };
   }
   async function run(fn: () => Promise<unknown>, success?: string) {
@@ -194,6 +198,8 @@
     </div>
   {:else if !list.length}
     <div class="empty"><p>{t("instances.noResults")}</p></div>
+  {:else if layout.newLayout}
+    <InstanceSplit {list} onmenu={openMenu} />
   {:else}
     <div class="grid">
       {#each list as inst (inst.id)}

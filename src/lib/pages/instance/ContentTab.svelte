@@ -757,4 +757,13 @@
     color: var(--c-text);
     background: color-mix(in srgb, var(--c-text) 8%, transparent);
   }
+  /* New layout: the page's one loud button is Play, so the actions here are quieter. */
+  :global([data-layout="new"]) .content .btn.primary {
+    background: var(--c-accent-soft);
+    color: var(--c-text);
+    box-shadow: none;
+  }
+  :global([data-layout="new"]) .content .btn.primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--c-accent) 32%, transparent);
+  }
 </style>

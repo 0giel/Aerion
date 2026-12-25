@@ -311,6 +311,14 @@ const en = {
     createAndPlay: "Create & play",
   },
   instance: {
+    banner: {
+      change: "Change banner",
+      island: "Island",
+      shot: "Game screenshot",
+      own: "Your own image…",
+      noShots: "No screenshots yet. Take one in the game with F2.",
+      title: "Instance banner",
+    },
     tabContent: "Content",
     tabSettings: "Settings",
     tabLogs: "Logs",
@@ -884,6 +892,9 @@ const en = {
       cardStyle: "Card shape",
       parallax: "Background follows the mouse",
       parallaxHint: "Slightly, only while animations run.",
+      newLayout: "New instances page (test)",
+      newLayoutHint:
+        "Instances as a list with a preview of the chosen one, and on an instance's page the tabs in a column at the side. New page headers too.",
       systemTitleBar: "System title bar",
       systemTitleBarHint: "The system's usual bar instead of Aerion's.",
       scale: "Interface size",
