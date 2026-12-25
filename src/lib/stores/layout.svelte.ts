@@ -208,7 +208,7 @@ class Layout {
   get homeScene(): HomeScene {
     return this.choice("homeScene");
   }
-  /** The layout on trial: the home screen as one scene, instances as a list with a preview. */
+  /** The layout on trial: instances as a list with a preview, new page headers. */
   get newLayout(): boolean {
     return this.flag("newLayout");
   }

@@ -24,7 +24,6 @@
   import Modal from "./lib/components/Modal.svelte";
   import Icon from "./lib/components/Icon.svelte";
   import Home from "./lib/pages/Home.svelte";
-  import StageHome from "./lib/pages/home/StageHome.svelte";
   import { app } from "./lib/stores/app.svelte";
   import { router, type Page } from "./lib/stores/router.svelte";
   import { ui } from "./lib/stores/ui.svelte";
@@ -342,8 +341,6 @@
       <div class="center splash"><span class="spinner" aria-label={t("common.loading")}></span></div>
     {:else if app.issues.length}
       <Rescue />
-    {:else if router.page === "home" && layout.newLayout}
-      <StageHome />
     {:else if router.page === "home" && !dashboards.homeActive}
       <Home />
     {:else if router.page === "home"}
@@ -423,11 +420,6 @@
   :global([data-sidebar="right"]) .shell {
     grid-template-columns: 1fr auto;
   }
-  /* A long side menu must not make the window's row taller than the window: the new home's
-     dock would slide out below it. */
-  :global([data-layout="new"]:is([data-sidebar="left"], [data-sidebar="right"])) .shell {
-    grid-template-rows: minmax(0, 1fr);
-  }
   :global([data-sidebar="top"]) .shell {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
@@ -444,13 +436,8 @@
   :global([data-sidebar="hotbar"]) .content :global(.page) {
     padding-bottom: calc(var(--sp-6) + 4.6rem);
   }
-  :global([data-sidebar="hotbar"]) .content:has(> :global(:is(.home, .stage-home))) {
+  :global([data-sidebar="hotbar"]) .content:has(> :global(.home)) {
     padding-bottom: 4.6rem;
-  }
-  /* The new home fills exactly what the status line above it leaves. */
-  .content:has(> :global(.stage-home)) {
-    display: flex;
-    flex-direction: column;
   }
   .content {
     /* Always the last track, also when the navigation is hidden (onboarding, splash). */

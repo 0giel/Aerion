@@ -884,9 +884,9 @@ const en = {
       cardStyle: "Card shape",
       parallax: "Background follows the mouse",
       parallaxHint: "Slightly, only while animations run.",
-      newLayout: "New layout (test)",
+      newLayout: "New instances page (test)",
       newLayoutHint:
-        "The home screen as one scene with your instances along the bottom, and instances as a list with a preview. Also replaces the widget home screen.",
+        "Instances as a list with a preview of the chosen one instead of cards, and new page headers.",
       systemTitleBar: "System title bar",
       systemTitleBarHint: "The system's usual bar instead of Aerion's.",
       scale: "Interface size",

@@ -98,8 +98,8 @@ pub struct LayoutPrefs {
     /// What the home screen's scene shows: `both` (the player on the island; the default),
     /// `player` (the player alone) or `island` (the island alone).
     pub home_scene: String,
-    /// The new layout on trial: the home screen as one scene with a dock of instances, the
-    /// instances as a list beside a preview. Off by default.
+    /// The new layout on trial: the instances as a list beside a preview, and new page headers.
+    /// Off by default.
     pub new_layout: bool,
     /// The background follows the mouse a little (only while effects run and lite mode is off).
     pub bg_parallax: bool,

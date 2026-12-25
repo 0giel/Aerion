@@ -2175,8 +2175,8 @@ export type LayoutPrefs_Deserialize = {
 	 */
 	homeScene?: string,
 	/**
-	 *  The new layout on trial: the home screen as one scene with a dock of instances, the
-	 *  instances as a list beside a preview. Off by default.
+	 *  The new layout on trial: the instances as a list beside a preview, and new page headers.
+	 *  Off by default.
 	 */
 	newLayout?: boolean,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
@@ -2258,8 +2258,8 @@ export type LayoutPrefs_Serialize = {
 	 */
 	homeScene: string,
 	/**
-	 *  The new layout on trial: the home screen as one scene with a dock of instances, the
-	 *  instances as a list beside a preview. Off by default.
+	 *  The new layout on trial: the instances as a list beside a preview, and new page headers.
+	 *  Off by default.
 	 */
 	newLayout: boolean,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
