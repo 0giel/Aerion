@@ -3,20 +3,12 @@
   // Play button, a few numbers and where the player was last (worlds, saved servers).
   import Icon from "../../components/Icon.svelte";
   import InstanceIcon from "../../components/InstanceIcon.svelte";
-  import SkyIsland, { biomeFor, type Biome } from "../../components/SkyIsland.svelte";
-  import BannerPicker from "./BannerPicker.svelte";
+  import InstanceBanner from "./InstanceBanner.svelte";
   import { app } from "../../stores/app.svelte";
   import { router } from "../../stores/router.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { ui } from "../../stores/ui.svelte";
-  import {
-    bannerUrl,
-    commands,
-    errorMessage,
-    instanceVersionLabel,
-    worldIconUrl,
-    type Instance,
-  } from "../../api";
+  import { commands, errorMessage, instanceVersionLabel, worldIconUrl, type Instance } from "../../api";
   import type { SavedServer_Serialize, WorldInfo } from "../../bindings";
   import { formatPlayTime, formatRelative, t } from "../../i18n/index.svelte";
 
@@ -24,15 +16,6 @@
 
   const running = $derived(!!app.running[inst.id]);
   const busy = $derived(app.isBusy(inst.id));
-  const biome = $derived<Biome>((inst.island as Biome | null) ?? biomeFor(inst.name));
-
-  let picking = $state(false);
-  // A screenshot deleted since it was chosen: back to the island.
-  let broken = $state<string>();
-  const picture = $derived.by(() => {
-    const url = bannerUrl(inst.id, inst.banner);
-    return url === broken ? undefined : url;
-  });
 
   let worlds = $state.raw<WorldInfo[]>([]);
   let servers = $state.raw<SavedServer_Serialize[]>([]);
@@ -81,25 +64,16 @@
 </script>
 
 <section class="preview card" aria-label={inst.name}>
-  <div class="banner" class:picture={!!picture}>
-    {#if picture}
-      <img class="art" src={picture} alt="" onerror={() => (broken = picture)} />
-    {:else}
-      <div class="island" aria-hidden="true"><SkyIsland scale={2.5} {biome} /></div>
-    {/if}
-    <button
-      class="icon-btn change"
-      title={t("instance.banner.change")}
-      aria-label={t("instance.banner.change")}
-      onclick={() => (picking = true)}><Icon name="image" size={17} /></button
-    >
-    <div class="title">
-      <InstanceIcon name={inst.name} loader={inst.loader} icon={inst.icon} id={inst.id} size={52} />
-      <div class="text">
-        <h2>{inst.name}</h2>
-        <span class="sub">{instanceVersionLabel(inst)}</span>
+  <div class="sky" class:picture={!!inst.banner}>
+    <InstanceBanner {inst}>
+      <div class="title">
+        <InstanceIcon name={inst.name} loader={inst.loader} icon={inst.icon} id={inst.id} size={52} />
+        <div class="text">
+          <h2>{inst.name}</h2>
+          <span class="sub">{instanceVersionLabel(inst)}</span>
+        </div>
       </div>
-    </div>
+    </InstanceBanner>
   </div>
 
   <div class="actions">
@@ -182,10 +156,6 @@
   {/if}
 </section>
 
-{#if picking}
-  <BannerPicker {inst} onclose={() => (picking = false)} />
-{/if}
-
 <style>
   .preview {
     display: flex;
@@ -194,45 +164,15 @@
     min-width: 0;
     padding: var(--sp-3);
   }
-  /* A patch of the home screen's sky: the island on the right, the name in front of it. */
-  .banner {
-    position: relative;
-    height: 14rem;
-    overflow: hidden;
-    border-radius: var(--r-md);
-    background:
-      radial-gradient(
-        closest-side at 72% 50%,
-        color-mix(in srgb, var(--c-accent) 30%, transparent),
-        transparent
-      ),
-      linear-gradient(color-mix(in srgb, var(--c-accent) 16%, var(--c-surface-2)), var(--c-surface-2));
-  }
-  .island {
-    position: absolute;
-    top: -1.1rem;
-    right: var(--sp-4);
-  }
-  .art {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
   /* A picture can be any colour: the name gets the card's own colour behind it. */
-  .picture::after {
+  .sky.picture .title::before {
     content: "";
     position: absolute;
-    inset: 35% 0 0;
-    background: linear-gradient(transparent, color-mix(in srgb, var(--c-surface) 92%, transparent));
-  }
-  .change {
-    position: absolute;
-    top: var(--sp-2);
-    left: var(--sp-2);
-    z-index: 2;
+    inset: calc(-1 * var(--sp-3));
+    right: calc(-4 * var(--sp-5));
+    z-index: -1;
     background: color-mix(in srgb, var(--c-surface) 80%, transparent);
+    border-radius: var(--r-md);
   }
   .title {
     z-index: 1;
@@ -351,17 +291,11 @@
   }
   /* A narrow column has no room for the picture beside the name. */
   @container (max-width: 680px) {
-    .island {
+    .sky :global(.island) {
       display: none;
     }
-    .banner {
-      height: auto;
-      min-height: 5.5rem;
-    }
-    .title {
-      position: static;
-      max-width: 100%;
-      padding: var(--sp-3);
+    .sky {
+      --banner-h: 7rem;
     }
   }
 </style>

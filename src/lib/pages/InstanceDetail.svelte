@@ -5,6 +5,7 @@
   import CrashCard from "../components/CrashCard.svelte";
   import BisectCard from "../components/BisectCard.svelte";
   import LogView from "../components/LogView.svelte";
+  import InstanceBanner from "./instance/InstanceBanner.svelte";
   import ContentTab from "./instance/ContentTab.svelte";
   import SettingsTab from "./instance/SettingsTab.svelte";
   import ExportModal from "./instance/ExportModal.svelte";
@@ -136,8 +137,11 @@
   {:else}
     <!-- The wrappers only count in the new layout ("rail"): otherwise they lay out as if absent. -->
     <div class="cols">
-      <div class="side">
+      <div class="side" class:card={layout.newLayout}>
         <header class="head card">
+          {#if layout.newLayout}
+            <div class="cover"><InstanceBanner {inst} scale={1.25} corner="right" /></div>
+          {/if}
           <button class="icon-btn" onclick={() => router.back()} aria-label={t("common.back")}
             ><Icon name="arrowLeft" /></button
           >
@@ -425,6 +429,10 @@
     height: calc(100vh - 20rem);
     min-height: 18rem;
   }
+  /* The banner belongs to the side column only; a narrow page has the usual header. */
+  .cover {
+    display: none;
+  }
   .cols,
   .side,
   .main {
@@ -439,14 +447,16 @@
       align-items: start;
       gap: var(--sp-4);
     }
+    /* One panel: banner, name, Play and the tabs. */
     .rail .side {
       position: sticky;
       top: 0;
       z-index: 5;
       display: flex;
       flex-direction: column;
-      gap: var(--sp-3);
+      gap: var(--sp-2);
       min-width: 0;
+      padding: var(--sp-2);
     }
     .rail .main {
       display: flex;
@@ -454,19 +464,36 @@
       gap: var(--sp-3);
       min-width: 0;
     }
-    .rail .head {
+    .rail .head.card {
       flex-wrap: wrap;
       justify-content: center;
       gap: var(--sp-2);
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
       text-align: center;
     }
-    .rail .head > .icon-btn:first-child {
+    .rail .cover {
+      display: block;
+      flex-basis: 100%;
+      --banner-h: 9rem;
+      --island-top: -0.2rem;
+      --island-right: calc(50% - 50px);
+      --glow-x: 50%;
+    }
+    .rail .head > .icon-btn:first-of-type {
       position: absolute;
       top: var(--sp-2);
       left: var(--sp-2);
+      z-index: 2;
+      background: color-mix(in srgb, var(--c-surface) 80%, transparent);
     }
+    /* The icon sits over the banner's lower edge. */
     .rail .icon-edit {
-      margin-inline: auto;
+      z-index: 2;
+      margin: -2.6rem auto 0;
     }
     .rail .head > .col {
       flex-basis: 100%;
@@ -495,7 +522,9 @@
     .rail .tabs {
       flex-direction: column;
       gap: 2px;
+      padding-top: var(--sp-2);
       border: 0;
+      border-top: 1px solid var(--c-border);
     }
     .rail .tabs button {
       margin: 0;
