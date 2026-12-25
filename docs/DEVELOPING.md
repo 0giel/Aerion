@@ -27,6 +27,9 @@ the key list, the defaults and the options page all read from there.
 
 1. `hud/Modules.java`: one `hud("id", "group", on, x, y, options…)` line in its group
    (`x`/`y` are per-mille of the free space; options use `Option.toggle/select/number/colour/format`).
+   More than about eight options: split them with `parts(part(null, …), part("look", …))`, the
+   heading being `aerion.part.<name>`. One that only means something with another set gets
+   `.when("other")`, `.when("other", "value")` or `.unless(…)`, and stands after it.
 2. `hud/HudModules.java`: its drawing, `MODULES.put("id", …)`. Text modules extend `Lines`; bigger
    ones get a file of their own (see `Armor`, `Minimap`).
 3. `Lang.java`: `aerion.module.<id>`, `aerion.desc.<id>`, `key.aerion.module.<id>` and an

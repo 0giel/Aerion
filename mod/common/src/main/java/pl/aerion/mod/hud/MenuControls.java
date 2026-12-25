@@ -248,6 +248,7 @@ abstract class MenuControls extends MenuBase {
 	// --- controls ----------------------------------------------------------------------------
 
 	int controlX() {
+		if (indented >= 0) return indented;
 		return x + Math.min(112, colW * 45 / 100);
 	}
 
@@ -435,6 +436,33 @@ abstract class MenuControls extends MenuBase {
 		x -= ROW_IN;
 		colW += 2 * ROW_IN;
 		y += 3;
+	}
+
+	/** How far a setting that depends on the one above is set in. */
+	private static final int INDENT = 9;
+	/** Where the controls start while rows are set in: in line with the others; -1 when they aren't. */
+	private int indented = -1;
+
+	/** Sets the rows that follow in under the one above, or back out. */
+	void indent(boolean in) {
+		if (in) {
+			indented = controlX();
+			x += INDENT;
+			colW -= INDENT;
+		} else {
+			indented = -1;
+			x -= INDENT;
+			colW += INDENT;
+		}
+	}
+
+	/** The heading of a part of the settings; in a section's card its rows go on in that card. */
+	void part(String title) {
+		if (!foldCard) beginCard(null);
+		else if (cardRows > 0) y += 8;
+		Txt.Display.draw(g, title.toUpperCase(Locale.ROOT), x + 1, y + 5, 5.5f, muted);
+		y += 13;
+		cardRows = 0;
 	}
 
 	/** What is picked among choices: lifted, not coloured (the accent is for actions). */

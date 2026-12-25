@@ -51,6 +51,68 @@ class ModulesTest {
 		}
 	}
 
+	/** An option that needs another one follows it, and asks for something that one can be set to. */
+	@Test
+	void dependentOptionsFollowTheirMaster() {
+		for (var e : Modules.options().entrySet()) {
+			for (var o : e.getValue()) {
+				for (var need : o.needs) {
+					String at = e.getKey() + "." + o.key + " needs " + need.key();
+					Option master = Option.find(e.getValue(), need.key());
+					assertNotNull(master, at + ", which isn't there");
+					assertTrue(e.getValue().indexOf(master) < e.getValue().indexOf(o), at + ", which comes later");
+					List<String> can = master.isToggle() ? List.of("0", "1") : List.of(master.choices);
+					assertTrue(can.containsAll(need.values()), at + " = " + need.values());
+				}
+			}
+		}
+	}
+
+	@Test
+	void aDetailIsSetInOnlyUnderTheOptionThatBringsItUp() {
+		var armor = Modules.options().get("armor");
+		Option split = Option.find(armor, "split");
+		assertTrue(split.isDetail(armor, o -> "1"));
+		assertFalse(split.isDetail(armor, o -> o.key.equals("offhand") ? "0" : "1"), "the option above is off");
+		var fps = Modules.options().get("fps");
+		Option good = Option.find(fps, "good");
+		assertTrue(good.isDetail(fps, o -> o.key.equals("colored") ? "1" : o.def));
+		assertFalse(good.isDetail(fps, o -> o.key.equals("show") ? "warn" : o.key.equals("colored") ? "0" : o.def));
+	}
+
+	@Test
+	void theDefaultIsOneOfTheChoices() {
+		for (var e : Modules.options().entrySet())
+			for (var o : e.getValue())
+				if (o.choices != null && o.choices.length > 0 && !o.isToggle())
+					assertTrue(List.of(o.choices).contains(o.def), e.getKey() + "." + o.key + ": " + o.def);
+	}
+
+	@Test
+	void partsHaveNamesAndStayTogether() {
+		for (var e : Modules.options().entrySet()) {
+			Set<String> seen = new HashSet<>();
+			String part = null;
+			for (var o : e.getValue()) {
+				if (java.util.Objects.equals(o.part, part)) continue;
+				part = o.part;
+				assertNotNull(part, e.getKey() + "." + o.key + ": no part after a part");
+				assertTrue(seen.add(part), e.getKey() + ": part " + part + " in two places");
+				assertNotNull(Lang.english("aerion.part." + part), "no name for part " + part);
+			}
+		}
+	}
+
+	@Test
+	void anOptionIsLeftOutWithItsMaster() {
+		List<Option> all = Modules.options().get("crosshair");
+		Option color = Option.find(all, "targetColor");
+		java.util.function.Function<Option, String> off = o -> o.def, on = o -> o.key.equals("target") ? "1" : o.def;
+		assertFalse(color.relevant(all, off));
+		assertTrue(color.relevant(all, on));
+		assertEquals("target", color.reachable(all, off).key, "search leads to the switch that shows it");
+	}
+
 	@Test
 	void defaultsHoldEveryModuleAndFeature() {
 		JsonObject root = HudConfig.defaults().root;

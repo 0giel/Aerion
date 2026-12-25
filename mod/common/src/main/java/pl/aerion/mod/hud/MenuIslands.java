@@ -60,6 +60,14 @@ abstract class MenuIslands extends MenuLayouts {
 	private float crossing;
 	/** The height the sheet's content asks for. */
 	private int sheetWant = SHEET_MIN_H;
+	/** Each group's icon in the strip over the list; favourites and hidden ones are groups too. */
+	private static final Map<String, String> GROUP_ICONS = Map.ofEntries(Map.entry("favs", "star"), Map.entry("hidden", "hide"),
+			Map.entry("perf", "fps"), Map.entry("time", "clock"), Map.entry("combat", "reach"), Map.entry("gear", "armor"), Map.entry("world", "coords"), Map.entry("screen", "title"),
+			Map.entry("view", "freelook"), Map.entry("control", "keystrokes"), Map.entry("light", "fullbright"), Map.entry("effects", "effects"), Map.entry("players", "friends"),
+			Map.entry("inventory", "inventory"), Map.entry("talk", "chat"), Map.entry("tools", "settings"));
+	/** The group picked in the strip, until the list is scrolled, and the scroll it last put the list at (-1: not yet). */
+	private String jumpTo;
+	private int jumpedTo = -1;
 	/** The tab each place was left on (kept between openings). */
 	private static final Map<Section, Section> LAST_TAB = new EnumMap<>(Section.class);
 
@@ -367,10 +375,10 @@ abstract class MenuIslands extends MenuLayouts {
 		String count = Lang.tr("aerion.islands.count").replace("{on}", String.valueOf(on)).replace("{all}", String.valueOf(ids.length));
 		Txt.draw(g, count, px + pw - Txt.width(count, SMALL), r.y + 14, SMALL, muted);
 		liveSearch(px, r.y + 25, pw);
-		int from = r.y + 49, to = r.y + r.h - 5;
+		int from = r.y + 49, to = listBottom(r);
 		if (!searching) from = liveChips(cfg, px, from);
+		if (!searching && listSort().equals("groups")) from = groupStrip(r, from);
 		if (hud && islandsOverHud()) {
-			to = r.y + r.h - 32;
 			editHudButton(px, to + 6, pw);
 		}
 		if (searching) {
@@ -380,6 +388,56 @@ abstract class MenuIslands extends MenuLayouts {
 			listScroll = clamp(listScroll, listHeight - (to - from));
 			listHeight = scrolled(r, from, to, listScroll, null, () -> liveList(cfg, hud ? hudGroups : gameGroups));
 		}
+	}
+
+	/**
+	 * The list's groups as a row of icons: the one in view is lifted, a click goes to another. The
+	 * long lists (almost fifty game features) are a click away instead of a scroll.
+	 */
+	private int groupStrip(Rect r, int top) {
+		int px = r.x + PAD, pw = r.w - 2 * PAD, h = 15, from = top + h + 5;
+		if (groupTops.size() < 2) return from;
+		String here = null;
+		for (var e : groupTops.entrySet()) if (here == null || e.getValue() <= from + 20) here = e.getKey();
+		// At the very end the last groups can't come up to the top: the last one is in view.
+		if (listScroll > 0 && listScroll >= listHeight - (listBottom(r) - from)) here = new ArrayList<>(groupTops.keySet()).get(groupTops.size() - 1);
+		if (jumpTo != null && groupTops.containsKey(jumpTo)) here = jumpTo;
+		float step = pw / (float) groupTops.size();
+		int i = 0, at = new ArrayList<>(groupTops.keySet()).indexOf(here);
+		Draw.rounded(g, px, top, pw, h, 3, tile);
+		Draw.rounded(g, Math.round(px + glide("groupAt" + section, at) * step) + 1, top + 1, Math.round(step) - 2, h - 2, 3, picked());
+		for (String group : groupTops.keySet()) {
+			int bx = Math.round(px + i++ * step), w = Math.round(step);
+			boolean over = inside(bx, top, w, h);
+			Icons.draw(g, GROUP_ICONS.getOrDefault(group, "layout"), bx + w / 2f - 4.5f, top + 3, 9, group.equals(here) ? accent : over ? text : muted);
+			if (over) tip(Lang.tr("aerion.live.group." + group), bx + w / 2, top + h);
+			hit(bx, top, w, h, f -> {
+				FOLDED.remove(group);
+				jumpTo = group;
+				jumpedTo = -1;
+				eased.put("listJump", (float) listScroll);
+			}, false);
+		}
+		jump(from, listBottom(r));
+		return from;
+	}
+
+	/** Slides the list to the group picked in the strip, which stays the lifted one until the list is scrolled. */
+	private void jump(int from, int to) {
+		Integer head = jumpTo == null ? null : groupTops.get(jumpTo);
+		if (head == null || jumpedTo >= 0 && jumpedTo != listScroll) {
+			jumpTo = null;
+			jumpedTo = -1;
+			return;
+		}
+		int goal = clamp(head - (from + 2) + listScroll, listHeight - (to - from));
+		listScroll = Math.round(glide("listJump", goal));
+		jumpedTo = listScroll;
+	}
+
+	/** Where the list ends: over the HUD the button to its layout is under it. */
+	private int listBottom(Rect r) {
+		return r.y + r.h - (section == Section.HUD && islandsOverHud() ? 32 : 5);
 	}
 
 	/** The chosen module's or feature's settings, only as tall as they need to be: the HUD shows under it. */

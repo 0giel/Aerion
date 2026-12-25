@@ -518,9 +518,10 @@ abstract class MenuNav extends MenuControls {
 		for (var e : OPTIONS.entrySet()) {
 			String owner = e.getKey();
 			for (Option o : e.getValue()) {
-				String own = Lang.get("aerion.opt." + owner + "." + o.key);
-				String label = own != null ? own : Lang.tr("aerion.opt." + o.key);
-				if (hit.test(label)) out.add(new Result(label, where(owner), () -> openOwner(owner), null, label));
+				String label = optionLabel(owner, o);
+				// One left out for now can't be shown: the setting that brings it back is, instead.
+				Option shown = o.reachable(e.getValue(), other -> ModuleTab.valueOf(savedOf(owner), other, owner));
+				if (hit.test(label)) out.add(new Result(label, where(owner), () -> openOwner(owner), null, optionLabel(owner, shown)));
 			}
 		}
 		// Settings every HUD module has (when it shows, how it comes and goes).
@@ -529,6 +530,18 @@ abstract class MenuNav extends MenuControls {
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.everyModule"), () -> go(Section.HUD, null), null));
 		}
 		return out.size() > 60 ? out.subList(0, 60) : out;
+	}
+
+	/** An option's name: the module's own wording when it has one, else the shared one ("Text format"). */
+	static String optionLabel(String owner, Option o) {
+		String own = Lang.get("aerion.opt." + owner + "." + o.key);
+		return own != null ? own : Lang.tr("aerion.opt." + o.key);
+	}
+
+	/** Where a module's or a feature's options are kept. */
+	private static JsonObject savedOf(String owner) {
+		HudConfig cfg = AerionClient.hud();
+		return List.of(Features.MODULE_IDS).contains(owner) ? cfg.module(owner) : cfg.feature(owner);
 	}
 
 	String where(String owner) {

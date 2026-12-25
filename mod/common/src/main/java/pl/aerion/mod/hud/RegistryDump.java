@@ -31,10 +31,10 @@ public final class RegistryDump {
 			o.add("hudGroups", groups(MenuBase.complete(MenuBase.HUD_GROUPS, Features.MODULE_IDS)));
 			o.add("gameGroups", groups(MenuBase.complete(MenuBase.GAME_GROUPS, MenuData.FEATURES)));
 			JsonObject opts = new JsonObject();
-			Map<String, java.util.List<MenuData.Option>> sorted = new TreeMap<>(MenuData.OPTIONS);
+			Map<String, java.util.List<Option>> sorted = new TreeMap<>(MenuData.OPTIONS);
 			for (var e : sorted.entrySet()) {
 				JsonArray a = new JsonArray();
-				for (MenuData.Option p : e.getValue()) {
+				for (Option p : e.getValue()) {
 					JsonObject j = new JsonObject();
 					j.addProperty("key", p.key);
 					j.addProperty("def", p.def);

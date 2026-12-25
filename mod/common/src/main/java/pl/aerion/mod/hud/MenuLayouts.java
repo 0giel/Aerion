@@ -46,7 +46,7 @@ abstract class MenuLayouts extends MenuNav {
 	 * (the corner's own buttons go after it). Returns the head's height.
 	 */
 	int detailHead(HudConfig cfg, String id, int px, int top, int pw, int room) {
-		int descW = pw - room - 26;
+		int descW = pw - 21;
 		descLines.clear();
 		String about = Lang.get("aerion.desc." + id);
 		if (about != null) {
@@ -59,19 +59,21 @@ abstract class MenuLayouts extends MenuNav {
 		boolean on = enabled(cfg, id);
 		int sx = px + pw - room;
 		String state = Lang.tr(on ? "aerion.state.on" : "aerion.state.off");
+		// A long name takes the word's place: the switch says the same.
+		if (Txt.Display.width(name(id), HEADING) > sx - px - 66 - Txt.width(state, SMALL)) state = "";
 		float stw = Txt.width(state, SMALL);
 		int marks = listMarks(Math.round(sx - 8 - stw), top + 8, id);
-		Txt.Display.draw(g, heading(name(id), marks - px - 23), px + 19, top + (descLines.isEmpty() ? 14 : 11), HEADING, text);
+		Txt.Display.draw(g, heading(name(id), marks - px - 23), px + 19, top + (descLines.isEmpty() ? 14 : 12), HEADING, text);
 		Txt.draw(g, state, sx - 5 - stw, top + 14, SMALL, on ? Colors.mix(muted, text, 0.5f) : muted);
 		switchAt("head" + id, sx, top + 9, on);
 		for (int i = 0; i < descLines.size(); i++) {
-			Txt.draw(g, descLines.get(i), px + 19, top + 21 + i * 9, SMALL, Colors.mix(muted, text, 0.45f));
+			Txt.draw(g, descLines.get(i), px + 19, top + 25 + i * 9, SMALL, Colors.mix(muted, text, 0.45f));
 		}
 		hit(sx - 3, top + 5, 26, 18, f -> {
 			setEnabled(cfg, id, !on);
 			touch();
 		}, false);
-		return 26 + 9 * descLines.size();
+		return descLines.isEmpty() ? 26 : 29 + 9 * descLines.size();
 	}
 
 	// --- cards layout --------------------------------------------------------------------------
@@ -897,7 +899,11 @@ abstract class MenuLayouts extends MenuNav {
 		y += hh + 1;
 	}
 
+	/** Where each group's heading was last drawn in the list, in list order. */
+	final java.util.Map<String, Integer> groupTops = new java.util.LinkedHashMap<>();
+
 	void liveList(HudConfig cfg, String[][] groups) {
+		groupTops.clear();
 		boolean only = "on".equals(listFilter);
 		String key = liveTab + "/" + listFilter;
 		if (!key.equals(listKey)) {
@@ -914,6 +920,7 @@ abstract class MenuLayouts extends MenuNav {
 			boolean folded = FOLDED.contains(grp[0]);
 			int on = 0;
 			for (String id : ids) if (enabled(cfg, id)) on++;
+			groupTops.put(grp[0], y);
 			foldHead(grp[0], folded, on, ids.size());
 			if (!folded) for (String id : ids) liveRow(cfg, id);
 			y += folded ? 2 : 5;

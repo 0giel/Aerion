@@ -14,28 +14,26 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import pl.aerion.mod.AerionClient;
-import pl.aerion.mod.Chroma;
 import pl.aerion.mod.Colors;
 import pl.aerion.mod.Draw;
 import pl.aerion.mod.Icons;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.MixinGate;
 import pl.aerion.mod.Txt;
-import pl.aerion.mod.features.Crosshair;
 import pl.aerion.mod.features.Features;
-import pl.aerion.mod.platform.Gfx;
 
 /** The settings of one HUD module or game feature (the page a tile opens), and the quick wheel's slots. */
 final class ModuleTab {
 	private final AerionMenu m;
-	private static final net.minecraft.resources.Identifier CROSSHAIR = net.minecraft.resources.Identifier.withDefaultNamespace("hud/crosshair");
-	private static final net.minecraft.resources.Identifier HOTBAR = net.minecraft.resources.Identifier.withDefaultNamespace("hud/hotbar");
-	private static final net.minecraft.resources.Identifier HOTBAR_PICK = net.minecraft.resources.Identifier.withDefaultNamespace("hud/hotbar_selection");
-	private static final net.minecraft.resources.Identifier HEART_BOX = net.minecraft.resources.Identifier.withDefaultNamespace("hud/heart/container");
-	private static final net.minecraft.resources.Identifier FIRE = net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/fire_1.png");
+	private final FeaturePreview preview;
+
+	/** The module whose reset was pressed once (a second press resets). */
+	private String resetting;
+	private long resettingAt;
 
 	ModuleTab(AerionMenu m) {
 		this.m = m;
+		preview = new FeaturePreview(m);
 	}
 
 	void detailBody() {
@@ -66,11 +64,7 @@ final class ModuleTab {
 		List<Option> options = OPTIONS.getOrDefault(m.detail, List.of());
 		if (!options.isEmpty() || m.detail.equals("text")) {
 			m.beginCard(Lang.tr("aerion.sec.options"));
-			for (Option o : options) {
-				// The countdown's time and bell only when it counts down.
-				if (m.detail.equals("stopwatch") && !o.key.equals("mode") && !"down".equals(HudConfig.opt(mod, "mode", "up"))) continue;
-				option(mod, o);
-			}
+			options(mod);
 			if (m.detail.equals("totemWarn")) {
 				// Empty: the default text (shown greyed in the field).
 				m.textRow("totemWarn.text", Lang.tr("aerion.opt.totemWarn.text"), HudConfig.opt(mod, "text", ""), "! " + Lang.tr("aerion.hud.noTotem"), v -> setOption(mod, "text", v.trim()));
@@ -81,6 +75,7 @@ final class ModuleTab {
 				m.note(Lang.tr("aerion.hint.text") + " " + Hud.PLACEHOLDERS);
 			}
 			if (List.of("bossbar", "scoreboard", "chatbox", "title", "actionbar").contains(m.detail)) m.note(Lang.tr("aerion.hint.element"));
+			resetOptions(mod);
 			m.endCard();
 		}
 	}
@@ -211,21 +206,6 @@ final class ModuleTab {
 		m.endRow();
 	}
 
-	/** Options that only mean something with another one set are left out until then. */
-	boolean relevant(JsonObject f, String key) {
-		return switch (m.detail + "." + key) {
-			case "hitColor.color" -> !HudConfig.flag(f, "split", false);
-			case "hitColor.playerColor", "hitColor.monsterColor", "hitColor.otherColor" -> HudConfig.flag(f, "split", false);
-			case "hitboxes.aimColor" -> HudConfig.flag(f, "aim", false);
-			case "hitboxes.reachColor" -> HudConfig.flag(f, "reach", true);
-			case "tntTimer.midColor", "tntTimer.endColor" -> HudConfig.flag(f, "fade", true);
-			case "chunkBorders.gridWidth" -> HudConfig.flag(f, "grid", true);
-			case "clearGlass.join" -> HudConfig.flag(f, "frame", true);
-			case "tooltips.bookLines", "tooltips.bookPages" -> HudConfig.flag(f, "books", true);
-			default -> true;
-		};
-	}
-
 	void featureGeneral(HudConfig cfg) {
 		if (m.detail.equals("hotkeys")) {
 			m.keysTab.hotkeysBody();
@@ -240,8 +220,7 @@ final class ModuleTab {
 			return;
 		}
 		JsonObject f = cfg.feature(m.detail);
-		if (m.detail.equals("crosshair")) crosshairPreview(f);
-		if (m.detail.equals("overlays")) firePreview(f);
+		preview.draw(m.detail, f);
 		m.beginCard(null);
 		if (m.detail.equals("zoom")) {
 			m.slider(Lang.tr("aerion.feature.zoomFactor"), HudConfig.num(f, "factor", 4), 4, 2, 10, 1, "x", v -> f.addProperty("factor", v));
@@ -250,37 +229,19 @@ final class ModuleTab {
 		} else if (m.detail.equals("freelook")) {
 			m.toggle(Lang.tr("aerion.feature.freelookHold"), HudConfig.bool(f, "hold", true), v -> f.addProperty("hold", v));
 		}
-		for (Option o : OPTIONS.getOrDefault(m.detail, List.of())) {
-			// The glint's own colour only once "Custom" is picked.
-			if (m.detail.equals("effects") && o.key().equals("glintColor") && !HudConfig.opt(f, "glint", "default").equals("custom")) continue;
-			if (!relevant(f, o.key())) continue;
-			// The other hand's own numbers only once "Each hand on its own" is on.
-			if (m.detail.equals("heldItem")) {
-				boolean split = pl.aerion.mod.features.HeldItem.split();
-				if (o.key().equals("split")) {
-					m.toggle(Lang.tr("aerion.opt.heldItem.split"), split, v -> setOption(f, "split", v ? "1" : "0"));
-					continue;
-				}
-				if (o.key().startsWith("off") && !split) continue;
-				String hand = o.key().equals("offScale") ? "offHand" : o.key().equals("scale") && split ? "mainHand" : null;
-				if (hand != null) {
-					m.beginCard(null);
-					Txt.Display.draw(m.g, Lang.tr("aerion.opt.heldItem." + hand).toUpperCase(Locale.ROOT), m.x + 1, m.y + 4, 5.5f, m.muted);
-					m.y += 12;
-				}
-			}
-			option(f, o);
-		}
+		options(f);
 		if (m.detail.equals("badges")) badgePick(f);
 		if (m.detail.equals("clearGlass") && !pl.aerion.mod.features.ClearGlass.canJoin() && HudConfig.flag(f, "join", false)) m.note(Lang.tr("aerion.hint.joinNeeds"));
 		if (m.detail.equals("hurtCam")) m.note(Lang.tr("aerion.hint.hurtCam"));
 		if (m.detail.equals("chat")) {
-			chatOpacity();
 			// Words: comma separated, kept short (hud.json values are at most 64 characters).
 			m.textRow("chatWords", Lang.tr("aerion.opt.chat.words"), HudConfig.opt(f, "words", ""), Lang.tr("aerion.chat.wordsHint"), v -> setOption(f, "words", v.length() > 64 ? v.substring(0, 64) : v.trim()));
 			m.textRow("chatHide", Lang.tr("aerion.opt.chat.hide"), HudConfig.opt(f, "hide", ""), Lang.tr("aerion.chat.hideHint"), v -> setOption(f, "hide", v.length() > 64 ? v.substring(0, 64) : v.trim()));
+			m.part(Lang.tr("aerion.part.look"));
+			chatOpacity();
 		}
 		if (m.y == m.cardTop) m.note(Lang.tr(Features.key(m.detail) != null ? "aerion.hint.noOptions" : "aerion.hint.noOptionsSwitch"));
+		resetOptions(f);
 		m.endCard();
 		if (List.of("freelook", "fullbright", "hitboxes", "overlays").contains(m.detail)) m.note(Lang.tr("aerion.panel.serverWarning"));
 		if (m.detail.equals("fog")) m.note(Lang.tr("aerion.fog.serverWarning"));
@@ -315,74 +276,61 @@ final class ModuleTab {
 	}
 
 	/**
-	 * A small game screen on fire: sky, ground, the crosshair, hearts and hotbar, with the game's
-	 * two flames placed as the game puts them (the right one mirrored), lowered and see-through as
-	 * the two sliders say. The HUD stays on top, as in the game, where the fire is drawn with the
-	 * world.
+	 * A module's options as its table entry describes them ({@link Modules}): each part under its
+	 * heading, and what depends on another option right under it, set in a little, only while it
+	 * means something.
 	 */
-	void firePreview(JsonObject f) {
-		int w = m.colW, h = Math.max(70, Math.min(120, w * 9 / 32));
-		m.g.scissor(m.x, m.y, m.x + w, m.y + h);
-		m.g.gradient(m.x, m.y, m.x + w, m.y + h * 11 / 20, 0xFF5E8FE6, 0xFFA9CBFF);
-		m.g.gradient(m.x, m.y + h * 11 / 20, m.x + w, m.y + h, 0xFF5F9440, 0xFF3F6B27);
-		m.g.fill(m.x, m.y + h * 11 / 20, m.x + w, m.y + h * 11 / 20 + 1, 0xFF7DB356);
-		float drop = HudConfig.number(f, "fireDrop", 0, 0, 100) / 100f;
-		int alpha = HudConfig.number(f, "fireOpacity", 90, 0, 100) * 255 / 100;
-		if (drop < 1f && alpha > 0) {
-			// Placed as in the game (measured on a 16:9 screen): flame tips at two fifths, the bright
-			// bottoms of the flames on the screen's edge, each a bit over half the width.
-			int frame = (int) (System.currentTimeMillis() / 50 % 32), fw = w * 62 / 100, fh = h * 90 / 100, base = m.y + h * 12 / 100;
-			int top = base + Math.round(drop * (m.y + h - base)), tint = alpha << 24 | 0xFFFFFF;
-			m.g.stretch(FIRE, m.x - w * 6 / 100, top, fw, fh, 0, frame * 16, 16, 16, 16, 512, tint);
-			m.g.stretch(FIRE, m.x + w - fw + w * 6 / 100, top, fw, fh, 16, (frame + 13) % 32 * 16, -16, 16, 16, 512, tint);
+	void options(JsonObject saved) {
+		List<Option> all = OPTIONS.getOrDefault(m.detail, List.of());
+		java.util.function.Function<Option, String> value = o -> valueOf(saved, o, m.detail);
+		String part = null;
+		for (Option o : all) {
+			if (!o.relevant(all, value)) continue;
+			if (o.part != null && !o.part.equals(part)) m.part(Lang.tr("aerion.part." + o.part));
+			part = o.part;
+			boolean under = o.isDetail(all, value);
+			if (under) m.indent(true);
+			option(saved, o, m.detail);
+			if (under) m.indent(false);
 		}
-		// The HUD, at half the game's size.
-		m.g.sprite(CROSSHAIR, m.x + w / 2 - 4, m.y + h / 2 - 4, 8, 8);
-		int hx = m.x + w / 2 - 46, hy = m.y + h - 13;
-		m.g.push();
-		m.g.translate(hx, hy);
-		m.g.scale(0.5f);
-		m.g.sprite(HOTBAR, 0, 0, 182, 22);
-		m.g.sprite(HOTBAR_PICK, -1, -1, 24, 23);
-		for (int i = 0; i < 10; i++) {
-			m.g.sprite(HEART_BOX, 1 + i * 8, -11, 9, 9);
-			m.g.sprite(pl.aerion.mod.features.MountStats.HEART, 1 + i * 8, -11, 9, 9);
-		}
-		m.g.pop();
-		m.g.endScissor();
-		Draw.outline(m.g, m.x, m.y, w, h, Colors.alpha(m.line, 0xC0));
-		m.y += h + 6;
 	}
 
-	/** The crosshair on a sample of sky and ground. */
-	void crosshairPreview(JsonObject f) {
-		// Drawn in screen pixels at the game's size: the strip grows for a big one.
-		int k = Gfx.guiScale(), reach = (HudConfig.number(f, "size", 8, 1, 30) + HudConfig.number(f, "gap", 3, 0, 20)) * Gfx.realGuiScale();
-		int h = Math.max(34, (reach + 12) / k + 1);
-		m.g.gradient(m.x, m.y, m.x + m.colW, m.y + h / 2, 0xFF6F9BE8, 0xFFA8C8FF);
-		m.g.gradient(m.x, m.y + h / 2, m.x + m.colW, m.y + h, 0xFF6A9A45, 0xFF4B7D2E);
-		m.g.push();
-		m.g.scale(1f / k);
-		Crosshair.paint(m.g, f, (m.x + m.colW / 2) * k, (m.y + h / 2) * k, 0xFF000000 | Chroma.parse(HudConfig.opt(f, "color", "#ffffff"), 0xFFFFFFFF));
-		// The level mark sits on the horizon; shown a little above, as when looking slightly down.
-		if (HudConfig.flag(f, "level", false)) Crosshair.levelDot(m.g, f, (m.x + m.colW / 2) * k, (m.y + h / 2) * k - Math.max(6, reach / 2));
-		m.g.pop();
-		m.y += h + 5;
+	/** What an option is set to, or its default. */
+	static String valueOf(JsonObject saved, Option o, String owner) {
+		// Older settings have no "split": it was on once the other hand had numbers of its own.
+		if (owner.equals("heldItem") && o.key.equals("split")) return pl.aerion.mod.features.HeldItem.split() ? "1" : "0";
+		return HudConfig.opt(saved, o.key, o.def);
 	}
 
-	void option(JsonObject mod, Option o) {
-		option(mod, o, m.detail);
+	/** Every option back to its default, shown once something is changed; pressed twice, as it can't be undone. */
+	void resetOptions(JsonObject saved) {
+		List<Option> all = OPTIONS.getOrDefault(m.detail, List.of());
+		if (all.stream().allMatch(o -> valueOf(saved, o, m.detail).equals(o.def))) return;
+		String id = m.detail;
+		boolean sure = id.equals(resetting) && System.currentTimeMillis() - resettingAt < 4000;
+		String label = Lang.tr(sure ? "aerion.opt.resetSure" : "aerion.opt.resetAll");
+		int w = Math.round(Txt.width(label, SMALL)) + 14;
+		m.y += 4;
+		m.smallButton(m.x, m.y, w, 14, label, false, () -> {
+			if (!sure) {
+				resetting = id;
+				resettingAt = System.currentTimeMillis();
+				return;
+			}
+			resetting = null;
+			for (Option o : all) setOption(saved, o.key, o.def);
+			m.touch();
+		});
+		m.y += 18;
 	}
 
 	void option(JsonObject mod, Option o, String owner) {
-		// A module's own wording when it has one, else the shared one ("Text format", "Color by value").
-		String own = Lang.get("aerion.opt." + owner + "." + o.key);
-		String label = own != null ? own : Lang.tr("aerion.opt." + o.key);
+		String label = MenuNav.optionLabel(owner, o);
 		if (owner.equals("wheel") && o.key.startsWith("slot")) {
 			wheelSlot(mod, o, label);
 			return;
 		}
-		String value = HudConfig.opt(mod, o.key, o.def);
+		String value = valueOf(mod, o, owner);
 		if (owner.equals("menus") && o.key.equals("layout") && value.equals("new")) value = "live";
 		if (o.isToggle()) {
 			m.toggle(label, "1".equals(value), v -> setOption(mod, o.key, v ? "1" : "0"));
