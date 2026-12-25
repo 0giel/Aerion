@@ -57,11 +57,13 @@
   let menu = $state<{ inst: Instance; x: number; y: number } | null>(null);
   function openMenu(e: MouseEvent, inst: Instance) {
     e.preventDefault();
+    // Opened with the keyboard there is no pointer: put it under the control instead.
+    const at = e.clientX || e.clientY ? null : (e.currentTarget as Element).getBoundingClientRect();
     // Keep the menu inside the window.
     menu = {
       inst,
-      x: Math.min(e.clientX, window.innerWidth - 232),
-      y: Math.min(e.clientY, window.innerHeight - 300),
+      x: Math.min(at?.left ?? e.clientX, window.innerWidth - 232),
+      y: Math.min(at?.bottom ?? e.clientY, window.innerHeight - 300),
     };
   }
   async function run(fn: () => Promise<unknown>, success?: string) {

@@ -308,6 +308,17 @@
   :global([data-spring="on"]) .brand:hover .logo {
     transform: rotate(-12deg) scale(1.18);
   }
+  /* New layout (test): the window's row no longer grows with a long side menu, so its lists
+     scroll and everything else (the account button above all) keeps its size. */
+  :global([data-layout="new"]:is([data-sidebar="left"], [data-sidebar="right"])) .nav > * {
+    flex-shrink: 0;
+  }
+  :global([data-layout="new"]:is([data-sidebar="left"], [data-sidebar="right"])) .nav > :is(.items, .favs) {
+    flex-shrink: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+  }
   .items {
     display: flex;
     flex-direction: column;

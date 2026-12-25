@@ -25,88 +25,95 @@
   }
 </script>
 
-<div class="split">
-  <ul class="list">
-    {#each list as i (i.id)}
-      <li>
-        <button
-          class="entry"
-          aria-pressed={i.id === inst?.id}
-          onclick={() => (chosen = i.id)}
-          ondblclick={() => open(i)}
-          oncontextmenu={(e) => {
-            chosen = i.id;
-            onmenu(e, i);
-          }}
-        >
-          <InstanceIcon name={i.name} loader={i.loader} icon={i.icon} id={i.id} size={38} />
-          <span class="text">
-            <span class="truncate strong">{i.name}</span>
-            <span class="truncate sub">{instanceVersionLabel(i)}</span>
-          </span>
-          {#if app.contentUpdates[i.id]}<span
-              class="badge success"
-              title={t("instances.modUpdates", { n: app.contentUpdates[i.id] })}
-              ><Icon name="arrowUp" size={11} />{app.contentUpdates[i.id]}</span
-            >{/if}
-          {#if app.running[i.id]}<span class="live"></span>{/if}
-          {#if i.favorite}<span class="fav"><Icon name="star" size={13} /></span>{/if}
-        </button>
-      </li>
-    {/each}
-  </ul>
+<div class="wrap-split">
+  <div class="split">
+    <ul class="list">
+      {#each list as i (i.id)}
+        <li>
+          <button
+            class="entry"
+            aria-pressed={i.id === inst?.id}
+            onclick={() => (chosen = i.id)}
+            ondblclick={() => open(i)}
+            oncontextmenu={(e) => {
+              chosen = i.id;
+              onmenu(e, i);
+            }}
+          >
+            <InstanceIcon name={i.name} loader={i.loader} icon={i.icon} id={i.id} size={38} />
+            <span class="text">
+              <span class="truncate strong">{i.name}</span>
+              <span class="truncate sub">{instanceVersionLabel(i)}</span>
+            </span>
+            {#if app.contentUpdates[i.id]}<span
+                class="badge success"
+                title={t("instances.modUpdates", { n: app.contentUpdates[i.id] })}
+                ><Icon name="arrowUp" size={11} />{app.contentUpdates[i.id]}</span
+              >{/if}
+            {#if app.running[i.id]}<span class="live"></span>{/if}
+            {#if i.favorite}<span class="fav"><Icon name="star" size={13} /></span>{/if}
+          </button>
+        </li>
+      {/each}
+    </ul>
 
-  {#if inst}
-    <section class="detail card" aria-label={inst.name}>
-      <div class="island" aria-hidden="true"><SkyIsland scale={2.75} {biome} /></div>
-      <div class="title">
-        <InstanceIcon name={inst.name} loader={inst.loader} icon={inst.icon} id={inst.id} size={52} />
-        <div class="text">
-          <h2>{inst.name}</h2>
-          <span class="sub">{instanceVersionLabel(inst)}</span>
+    {#if inst}
+      <section class="detail card" aria-label={inst.name}>
+        <div class="island" aria-hidden="true"><SkyIsland scale={2.75} {biome} /></div>
+        <div class="title">
+          <InstanceIcon name={inst.name} loader={inst.loader} icon={inst.icon} id={inst.id} size={52} />
+          <div class="text">
+            <h2>{inst.name}</h2>
+            <span class="sub">{instanceVersionLabel(inst)}</span>
+          </div>
         </div>
-      </div>
-      <div class="facts">
-        <span><Icon name="clock" size={14} />{formatRelative(inst.lastPlayed)}</span>
-        {#if inst.playTimeSecs}<span>{formatPlayTime(inst.playTimeSecs)}</span>{/if}
-        {#if inst.group}<span class="badge">{inst.group}</span>{/if}
-      </div>
-      <div class="buttons">
-        <button
-          class="btn play"
-          class:primary={!running}
-          class:danger={running}
-          disabled={busy && !running}
-          onclick={() => (running ? app.stop(inst.id) : app.launch(inst.id))}
-        >
-          <Icon name={running ? "stop" : "play"} size={18} />{running ? t("common.stop") : t("common.play")}
-        </button>
-        <button class="btn" onclick={() => open(inst)}
-          ><Icon name="arrowRight" size={16} />{t("common.open")}</button
-        >
-        <button
-          class="btn"
-          onclick={() =>
-            commands.openFolder({ kind: "gameDir", id: inst.id }).catch((e) => toasts.error(errorMessage(e)))}
-          ><Icon name="folder" size={16} />{t("common.openFolder")}</button
-        >
-        <button
-          class="icon-btn"
-          aria-pressed={inst.favorite}
-          title={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
-          aria-label={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
-          class:on={inst.favorite}
-          onclick={() => app.toggleFavorite(inst.id)}><Icon name="star" size={18} /></button
-        >
-        <button class="btn ghost" aria-haspopup="menu" onclick={(e) => onmenu(e, inst)}
-          >{t("common.more")}<Icon name="chevronDown" size={15} /></button
-        >
-      </div>
-    </section>
-  {/if}
+        <div class="facts">
+          <span><Icon name="clock" size={14} />{formatRelative(inst.lastPlayed)}</span>
+          {#if inst.playTimeSecs}<span>{formatPlayTime(inst.playTimeSecs)}</span>{/if}
+          {#if inst.group}<span class="badge">{inst.group}</span>{/if}
+        </div>
+        <div class="buttons">
+          <button
+            class="btn play"
+            class:primary={!running}
+            class:danger={running}
+            disabled={busy && !running}
+            onclick={() => (running ? app.stop(inst.id) : app.launch(inst.id))}
+          >
+            <Icon name={running ? "stop" : "play"} size={18} />{running ? t("common.stop") : t("common.play")}
+          </button>
+          <button class="btn" onclick={() => open(inst)}
+            ><Icon name="arrowRight" size={16} />{t("common.open")}</button
+          >
+          <button
+            class="btn"
+            onclick={() =>
+              commands
+                .openFolder({ kind: "gameDir", id: inst.id })
+                .catch((e) => toasts.error(errorMessage(e)))}
+            ><Icon name="folder" size={16} />{t("common.openFolder")}</button
+          >
+          <button
+            class="icon-btn"
+            aria-pressed={inst.favorite}
+            title={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
+            aria-label={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
+            class:on={inst.favorite}
+            onclick={() => app.toggleFavorite(inst.id)}><Icon name="star" size={18} /></button
+          >
+          <button class="btn ghost" aria-haspopup="menu" onclick={(e) => onmenu(e, inst)}
+            >{t("common.more")}<Icon name="chevronDown" size={15} /></button
+          >
+        </div>
+      </section>
+    {/if}
+  </div>
 </div>
 
 <style>
+  .wrap-split {
+    container-type: inline-size;
+  }
   .split {
     display: grid;
     grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr);
@@ -228,7 +235,7 @@
       display: none;
     }
   }
-  @media (max-width: 900px) {
+  @container (max-width: 680px) {
     .split {
       grid-template-columns: 1fr;
     }

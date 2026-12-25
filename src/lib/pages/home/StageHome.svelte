@@ -80,6 +80,7 @@
   .stage-home {
     flex: 1;
     min-height: 0;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
@@ -175,16 +176,36 @@
   .customize:focus-visible {
     opacity: 1;
   }
-  @media (max-width: 900px) {
+  /* By the page's own width: a side menu leaves it much less than the window has. The island
+     then gets the room beside the words instead of passing under them. */
+  @container (max-width: 860px) {
+    .words {
+      width: 15rem;
+      padding-left: 0;
+    }
+    .actions {
+      grid-template-columns: 1fr;
+    }
+    .scene {
+      left: 15rem;
+    }
+    .stage-home[data-player="left"] .scene {
+      left: calc(-1 * var(--sp-5));
+      right: 15rem;
+    }
+    .scene :global(.scenery) {
+      --focus: 50% !important;
+    }
+    .stage-home[data-player="hidden"] .words {
+      width: min(25rem, 100%);
+    }
+  }
+  @container (max-width: 560px) {
     .scene {
       display: none;
     }
     .words {
       width: 100%;
-      padding-left: 0;
-    }
-    .sky-area {
-      min-height: 0;
     }
   }
 </style>

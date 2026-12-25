@@ -20,6 +20,22 @@
   // "Customize home" can put the instances after the Play button.
   const stripLast = $derived(strip && ids.indexOf("recent") > ids.indexOf("play"));
 
+  // The chosen instance is what Play starts, so it is kept in sight in a long strip. Only the
+  // strip is moved: `scrollIntoView` would scroll the whole window with it.
+  let stripEl = $state<HTMLElement>();
+  // Its width, so this runs again once the strip has its real size and after a resize.
+  let stripWidth = $state(0);
+  $effect(() => {
+    void current?.id;
+    const chosen = stripEl?.querySelector('[aria-pressed="true"]');
+    if (!stripEl || !chosen || !stripWidth) return;
+    const a = chosen.getBoundingClientRect();
+    const b = stripEl.getBoundingClientRect();
+    // Past the right edge it moves just enough, but never so far that its left side is lost.
+    if (a.left < b.left) stripEl.scrollLeft += a.left - b.left;
+    else if (a.right > b.right) stripEl.scrollLeft += Math.min(a.right - b.right, a.left - b.left);
+  });
+
   /** The wheel moves the strip sideways, so no one has to hunt for its scrollbar. */
   function wheel(e: WheelEvent) {
     const el = e.currentTarget as HTMLElement;
@@ -31,7 +47,13 @@
 
 <div class="dock card" class:bare={!ordered.length}>
   {#if strip && ordered.length}
-    <div class="strip" class:last={stripLast} onwheel={wheel}>
+    <div
+      class="strip"
+      class:last={stripLast}
+      onwheel={wheel}
+      bind:this={stripEl}
+      bind:clientWidth={stripWidth}
+    >
       {#each ordered as i (i.id)}
         <button
           class="pick"
@@ -72,15 +94,18 @@
       onclick={launch.play}
       disabled={launch.starting}
     >
-      {#if launch.starting}
-        <span class="fill" style:width="{(launch.progress() ?? 0) * 100}%" aria-hidden="true"></span>
-        <span class="spinner sm"></span><span class="what">{t("home.starting")}</span>
-      {:else}
-        <Icon name={launch.running ? "stop" : current ? "play" : "plus"} size={22} />
-        <span class="what"
-          >{launch.running ? t("common.stop") : current ? t("common.play") : t("home.createFirst")}</span
-        >
-      {/if}
+      <span class="row-one">
+        {#if launch.starting}
+          <span class="fill" style:width="{(launch.progress() ?? 0) * 100}%" aria-hidden="true"></span>
+          <span class="spinner sm"></span><span class="what">{t("home.starting")}</span>
+        {:else}
+          <Icon name={launch.running ? "stop" : current ? "play" : "plus"} size={22} />
+          <span class="what"
+            >{launch.running ? t("common.stop") : current ? t("common.play") : t("home.createFirst")}</span
+          >
+        {/if}
+      </span>
+      {#if current}<span class="target truncate">{current.name}</span>{/if}
     </button>
     <p class="status" aria-live="polite">
       {#if launch.starting}
@@ -183,9 +208,9 @@
   .play {
     position: relative;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.6rem;
     overflow: hidden;
     min-height: 3.6rem;
     padding: 0.6rem 1rem;
@@ -197,6 +222,18 @@
     font-size: 1.32rem;
     font-weight: 700;
     cursor: pointer;
+  }
+  .row-one {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .target {
+    position: relative;
+    max-width: 100%;
+    font-size: 0.8rem;
+    font-weight: 500;
+    opacity: 0.8;
   }
   .play:hover:not(:disabled) {
     background: var(--c-accent-hover);
@@ -220,7 +257,7 @@
     background: color-mix(in srgb, var(--c-accent) 40%, transparent);
     transition: width var(--dur-slow) var(--ease);
   }
-  .play.launching > :not(.fill) {
+  .row-one > :not(.fill) {
     position: relative;
   }
   .status {
@@ -242,7 +279,7 @@
     border-radius: 50%;
     background: var(--c-success);
   }
-  @media (max-width: 700px) {
+  @container (max-width: 600px) {
     .dock {
       flex-direction: column;
       align-items: stretch;
