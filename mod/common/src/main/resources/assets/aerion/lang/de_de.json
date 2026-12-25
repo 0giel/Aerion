@@ -714,7 +714,6 @@
  "aerion.chat.noAccount": "Der Chat läuft für das im Launcher gewählte Microsoft-Konto.",
  "aerion.chat.otherAccount": "Der Chat läuft für {}, das im Launcher gewählte Konto. Spiele damit, um aus dem Spiel zu schreiben.",
  "aerion.chat.noLauncher": "Der Launcher antwortet nicht. Ist er noch offen?",
- "aerion.chat.online": "Verbunden",
  "aerion.chat.connecting": "Verbinde… Nachrichten warten und gehen später raus",
  "aerion.chat.invites": "Einladungen",
  "aerion.chat.accept": "Annehmen",

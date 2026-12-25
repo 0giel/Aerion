@@ -4,6 +4,7 @@ import static pl.aerion.mod.hud.MenuData.*;
 import static pl.aerion.mod.hud.MenuBase.*;
 
 import java.util.List;
+import java.util.UUID;
 import pl.aerion.mod.Colors;
 import pl.aerion.mod.Draw;
 import pl.aerion.mod.Icons;
@@ -23,9 +24,13 @@ final class ChatTab implements MenuPage {
 		this.m = m;
 	}
 
-	private static final int ERROR = 0xFFFF6B6B, ONLINE = 0xFF5EE0A8, AWAY = 0xFFF5C451;
+	private static final int ERROR = 0xFFFF6B6B, AWAY = 0xFFF5C451;
 	/** Messages shown at first; "Older" shows this many more each time. */
 	private static final int PAGE = 15;
+	/** Messages this close (seconds) share one time under the last. */
+	private static final long RUN_SECONDS = 300;
+	/** A friend's face in the list. */
+	private static final int FACE = 18;
 	/** Longest message typed in the game (the launcher allows more). */
 	static final int MAX_TEXT = 500;
 
@@ -33,6 +38,8 @@ final class ChatTab implements MenuPage {
 	/** The friend whose Block was pressed once (a second press blocks). */
 	private String blocking;
 	private long blockingAt;
+	/** The friend and newest message the talk was last scrolled down for. */
+	private String atEnd;
 
 	@Override
 	public void draw() {
@@ -59,6 +66,7 @@ final class ChatTab implements MenuPage {
 		status();
 		if (GameChat.open() != null) talk(GameChat.open());
 		else {
+			atEnd = null;
 			invites();
 			friends();
 			m.note(Lang.tr("aerion.chat.inLauncher"));
@@ -82,11 +90,11 @@ final class ChatTab implements MenuPage {
 		m.commitField();
 	}
 
-	/** Connected, or "connecting" (what is written then waits and goes later). */
+	/** "Connecting", when not connected (what is written then waits and goes later). */
 	private void status() {
-		boolean on = GameChat.online();
-		Draw.rounded(m.g, m.x + 1, m.y + 3, 5, 5, 2, on ? ONLINE : AWAY);
-		Txt.draw(m.g, Lang.tr(on ? "aerion.chat.online" : "aerion.chat.connecting"), m.x + 10, m.y + 5.5f, SMALL, m.muted);
+		if (GameChat.online()) return;
+		Draw.rounded(m.g, m.x + 1, m.y + 3, 5, 5, 2, AWAY);
+		Txt.draw(m.g, Lang.tr("aerion.chat.connecting"), m.x + 10, m.y + 5.5f, SMALL, m.muted);
 		m.y += 14;
 	}
 
@@ -100,7 +108,8 @@ final class ChatTab implements MenuPage {
 			String yes = Lang.tr("aerion.chat.accept"), no = Lang.tr("aerion.chat.decline");
 			int yw = Math.round(Txt.width(yes, SMALL)) + 14, nw = Math.round(Txt.width(no, SMALL)) + 14;
 			String line = Lang.tr("aerion.chat.wantsFriend").replace("{}", i.name());
-			Txt.draw(m.g, ellipsize(line, m.colW - yw - nw - 12, TEXT), m.x, rowY + ROW / 2f, TEXT, m.text);
+			face(i.uuid(), m.x, rowY + (ROW - 12) / 2, 12);
+			Txt.draw(m.g, ellipsize(line, m.colW - yw - nw - 29, TEXT), m.x + 17, rowY + ROW / 2f, TEXT, m.text);
 			if (!GameChat.busy(i.uuid())) {
 				m.smallButton(right - yw - nw - 4, rowY + 1, yw, 14, yes, true, () -> GameChat.answer(i.uuid(), true));
 				m.smallButton(right - nw, rowY + 1, nw, 14, no, false, () -> GameChat.answer(i.uuid(), false));
@@ -115,26 +124,39 @@ final class ChatTab implements MenuPage {
 		List<GameChat.Friend> list = GameChat.friends();
 		m.beginCard(Lang.tr("aerion.chat.friends"));
 		if (list.isEmpty()) m.note(Lang.tr("aerion.chat.noFriends"));
-		for (GameChat.Friend f : list) {
-			m.beginRow("chatFriend:" + f.uuid());
-			int right = m.x + m.colW, rowY = m.y, rh = ROW + 8;
-			int badge = 0;
-			if (f.unread() > 0) {
-				String n = String.valueOf(f.unread());
-				badge = Math.round(Txt.width(n, SMALL)) + 8;
-				Draw.rounded(m.g, right - badge, rowY + 6, badge, 11, 5, m.accent);
-				Txt.center(m.g, n, right - badge / 2f, rowY + 11.5f, SMALL, m.accentText);
-			}
-			Icons.draw(m.g, "friends", m.x, rowY + 7, 10, f.unread() > 0 ? m.accent : m.muted);
-			int textW = m.colW - 15 - badge - 6;
-			Txt.draw(m.g, ellipsize(f.name(), textW, TEXT), m.x + 15, rowY + 7, TEXT, m.text);
-			String last = f.last() == null ? Lang.tr("aerion.chat.noMessages") : (f.lastMine() ? Lang.tr("aerion.chat.you") + " " : "") + f.last();
-			Txt.draw(m.g, ellipsize(last, textW, SMALL), m.x + 15, rowY + 17, SMALL, m.muted);
-			m.hit(m.x - ROW_IN, rowY, m.colW + 2 * ROW_IN, rh, x -> open(f.uuid()), false);
-			m.y += rh;
-			m.endRow();
-		}
+		for (GameChat.Friend f : list) friendRow(f);
 		m.endCard();
+	}
+
+	private void friendRow(GameChat.Friend f) {
+		m.beginRow("chatFriend:" + f.uuid());
+		int right = m.x + m.colW, rowY = m.y, rh = ROW + 10;
+		if (m.inside(m.x - ROW_IN, rowY, m.colW + 2 * ROW_IN, rh)) Draw.rounded(m.g, m.x - 4, rowY + 1, m.colW + 8, rh - 2, 4, m.control);
+		int badge = 0;
+		if (f.unread() > 0) {
+			String n = String.valueOf(f.unread());
+			badge = Math.max(12, Math.round(Txt.width(n, SMALL)) + 8);
+			Draw.rounded(m.g, right - badge, rowY + (rh - 12) / 2, badge, 12, 6, m.accent);
+			Txt.center(m.g, n, right - badge / 2f, rowY + rh / 2f, SMALL, m.accentText);
+		}
+		face(f.uuid(), m.x, rowY + (rh - FACE) / 2, FACE);
+		int tx = m.x + FACE + 7, textW = right - tx - badge - 6;
+		Txt.draw(m.g, ellipsize(f.name(), textW, TEXT), tx, rowY + rh / 2f - 5, TEXT, m.text);
+		String last = f.last() == null ? Lang.tr("aerion.chat.noMessages") : (f.lastMine() ? Lang.tr("aerion.chat.you") + " " : "") + f.last();
+		Txt.draw(m.g, ellipsize(last, textW, SMALL), tx, rowY + rh / 2f + 6, SMALL, f.unread() > 0 ? m.text : m.muted);
+		m.hit(m.x - ROW_IN, rowY, m.colW + 2 * ROW_IN, rh, x -> open(f.uuid()), false);
+		m.y += rh;
+		m.endRow();
+	}
+
+	/** A player's face; the id comes without dashes. */
+	private void face(String uuid, int x, int y, int size) {
+		try {
+			long high = Long.parseUnsignedLong(uuid.substring(0, 16), 16), low = Long.parseUnsignedLong(uuid.substring(16), 16);
+			m.g.playerFace(new UUID(high, low), x, y, size);
+		} catch (NumberFormatException | IndexOutOfBoundsException e) {
+			Draw.rounded(m.g, x, y, size, size, 2, m.control);
+		}
 	}
 
 	private void open(String uuid) {
@@ -154,7 +176,8 @@ final class ChatTab implements MenuPage {
 			m.commitField();
 			GameChat.closeTalk();
 		});
-		Txt.draw(m.g, ellipsize(name, m.colW - 100, TEXT), m.x + 16, top + 7, TEXT, m.text);
+		face(friend, m.x + 16, top, 14);
+		Txt.draw(m.g, ellipsize(name, m.colW - 118, TEXT), m.x + 35, top + 7, TEXT, m.text);
 		boolean sure = friend.equals(blocking) && System.currentTimeMillis() - blockingAt < 4000;
 		String label = Lang.tr(sure ? "aerion.chat.blockSure" : "aerion.chat.block");
 		int bw = Math.round(Txt.width(label, SMALL)) + 22;
@@ -172,7 +195,8 @@ final class ChatTab implements MenuPage {
 				blockingAt = System.currentTimeMillis();
 			}
 		}, false);
-		m.y += 20;
+		m.g.fill(m.x, top + 19, m.x + m.colW, top + 20, m.line);
+		m.y += 26;
 		if (sure) m.note(Lang.tr("aerion.chat.blockHint").replace("{}", name));
 
 		List<GameChat.Message> all = GameChat.talk();
@@ -184,31 +208,50 @@ final class ChatTab implements MenuPage {
 			m.y += 18;
 		}
 		if (all.isEmpty()) m.note(Lang.tr(GameChat.talkLoading() ? "aerion.chat.loading" : "aerion.chat.empty"));
-		for (int i = from; i < all.size(); i++) bubble(all.get(i));
+		for (int i = from; i < all.size(); i++) bubble(all.get(i), i + 1 == all.size() || !sameRun(all.get(i), all.get(i + 1)));
 		m.y += 4;
 		field(friend, name);
 		m.endCard();
+		follow(friend, all);
+	}
+
+	/**
+	 * Opens a talk at its newest message and follows new ones, the field in view. The menu keeps
+	 * the number within the page's height; scrolled up by hand, it stays until something new.
+	 */
+	private void follow(String friend, List<GameChat.Message> all) {
+		if (all.isEmpty()) return;
+		String newest = friend + "/" + all.get(all.size() - 1).id();
+		if (newest.equals(atEnd)) return;
+		atEnd = newest;
+		m.scroll = Integer.MAX_VALUE / 2;
+	}
+
+	/** Messages of one person written close together: they read as one run, with one time. */
+	private static boolean sameRun(GameChat.Message a, GameChat.Message b) {
+		return a.mine() == b.mine() && a.pending() == b.pending() && Math.abs(b.sent() - a.sent()) <= RUN_SECONDS;
 	}
 
 	/** One message: mine on the right in the accent's tint, theirs on the left. */
-	private void bubble(GameChat.Message msg) {
-		int maxW = Math.round(m.colW * 0.78f), pad = 5;
+	private void bubble(GameChat.Message msg, boolean lastOfRun) {
+		int maxW = Math.round(m.colW * 0.78f), pad = 6;
 		List<String> rows = wrap(msg.text(), maxW - 2 * pad, TEXT);
 		int w = 0;
 		for (String r : rows) w = Math.max(w, Math.round(Txt.width(r, TEXT)));
 		w += 2 * pad;
 		int h = rows.size() * 10 + 6, bx = msg.mine() ? m.x + m.colW - w : m.x;
-		Draw.rounded(m.g, bx, m.y, w, h, 4, msg.mine() ? Colors.mix(m.control, m.accent, 0.3f) : m.control);
+		Draw.rounded(m.g, bx, m.y, w, h, 5, msg.mine() ? Colors.mix(m.control, m.accent, 0.35f) : m.control);
 		int ty = m.y + 8;
 		for (String r : rows) {
 			Txt.draw(m.g, r, bx + pad, ty, TEXT, m.text);
 			ty += 10;
 		}
-		m.y += h + 1;
+		m.y += h + 2;
+		if (!lastOfRun) return;
 		String meta = msg.pending() ? Lang.tr("aerion.chat.waiting") : pl.aerion.mod.features.GameCloud.ago(msg.sent() * 1000);
 		float mw = Txt.width(meta, SMALL);
 		Txt.draw(m.g, meta, msg.mine() ? m.x + m.colW - mw : m.x + 1, m.y + 4, SMALL, m.muted);
-		m.y += 11;
+		m.y += 13;
 	}
 
 	/** The field: Enter or Send sends; a click elsewhere only keeps what was written. */

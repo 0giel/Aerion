@@ -934,7 +934,6 @@ public final class Lang {
 			Map.entry("aerion.chat.noAccount", new String[] {"The chat works for the Microsoft account selected in the launcher.", "Czat działa dla konta Microsoft wybranego w launcherze."}),
 			Map.entry("aerion.chat.otherAccount", new String[] {"The chat runs for {}, the account selected in the launcher. Play with it to write from the game.", "Czat działa na koncie {} wybranym w launcherze. Zagraj nim, żeby pisać z gry."}),
 			Map.entry("aerion.chat.noLauncher", new String[] {"The launcher doesn't answer. Is it still open?", "Launcher nie odpowiada. Czy jest nadal otwarty?"}),
-			Map.entry("aerion.chat.online", new String[] {"Connected", "Połączono"}),
 			Map.entry("aerion.chat.connecting", new String[] {"Connecting… messages wait and go out later", "Łączenie… wiadomości poczekają i wyślą się później"}),
 			Map.entry("aerion.chat.invites", new String[] {"Invites", "Zaproszenia"}),
 			Map.entry("aerion.chat.accept", new String[] {"Accept", "Przyjmij"}),

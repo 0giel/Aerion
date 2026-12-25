@@ -131,6 +131,15 @@ public final class Gfx {
 	public void playerFace(int x, int y, int size) {
 		net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, skin(), x, y, size);
 	}
+
+	private static final java.util.Map<java.util.UUID, java.util.function.Supplier<net.minecraft.client.renderer.PlayerSkinRenderCache.RenderInfo>> SKINS = new java.util.HashMap<>();
+
+	/** Another player's face, as the game draws player heads: the default one until theirs has loaded. */
+	public void playerFace(java.util.UUID player, int x, int y, int size) {
+		var theirs = SKINS.computeIfAbsent(player, id -> Minecraft.getInstance().playerSkinRenderCache()
+				.createLookup(net.minecraft.world.item.component.ResolvableProfile.createUnresolved(id)));
+		net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, theirs.get().playerSkin(), x, y, size);
+	}
 	private static net.minecraft.world.item.ItemStack elytra;
 	private static long elytraTried;
 
