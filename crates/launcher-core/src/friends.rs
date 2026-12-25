@@ -23,6 +23,10 @@ pub struct Friend {
     pub instance_id: Option<String>,
     /// Unix seconds.
     pub added: i64,
+    /// Kept only to remember who a chat invitation went to: not a friend unless the other side
+    /// accepts, so it isn't shown once the invitation is gone.
+    #[serde(default)]
+    pub pending: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -219,6 +223,7 @@ mod tests {
             address: Some("abc.e4mc.link".into()),
             instance_id: None,
             added: 0,
+            pending: false,
         };
         assert!(validate(std::slice::from_ref(&ok)).is_ok());
         let bad = Friend {

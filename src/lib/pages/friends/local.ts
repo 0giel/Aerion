@@ -30,7 +30,13 @@ export async function update(entry: Friend, patch: Partial<Friend>) {
   );
 }
 
-export const entry = (name: string, uuid: string | null = null, skinUrl: string | null = null): Friend => ({
+export const entry = (
+  name: string,
+  uuid: string | null = null,
+  skinUrl: string | null = null,
+  pending = false,
+): Friend => ({
+  pending,
   name,
   uuid,
   skinUrl,
@@ -38,6 +44,30 @@ export const entry = (name: string, uuid: string | null = null, skinUrl: string 
   instanceId: null,
   added: Math.floor(Date.now() / 1000),
 });
+
+/**
+ * With the chat on, "add" is an invitation: the other side has to accept before the two are
+ * friends. The nickname is kept (as pending) so the invitation shows with a name and a face.
+ */
+export async function inviteByName(n: string): Promise<boolean> {
+  try {
+    const p = await commands.lookupPlayer(n);
+    const real = await commands.chatInvite(n);
+    toasts.success(t("chat.invited", { name: real }));
+    if (p && !localFriends().some((f) => f.name.toLowerCase() === p.name.toLowerCase())) {
+      await saveFriends([...localFriends(), entry(p.name, p.uuid, p.skinUrl, true)]);
+    }
+    return true;
+  } catch (e) {
+    toasts.error(errorMessage(e));
+    return false;
+  }
+}
+
+/** Takes someone off the list without asking (their friendship was just ended). */
+export async function forget(f: Friend) {
+  await saveFriends(localFriends().filter((x) => x.name !== f.name));
+}
 
 /** Adds a nickname; false when the player changed their mind about an unknown one. */
 export async function addByName(n: string): Promise<boolean> {

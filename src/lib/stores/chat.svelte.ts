@@ -19,8 +19,24 @@ class Chat {
   /** Bumped on every message event, so an open talk reloads. */
   tick = $state(0);
 
+  /** Invitations already told about. */
+  private invited = new Set<string>();
+
   async refresh() {
     this.state = await commands.chatState().catch(() => this.state);
+    this.tellInvites();
+  }
+
+  private tellInvites() {
+    for (const p of this.state?.lists.incoming ?? []) {
+      if (this.invited.has(p.uuid)) continue;
+      this.invited.add(p.uuid);
+      if (router.page === "friends") continue;
+      toasts.info(t("chat.invitedYou", { name: this.name(p.uuid) }), {
+        label: t("chat.openTalk"),
+        run: () => router.go("friends"),
+      });
+    }
   }
 
   /** Called once at start; returns the function that stops listening. */

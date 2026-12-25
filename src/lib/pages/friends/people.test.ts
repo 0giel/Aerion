@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Friend_Serialize as Friend } from "../../bindings";
-import { mergePeople, sortPeople } from "./people";
+import { mergePeople, sectionOf, sortPeople } from "./people";
 
 const BEA = "22222222222222222222222222222222";
 const local = (name: string, uuid: string | null): Friend => ({
@@ -10,6 +10,7 @@ const local = (name: string, uuid: string | null): Friend => ({
   address: null,
   instanceId: null,
   added: 0,
+  pending: false,
 });
 const lists = (over: Partial<Parameters<typeof mergePeople>[1] & object> = {}) => ({
   friends: [],
@@ -56,5 +57,17 @@ describe("people on the Friends page", () => {
       (p) => (p.name === "Talk" ? 100 : 0),
     );
     expect(sorted.map((p) => p.name)).toEqual(["Zed", "New", "Host", "Talk", "Ann"]);
+  });
+
+  it("counts an invited person as a friend only once they accept", () => {
+    const invited = { ...local("Bea", BEA), pending: true };
+    const sent = mergePeople([invited], lists({ outgoing: [{ uuid: BEA, name: null }] }));
+    expect([sent[0].name, sectionOf(sent[0])]).toEqual(["Bea", "outgoing"]);
+    const accepted = mergePeople([invited], lists({ friends: [{ uuid: BEA, name: "Bea" }] }));
+    expect(sectionOf(accepted[0])).toBe("friend");
+    // Declined, or the chat switched off: gone, not left behind as a friend.
+    expect(mergePeople([invited], lists())).toEqual([]);
+    expect(mergePeople([invited], null)).toEqual([]);
+    expect(mergePeople([{ ...invited, address: "a.e4mc.link" }], null)).toHaveLength(1);
   });
 });

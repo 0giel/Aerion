@@ -1188,6 +1188,11 @@ export type Friend_Deserialize = {
 	instanceId?: string | null,
 	/**  Unix seconds. */
 	added: number,
+	/**
+	 *  Kept only to remember who a chat invitation went to: not a friend unless the other side
+	 *  accepts, so it isn't shown once the invitation is gone.
+	 */
+	pending?: boolean,
 };
 
 export type Friend_Serialize = {
@@ -1201,6 +1206,11 @@ export type Friend_Serialize = {
 	instanceId: string | null,
 	/**  Unix seconds. */
 	added: number,
+	/**
+	 *  Kept only to remember who a chat invitation went to: not a friend unless the other side
+	 *  accepts, so it isn't shown once the invitation is gone.
+	 */
+	pending: boolean,
 };
 
 export type GalleryImage = GalleryImage_Serialize | GalleryImage_Deserialize;

@@ -15,7 +15,7 @@
   import ChatTalk from "./friends/ChatTalk.svelte";
   import FriendRow from "./friends/FriendRow.svelte";
   import * as local from "./friends/local";
-  import { mergePeople, sortPeople, type Person } from "./friends/people";
+  import { mergePeople, SECTIONS, sectionOf, sortPeople, type Person } from "./friends/people";
 
   const friends = $derived(app.settings?.friends ?? []);
   const server = $derived(!!app.settings?.aerionServer);
@@ -41,16 +41,9 @@
 
   const run = (p: Promise<unknown>) => p.catch((e) => toasts.error(errorMessage(e)));
 
-  async function invite(n: string) {
-    try {
-      const real = await commands.chatInvite(n);
-      toasts.success(t("chat.invited", { name: real }));
-    } catch (e) {
-      toasts.error(errorMessage(e));
-    }
-  }
+  const invite = (n: string) => local.inviteByName(n);
 
-  /** One field: onto the local list, and with the chat on also an invite to it. */
+  /** One field. With the chat off it saves a nickname here; with it on it sends an invitation. */
   async function add(e?: Event) {
     e?.preventDefault();
     const n = name.trim();
@@ -60,15 +53,19 @@
       return;
     }
     const known = people.find((p) => p.name.toLowerCase() === n.toLowerCase());
-    if (known?.local && (!chatOn || known.chat)) {
+    // They asked first: adding them is the yes.
+    if (known?.chat === "incoming") {
+      name = "";
+      await run(commands.chatAccept(known.uuid!));
+      return;
+    }
+    if (known && (!chatOn || known.chat)) {
       toasts.info(t("friends.already", { name: n }));
       return;
     }
     adding = true;
     try {
-      if (!known?.local && !(await local.addByName(n))) return;
-      if (chatOn && !known?.chat) await invite(n);
-      name = "";
+      if (chatOn ? await invite(n) : await local.addByName(n)) name = "";
     } finally {
       adding = false;
     }
@@ -81,7 +78,13 @@
       danger: true,
     });
     if (!ok) return;
-    await run(commands.chatRemove(p.uuid!));
+    try {
+      await commands.chatRemove(p.uuid!);
+    } catch (e) {
+      toasts.error(errorMessage(e));
+      return;
+    }
+    if (p.local) await local.forget(p.local);
     if (chat.open === p.uuid) chat.open = null;
   }
 
@@ -172,13 +175,13 @@
           />
           <button class="btn" class:primary={!talking} disabled={!name.trim() || adding}>
             {#if adding}<span class="spinner sm"></span>{:else}<Icon name="plus" size={15} />{/if}
-            {chatOn && !talking ? t("friends.addInvite") : t("friends.add")}
+            {chatOn ? t("chat.invite") : t("friends.add")}
           </button>
         </form>
 
         {#if chatOn}<ChatBar />{/if}
 
-        {#each people as p (p.key)}
+        {#snippet row(p: Person)}
           {@const f = p.local}
           {@const st = statusOf(p)}
           {@const inst = f ? local.instanceFor(f) : null}
@@ -221,6 +224,15 @@
                     ><Icon name="chat" size={14} />{t("chat.write")}</button
                   >
                 {/if}
+                {#if p.chat === "outgoing"}
+                  <button class="btn sm ghost" onclick={() => run(commands.chatRemove(p.uuid!))}
+                    >{t("chat.cancelInvite")}</button
+                  >
+                {:else if chatOn && !p.chat && f?.uuid}
+                  <button class="btn sm" onclick={() => invite(p.name)}
+                    ><Icon name="plus" size={14} />{t("chat.invite")}</button
+                  >
+                {/if}
                 {#if f?.address}
                   <button
                     class="btn sm"
@@ -228,7 +240,7 @@
                     onclick={() => local.join(f)}
                     title={f.address}><Icon name="play" size={14} />{t("friends.join")}</button
                   >
-                {:else}
+                {:else if !chatOn || p.chat === "friend"}
                   <button class="btn sm ghost" onclick={() => address(p, true)} title={t("friends.pasteHint")}
                     ><Icon name="link" size={14} />{t("friends.paste")}</button
                   >
@@ -274,25 +286,17 @@
                   ><Icon name="refresh" size={14} />{t("friends.refreshSkin")}</button
                 >
               {/if}
-              {#if chatOn && f?.uuid && !p.chat}
-                <button class="btn sm ghost" onclick={() => invite(p.name)}
-                  ><Icon name="chat" size={14} />{t("friends.inviteToChat")}</button
-                >
-              {/if}
               {#if p.chat === "friend"}
                 <button class="btn sm ghost danger" onclick={() => removeFromChat(p)}
                   ><Icon name="x" size={14} />{t("chat.remove")}</button
-                >
-              {:else if p.chat === "outgoing"}
-                <button class="btn sm ghost" onclick={() => run(commands.chatRemove(p.uuid!))}
-                  ><Icon name="x" size={14} />{t("chat.cancelInvite")}</button
                 >
               {:else if p.chat === "blocked"}
                 <button class="btn sm ghost" onclick={() => run(commands.chatBlock(p.uuid!, false))}
                   ><Icon name="block" size={14} />{t("chat.unblock")}</button
                 >
               {/if}
-              {#if f}
+              <!-- A friend or a waiting invitation is ended on the server, above or in the row. -->
+              {#if f && p.chat !== "friend" && p.chat !== "outgoing"}
                 <button class="btn sm ghost danger" onclick={() => local.remove(f)}
                   ><Icon name="trash" size={14} />{t("friends.removeLocal")}</button
                 >
@@ -300,12 +304,24 @@
               {/if}
             {/snippet}
           </FriendRow>
-        {:else}
+        {/snippet}
+
+        {#if !people.length}
           <div class="empty card">
             <Icon name="user" size={32} />
             <p class="muted">{t("friends.empty")}</p>
           </div>
-        {/each}
+        {:else if !chatOn}
+          {#each people as p (p.key)}{@render row(p)}{/each}
+        {:else}
+          {#each SECTIONS as section (section)}
+            {@const here = people.filter((p) => sectionOf(p) === section)}
+            {#if here.length}
+              <h2 class="section-title">{t(`friends.section.${section}`)} · {here.length}</h2>
+              {#each here as p (p.key)}{@render row(p)}{/each}
+            {/if}
+          {/each}
+        {/if}
 
         {#if server && !chatOn}<ChatBar />{/if}
 

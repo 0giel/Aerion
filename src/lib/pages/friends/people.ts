@@ -39,8 +39,16 @@ export function mergePeople(local: Friend[], lists: ChatLists | null): Person[] 
     const known = people.get(plainUuid(id));
     if (known) known.chat = "blocked";
   }
-  return [...people.values()];
+  // Invited once and nothing came of it (declined, taken back, the chat off): not a friend.
+  return [...people.values()].filter((p) => !(p.local?.pending && !p.local.address && isLoose(p)));
 }
+
+const isLoose = (p: Person) => p.chat === null || p.chat === "blocked";
+
+/** The parts of the list while the chat is on, in the page's order. */
+export const SECTIONS = ["incoming", "friend", "outgoing", "saved"] as const;
+export type Section = (typeof SECTIONS)[number];
+export const sectionOf = (p: Person): Section => (p.chat === null || p.chat === "blocked" ? "saved" : p.chat);
 
 /** Invites first, then unread talks, then who is hosting, then the newest talk, then by name. */
 export function sortPeople(
