@@ -443,7 +443,7 @@
   @container (min-width: 740px) {
     .rail .cols {
       display: grid;
-      grid-template-columns: 15rem minmax(0, 1fr);
+      grid-template-columns: 16rem minmax(0, 1fr);
       align-items: start;
       gap: var(--sp-4);
     }
@@ -464,24 +464,33 @@
       gap: var(--sp-3);
       min-width: 0;
     }
+    /* The header as a grid: the name lies on the banner, then badges and facts, then Play with
+       the small actions beside it. Everything starts at the same left edge as the tabs. */
     .rail .head.card {
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: var(--sp-2);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+      column-gap: var(--sp-1);
+      row-gap: var(--sp-2);
       padding: 0;
       border: 0;
       background: none;
       box-shadow: none;
       backdrop-filter: none;
-      text-align: center;
     }
     .rail .cover {
       display: block;
-      flex-basis: 100%;
-      --banner-h: 9rem;
-      --island-top: -0.2rem;
-      --island-right: calc(50% - 50px);
-      --glow-x: 50%;
+      grid-area: 1 / 1 / 2 / -1;
+      --banner-h: 8rem;
+      --island-top: -0.5rem;
+      --island-right: 0.25rem;
+      --glow-x: 70%;
+    }
+    /* Whatever the picture is, the name stands on the card's own colour. */
+    .rail .cover :global(.banner)::after {
+      content: "";
+      position: absolute;
+      inset: 40% 0 0;
+      background: linear-gradient(transparent, var(--c-surface) 92%);
     }
     .rail .head > .icon-btn:first-of-type {
       position: absolute;
@@ -490,34 +499,54 @@
       z-index: 2;
       background: color-mix(in srgb, var(--c-surface) 80%, transparent);
     }
-    /* The icon sits over the banner's lower edge. */
     .rail .icon-edit {
+      grid-area: 1 / 1;
+      align-self: end;
       z-index: 2;
-      margin: -2.6rem auto 0;
+      margin: 0 0 var(--sp-1) var(--sp-1);
+      /* The same icon, smaller. */
+      zoom: 0.72;
     }
     .rail .head > .col {
-      flex-basis: 100%;
+      display: contents;
+    }
+    .rail h1 {
+      grid-area: 1 / 2 / 2 / -1;
+      align-self: end;
+      z-index: 2;
+      margin: 0 0 var(--sp-2) var(--sp-1);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      font-size: 1.2rem;
+      line-height: 1.2;
     }
     .rail .head > .col .row {
-      justify-content: center;
+      grid-area: 2 / 1 / 3 / -1;
+      gap: 0.3rem 0.4rem;
+    }
+    /* The two facts take a line each. */
+    .rail .head > .col .row > span:not(.badge) {
+      flex-basis: 100%;
     }
     .rail .sep {
       display: none;
     }
-    .rail h1 {
-      white-space: normal;
-      overflow-wrap: anywhere;
-      line-height: 1.2;
-    }
     .rail .head > .btn.lg {
-      order: 1;
-      flex-basis: 100%;
+      grid-area: 3 / 1 / 4 / 3;
       justify-content: center;
     }
     .rail .head > .fav,
     .rail .head > .fav ~ .icon-btn,
     .rail .head > .menu-wrap {
-      order: 2;
+      grid-row: 3;
+      align-self: center;
+    }
+    /* Small, so Play gets most of the row. */
+    .rail .head > .fav,
+    .rail .head > .fav ~ .icon-btn,
+    .rail .head > .menu-wrap > .icon-btn {
+      width: 2rem;
+      height: 2rem;
     }
     .rail .tabs {
       flex-direction: column;
@@ -527,6 +556,7 @@
       border-top: 1px solid var(--c-border);
     }
     .rail .tabs button {
+      padding-block: 0.45rem;
       margin: 0;
       border: 0;
       border-radius: var(--r-md);
@@ -540,7 +570,7 @@
       box-shadow: inset 3px 0 0 var(--c-accent);
     }
     /* In a low window a pinned column would hide its own last tabs. */
-    @media (max-height: 720px) {
+    @media (max-height: 600px) {
       .rail .side {
         position: static;
       }
