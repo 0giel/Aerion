@@ -8,6 +8,7 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.hud.HudConfig;
+import pl.aerion.mod.title.RecentPlay;
 
 /**
  * Back onto the server after being disconnected (a restart, a lost connection): a button on the
@@ -30,11 +31,15 @@ public final class Reconnect {
 	public static void tick(Minecraft mc) {
 		ServerData now = mc.player != null && !mc.isLocalServer() ? mc.getCurrentServer() : null;
 		if (now == null) {
+			if (joinedAt != 0) RecentPlay.played(last);
 			joinedAt = 0;
 			return;
 		}
 		if (now != last) last = now;
-		if (joinedAt == 0) joinedAt = System.currentTimeMillis();
+		if (joinedAt == 0) {
+			joinedAt = System.currentTimeMillis();
+			RecentPlay.played(now);
+		}
 		else if (System.currentTimeMillis() - joinedAt > 30_000) autoTries = 0;
 	}
 

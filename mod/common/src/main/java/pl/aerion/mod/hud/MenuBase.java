@@ -601,14 +601,8 @@ abstract class MenuBase extends MenuData {
 	/** The switches on the start page: features turned on and off often. */
 	static final String[] QUICK = {"fullbright", "hitboxes", "zoom", "streamer", "backgroundFps", "chunkBorders"};
 
-	/** How long ago, in words. */
 	static String ago(long at) {
-		long min = Math.max(0, (System.currentTimeMillis() - at) / 60_000);
-		if (min < 1) return Lang.tr("aerion.ago.now");
-		if (min < 60) return Lang.tr("aerion.ago.min").replace("{}", String.valueOf(min));
-		long h = min / 60;
-		if (h < 24) return Lang.tr("aerion.ago.hour").replace("{}", String.valueOf(h));
-		return Lang.tr("aerion.ago.days").replace("{}", String.valueOf(h / 24));
+		return Lang.ago(at);
 	}
 
 	/** The window's opacity (alpha 0..255) from the "Menu opacity" setting. */
@@ -977,15 +971,7 @@ abstract class MenuBase extends MenuData {
 	}
 
 	static String ellipsize(String s, int width, float size) {
-		if (Txt.width(s, size) <= width) return s;
-		String key = s + '\u0000' + width + '\u0000' + size;
-		String cut = CUT.get(key);
-		if (cut != null) return cut;
-		String t = s;
-		while (t.length() > 1 && Txt.width(t + "…", size) > width) t = t.substring(0, t.length() - 1);
-		if (CUT.size() > 4000) CUT.clear();
-		CUT.put(key, t + "…");
-		return t + "…";
+		return Txt.fit(s, width, size);
 	}
 
 	// --- settings of one tile ----------------------------------------------------------------

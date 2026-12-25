@@ -382,6 +382,11 @@ public final class Lang {
 			Map.entry("aerion.look.shown", new String[] {"On the title screen", "Na ekranie głównym"}),
 			Map.entry("aerion.look.realms", new String[] {"Minecraft Realms", "Minecraft Realms"}),
 			Map.entry("aerion.look.icons", new String[] {"Small icons", "Małe ikony"}),
+			Map.entry("aerion.look.recent", new String[] {"\"Continue\" and played before", "„Graj dalej” i ostatnio grane"}),
+			Map.entry("aerion.opt.menus.title", new String[] {"Title screen layout", "Układ ekranu głównego"}),
+			Map.entry("aerion.opt.menus.recent", new String[] {"\"Continue\" and played before", "„Graj dalej” i ostatnio grane"}),
+			Map.entry("aerion.title.continue", new String[] {"Continue", "Graj dalej"}),
+			Map.entry("aerion.title.before", new String[] {"Played before", "Ostatnio grane"}),
 			Map.entry("aerion.look.player", new String[] {"Player and \"Host a world\"", "Postać i „Hostuj świat”"}),
 			Map.entry("aerion.look.splash", new String[] {"Yellow text under the logo", "Żółty napis pod logo"}),
 			Map.entry("aerion.look.blur", new String[] {"Blur", "Rozmycie"}),
@@ -1732,5 +1737,15 @@ public final class Lang {
 	public static String tr(String key) {
 		String t = get(key);
 		return t == null ? key : t;
+	}
+
+	/** How long ago, in words. */
+	public static String ago(long at) {
+		long min = Math.max(0, (System.currentTimeMillis() - at) / 60_000);
+		if (min < 1) return tr("aerion.ago.now");
+		if (min < 60) return tr("aerion.ago.min").replace("{}", String.valueOf(min));
+		long h = min / 60;
+		if (h < 24) return tr("aerion.ago.hour").replace("{}", String.valueOf(h));
+		return h < 48 ? tr("aerion.ago.yesterday") : tr("aerion.ago.days").replace("{}", String.valueOf(h / 24));
 	}
 }

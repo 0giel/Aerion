@@ -119,6 +119,22 @@ public final class Txt {
 		return BODY.supports(s) ? BODY.width(s, size) : Gfx.textWidth(s);
 	}
 
+	/** Texts cut to a width before ({@link #fit}): most are drawn again on the next frame. */
+	private static final java.util.Map<String, String> CUT = new java.util.HashMap<>();
+
+	/** The start of a text that fits the width, with "…" when cut. */
+	public static String fit(String s, int width, float size) {
+		if (width(s, size) <= width) return s;
+		String key = s + '\u0000' + width + '\u0000' + size;
+		String cut = CUT.get(key);
+		if (cut != null) return cut;
+		String t = s;
+		while (t.length() > 1 && width(t + "…", size) > width) t = t.substring(0, t.length() - 1);
+		if (CUT.size() > 4000) CUT.clear();
+		CUT.put(key, t + "…");
+		return t + "…";
+	}
+
 	/** Draw with the capital letters vertically centred on `cy`. */
 	public static void draw(Gfx g, String s, float x, float cy, float size, int argb) {
 		if (BODY.supports(s)) BODY.draw(g, s, x, cy, size, argb);

@@ -83,6 +83,11 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../hud/HudEditor.java` | Layout screen (Right Shift) |
 | `common/.../hud/EditorTour.java` | The four-step tour the first time the layout screen opens |
 | `common/.../hud/AerionMenu.java` | Mods menu: opening, input, the window. Under it, each extending the one before: `MenuData` (sizes, options), `MenuBase` (state, helpers), `MenuControls` (rows, switches, sliders, tiles), `MenuNav` (start page, sidebar, search), `MenuLayouts` (cards and live layouts), `MenuIslands` (the islands layout) |
+| `common/.../title/TitleIsland.java` | Title screen, islands layout: where everything stands |
+| `common/.../title/IslandParts.java` | How that panel and the buttons on it are drawn |
+| `common/.../title/RecentPlay.java` | Worlds and servers played last, and going back to one |
+| `common/.../title/TitleHead.java` | Where the logo and splash go when not in the middle |
+| `common/.../hud/MenuColors.java` | The Aerion menu's colours in the picked look, also for what is drawn outside the menu |
 | `common/.../hud/Option.java` | One setting of a module or feature: its kind, the part it is in and the settings it depends on |
 | `common/.../hud/FeaturePreview.java` | The pictures above some game features' settings |
 | `common/.../hud/IslandSide.java` | Which edge of the screen the islands layout stands at, and the change between them |

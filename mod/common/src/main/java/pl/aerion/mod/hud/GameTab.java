@@ -50,7 +50,7 @@ final class GameTab implements MenuPage {
 				// Only the menu's look is left of its card here: the rest is on the Settings page.
 				m.beginCard(Lang.tr("aerion.sec." + (group.equals("aerionMenu") ? "menuStyle" : group)));
 			}
-			if (!backgroundUses(menus, o.key) || menuSetting(o.key)) continue;
+			if (!backgroundUses(menus, o.key) || menuSetting(o.key) || !o.relevant(OPTIONS.get("menus"), other -> HudConfig.opt(menus, other.key, other.def))) continue;
 			m.moduleTab.option(menus, o, "menus");
 			if (o.key.equals("scene")) shotRows();
 		}

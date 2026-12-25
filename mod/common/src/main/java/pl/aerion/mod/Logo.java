@@ -44,12 +44,14 @@ public final class Logo {
 
 	/** Draw the logo centred in the Minecraft logo's 256×44 box at `top`; false if unavailable. */
 	public static boolean draw(Gfx g, Theme t, int screenWidth, int top, float alpha) {
+		int w = width(40);
+		return draw(g, t, new int[] {(screenWidth - w) / 2, top + 2, w, 40}, alpha);
+	}
+
+	/** The title screen's logo in `box` (x, y, width, height); false if unavailable. */
+	public static boolean draw(Gfx g, Theme t, int[] box, float alpha) {
 		if (!ensureLoaded()) return false;
-		int a = Math.round(alpha * 255);
-		int h = 40;
-		int w = Math.round(h * (float) TEX_W / TEX_H);
-		int x = (screenWidth - w) / 2;
-		int y = top + 2;
+		int a = Math.round(alpha * 255), x = box[0], y = box[1], w = box[2], h = box[3];
 		int ink = Colors.mix(0xFFFFFFFF, t.accent, 0.12f) & 0xFFFFFF;
 		// With animations on the logo floats a little, follows the pointer slightly, and the
 		// sparkle twinkles.

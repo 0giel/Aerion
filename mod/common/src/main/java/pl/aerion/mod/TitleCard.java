@@ -17,12 +17,13 @@ public final class TitleCard {
 
 	/**
 	 * x, y, width, height of the card, the model's height, and 1 when the hint line is shown.
+	 * It stands in the middle of what is right of {@code from}.
 	 * {@code blockers} are the screen's own widgets (x, y, width, height): when one sits in the
 	 * card's way (the small accessibility button beside the buttons), the card ends above it.
 	 */
-	public static int[] place(int width, int height, java.util.List<int[]> blockers) {
+	public static int[] place(int from, int width, int height, java.util.List<int[]> blockers) {
 		int bottom = height - 13;
-		int[] c = place(width, height, bottom);
+		int[] c = place(from, width, height, bottom);
 		for (int i = 0; i < 3 && c != null; i++) {
 			int limit = bottom;
 			for (int[] b : blockers) {
@@ -32,13 +33,13 @@ public final class TitleCard {
 			}
 			if (limit >= bottom) return c;
 			bottom = limit;
-			c = place(width, height, bottom);
+			c = place(from, width, height, bottom);
 		}
 		return c;
 	}
 
-	private static int[] place(int width, int height, int bottom) {
-		int left = width / 2 + 100 + 6, room = width - 4 - left;
+	private static int[] place(int left, int width, int height, int bottom) {
+		int room = width - 4 - left;
 		// From the logo's height down: the splash sits under the logo, so this side is free.
 		int top = 30;
 		// Room down to `bottom` (above the version and copyright lines, or a widget in the way).
@@ -72,8 +73,10 @@ public final class TitleCard {
 		Theme t = AerionClient.theme();
 		int a = Math.round(Math.max(0f, Math.min(1f, alpha)) * 255);
 		if (a <= 4) return;
-		int text = Colors.alpha(t != null ? t.text : 0xFFE9ECF2, a);
-		int muted = Colors.alpha(t != null ? t.textMuted : 0xFFA3A9B6, a);
+		// On the background itself, with no panel: a light theme's dark text couldn't be read there.
+		boolean dark = t != null && !t.light;
+		int text = Colors.alpha(dark ? t.text : 0xFFE9ECF2, a);
+		int muted = Colors.alpha(dark ? t.textMuted : 0xFFC3C8D2, a);
 		int x = c[0], y = c[1], w = c[2];
 		int below = y + PAD + c[4];
 		String name = pl.aerion.mod.features.Streamer.name(Minecraft.getInstance().getUser().getName());
