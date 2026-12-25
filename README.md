@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Friends' chat (test) and new instance pages (1.20, mod 1.26.0):** an optional chat through the
+  Aerion server, in the launcher and in the game; redesigned instance pages with their own banners.
+  Both are off until you switch them on.
 - **Records, your computer, Linux extras (1.19, mod 1.25.0):** a Records card in statistics, a
   computer info card, GameMode/MangoHud switches on Linux; a HUD editor tour in the game.
 - **Search fix (1.18.1, mod 1.24.1):** settings search shows single options again; the game menu

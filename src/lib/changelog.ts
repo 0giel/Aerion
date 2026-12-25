@@ -10,6 +10,23 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.20.0",
+    notes: {
+      pl: [
+        "Czat ze znajomymi (test, domyślnie wyłączony): włącz „Serwer Aeriona” w Ustawienia → Zaawansowane, a potem pisz na stronie Znajomi. Potrzebne konto Microsoft.",
+        "Ten sam przełącznik pozwala wybrać, którą odznakę widzą inni.",
+        "Nowe strony instancji (test, domyślnie wyłączone): Ustawienia → Wygląd → Eksperymentalne. Podgląd obok listy, przyciski w jednym panelu i własny baner każdej instancji.",
+        "Mod Aerion 1.26.0: strona Znajomi w menu gry, gdy czat jest włączony.",
+      ],
+      en: [
+        "Friends' chat (test, off by default): turn on the Aerion server in Settings → Advanced, then write on the Friends page. Needs a Microsoft account.",
+        "The same switch lets you choose which of your badges others see.",
+        "New instance pages (test, off by default): Settings → Appearance → Experimental. A preview beside the list, the buttons in one panel and a banner of your own for each instance.",
+        "Aerion mod 1.26.0: a Friends page in the game menu while the chat is on.",
+      ],
+    },
+  },
+  {
     version: "1.19.0",
     notes: {
       pl: [
