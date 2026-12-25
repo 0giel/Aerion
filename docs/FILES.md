@@ -110,6 +110,24 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/src/test/` | Mod tests without the game (JUnit), run by the mod build |
 | `common/src/main/resources/assets/aerion/` | Generated font and icon images, logo |
 
+## `site` (the web page)
+
+Plain files without a build step; `.github/workflows/pages.yml` publishes them from `main`.
+
+| File | What it is |
+|---|---|
+| `index.html` | The page and its Polish texts (`data-i18n` keys), the icon sprite |
+| `style.css` | Colours (five, the rest is mixed from them), header, buttons, footer; shared by every page |
+| `home.css` | Everything only the home page has |
+| `js/texts.en.js` | English texts by the same keys |
+| `js/page.js` | Loaded first: language, tabs and the tour, pictures by language, `window.Aerion` for the other files |
+| `js/downloads.js` | The newest release from GitHub, the button for the visitor's system |
+| `js/hero.js` | The island by day and by night |
+| `js/hud-demo.js` | The HUD to try; which module shows in which situation is `data-in` in `index.html` |
+| `js/themes.js` | A theme repaints the page; the gallery and its codes |
+| `js/worlds.js` | The example of the cloud next to a world |
+| `assets/shots/<name>-<pl\|en>.webp` | Pictures of the launcher and the game, 1280×800 |
+
 ## `scripts`
 
 | File | What it does |

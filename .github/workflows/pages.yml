@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      # Browsers keep style.css and app.js for 10 minutes; a new address for every deployment keeps
+      # Browsers keep the styles and scripts for 10 minutes; a new address for every deployment keeps
       # them in step with the page.
       - name: Give the page's files a new address
         run: sed -i "s/?v=dev/?v=${GITHUB_SHA::8}/g" site/*.html
