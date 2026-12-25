@@ -4,9 +4,9 @@
   // each places it and says how tall it is.
   import type { Snippet } from "svelte";
   import Icon from "../../components/Icon.svelte";
-  import SkyIsland, { biomeFor, type Biome } from "../../components/SkyIsland.svelte";
   import BannerPicker from "./BannerPicker.svelte";
-  import { bannerUrl, type Instance } from "../../api";
+  import InstanceArt from "./InstanceArt.svelte";
+  import type { Instance } from "../../api";
   import { t } from "../../i18n/index.svelte";
 
   let {
@@ -24,22 +24,11 @@
     children?: Snippet;
   } = $props();
 
-  const biome = $derived<Biome>((inst.island as Biome | null) ?? biomeFor(inst.name));
   let picking = $state(false);
-  // A screenshot deleted since it was chosen: back to the island.
-  let broken = $state<string>();
-  const picture = $derived.by(() => {
-    const url = bannerUrl(inst.id, inst.banner);
-    return url === broken ? undefined : url;
-  });
 </script>
 
-<div class="banner" class:picture={!!picture}>
-  {#if picture}
-    <img class="art" src={picture} alt="" onerror={() => (broken = picture)} />
-  {:else}
-    <div class="island" aria-hidden="true"><SkyIsland {scale} {biome} /></div>
-  {/if}
+<div class="banner">
+  <InstanceArt {inst} {scale} />
   <button
     class="icon-btn sm change {corner}"
     title={t("instance.banner.change")}
@@ -60,25 +49,6 @@
     height: var(--banner-h, 14rem);
     overflow: hidden;
     border-radius: var(--r-md);
-    background:
-      radial-gradient(
-        closest-side at var(--glow-x, 72%) 50%,
-        color-mix(in srgb, var(--c-accent) 30%, transparent),
-        transparent
-      ),
-      linear-gradient(color-mix(in srgb, var(--c-accent) 16%, var(--c-surface-2)), var(--c-surface-2));
-  }
-  .island {
-    position: absolute;
-    top: var(--island-top, -1.1rem);
-    right: var(--island-right, var(--sp-4));
-  }
-  .art {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
   }
   .change {
     position: absolute;

@@ -101,6 +101,10 @@ pub struct LayoutPrefs {
     /// The new layout on trial: the instances as a list beside a preview, and new page headers.
     /// Off by default.
     pub new_layout: bool,
+    /// How the pages are laid out: `classic`, `instances` (the instances page above) or `sky` (the
+    /// second layout on trial: the game to play and Play beside the menu on every page, instances
+    /// as islands). Empty: settings saved before it existed, `new_layout` says which.
+    pub page_style: String,
     /// The background follows the mouse a little (only while effects run and lite mode is off).
     pub bg_parallax: bool,
     /// The system's window title bar in place of Aerion's own.
@@ -134,6 +138,7 @@ impl Default for LayoutPrefs {
             nav_arrangement: "look".into(),
             home_scene: "both".into(),
             new_layout: false,
+            page_style: String::new(),
             bg_parallax: true,
             system_title_bar: false,
             ui_scale: 0,

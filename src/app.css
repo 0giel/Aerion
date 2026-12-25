@@ -849,18 +849,18 @@ body.reordering * {
   min-height: var(--control-h);
 }
 
-/* The layout on trial (Settings → Appearance): page titles carry the accent block and a rule
+/* The first layout on trial (Settings → Appearance → Pages; the second is sky.css): page titles carry the accent block and a rule
    under the header, so every page reads as part of it. */
-:root[data-layout="new"] .page-header {
+:root[data-pages="instances"] .page-header {
   padding-bottom: var(--sp-3);
   border-bottom: 1px solid var(--c-border);
 }
-:root[data-layout="new"] .page-header h1 {
+:root[data-pages="instances"] .page-header h1 {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
 }
-:root[data-layout="new"] .page-header h1::before {
+:root[data-pages="instances"] .page-header h1::before {
   content: "";
   flex: none;
   width: 0.7em;

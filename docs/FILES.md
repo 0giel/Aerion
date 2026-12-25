@@ -55,6 +55,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | Path | What it does |
 |---|---|
 | `App.svelte`, `app.css` | Shell and shared styles |
+| `sky.css`, `lib/pages/sky/*`, `PlayDock.svelte` | The "Islands" page layout (test): window grid, instances stage, dock |
 | `lib/bindings.ts` | Generated from Rust; don't edit by hand |
 | `lib/api.ts` | Type aliases and small helpers over the bindings |
 | `lib/changelog.ts` | "What's new" entries |

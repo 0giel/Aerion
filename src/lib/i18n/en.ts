@@ -158,6 +158,14 @@ const en = {
     playTimeMinutes: "{m} min",
     hours: "{n} h",
   },
+  sky: {
+    inGame: "In game",
+    inGameFor: "In game for {time}",
+    openInstance: "Open {name}",
+    jumpIn: "Jump right in",
+    playHere: "Play right here: {name}",
+    server: "Server",
+  },
   home: {
     greeting: "Welcome back, {name}",
     welcomeBack: "Welcome back",
@@ -960,9 +968,10 @@ const en = {
       cardStyle: "Card shape",
       parallax: "Background follows the mouse",
       parallaxHint: "Slightly, only while animations run.",
-      newLayout: "New instances page (test)",
-      newLayoutHint:
-        "Instances as a list with a preview of the chosen one, and on an instance's page the tabs in a column at the side. New page headers too.",
+      pages: "Page layout",
+      pagesHint:
+        '"Islands" is the newest trial: Play on every page beside the menu, instances as islands and lighter pages. "List" is the one before.',
+      pageStyles: { classic: "Classic", instances: "List (test)", sky: "Islands (test)" },
       systemTitleBar: "System title bar",
       systemTitleBarHint: "The system's usual bar instead of Aerion's.",
       scale: "Interface size",

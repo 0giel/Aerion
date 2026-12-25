@@ -173,6 +173,11 @@ export const commands = {
 	/**  Launch an instance straight into a multiplayer server (Quick Play). */
 	joinServer: (id: string, address: string) => __TAURI_INVOKE<string>("join_server", { id, address }),
 	/**
+	 *  Starts the game straight into one of the instance's worlds (Quick Play, 1.20 and newer; an older
+	 *  game opens its main menu).
+	 */
+	joinWorld: (id: string, folder: string) => __TAURI_INVOKE<string>("join_world", { id, folder }),
+	/**
 	 *  Restart a running instance and come back where the player was (the world or the server):
 	 *  the Aerion mod notes the place and closes the game the normal way, saving the world, then
 	 *  the game starts again straight into it (Quick Play). A game that doesn't answer (no Aerion
@@ -2333,6 +2338,12 @@ export type LayoutPrefs_Deserialize = {
 	 *  Off by default.
 	 */
 	newLayout?: boolean,
+	/**
+	 *  How the pages are laid out: `classic`, `instances` (the instances page above) or `sky` (the
+	 *  second layout on trial: the game to play and Play beside the menu on every page, instances
+	 *  as islands). Empty: settings saved before it existed, `new_layout` says which.
+	 */
+	pageStyle?: string,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax?: boolean,
 	/**  The system's window title bar in place of Aerion's own. */
@@ -2416,6 +2427,12 @@ export type LayoutPrefs_Serialize = {
 	 *  Off by default.
 	 */
 	newLayout: boolean,
+	/**
+	 *  How the pages are laid out: `classic`, `instances` (the instances page above) or `sky` (the
+	 *  second layout on trial: the game to play and Play beside the menu on every page, instances
+	 *  as islands). Empty: settings saved before it existed, `new_layout` says which.
+	 */
+	pageStyle: string,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax: boolean,
 	/**  The system's window title bar in place of Aerion's own. */

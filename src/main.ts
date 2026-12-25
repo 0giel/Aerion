@@ -1,4 +1,5 @@
 import "./app.css";
+import "./sky.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import { themes } from "./lib/theme/engine.svelte";

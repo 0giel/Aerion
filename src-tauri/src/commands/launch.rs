@@ -75,6 +75,20 @@ pub async fn join_server(
     start_launch(&app, &state, id, None, Some(Join::Server(address))).await
 }
 
+/// Starts the game straight into one of the instance's worlds (Quick Play, 1.20 and newer; an older
+/// game opens its main menu).
+#[tauri::command]
+#[specta::specta]
+pub async fn join_world(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    folder: String,
+) -> CmdResult<String> {
+    launcher_core::util::fs::safe_file_name(&folder)?;
+    start_launch(&app, &state, id, None, Some(Join::World(folder))).await
+}
+
 pub async fn start_launch(
     app: &AppHandle,
     state: &AppState,

@@ -92,7 +92,7 @@
   .panel {
     position: fixed;
     right: 1rem;
-    bottom: 1rem;
+    bottom: calc(1rem + var(--dock-h, 0px));
     z-index: 90;
     width: min(22rem, calc(100vw - 2rem));
     background: var(--c-surface);

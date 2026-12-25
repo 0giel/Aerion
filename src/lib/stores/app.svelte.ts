@@ -36,6 +36,11 @@ export const ACCOUNT_HELP = new Set([
   "auth.invalidAppRegistration",
 ]);
 
+/** Where a start goes: a world's folder or a server's address. */
+export interface Destination {
+  world?: string;
+  server?: string;
+}
 class AppStore {
   ready = $state(false);
   fatal = $state<string | null>(null);
@@ -310,7 +315,8 @@ class AppStore {
     );
   }
 
-  async launch(id: string) {
+  /** Starts an instance; with `into`, straight into one of its worlds or a server. */
+  async launch(id: string, into?: Destination) {
     // No account at all: explain before starting anything.
     if (!this.selectedAccount) {
       ui.accountHelp = "auth.noAccount";
@@ -332,7 +338,9 @@ class AppStore {
       if (choice !== "confirm") return;
     }
     try {
-      await commands.launchInstance(id, null);
+      if (into?.world) await commands.joinWorld(id, into.world);
+      else if (into?.server) await commands.joinServer(id, into.server);
+      else await commands.launchInstance(id, null);
     } catch (e) {
       const code = (e as { code?: string })?.code ?? "";
       if (ACCOUNT_HELP.has(code)) ui.accountHelp = code;

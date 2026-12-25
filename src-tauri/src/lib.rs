@@ -105,6 +105,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             instances::list_game_dir,
             launch::launch_instance,
             launch::join_server,
+            launch::join_world,
             launch::restart_instance,
             launch::mods_changed_while_running,
             launch::stop_instance,

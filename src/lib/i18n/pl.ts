@@ -172,6 +172,14 @@ const pl: Dict = {
     playTimeMinutes: "{m} min",
     hours: "{n} godz.",
   },
+  sky: {
+    inGame: "W grze",
+    inGameFor: "W grze od {time}",
+    openInstance: "Otwórz {name}",
+    jumpIn: "Wskocz od razu",
+    playHere: "Graj od razu tutaj: {name}",
+    server: "Serwer",
+  },
   home: {
     greeting: "Witaj ponownie, {name}",
     welcomeBack: "Witaj ponownie",
@@ -1018,9 +1026,10 @@ const pl: Dict = {
       cardStyle: "Kształt kart",
       parallax: "Tło porusza się za myszką",
       parallaxHint: "Lekko, tylko gdy działają animacje.",
-      newLayout: "Nowe instancje (test)",
-      newLayoutHint:
-        "Instancje jako lista z podglądem wybranej, a na stronie instancji zakładki w kolumnie z boku. Do tego nowe nagłówki stron.",
+      pages: "Układ stron",
+      pagesHint:
+        "„Wyspy” to najnowsza wersja testowa: przycisk Graj na każdej stronie obok menu, instancje jako wyspy i lżejsze strony. „Lista” to poprzednia.",
+      pageStyles: { classic: "Klasyczny", instances: "Lista (test)", sky: "Wyspy (test)" },
       systemTitleBar: "Pasek systemowy okna",
       systemTitleBarHint: "Zwykły pasek systemu zamiast paska Aerion.",
       scale: "Skala interfejsu",

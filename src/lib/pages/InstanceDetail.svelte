@@ -6,6 +6,7 @@
   import BisectCard from "../components/BisectCard.svelte";
   import LogView from "../components/LogView.svelte";
   import InstanceBanner from "./instance/InstanceBanner.svelte";
+  import InstanceRail, { TABS, type Tab } from "./sky/InstanceRail.svelte";
   import ContentTab from "./instance/ContentTab.svelte";
   import SettingsTab from "./instance/SettingsTab.svelte";
   import ExportModal from "./instance/ExportModal.svelte";
@@ -26,7 +27,8 @@
   import { formatPlayTime, formatRelative, t } from "../i18n/index.svelte";
 
   const id = router.params.id ?? "";
-  type Tab = "content" | "worlds" | "screenshots" | "schematics" | "servers" | "settings" | "logs";
+  const rail = $derived(layout.pageStyle === "instances");
+  const sky = $derived(layout.pageStyle === "sky");
   let tab = $state<Tab>((router.params.tab as Tab) ?? "content");
   let menuOpen = $state(false);
   let exportOpen = $state(false);
@@ -128,7 +130,41 @@
   }
 </script>
 
-<div class="page detail" class:rail={layout.newLayout}>
+{#snippet more()}
+  <div class="menu-wrap">
+    <button
+      class="icon-btn"
+      aria-label={t("common.more")}
+      aria-expanded={menuOpen}
+      onclick={() => (menuOpen = !menuOpen)}><Icon name="more" /></button
+    >
+    {#if menuOpen}
+      <div class="menu card raised" role="menu">
+        <button role="menuitem" onclick={() => ((menuOpen = false), (upgradeOpen = true))}
+          ><Icon name="upload" size={16} />{t("instance.upgrade.menu")}</button
+        >
+        <button role="menuitem" onclick={clone}><Icon name="copy" size={16} />{t("instances.clone")}</button>
+        <button role="menuitem" onclick={() => ((menuOpen = false), (exportOpen = true))}
+          ><Icon name="upload" size={16} />{t("common.export")}</button
+        >
+        <button
+          role="menuitem"
+          onclick={() => act(() => commands.createShortcut(id), t("instances.shortcutCreated"))}
+          ><Icon name="link" size={16} />{t("instances.shortcut")}</button
+        >
+        <button role="menuitem" onclick={() => act(() => commands.verifyInstance(id))}
+          ><Icon name="wrench" size={16} />{t("instances.verify")}</button
+        >
+        <hr class="divider" />
+        <button role="menuitem" class="danger-text" onclick={remove}
+          ><Icon name="trash" size={16} />{t("common.delete")}</button
+        >
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
+<div class="page detail" class:rail class:sky>
   {#if !inst}
     <div class="empty">
       <p>{t("instance.notFound")}</p>
@@ -137,115 +173,96 @@
   {:else}
     <!-- The wrappers only count in the new layout ("rail"): otherwise they lay out as if absent. -->
     <div class="cols">
-      <div class="side" class:card={layout.newLayout}>
-        <header class="head card">
-          {#if layout.newLayout}
-            <div class="cover"><InstanceBanner {inst} scale={1.25} corner="right" /></div>
-          {/if}
-          <button class="icon-btn" onclick={() => router.back()} aria-label={t("common.back")}
-            ><Icon name="arrowLeft" /></button
-          >
-          <button
-            class="icon-edit"
-            title={t("instance.changeIcon")}
-            aria-label={t("instance.changeIcon")}
-            onclick={editIcon}
-            ><InstanceIcon
-              name={inst.name}
-              loader={inst.loader}
-              icon={inst.icon}
-              id={inst.id}
-              size={58}
-            /><span class="pen"><Icon name="pencil" size={13} /></span></button
-          >
-          <div class="col gap-1 grow" style="min-width:0">
-            <h1 class="truncate">{inst.name}</h1>
-            <div class="row wrap small muted">
-              <span class="badge accent">{instanceVersionLabel(inst, true)}</span>
-              {#if newerRelease}<button class="badge newer" onclick={() => (upgradeOpen = true)}
-                  ><Icon name="upload" size={12} />{t("instance.upgrade.available", {
-                    version: newerRelease,
-                  })}</button
-                >{/if}
-              {#if inst.modpack}<span class="badge"
-                  >{t("instances.modpack", { name: inst.modpack.name })}</span
-                >{/if}
-              {#if inst.group}<span class="badge">{inst.group}</span>{/if}
-              <span>{t("instances.lastPlayed")}: {formatRelative(inst.lastPlayed)}</span>
-              {#if inst.playTimeSecs}<span
-                  ><span class="sep">·&nbsp;</span>{t("instances.playTime")}: {formatPlayTime(
-                    inst.playTimeSecs,
-                  )}</span
-                >{/if}
+      {#if sky}
+        <InstanceRail
+          {inst}
+          bind:tab
+          newer={newerRelease}
+          {more}
+          onupgrade={() => (upgradeOpen = true)}
+          onfolder={() => act(() => commands.openFolder({ kind: "gameDir", id }))}
+        />
+      {:else}
+        <div class="side" class:card={rail}>
+          <header class="head card">
+            {#if rail}
+              <div class="cover"><InstanceBanner {inst} scale={1.25} corner="right" /></div>
+            {/if}
+            <button class="icon-btn" onclick={() => router.back()} aria-label={t("common.back")}
+              ><Icon name="arrowLeft" /></button
+            >
+            <button
+              class="icon-edit"
+              title={t("instance.changeIcon")}
+              aria-label={t("instance.changeIcon")}
+              onclick={editIcon}
+              ><InstanceIcon
+                name={inst.name}
+                loader={inst.loader}
+                icon={inst.icon}
+                id={inst.id}
+                size={58}
+              /><span class="pen"><Icon name="pencil" size={13} /></span></button
+            >
+            <div class="col gap-1 grow" style="min-width:0">
+              <h1 class="truncate">{inst.name}</h1>
+              <div class="row wrap small muted">
+                <span class="badge accent">{instanceVersionLabel(inst, true)}</span>
+                {#if newerRelease}<button class="badge newer" onclick={() => (upgradeOpen = true)}
+                    ><Icon name="upload" size={12} />{t("instance.upgrade.available", {
+                      version: newerRelease,
+                    })}</button
+                  >{/if}
+                {#if inst.modpack}<span class="badge"
+                    >{t("instances.modpack", { name: inst.modpack.name })}</span
+                  >{/if}
+                {#if inst.group}<span class="badge">{inst.group}</span>{/if}
+                <span>{t("instances.lastPlayed")}: {formatRelative(inst.lastPlayed)}</span>
+                {#if inst.playTimeSecs}<span
+                    ><span class="sep">·&nbsp;</span>{t("instances.playTime")}: {formatPlayTime(
+                      inst.playTimeSecs,
+                    )}</span
+                  >{/if}
+              </div>
             </div>
-          </div>
-          <button
-            class="icon-btn fav"
-            class:on={inst.favorite}
-            title={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
-            aria-label={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
-            aria-pressed={inst.favorite}
-            onclick={() => app.toggleFavorite(id)}><Icon name="star" /></button
-          >
-          <button
-            class="icon-btn"
-            title={t("common.openFolder")}
-            aria-label={t("common.openFolder")}
-            onclick={() => act(() => commands.openFolder({ kind: "gameDir", id }))}
-            ><Icon name="folder" /></button
-          >
-          <div class="menu-wrap">
+            <button
+              class="icon-btn fav"
+              class:on={inst.favorite}
+              title={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
+              aria-label={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
+              aria-pressed={inst.favorite}
+              onclick={() => app.toggleFavorite(id)}><Icon name="star" /></button
+            >
             <button
               class="icon-btn"
-              aria-label={t("common.more")}
-              aria-expanded={menuOpen}
-              onclick={() => (menuOpen = !menuOpen)}><Icon name="more" /></button
+              title={t("common.openFolder")}
+              aria-label={t("common.openFolder")}
+              onclick={() => act(() => commands.openFolder({ kind: "gameDir", id }))}
+              ><Icon name="folder" /></button
             >
-            {#if menuOpen}
-              <div class="menu card raised" role="menu">
-                <button role="menuitem" onclick={() => ((menuOpen = false), (upgradeOpen = true))}
-                  ><Icon name="upload" size={16} />{t("instance.upgrade.menu")}</button
-                >
-                <button role="menuitem" onclick={clone}
-                  ><Icon name="copy" size={16} />{t("instances.clone")}</button
-                >
-                <button role="menuitem" onclick={() => ((menuOpen = false), (exportOpen = true))}
-                  ><Icon name="upload" size={16} />{t("common.export")}</button
-                >
-                <button
-                  role="menuitem"
-                  onclick={() => act(() => commands.createShortcut(id), t("instances.shortcutCreated"))}
-                  ><Icon name="link" size={16} />{t("instances.shortcut")}</button
-                >
-                <button role="menuitem" onclick={() => act(() => commands.verifyInstance(id))}
-                  ><Icon name="wrench" size={16} />{t("instances.verify")}</button
-                >
-                <hr class="divider" />
-                <button role="menuitem" class="danger-text" onclick={remove}
-                  ><Icon name="trash" size={16} />{t("common.delete")}</button
-                >
-              </div>
-            {/if}
-          </div>
-          <button
-            class="btn lg"
-            class:primary={!running}
-            class:danger={running}
-            disabled={!!launchTask && !running}
-            onclick={() => (running ? app.stop(id) : app.launch(id))}
-          >
-            <Icon name={running ? "stop" : "play"} size={18} />{running ? t("common.stop") : t("common.play")}
-          </button>
-        </header>
+            {@render more()}
+            <button
+              class="btn lg"
+              class:primary={!running}
+              class:danger={running}
+              disabled={!!launchTask && !running}
+              onclick={() => (running ? app.stop(id) : app.launch(id))}
+            >
+              <Icon name={running ? "stop" : "play"} size={18} />{running
+                ? t("common.stop")
+                : t("common.play")}
+            </button>
+          </header>
 
-        <div class="tabs" role="tablist">
-          {#each [["content", "instance.tabContent", "layers"], ["worlds", "instance.tabWorlds", "globe"], ["screenshots", "instance.tabScreenshots", "image"], ["schematics", "instance.tabSchematics", "grid"], ["servers", "instance.tabServers", "monitor"], ["settings", "instance.tabSettings", "sliders"], ["logs", "instance.tabLogs", "terminal"]] as [key, label, icon] (key)}
-            <button role="tab" aria-selected={tab === key} onclick={() => (tab = key as Tab)}
-              ><Icon name={icon} size={16} />{t(label)}</button
-            >
-          {/each}
+          <div class="tabs" role="tablist">
+            {#each TABS as [key, label, icon] (key)}
+              <button role="tab" aria-selected={tab === key} onclick={() => (tab = key)}
+                ><Icon name={icon} size={16} />{t(label)}</button
+              >
+            {/each}
+          </div>
         </div>
-      </div>
+      {/if}
       <div class="main">
         {#if launchTask}
           <div class="launch card">
@@ -438,7 +455,39 @@
   .main {
     display: contents;
   }
-  /* The new layout: the instance, Play and its tabs stand in a column that stays in view, the
+  /* The "sky" pages: a column that stays, and beside it the chosen tab with a scroll of its own. */
+  .sky {
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .sky .cols {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: var(--sp-5);
+    min-height: 0;
+  }
+  .sky .cols > :global(*) {
+    min-height: 0;
+    padding-bottom: var(--sp-4);
+    overflow: auto;
+  }
+  .sky .main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    /* The scrollbar beside the content, not over it. */
+    margin-right: calc(-1 * var(--sp-4));
+    padding-right: var(--sp-4);
+  }
+  .sky .menu-wrap > .icon-btn {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+  .sky .logs {
+    height: 100%;
+  }
+  /* The first layout on trial: the instance, Play and its tabs stand in a column that stays in view, the
      chosen tab fills the rest. A narrow page keeps the usual order, one under another. */
   @container (min-width: 740px) {
     .rail .cols {

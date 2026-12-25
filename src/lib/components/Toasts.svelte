@@ -34,7 +34,7 @@
   .toasts {
     position: fixed;
     left: 50%;
-    bottom: 1.25rem;
+    bottom: calc(1.25rem + var(--dock-h, 0px));
     transform: translateX(-50%);
     z-index: 200;
     display: flex;

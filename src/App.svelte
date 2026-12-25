@@ -11,6 +11,7 @@
   import { startUiZoom } from "./lib/uiZoom";
   import Nav from "./lib/components/Nav.svelte";
   import NavClean from "./lib/components/NavClean.svelte";
+  import PlayDock from "./lib/components/PlayDock.svelte";
   import TaskPanel from "./lib/components/TaskPanel.svelte";
   import Toasts from "./lib/components/Toasts.svelte";
   import Dialogs from "./lib/components/Dialogs.svelte";
@@ -183,7 +184,7 @@
     themes.lite = app.settings?.liteMode === true;
     document.documentElement.dataset.lite = themes.lite ? "on" : "off";
     document.documentElement.dataset.cards = layout.cardStyle;
-    document.documentElement.dataset.layout = layout.newLayout ? "new" : "classic";
+    document.documentElement.dataset.pages = layout.pageStyle;
     document.documentElement.dataset.buttons = layout.buttonShape;
     // The menu look reaches the pages too: cards, buttons and fields (app.css, "Menu looks").
     document.documentElement.dataset.look = layout.look;
@@ -325,6 +326,7 @@
     {:else}
       <Nav onpalette={() => (ui.paletteOpen = true)} />
     {/if}
+    {#if layout.pageStyle === "sky"}<PlayDock />{/if}
   {/if}
   <main class="content" id="main">
     {#if app.ready && router.page !== "onboarding" && !app.issues.length}<StatusBar />{/if}

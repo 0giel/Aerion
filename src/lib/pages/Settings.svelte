@@ -391,6 +391,13 @@
       gap: var(--sp-3);
       margin: calc(var(--control-h) + var(--sp-4)) 0 0;
     }
+    /* "Sky" pages: the list starts beside the title and always fits above the dock. */
+    :global(:root[data-pages="sky"]) .toc {
+      margin-top: 0;
+      max-height: calc(100vh - var(--titlebar-h) - var(--dock-h) - var(--sp-5) - var(--sp-2));
+      overflow: auto;
+      scrollbar-width: none;
+    }
     .toc .group {
       flex-direction: column;
       align-items: stretch;

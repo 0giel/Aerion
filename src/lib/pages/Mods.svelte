@@ -9,6 +9,7 @@
   import InstallPlanModal from "./mods/InstallPlanModal.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { app } from "../stores/app.svelte";
+  import { layout } from "../stores/layout.svelte";
   import { router } from "../stores/router.svelte";
   import {
     commands,
@@ -136,6 +137,14 @@
     void search(true);
   });
 
+  const sky = $derived(layout.pageStyle === "sky");
+  // "Sky" pages: two results beside each other where there is room for them.
+  let room = $state(0);
+  const cols = $derived(sky && room > 900 ? 2 : 1);
+  const rows = $derived(
+    Array.from({ length: Math.ceil(hits.length / cols) }, (_, i) => hits.slice(i * cols, (i + 1) * cols)),
+  );
+
   /** Projects being added with the side button right now. */
   let quickBusy = $state.raw<string[]>([]);
   /** A quick install that needs a decision (optional or conflicting mods) goes through the full plan. */
@@ -193,34 +202,114 @@
   }
 </script>
 
-<div class="page mods">
+{#snippet hit(p: ProjectSummary)}
+  {@const isInstalled = installed.has(`${p.provider}:${p.id}`)}
+  <div class="hit-wrap">
+    <button class="hit" onclick={() => (selected = p)}>
+      {#if p.iconUrl}
+        <img src={providerImg(p.provider, p.iconUrl)} alt="" loading="lazy" />
+      {:else}
+        <span class="noimg"><Icon name="package" size={26} /></span>
+      {/if}
+      <span class="col gap-1 grow info">
+        <span class="row title-row">
+          <strong class="truncate">{p.title}</strong>
+          <span class="tiny faint truncate">{t("mods.byAuthor", { author: p.author })}</span>
+        </span>
+        <span class="desc small muted">{p.description}</span>
+        <span class="row tiny faint meta">
+          <span><Icon name="download" size={12} />{formatNumber(p.downloads, true)}</span>
+          {#if p.updated}<span><Icon name="clock" size={12} />{formatRelative(p.updated)}</span>{/if}
+          <span class="badge src {p.provider}">{p.provider === "modrinth" ? "Modrinth" : "CurseForge"}</span>
+          {#if p.alsoOn}<span class="badge"
+              >+ {p.alsoOn.provider === "modrinth" ? "Modrinth" : "CurseForge"}</span
+            >{/if}
+          {#each p.categories.slice(0, 3) as c (c)}<span class="cat">{categoryName(c)}</span>{/each}
+        </span>
+      </span>
+      {#if flagForProject(p.slug, target?.gameVersion)}{@const f = flagForProject(
+          p.slug,
+          target?.gameVersion,
+        )!}<span class="badge warning" title={flagText(f)}
+          ><Icon name="alert" size={12} />{t("flagged.badge")}</span
+        >{/if}
+      {#if isInstalled}<span class="badge success"
+          ><Icon name="check" size={12} />{t("common.installed")}</span
+        >{/if}
+    </button>
+    {#if kind === "modpack" || !isInstalled}
+      <button
+        class="quick btn primary"
+        disabled={quickBusy.includes(`${p.provider}:${p.id}`)}
+        aria-label={kind === "modpack"
+          ? t("mods.installNewInstance")
+          : target
+            ? t("mods.installTo", { name: target.name })
+            : t("mods.pickInstance")}
+        title={kind === "modpack"
+          ? t("mods.installNewInstance")
+          : target
+            ? t("mods.installTo", { name: target.name })
+            : t("mods.pickInstance")}
+        onclick={() => quick(p)}
+      >
+        {#if quickBusy.includes(`${p.provider}:${p.id}`)}<span class="spinner sm"></span>{:else}<Icon
+            name="download"
+            size={18}
+          />{/if}
+      </button>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet targetPick()}
+  <label class="target">
+    <span class="small muted">{t("mods.target")}</span>
+    <select class="select" bind:value={targetId}>
+      <option value="">{t("mods.noTarget")}</option>
+      {#each app.instances as i (i.id)}<option value={i.id}
+          >{i.name}{i.name.includes(i.gameVersion) ? "" : ` (${i.gameVersion})`}</option
+        >{/each}
+    </select>
+  </label>
+{/snippet}
+
+{#snippet sourcePick()}
+  <div class="segmented" role="group" aria-label={t("mods.source")}>
+    <button
+      aria-pressed={effectiveSource === "modrinth"}
+      onclick={() => {
+        source = "modrinth";
+        cfPrompt = false;
+      }}>Modrinth</button
+    >
+    <button aria-pressed={effectiveSource === "curseforge"} onclick={() => pickSource("curseforge")}
+      >CurseForge</button
+    >
+    <button aria-pressed={effectiveSource === "both"} onclick={() => pickSource("both")}
+      >{t("mods.sourceBoth")}</button
+    >
+  </div>
+{/snippet}
+
+<!-- What to look for: chips on a line of their own, or ("sky") one switch beside the title. -->
+{#snippet kindPick()}
+  <div class="kinds" class:segmented={sky} class:row={!sky} class:wrap={!sky} role="tablist">
+    {#each kinds as k (k.kind)}
+      <button class:chip={!sky} role="tab" aria-selected={kind === k.kind} onclick={() => (kind = k.kind)}
+        >{#if !sky}<Icon name={k.icon} size={15} />{/if}{t(k.key)}</button
+      >
+    {/each}
+  </div>
+{/snippet}
+
+<div class="page mods" class:sky>
   <header class="page-header">
     <h1>{t("mods.title")}</h1>
+    {#if sky}{@render kindPick()}{/if}
     <span class="grow"></span>
-    <label class="target">
-      <span class="small muted">{t("mods.target")}</span>
-      <select class="select" bind:value={targetId}>
-        <option value="">{t("mods.noTarget")}</option>
-        {#each app.instances as i (i.id)}<option value={i.id}
-            >{i.name}{i.name.includes(i.gameVersion) ? "" : ` (${i.gameVersion})`}</option
-          >{/each}
-      </select>
-    </label>
-    <div class="segmented" role="group" aria-label={t("mods.source")}>
-      <button
-        aria-pressed={effectiveSource === "modrinth"}
-        onclick={() => {
-          source = "modrinth";
-          cfPrompt = false;
-        }}>Modrinth</button
-      >
-      <button aria-pressed={effectiveSource === "curseforge"} onclick={() => pickSource("curseforge")}
-        >CurseForge</button
-      >
-      <button aria-pressed={effectiveSource === "both"} onclick={() => pickSource("both")}
-        >{t("mods.sourceBoth")}</button
-      >
-    </div>
+    {#if !sky}{@render targetPick()}{/if}
+    {@render sourcePick()}
   </header>
 
   {#if cfPrompt}
@@ -233,13 +322,7 @@
     </div>
   {/if}
 
-  <div class="kinds row wrap" role="tablist">
-    {#each kinds as k (k.kind)}
-      <button class="chip" role="tab" aria-selected={kind === k.kind} onclick={() => (kind = k.kind)}
-        ><Icon name={k.icon} size={15} />{t(k.key)}</button
-      >
-    {/each}
-  </div>
+  {#if !sky}{@render kindPick()}{/if}
 
   <div class="bar row wrap">
     <label class="search grow">
@@ -255,6 +338,7 @@
         aria-label={t("common.search")}
       />
     </label>
+    {#if sky}{@render targetPick()}{/if}
     <select class="select sort" bind:value={sort} aria-label={t("mods.sort")}>
       <option value="relevance">{t("mods.sortRelevance")}</option>
       <option value="downloads">{t("mods.sortDownloads")}</option>
@@ -315,66 +399,11 @@
         <p>{t("mods.noResults")}</p>
       </div>
     {:else}
-      <VirtualList items={hits} rowHeight={100} onend={more}>
-        {#snippet row(p: ProjectSummary)}
-          {@const isInstalled = installed.has(`${p.provider}:${p.id}`)}
-          <div class="hit-wrap">
-            <button class="hit" onclick={() => (selected = p)}>
-              {#if p.iconUrl}
-                <img src={providerImg(p.provider, p.iconUrl)} alt="" loading="lazy" />
-              {:else}
-                <span class="noimg"><Icon name="package" size={26} /></span>
-              {/if}
-              <span class="col gap-1 grow info">
-                <span class="row title-row">
-                  <strong class="truncate">{p.title}</strong>
-                  <span class="tiny faint truncate">{t("mods.byAuthor", { author: p.author })}</span>
-                </span>
-                <span class="desc small muted">{p.description}</span>
-                <span class="row tiny faint meta">
-                  <span><Icon name="download" size={12} />{formatNumber(p.downloads, true)}</span>
-                  {#if p.updated}<span><Icon name="clock" size={12} />{formatRelative(p.updated)}</span>{/if}
-                  <span class="badge src {p.provider}"
-                    >{p.provider === "modrinth" ? "Modrinth" : "CurseForge"}</span
-                  >
-                  {#if p.alsoOn}<span class="badge"
-                      >+ {p.alsoOn.provider === "modrinth" ? "Modrinth" : "CurseForge"}</span
-                    >{/if}
-                  {#each p.categories.slice(0, 3) as c (c)}<span class="cat">{categoryName(c)}</span>{/each}
-                </span>
-              </span>
-              {#if flagForProject(p.slug, target?.gameVersion)}{@const f = flagForProject(
-                  p.slug,
-                  target?.gameVersion,
-                )!}<span class="badge warning" title={flagText(f)}
-                  ><Icon name="alert" size={12} />{t("flagged.badge")}</span
-                >{/if}
-              {#if isInstalled}<span class="badge success"
-                  ><Icon name="check" size={12} />{t("common.installed")}</span
-                >{/if}
-            </button>
-            {#if kind === "modpack" || !isInstalled}
-              <button
-                class="quick btn primary"
-                disabled={quickBusy.includes(`${p.provider}:${p.id}`)}
-                aria-label={kind === "modpack"
-                  ? t("mods.installNewInstance")
-                  : target
-                    ? t("mods.installTo", { name: target.name })
-                    : t("mods.pickInstance")}
-                title={kind === "modpack"
-                  ? t("mods.installNewInstance")
-                  : target
-                    ? t("mods.installTo", { name: target.name })
-                    : t("mods.pickInstance")}
-                onclick={() => quick(p)}
-              >
-                {#if quickBusy.includes(`${p.provider}:${p.id}`)}<span class="spinner sm"></span>{:else}<Icon
-                    name="download"
-                    size={18}
-                  />{/if}
-              </button>
-            {/if}
+      <div class="measure" bind:clientWidth={room}></div>
+      <VirtualList items={rows} rowHeight={100} onend={more}>
+        {#snippet row(pair: ProjectSummary[])}
+          <div class="hits" style:--cols={cols}>
+            {#each pair as p (p.provider + p.id)}{@render hit(p)}{/each}
           </div>
         {/snippet}
       </VirtualList>
@@ -477,6 +506,12 @@
     flex: 1;
     min-height: 0;
   }
+  .hits {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
   .hit-wrap {
     position: relative;
     width: 100%;
@@ -549,12 +584,16 @@
     overflow: hidden;
   }
   .meta {
-    gap: 0.75rem;
-    flex-wrap: nowrap;
+    /* One line; what doesn't fit wraps out of sight as a whole, not cut mid-word. */
+    flex-wrap: wrap;
+    gap: 0.6rem 0.75rem;
+    max-height: 1.4rem;
     overflow: hidden;
   }
   .meta > span {
     display: inline-flex;
+    flex: none;
+    white-space: nowrap;
     align-items: center;
     gap: 0.25rem;
   }
@@ -565,6 +604,23 @@
   .src.curseforge {
     color: var(--c-brand-curseforge);
     background: color-mix(in srgb, var(--c-brand-curseforge) 14%, transparent);
+  }
+  /* "Sky" pages: the sorting beside the search field, plain names instead of coloured badges. */
+  .sky .target .small {
+    display: none;
+  }
+  .sky .target .select {
+    max-width: 14rem;
+  }
+  .sky .hit {
+    border-color: transparent;
+  }
+  .sky .src {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-text-faint);
+    font-weight: 500;
   }
   .more {
     text-align: center;

@@ -529,7 +529,7 @@
                 >{:else}{e.versionNumber ?? e.fileName}{/if} · {formatBytes(e.size)}</span
             >
           </div>
-          <span class="badge" class:accent={!!e.provider}
+          <span class="badge from" class:accent={!!e.provider}
             >{e.provider === "modrinth"
               ? "Modrinth"
               : e.provider === "curseforge"
@@ -757,13 +757,43 @@
     color: var(--c-text);
     background: color-mix(in srgb, var(--c-text) 8%, transparent);
   }
-  /* New layout: the page's one loud button is Play, so the actions here are quieter. */
-  :global([data-layout="new"]) .content .btn.primary {
+  /* "Sky" pages: one sheet with a line between the mods instead of a box around each; what is
+     rarely used stays faint until its row is pointed at. */
+  :global([data-pages="sky"]) .list {
+    gap: 0;
+    padding: 0.25rem 0;
+    border: 1px solid transparent;
+    border-radius: var(--r-lg);
+    background: var(--c-glass);
+  }
+  :global([data-pages="sky"]) li {
+    padding: 0.5rem 0.9rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  :global([data-pages="sky"]) li + li {
+    border-top: 1px solid color-mix(in srgb, var(--c-text) 6%, transparent);
+  }
+  :global([data-pages="sky"]) li:hover {
+    background: var(--c-hover);
+  }
+  :global([data-pages="sky"]) .from {
+    background: none;
+    border-color: transparent;
+    color: var(--c-text-faint);
+    font-weight: 500;
+  }
+  :global([data-pages="sky"]) li:not(:hover):not(:focus-within) > .icon-btn {
+    opacity: 0.35;
+  }
+  /* The layouts on trial: the page's one loud button is Play, so the actions here are quieter. */
+  :global([data-pages]:not([data-pages="classic"])) .content .btn.primary {
     background: var(--c-accent-soft);
     color: var(--c-text);
     box-shadow: none;
   }
-  :global([data-layout="new"]) .content .btn.primary:hover:not(:disabled) {
+  :global([data-pages]:not([data-pages="classic"])) .content .btn.primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--c-accent) 32%, transparent);
   }
 </style>

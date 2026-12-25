@@ -16,6 +16,11 @@ export type NavArrangement = (typeof NAV_ARRANGEMENTS)[number];
 export const HOME_SCENES = ["both", "player", "island"] as const;
 export type HomeScene = (typeof HOME_SCENES)[number];
 
+/** How the pages are laid out: as always, with the first trial's instances page, or the second
+ *  trial ("sky": Play beside the menu on every page, instances as islands; `pages/sky/`, `sky.css`). */
+export const PAGE_STYLES = ["classic", "instances", "sky"] as const;
+export type PageStyle = (typeof PAGE_STYLES)[number];
+
 export interface NavDef {
   id: string;
   page: Page;
@@ -123,7 +128,6 @@ const FLAGS = {
   navLabels: true,
   bgParallax: true,
   systemTitleBar: false,
-  newLayout: false,
 } as const;
 type FlagKey = keyof typeof FLAGS;
 
@@ -208,12 +212,15 @@ class Layout {
   get homeScene(): HomeScene {
     return this.choice("homeScene");
   }
-  /** The layout on trial: instances as a list with a preview, new page headers. */
-  get newLayout(): boolean {
-    return this.flag("newLayout");
+  /** How the pages are laid out. Settings saved before this choice had only `newLayout`. */
+  get pageStyle(): PageStyle {
+    const l = app.settings?.layout;
+    const v = PAGE_STYLES.find((p) => p === l?.pageStyle);
+    return v ?? (l?.newLayout ? "instances" : "classic");
   }
-  setNewLayout(on: boolean) {
-    return this.save({ newLayout: on });
+  setPageStyle(v: PageStyle) {
+    // An older launcher reads `newLayout` only.
+    return this.save({ pageStyle: v, newLayout: v !== "classic" });
   }
   /** The background follows the mouse a little. */
   get bgParallax(): boolean {

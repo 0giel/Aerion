@@ -173,6 +173,14 @@ const de: Dict = {
     playTimeMinutes: "{m} Min.",
     hours: "{n} Std.",
   },
+  sky: {
+    inGame: "Im Spiel",
+    inGameFor: "Im Spiel seit {time}",
+    openInstance: "{name} öffnen",
+    jumpIn: "Direkt loslegen",
+    playHere: "Direkt hier spielen: {name}",
+    server: "Server",
+  },
   home: {
     greeting: "Willkommen zurück, {name}",
     welcomeBack: "Willkommen zurück",
@@ -1040,9 +1048,10 @@ const de: Dict = {
       cardStyle: "Kartenform",
       parallax: "Hintergrund folgt der Maus",
       parallaxHint: "Leicht, nur wenn Animationen laufen.",
-      newLayout: "Neue Instanzen-Seite (Test)",
-      newLayoutHint:
-        "Instanzen als Liste mit Vorschau, auf der Instanzseite die Reiter in einer Spalte am Rand. Dazu neue Seitenüberschriften.",
+      pages: "Seitenlayout",
+      pagesHint:
+        "„Inseln“ ist der neueste Test: Spielen auf jeder Seite neben dem Menü, Instanzen als Inseln und leichtere Seiten. „Liste“ ist der vorige.",
+      pageStyles: { classic: "Klassisch", instances: "Liste (Test)", sky: "Inseln (Test)" },
       systemTitleBar: "System-Titelleiste",
       systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",
       scale: "Größe der Oberfläche",

@@ -5,6 +5,7 @@
   import ImportLaunchersModal from "./ImportLaunchersModal.svelte";
   import PasteCodeModal from "./instance/PasteCodeModal.svelte";
   import InstanceSplit from "./instance/InstanceSplit.svelte";
+  import InstanceShelf from "./sky/InstanceShelf.svelte";
   import { layout } from "../stores/layout.svelte";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
@@ -16,6 +17,7 @@
   import { confirmPack } from "../packCheck";
 
   type Sort = "recent" | "name" | "version" | "created";
+  const sky = $derived(layout.pageStyle === "sky");
   let query = $state("");
   let sort = $state<Sort>("recent");
   let group = $state<string | null>(null);
@@ -112,42 +114,7 @@
   }
 </script>
 
-<div class="page">
-  <header class="page-header">
-    <h1 class="grow">{t("instances.title")}</h1>
-    {#if updatable}
-      <button class="btn" onclick={() => (ui.updateAllOpen = true)}
-        ><Icon name="arrowUp" size={16} />{t("updateAll.button", { n: updatable })}</button
-      >
-    {/if}
-    <!-- Every way in under one button: other launchers, a pack file, a friend's code. -->
-    <div class="menu-wrap">
-      <button
-        class="btn"
-        aria-haspopup="menu"
-        aria-expanded={importOpen}
-        onclick={() => (importOpen = !importOpen)}
-        ><Icon name="download" size={16} />{t("common.import")}</button
-      >
-      {#if importOpen}
-        <div class="menu card raised" role="menu">
-          <button role="menuitem" onclick={() => ((importOpen = false), (pasteOpen = true))}
-            ><Icon name="link" size={16} />{t("instances.paste")}</button
-          >
-          <button role="menuitem" onclick={() => ((importOpen = false), importPack())}
-            ><Icon name="upload" size={16} />{t("instances.import")}</button
-          >
-          <button role="menuitem" onclick={() => ((importOpen = false), (launchersOpen = true))}
-            ><Icon name="download" size={16} />{t("importLaunchers.button")}</button
-          >
-        </div>
-      {/if}
-    </div>
-    <button class="btn primary" onclick={() => (ui.newInstanceOpen = true)}
-      ><Icon name="plus" size={16} />{t("instances.new")}</button
-    >
-  </header>
-
+{#snippet tools()}
   <div class="toolbar row wrap">
     <label class="search">
       <Icon name="search" size={16} />
@@ -186,6 +153,45 @@
       {/each}
     </div>
   {/if}
+{/snippet}
+
+<div class="page">
+  <header class="page-header">
+    <h1 class="grow">{t("instances.title")}</h1>
+    {#if updatable}
+      <button class="btn" onclick={() => (ui.updateAllOpen = true)}
+        ><Icon name="arrowUp" size={16} />{t("updateAll.button", { n: updatable })}</button
+      >
+    {/if}
+    <!-- Every way in under one button: other launchers, a pack file, a friend's code. -->
+    <div class="menu-wrap">
+      <button
+        class="btn"
+        aria-haspopup="menu"
+        aria-expanded={importOpen}
+        onclick={() => (importOpen = !importOpen)}
+        ><Icon name="download" size={16} />{t("common.import")}</button
+      >
+      {#if importOpen}
+        <div class="menu card raised" role="menu">
+          <button role="menuitem" onclick={() => ((importOpen = false), (pasteOpen = true))}
+            ><Icon name="link" size={16} />{t("instances.paste")}</button
+          >
+          <button role="menuitem" onclick={() => ((importOpen = false), importPack())}
+            ><Icon name="upload" size={16} />{t("instances.import")}</button
+          >
+          <button role="menuitem" onclick={() => ((importOpen = false), (launchersOpen = true))}
+            ><Icon name="download" size={16} />{t("importLaunchers.button")}</button
+          >
+        </div>
+      {/if}
+    </div>
+    <button class="btn primary" onclick={() => (ui.newInstanceOpen = true)}
+      ><Icon name="plus" size={16} />{t("instances.new")}</button
+    >
+  </header>
+
+  {#if !sky}{@render tools()}{/if}
 
   {#if !app.instances.length}
     <div class="empty card">
@@ -196,9 +202,11 @@
         ><Icon name="plus" size={16} />{t("instances.new")}</button
       >
     </div>
+  {:else if sky}
+    <InstanceShelf {list} {tools} onmenu={openMenu} />
   {:else if !list.length}
     <div class="empty"><p>{t("instances.noResults")}</p></div>
-  {:else if layout.newLayout}
+  {:else if layout.pageStyle === "instances"}
     <InstanceSplit {list} onmenu={openMenu} />
   {:else}
     <div class="grid">

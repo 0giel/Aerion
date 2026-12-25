@@ -10,6 +10,8 @@
     type ChoiceKey,
     BUTTON_SHAPES,
     NAV_ARRANGEMENTS,
+    PAGE_STYLES,
+    type PageStyle,
   } from "../../stores/layout.svelte";
   import LayoutPreview from "./LayoutPreview.svelte";
   import { dashboards } from "../../stores/dashboards.svelte";
@@ -305,12 +307,13 @@
     onchange={(v) => void layout.setSystemTitleBar(v)}
   />
   <h3 class="set-sub">{t("settings.sub.experimental")}</h3>
-  <Switch
-    label={t("settings.ui.newLayout")}
-    hint={t("settings.ui.newLayoutHint")}
-    checked={layout.newLayout}
-    onchange={(v) => void layout.setNewLayout(v)}
-  />
+  {@render seg(
+    t("settings.ui.pages"),
+    t("settings.ui.pagesHint"),
+    PAGE_STYLES.map((v) => [v, t(`settings.ui.pageStyles.${v}`)]),
+    layout.pageStyle,
+    (v) => void layout.setPageStyle(v as PageStyle),
+  )}
   <div class="col layout-text">
     <span class="label">{t("widgets.settingsTitle")}</span>
     <span class="small muted">{t("widgets.settingsHint")}</span>

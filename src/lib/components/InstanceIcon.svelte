@@ -3,7 +3,7 @@
   // at small sizes than the full mark.
   import cube from "../../assets/cube.svg?raw";
   import { instanceIconUrl, textureUrl, type LoaderKind } from "../api";
-  import { iconTexture } from "../instanceIcons";
+  import { iconTexture, instanceHue } from "../instanceIcons";
 
   let {
     name,
@@ -21,7 +21,7 @@
   } = $props();
 
   // A stable hue per instance name, tinted towards the theme accent.
-  const hue = $derived([...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7));
+  const hue = $derived(instanceHue(name));
   const file = $derived(id ? instanceIconUrl(id, icon) : undefined);
   const texture = $derived(iconTexture(icon));
   // A missing image (no client jar yet, offline) falls back to the logo.

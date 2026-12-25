@@ -117,7 +117,7 @@
   .banner {
     position: fixed;
     left: var(--sp-4);
-    bottom: var(--sp-4);
+    bottom: calc(var(--sp-4) + var(--dock-h, 0px));
     z-index: 40;
     display: flex;
     align-items: center;
