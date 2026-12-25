@@ -306,7 +306,7 @@ pub async fn plan(
         .dir(&inst.id)
         .is_ok_and(|d| crate::mods::bisect::skips_aerion(&d));
     if inst.aerion_mod && !skip_aerion {
-        crate::aerion_mod::badges::refresh(engine).await;
+        crate::aerion_mod::badges::refresh(engine, settings.aerion_server).await;
         if settings.aerion_mod_updates {
             crate::aerion_mod::update::refresh(engine).await;
         }

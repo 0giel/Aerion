@@ -66,6 +66,36 @@ export const commands = {
 	listJava: () => __TAURI_INVOKE<JavaInstall_Serialize[]>("list_java"),
 	testJvmArgs: (java: string, args: string[]) => __TAURI_INVOKE<null>("test_jvm_args", { java, args }),
 	getAccounts: () => __TAURI_INVOKE<AccountsView_Serialize>("get_accounts"),
+	myBadges: () => __TAURI_INVOKE<MyBadges>("my_badges"),
+	/**
+	 *  Saves the choice where the game keeps it and shares it. `false`: saved here, but the server
+	 *  didn't take it yet (tried again while playing).
+	 */
+	setMyBadge: (pick: string) => __TAURI_INVOKE<boolean>("set_my_badge", { pick }),
+	chatState: () => __TAURI_INVOKE<ChatState_Serialize>("chat_state"),
+	chatSetEnabled: (on: boolean) => __TAURI_INVOKE<null>("chat_set_enabled", { on }),
+	/**  Invites a player by name (looked up at Mojang), or accepts their invite. */
+	chatInvite: (name: string) => __TAURI_INVOKE<string>("chat_invite", { name }),
+	/**  Accepts an invite (by UUID). */
+	chatAccept: (uuid: string) => __TAURI_INVOKE<null>("chat_accept", { uuid }),
+	/**  Ends a friendship, takes back or turns down an invite. */
+	chatRemove: (uuid: string) => __TAURI_INVOKE<null>("chat_remove", { uuid }),
+	/**  Blocks (and forgets the talk) or unblocks. */
+	chatBlock: (uuid: string, on: boolean) => __TAURI_INVOKE<null>("chat_block", { uuid, on }),
+	chatHistory: (uuid: string) => __TAURI_INVOKE<ChatMessage_Serialize[]>("chat_history", { uuid }),
+	/**  Saves the message (as waiting) and sends it at once, or as soon as the server is back. */
+	chatSend: (uuid: string, text: string) => __TAURI_INVOKE<ChatMessage_Serialize>("chat_send", { uuid, text }),
+	/**  The talk with a friend was opened: nothing of it is unread any more. */
+	chatRead: (uuid: string) => __TAURI_INVOKE<null>("chat_read", { uuid }),
+	/**  Reports a player with the chosen messages of the talk (the server keeps none). */
+	chatReport: (uuid: string, reason: string, ids: string[]) => __TAURI_INVOKE<null>("chat_report", { uuid, reason, ids }),
+	/**  Whether the selected account has anything on the Aerion server (a kept session). */
+	serverDataKnown: () => __TAURI_INVOKE<boolean>("server_data_known"),
+	/**
+	 *  "Delete my data" for the selected account: the chat goes off first (or it would sign in
+	 *  again at once), then the server forgets the account.
+	 */
+	deleteServerData: () => __TAURI_INVOKE<null>("delete_server_data"),
 	/**
 	 *  For the status bar: services that don't answer, and whether the selected account must sign
 	 *  in again (checked only when the sign-in services answer).
@@ -410,6 +440,7 @@ export const commands = {
 /** Events */
 export const events = {
 	appUpdateProgressEvent: makeEvent<AppUpdateProgressEvent_Serialize, AppUpdateProgressEvent_Deserialize>("app-update-progress-event"),
+	chatEvent: makeEvent<ChatEvent_Serialize, ChatEvent_Deserialize>("chat-event"),
 	contentUpdatesEvent: makeEvent<ContentUpdatesEvent, ContentUpdatesEvent>("content-updates-event"),
 	gameLogEvent: makeEvent<GameLogEvent_Serialize, GameLogEvent_Deserialize>("game-log-event"),
 	gameStateEvent: makeEvent<GameStateEvent_Serialize, GameStateEvent_Deserialize>("game-state-event"),
@@ -422,6 +453,13 @@ export const events = {
 
 /* Types */
 export type Account = Account_Serialize | Account_Deserialize;
+
+export type AccountBadges = {
+	accountId: string,
+	username: string,
+	/**  Badge ids as in the list, first = the default one. */
+	badges: string[],
+};
 
 export type AccountKind = "microsoft" | "offline";
 
@@ -650,6 +688,85 @@ export type Category_Serialize = {
 	name: string,
 	/**  Inline SVG (Modrinth) or icon URL (CurseForge). */
 	icon: string | null,
+};
+
+/**  Something changed: `message` (with the friend) or `friends`, or the connection (`status`). */
+export type ChatEvent = ChatEvent_Serialize | ChatEvent_Deserialize;
+
+/**  Something changed: `message` (with the friend) or `friends`, or the connection (`status`). */
+export type ChatEvent_Deserialize = {
+	kind: string,
+	friend?: string | null,
+	/**  For `message`: the friend's newest messages arrived (to show a notice). */
+	text?: string | null,
+};
+
+/**  Something changed: `message` (with the friend) or `friends`, or the connection (`status`). */
+export type ChatEvent_Serialize = {
+	kind: string,
+	friend: string | null,
+	/**  For `message`: the friend's newest messages arrived (to show a notice). */
+	text: string | null,
+};
+
+export type ChatMessage = ChatMessage_Serialize | ChatMessage_Deserialize;
+
+export type ChatMessage_Deserialize = {
+	id: string,
+	/**  Written by this account (else by the friend). */
+	mine: boolean,
+	text: string,
+	/**  Seconds since 1970. */
+	sent: number,
+	/**  Mine and not yet taken by the server (sent again later). */
+	pending?: boolean,
+	/**  Mine and refused by the server for good (the friendship ended meanwhile): never sent. */
+	failed?: boolean,
+};
+
+export type ChatMessage_Serialize = {
+	id: string,
+	/**  Written by this account (else by the friend). */
+	mine: boolean,
+	text: string,
+	/**  Seconds since 1970. */
+	sent: number,
+	/**  Mine and not yet taken by the server (sent again later). */
+	pending?: boolean,
+	/**  Mine and refused by the server for good (the friendship ended meanwhile): never sent. */
+	failed?: boolean,
+};
+
+export type ChatState = ChatState_Serialize | ChatState_Deserialize;
+
+export type ChatState_Deserialize = {
+	enabled: boolean,
+	/**  The selected account can use the chat (a Microsoft account). */
+	possible: boolean,
+	/**  The account the chat runs for. */
+	account?: string | null,
+	/**  Connected to the server right now. */
+	online: boolean,
+	lists: FriendLists_Deserialize,
+	/**  The newest message with each friend, by UUID. */
+	last: { [key in string]: ChatMessage_Deserialize },
+	/**  Unread messages per friend (read here or in the game). */
+	unread: { [key in string]: number },
+};
+
+export type ChatState_Serialize = {
+	enabled: boolean,
+	/**  The selected account can use the chat (a Microsoft account). */
+	possible: boolean,
+	/**  The account the chat runs for. */
+	account: string | null,
+	/**  Connected to the server right now. */
+	online: boolean,
+	lists: FriendLists_Serialize,
+	/**  The newest message with each friend, by UUID. */
+	last: { [key in string]: ChatMessage_Serialize },
+	/**  Unread messages per friend (read here or in the game). */
+	unread: { [key in string]: number },
 };
 
 /**  A world backup on the Drive. */
@@ -1039,6 +1156,22 @@ export type Freelook_Serialize = {
 };
 
 export type Friend = Friend_Serialize | Friend_Deserialize;
+
+export type FriendLists = FriendLists_Serialize | FriendLists_Deserialize;
+
+export type FriendLists_Deserialize = {
+	friends: Person_Deserialize[],
+	incoming: Person_Deserialize[],
+	outgoing: Person_Deserialize[],
+	blocked: string[],
+};
+
+export type FriendLists_Serialize = {
+	friends: Person_Serialize[],
+	incoming: Person_Serialize[],
+	outgoing: Person_Serialize[],
+	blocked: string[],
+};
 
 export type Friend_Deserialize = {
 	name: string,
@@ -2442,6 +2575,13 @@ export type ModpackInfo_Serialize = {
 	versionName: string | null,
 };
 
+export type MyBadges = {
+	/**  `auto` (the list's first), `none` (hidden) or a badge id. */
+	pick: string,
+	/**  Microsoft accounts on this computer that have a badge; empty = nothing to show. */
+	accounts: AccountBadges[],
+};
+
 export type NewInstance = NewInstance_Serialize | NewInstance_Deserialize;
 
 export type NewInstance_Deserialize = {
@@ -2539,6 +2679,20 @@ export type PerfSnapshot_Serialize = {
 	games: GameUse_Serialize[],
 	/**  The programs using the most processor time right now (shown only on this computer). */
 	top: ProgramUse[],
+};
+
+export type Person = Person_Serialize | Person_Deserialize;
+
+export type Person_Deserialize = {
+	uuid: string,
+	/**  `None` for an invite to someone who hasn't used the chat yet. */
+	name?: string | null,
+};
+
+export type Person_Serialize = {
+	uuid: string,
+	/**  `None` for an invite to someone who hasn't used the chat yet. */
+	name: string | null,
 };
 
 export type PlannedFile = PlannedFile_Serialize | PlannedFile_Deserialize;
@@ -3018,6 +3172,13 @@ export type Settings_Deserialize = {
 	wrapper?: string | null,
 	/**  GameMode, MangoHud and the stronger graphics card on Linux (switches in Settings → Game). */
 	linuxLaunch?: LinuxLaunch_Deserialize,
+	/**
+	 *  Everything that talks to the Aerion server (badge choices, friends' chat). Off: the
+	 *  launcher never contacts it. Settings → Advanced.
+	 */
+	aerionServer?: boolean,
+	/**  Friends' chat through the Aerion server (Friends page); off until the player turns it on. */
+	chat?: boolean,
 	downloadConcurrency?: number,
 	proxy?: string | null,
 	afterLaunch?: AfterLaunch,
@@ -3098,6 +3259,13 @@ export type Settings_Serialize = {
 	wrapper: string | null,
 	/**  GameMode, MangoHud and the stronger graphics card on Linux (switches in Settings → Game). */
 	linuxLaunch: LinuxLaunch_Serialize,
+	/**
+	 *  Everything that talks to the Aerion server (badge choices, friends' chat). Off: the
+	 *  launcher never contacts it. Settings → Advanced.
+	 */
+	aerionServer: boolean,
+	/**  Friends' chat through the Aerion server (Friends page); off until the player turns it on. */
+	chat: boolean,
 	downloadConcurrency: number,
 	proxy: string | null,
 	afterLaunch: AfterLaunch,

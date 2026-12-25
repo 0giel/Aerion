@@ -6,6 +6,7 @@
 
 pub mod accounts;
 pub mod aerion_mod;
+pub mod aerion_server;
 pub mod auth;
 pub mod cloud;
 pub mod engine;

@@ -988,6 +988,7 @@ abstract class MenuControls extends MenuBase {
 	void commitField() {
 		if (fieldKey == null) return;
 		fieldKey = null;
+		fieldEnter = null;
 		fieldDone.accept(fieldText);
 	}
 

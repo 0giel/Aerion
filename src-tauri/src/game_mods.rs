@@ -84,6 +84,10 @@ pub async fn apply_waiting(app: &AppHandle, instance_id: &str, ctx: &TaskCtx) {
 }
 
 async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
+    // The chat needs nothing of the instance, and never waits behind a mod install.
+    if crate::game_chat::handles(&request) {
+        return crate::game_chat::handle(app, request).await;
+    }
     let state = app.state::<AppState>();
     let content = state.instances.content(id)?;
     // Everything but searching reads and writes the list of what is installed: one at a time,
@@ -191,6 +195,12 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
             content.set_pending(&file, None).await?;
             Ok(json!({}))
         }
+        // Answered above, before the instance is looked at.
+        Request::ChatState { .. }
+        | Request::ChatTalk { .. }
+        | Request::ChatSend { .. }
+        | Request::ChatAnswer { .. }
+        | Request::ChatBlock { .. } => crate::game_chat::handle(app, request).await,
     }
 }
 

@@ -2,6 +2,8 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import Icon from "../components/Icon.svelte";
   import SkinFace from "../components/SkinFace.svelte";
+  import BadgeCard from "./accounts/BadgeCard.svelte";
+  import ServerDataCard from "./accounts/ServerDataCard.svelte";
   import { app } from "../stores/app.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
@@ -200,6 +202,9 @@
         <p>{t("accounts.empty")}</p>
       </div>
     {/if}
+
+    {#if app.settings?.aerionServer}{#key view?.accounts.length}<BadgeCard />{/key}{/if}
+    {#key view?.selected}<ServerDataCard />{/key}
 
     <section class="card col gap-3">
       <h3>{t("accounts.offline")}</h3>

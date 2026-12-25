@@ -2,6 +2,7 @@
 //! the launcher's theme. The launcher keeps the jar and the current theme in `<root>/aerion-mod`
 //! and loads the jar with `-Dfabric.addMods`, so it never appears in the player's mods folder.
 
+pub mod badge_choice;
 pub mod badges;
 pub mod game_mods;
 pub mod handover;

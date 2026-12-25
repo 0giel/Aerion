@@ -1,0 +1,257 @@
+package pl.aerion.mod.hud;
+
+import static pl.aerion.mod.hud.MenuData.*;
+import static pl.aerion.mod.hud.MenuBase.*;
+
+import java.util.List;
+import pl.aerion.mod.Colors;
+import pl.aerion.mod.Draw;
+import pl.aerion.mod.Icons;
+import pl.aerion.mod.Lang;
+import pl.aerion.mod.Txt;
+import pl.aerion.mod.features.GameChat;
+
+/**
+ * The Friends page (You → Friends): invites to answer, friends with their newest message and
+ * unread count, and the talk with one of them. The launcher does the work ({@link GameChat});
+ * inviting, removing and reporting stay in the launcher's Friends page.
+ */
+final class ChatTab implements MenuPage {
+	private final AerionMenu m;
+
+	ChatTab(AerionMenu m) {
+		this.m = m;
+	}
+
+	private static final int ERROR = 0xFFFF6B6B, ONLINE = 0xFF5EE0A8, AWAY = 0xFFF5C451;
+	/** Messages shown at first; "Older" shows this many more each time. */
+	private static final int PAGE = 15;
+	/** Longest message typed in the game (the launcher allows more). */
+	static final int MAX_TEXT = 500;
+
+	private int shownCount = PAGE;
+	/** The friend whose Block was pressed once (a second press blocks). */
+	private String blocking;
+	private long blockingAt;
+
+	@Override
+	public void draw() {
+		// Asks again every 15 s while shown, so a launcher closed or back shows here.
+		GameChat.drawingPage();
+		if (!GameChat.known()) {
+			m.note(Lang.tr("aerion.chat.loading"));
+			return;
+		}
+		String why = GameChat.reason();
+		if (why != null) {
+			keepWhatWasTyped();
+			m.beginCard(null);
+			String text = switch (why) {
+				case "off" -> Lang.tr("aerion.chat.off");
+				case "server" -> Lang.tr("aerion.chat.serverOff");
+				case "account" -> GameChat.chatAccount() == null ? Lang.tr("aerion.chat.noAccount") : Lang.tr("aerion.chat.otherAccount").replace("{}", GameChat.chatAccount());
+				default -> Lang.tr("aerion.chat.noLauncher");
+			};
+			m.description(text);
+			m.endCard();
+			return;
+		}
+		status();
+		if (GameChat.open() != null) talk(GameChat.open());
+		else {
+			invites();
+			friends();
+			m.note(Lang.tr("aerion.chat.inLauncher"));
+		}
+		if (GameChat.error != null) {
+			for (String row : wrap(Lang.tr(GameChat.error), m.colW)) {
+				Txt.draw(m.g, row, m.x, m.y + 5, SMALL, ERROR);
+				m.y += 10;
+			}
+		}
+	}
+
+	/** The field can't be seen now: what it holds, or what didn't go out, stays as the draft. */
+	private void keepWhatWasTyped() {
+		if (m.fieldKey == null || !m.fieldKey.startsWith("chat:")) return;
+		String friend = m.fieldKey.substring("chat:".length());
+		if (m.fieldText.isEmpty()) {
+			String back = GameChat.returned(friend);
+			if (back != null) m.fieldText = back;
+		}
+		m.commitField();
+	}
+
+	/** Connected, or "connecting" (what is written then waits and goes later). */
+	private void status() {
+		boolean on = GameChat.online();
+		Draw.rounded(m.g, m.x + 1, m.y + 3, 5, 5, 2, on ? ONLINE : AWAY);
+		Txt.draw(m.g, Lang.tr(on ? "aerion.chat.online" : "aerion.chat.connecting"), m.x + 10, m.y + 5.5f, SMALL, m.muted);
+		m.y += 14;
+	}
+
+	private void invites() {
+		List<GameChat.Invite> list = GameChat.invites();
+		if (list.isEmpty()) return;
+		m.beginCard(Lang.tr("aerion.chat.invites"));
+		for (GameChat.Invite i : list) {
+			m.beginRow("chatInvite:" + i.uuid());
+			int right = m.x + m.colW, rowY = m.y;
+			String yes = Lang.tr("aerion.chat.accept"), no = Lang.tr("aerion.chat.decline");
+			int yw = Math.round(Txt.width(yes, SMALL)) + 14, nw = Math.round(Txt.width(no, SMALL)) + 14;
+			String line = Lang.tr("aerion.chat.wantsFriend").replace("{}", i.name());
+			Txt.draw(m.g, ellipsize(line, m.colW - yw - nw - 12, TEXT), m.x, rowY + ROW / 2f, TEXT, m.text);
+			if (!GameChat.busy(i.uuid())) {
+				m.smallButton(right - yw - nw - 4, rowY + 1, yw, 14, yes, true, () -> GameChat.answer(i.uuid(), true));
+				m.smallButton(right - nw, rowY + 1, nw, 14, no, false, () -> GameChat.answer(i.uuid(), false));
+			}
+			m.y += ROW;
+			m.endRow();
+		}
+		m.endCard();
+	}
+
+	private void friends() {
+		List<GameChat.Friend> list = GameChat.friends();
+		m.beginCard(Lang.tr("aerion.chat.friends"));
+		if (list.isEmpty()) m.note(Lang.tr("aerion.chat.noFriends"));
+		for (GameChat.Friend f : list) {
+			m.beginRow("chatFriend:" + f.uuid());
+			int right = m.x + m.colW, rowY = m.y, rh = ROW + 8;
+			int badge = 0;
+			if (f.unread() > 0) {
+				String n = String.valueOf(f.unread());
+				badge = Math.round(Txt.width(n, SMALL)) + 8;
+				Draw.rounded(m.g, right - badge, rowY + 6, badge, 11, 5, m.accent);
+				Txt.center(m.g, n, right - badge / 2f, rowY + 11.5f, SMALL, m.accentText);
+			}
+			Icons.draw(m.g, "friends", m.x, rowY + 7, 10, f.unread() > 0 ? m.accent : m.muted);
+			int textW = m.colW - 15 - badge - 6;
+			Txt.draw(m.g, ellipsize(f.name(), textW, TEXT), m.x + 15, rowY + 7, TEXT, m.text);
+			String last = f.last() == null ? Lang.tr("aerion.chat.noMessages") : (f.lastMine() ? Lang.tr("aerion.chat.you") + " " : "") + f.last();
+			Txt.draw(m.g, ellipsize(last, textW, SMALL), m.x + 15, rowY + 17, SMALL, m.muted);
+			m.hit(m.x - ROW_IN, rowY, m.colW + 2 * ROW_IN, rh, x -> open(f.uuid()), false);
+			m.y += rh;
+			m.endRow();
+		}
+		m.endCard();
+	}
+
+	private void open(String uuid) {
+		m.commitField();
+		shownCount = PAGE;
+		blocking = null;
+		GameChat.openTalk(uuid);
+	}
+
+	/** The talk: back, the name, Block (pressed twice), the newest messages, and the field. */
+	private void talk(String friend) {
+		GameChat.drawingTalk();
+		String name = GameChat.name(friend);
+		m.beginCard(null);
+		int right = m.x + m.colW, top = m.y;
+		m.iconButton(m.x - 2, top, 14, "back", () -> {
+			m.commitField();
+			GameChat.closeTalk();
+		});
+		Txt.draw(m.g, ellipsize(name, m.colW - 100, TEXT), m.x + 16, top + 7, TEXT, m.text);
+		boolean sure = friend.equals(blocking) && System.currentTimeMillis() - blockingAt < 4000;
+		String label = Lang.tr(sure ? "aerion.chat.blockSure" : "aerion.chat.block");
+		int bw = Math.round(Txt.width(label, SMALL)) + 22;
+		boolean over = m.inside(right - bw, top, bw, 14);
+		Draw.rounded(m.g, right - bw, top, bw, 14, 3, sure ? Colors.alpha(ERROR, 0x40) : over ? m.control : m.tile);
+		Icons.draw(m.g, "blockUser", right - bw + 4, top + 3, 8, sure ? ERROR : m.muted);
+		Txt.draw(m.g, label, right - bw + 15, top + 7, SMALL, sure ? ERROR : m.muted);
+		m.hit(right - bw, top, bw, 14, x -> {
+			if (sure) {
+				blocking = null;
+				m.commitField();
+				GameChat.block(friend);
+			} else {
+				blocking = friend;
+				blockingAt = System.currentTimeMillis();
+			}
+		}, false);
+		m.y += 20;
+		if (sure) m.note(Lang.tr("aerion.chat.blockHint").replace("{}", name));
+
+		List<GameChat.Message> all = GameChat.talk();
+		int from = Math.max(0, all.size() - shownCount);
+		if (from > 0) {
+			String older = Lang.tr("aerion.chat.older");
+			int ow = Math.round(Txt.width(older, SMALL)) + 14;
+			m.smallButton(m.x + (m.colW - ow) / 2, m.y, ow, 13, older, false, () -> shownCount += PAGE);
+			m.y += 18;
+		}
+		if (all.isEmpty()) m.note(Lang.tr(GameChat.talkLoading() ? "aerion.chat.loading" : "aerion.chat.empty"));
+		for (int i = from; i < all.size(); i++) bubble(all.get(i));
+		m.y += 4;
+		field(friend, name);
+		m.endCard();
+	}
+
+	/** One message: mine on the right in the accent's tint, theirs on the left. */
+	private void bubble(GameChat.Message msg) {
+		int maxW = Math.round(m.colW * 0.78f), pad = 5;
+		List<String> rows = wrap(msg.text(), maxW - 2 * pad, TEXT);
+		int w = 0;
+		for (String r : rows) w = Math.max(w, Math.round(Txt.width(r, TEXT)));
+		w += 2 * pad;
+		int h = rows.size() * 10 + 6, bx = msg.mine() ? m.x + m.colW - w : m.x;
+		Draw.rounded(m.g, bx, m.y, w, h, 4, msg.mine() ? Colors.mix(m.control, m.accent, 0.3f) : m.control);
+		int ty = m.y + 8;
+		for (String r : rows) {
+			Txt.draw(m.g, r, bx + pad, ty, TEXT, m.text);
+			ty += 10;
+		}
+		m.y += h + 1;
+		String meta = msg.pending() ? Lang.tr("aerion.chat.waiting") : pl.aerion.mod.features.GameCloud.ago(msg.sent() * 1000);
+		float mw = Txt.width(meta, SMALL);
+		Txt.draw(m.g, meta, msg.mine() ? m.x + m.colW - mw : m.x + 1, m.y + 4, SMALL, m.muted);
+		m.y += 11;
+	}
+
+	/** The field: Enter or Send sends; a click elsewhere only keeps what was written. */
+	private void field(String friend, String name) {
+		String key = "chat:" + friend;
+		boolean typing = key.equals(m.fieldKey);
+		// A message that didn't go out comes back into the empty field (else it waits as the draft).
+		if (typing && m.fieldText.isEmpty()) {
+			String back = GameChat.returned(friend);
+			if (back != null) m.fieldText = back;
+		}
+		String value = typing ? m.fieldText : GameChat.draft(friend);
+		String send = Lang.tr("aerion.chat.send");
+		int sw = Math.round(Txt.width(send, TEXT)) + 24, fw = m.colW - sw - 4, fh = 16;
+		boolean over = m.inside(m.x, m.y, fw, fh);
+		Draw.control(m.g, m.x, m.y, fw, fh, 3, typing ? m.accent : over ? m.track : m.line, typing ? m.tile : m.control);
+		boolean empty = value.isEmpty() && !typing;
+		String shown = typing ? value + (System.currentTimeMillis() / 500 % 2 == 0 ? "|" : "") : value;
+		String fit = typing ? tail(shown, fw - 10, SMALL) : ellipsize(empty ? Lang.tr("aerion.chat.placeholder").replace("{}", name) : shown, fw - 10);
+		Txt.draw(m.g, fit, m.x + 5, m.y + fh / 2f, SMALL, empty ? m.muted : m.text);
+		m.hit(m.x, m.y, fw, fh, x -> {
+			// Letters and Enter go to the message, not to the menu's search.
+			m.finding = false;
+			m.fieldKey = key;
+			m.fieldText = GameChat.draft(friend);
+			m.fieldDone = text -> GameChat.keepDraft(friend, text);
+			m.fieldEnter = text -> {
+				if (GameChat.send(friend, text)) m.fieldText = "";
+			};
+		}, false);
+		boolean busy = GameChat.busy(friend);
+		Runnable go = () -> {
+			boolean inField = key.equals(m.fieldKey);
+			String text = inField ? m.fieldText : GameChat.draft(friend);
+			if (GameChat.send(friend, text) && inField) m.fieldText = "";
+		};
+		boolean canSend = !busy && !value.isBlank();
+		int bx = m.x + m.colW - sw;
+		if (canSend) m.button(bx, m.y, sw, fh, send, true, go);
+		else {
+			Draw.rounded(m.g, bx, m.y, sw, fh, 3, m.control);
+			Txt.center(m.g, send, bx + sw / 2f, m.y + fh / 2f, TEXT, m.muted);
+		}
+		m.y += fh + 4;
+	}
+}

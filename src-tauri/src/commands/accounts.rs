@@ -146,8 +146,15 @@ pub async fn remove_account(state: State<'_, AppState>, id: String) -> CmdResult
 
 #[tauri::command]
 #[specta::specta]
-pub async fn select_account(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(state.accounts.select(&id).await?)
+pub async fn select_account(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CmdResult<()> {
+    state.accounts.select(&id).await?;
+    // The chat runs for the selected account.
+    crate::chat::follow(&app).await;
+    Ok(())
 }
 
 /// For the status bar: services that don't answer, and whether the selected account must sign

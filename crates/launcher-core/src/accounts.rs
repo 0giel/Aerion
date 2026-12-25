@@ -238,6 +238,11 @@ fn token_key(id: &str) -> String {
     format!("mc-token:{id}")
 }
 
+/// Keyring entry of the Aerion server's session token for an account ([`crate::aerion_server`]).
+fn aerion_key(id: &str) -> String {
+    format!("aerion-session:{id}")
+}
+
 pub struct Accounts {
     file: PathBuf,
     secrets: Arc<dyn SecretStore>,
@@ -356,7 +361,21 @@ impl Accounts {
         self.save(&s).await?;
         let _ = self.secrets.delete(&refresh_key(id));
         let _ = self.secrets.delete(&token_key(id));
+        let _ = self.secrets.delete(&aerion_key(id));
         Ok(())
+    }
+
+    /// The Aerion server's session token for this account, if signed in there.
+    pub fn aerion_session(&self, id: &str) -> Result<Option<String>> {
+        self.secrets.get(&aerion_key(id))
+    }
+
+    /// Keeps (or with `None` forgets) the Aerion server's session token.
+    pub fn set_aerion_session(&self, id: &str, token: Option<&str>) -> Result<()> {
+        match token {
+            Some(t) => self.secrets.set(&aerion_key(id), t),
+            None => self.secrets.delete(&aerion_key(id)),
+        }
     }
 
     pub async fn select(&self, id: &str) -> Result<()> {
@@ -394,6 +413,23 @@ impl Accounts {
             .await?
             .1
             .access_token)
+    }
+
+    /// A Microsoft account's Minecraft token for a background job (signing in to the Aerion
+    /// server): refreshed when needed like for a launch, but "last used" stays as it is.
+    pub async fn background_token(
+        &self,
+        id: &str,
+        http: &Http,
+        ep: &Endpoints,
+        client_id: Option<&str>,
+    ) -> Result<String> {
+        let _g = self.lock.lock().await;
+        let account = self.get(id).await.ok_or(AuthError::NoAccount)?;
+        if account.kind != AccountKind::Microsoft || account.needs_relogin {
+            return Err(AuthError::SessionExpired.into());
+        }
+        Ok(self.fresh_token(id, http, ep, client_id).await?.0)
     }
 
     /// Mirror a profile returned by Minecraft services (after a skin or cape change).

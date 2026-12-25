@@ -1,8 +1,11 @@
 <script lang="ts">
-  // Friends without a server of ours: nicknames with faces from their skins, and the address a
-  // friend shares when hosting a world (the Aerion mod's "Host a world" → e4mc), to join in one click.
+  // Friends: nicknames with faces from their skins, and the address a friend shares when hosting
+  // a world (the Aerion mod's "Host a world" → e4mc), to join in one click. This list stays on
+  // this computer. The chat through the Aerion server is its own card (friends/ChatCard.svelte).
   import Icon from "../components/Icon.svelte";
   import SkinFace from "../components/SkinFace.svelte";
+  import { chat } from "../stores/chat.svelte";
+  import ChatCard from "./friends/ChatCard.svelte";
   import { app } from "../stores/app.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
@@ -150,6 +153,25 @@
     }
   }
 
+  /** Faces for the chat: from this list, else looked up once by name. */
+  let looked = $state.raw<Record<string, string | null>>({});
+  const skins = $derived({
+    ...looked,
+    ...Object.fromEntries(friends.filter((f) => f.uuid).map((f) => [f.uuid!, f.skinUrl])),
+  });
+  $effect(() => {
+    const l = chat.state?.lists;
+    const people = [...(l?.friends ?? []), ...(l?.incoming ?? [])];
+    for (const p of people) {
+      if (!p.name || p.uuid in skins) continue;
+      looked = { ...looked, [p.uuid]: null };
+      void commands
+        .lookupPlayer(p.name)
+        .then((x) => (looked = { ...looked, [p.uuid]: x?.skinUrl ?? null }))
+        .catch(() => {});
+    }
+  });
+
   // Online friends first, then by name.
   const sorted = $derived(
     [...friends].sort((a, b) => {
@@ -182,6 +204,8 @@
     </button>
   </form>
 
+  {#if app.settings?.aerionServer}<ChatCard {skins} />{/if}
+
   {#if !friends.length}
     <div class="empty card">
       <Icon name="user" size={32} />
@@ -200,6 +224,7 @@
             </span>
             <div class="col min0">
               <strong class="truncate">{f.name}</strong>
+              {#if chat.isFriend(f.uuid)}<span class="tiny muted">{t("chat.onChat")}</span>{/if}
               {#if !f.address}
                 <span class="tiny muted">{t("friends.noAddress")}</span>
               {:else if st}
@@ -215,6 +240,11 @@
           </div>
 
           <div class="actions">
+            {#if chat.isFriend(f.uuid)}
+              <button class="btn sm ghost" onclick={() => chat.show(f.uuid!)}
+                ><Icon name="chat" size={14} />{t("chat.write")}</button
+              >
+            {/if}
             <button class="btn sm ghost" onclick={() => setAddress(f, true)} title={t("friends.pasteHint")}
               ><Icon name="link" size={14} />{t("friends.paste")}</button
             >

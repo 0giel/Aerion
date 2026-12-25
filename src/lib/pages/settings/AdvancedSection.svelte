@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Advanced: proxy and the Microsoft client ID. One page of Settings.
+  // Advanced: the Aerion server switch, proxy and the Microsoft client ID. One page of Settings.
+  import Switch from "../../components/Switch.svelte";
   import { app } from "../../stores/app.svelte";
   import { t } from "../../i18n/index.svelte";
   import { save } from "./save";
@@ -10,6 +11,12 @@
 <section id="set-advanced" class="card col gap-3">
   <h2>{t("settings.sections.advanced")}</h2>
   <span class="hint">{t("settings.advancedHint")}</span>
+  <Switch
+    label={t("settings.aerionServer")}
+    hint={t("settings.aerionServerHint")}
+    checked={app.settings?.aerionServer ?? false}
+    onchange={(v) => save({ aerionServer: v })}
+  />
   <div class="field">
     <label for="proxy">{t("settings.proxy")}</label>
     <div class="row">

@@ -1,7 +1,10 @@
 //! Aerion desktop app: Tauri shell around `launcher_core`.
 
+mod badge_sync;
+mod chat;
 mod commands;
 mod content_watch;
+mod game_chat;
 mod game_mods;
 mod game_skins;
 mod games;
@@ -22,7 +25,7 @@ use tauri_specta::{Builder, ErrorHandlingMode, collect_commands, collect_events}
 use crate::state::AppState;
 
 pub fn specta_builder() -> Builder<tauri::Wry> {
-    use commands::{accounts, app, instances, launch, mods, versions};
+    use commands::{accounts, app, badges, chat as chat_cmd, instances, launch, mods, versions};
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
             app::app_info,
@@ -51,6 +54,20 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             versions::list_java,
             versions::test_jvm_args,
             accounts::get_accounts,
+            badges::my_badges,
+            badges::set_my_badge,
+            chat_cmd::chat_state,
+            chat_cmd::chat_set_enabled,
+            chat_cmd::chat_invite,
+            chat_cmd::chat_accept,
+            chat_cmd::chat_remove,
+            chat_cmd::chat_block,
+            chat_cmd::chat_history,
+            chat_cmd::chat_send,
+            chat_cmd::chat_read,
+            chat_cmd::chat_report,
+            chat_cmd::server_data_known,
+            chat_cmd::delete_server_data,
             accounts::service_status,
             accounts::login_microsoft,
             accounts::cancel_login,
@@ -222,6 +239,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             crate::commands::updates::AppUpdateProgressEvent,
             crate::content_watch::ContentUpdatesEvent,
             crate::tray::TrayOpenEvent,
+            crate::chat::ChatEvent,
         ])
         .error_handling(ErrorHandlingMode::Throw)
         .dangerously_cast_bigints_to_number()
@@ -392,6 +410,10 @@ pub fn run(platform_notes: Vec<String>) {
             themes::watch(app.handle().clone(), themes_dir);
             themes::watch_game_requests(app.handle().clone(), mod_paths);
             presence::start(app.handle().clone());
+            {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move { chat::follow(&handle).await });
+            }
             tauri::async_runtime::spawn(protocols::trim_image_cache(cache));
             tauri::async_runtime::spawn(content_watch::run(app.handle().clone()));
             watchdog::start(app.handle().clone());

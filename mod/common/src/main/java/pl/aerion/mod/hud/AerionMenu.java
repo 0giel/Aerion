@@ -254,8 +254,15 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		if (fieldKey != null) {
 			int k = key.getValue();
 			if (k == InputConstants.KEY_BACKSPACE && !fieldText.isEmpty()) fieldText = fieldText.substring(0, fieldText.length() - 1);
-			else if (k == InputConstants.KEY_RETURN || k == InputConstants.KEY_NUMPADENTER) commitField();
-			else if (escape) fieldKey = null;
+			else if (k == InputConstants.KEY_RETURN || k == InputConstants.KEY_NUMPADENTER) {
+				// A message is sent and the field stays open for the next one; other fields keep the text.
+				if (fieldEnter != null) fieldEnter.accept(fieldText);
+				else commitField();
+			} else if (escape) {
+				// Esc leaves the message unsent but kept, like a click elsewhere.
+				if (fieldEnter != null) commitField();
+				else fieldKey = null;
+			}
 			return true;
 		}
 		if (wheelPicking != null && (escape || key.getValue() == InputConstants.KEY_BACKSPACE)) {
@@ -331,7 +338,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 	public boolean charTyped(int codepoint) {
 		if (justBound) return true;
 		if (fieldKey != null) {
-			int max = fieldKey.startsWith("cmd:") ? pl.aerion.mod.features.CommandKeys.MAX_TEXT : 400;
+			int max = fieldKey.startsWith("cmd:") ? pl.aerion.mod.features.CommandKeys.MAX_TEXT : fieldKey.startsWith("chat:") ? ChatTab.MAX_TEXT : 400;
 			if (fieldText.length() < max && !Character.isISOControl(codepoint)) fieldText += new String(Character.toChars(codepoint));
 			return true;
 		}

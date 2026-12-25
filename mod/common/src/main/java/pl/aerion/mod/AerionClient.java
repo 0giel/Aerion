@@ -231,6 +231,11 @@ public final class AerionClient implements ClientModInitializer {
 			warnOnce("game-mods", e);
 		}
 		try {
+			pl.aerion.mod.features.GameChat.tick();
+		} catch (RuntimeException e) {
+			warnOnce("game-chat", e);
+		}
+		try {
 			pl.aerion.mod.features.Handover.tick();
 			pl.aerion.mod.features.Takeover.tick();
 		} catch (RuntimeException e) {

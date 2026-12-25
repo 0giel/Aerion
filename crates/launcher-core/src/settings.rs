@@ -229,6 +229,11 @@ pub struct Settings {
     pub wrapper: Option<String>,
     /// GameMode, MangoHud and the stronger graphics card on Linux (switches in Settings → Game).
     pub linux_launch: crate::game::linux_tools::LinuxLaunch,
+    /// Everything that talks to the Aerion server (badge choices, friends' chat). Off: the
+    /// launcher never contacts it. Settings → Advanced.
+    pub aerion_server: bool,
+    /// Friends' chat through the Aerion server (Friends page); off until the player turns it on.
+    pub chat: bool,
     pub download_concurrency: u32,
     pub proxy: Option<String>,
     pub after_launch: AfterLaunch,
@@ -328,6 +333,8 @@ impl Default for Settings {
             env_vars: BTreeMap::new(),
             wrapper: None,
             linux_launch: Default::default(),
+            aerion_server: false,
+            chat: false,
             download_concurrency: 12,
             proxy: None,
             after_launch: AfterLaunch::Minimize,

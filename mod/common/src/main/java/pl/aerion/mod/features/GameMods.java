@@ -281,6 +281,11 @@ public final class GameMods {
 		return DIR != null;
 	}
 
+	/** The folder the game and the launcher talk through (null without one). */
+	static Path folder() {
+		return DIR;
+	}
+
 	public static boolean shaders() {
 		return FabricLoader.getInstance().isModLoaded("iris");
 	}
@@ -376,7 +381,7 @@ public final class GameMods {
 	}
 
 	/** Without emoji and other pictures, which the menu's letters don't have. */
-	private static String plain(String s) {
+	static String plain(String s) {
 		if (s == null) return "";
 		StringBuilder out = new StringBuilder();
 		s.codePoints().forEach(c -> {

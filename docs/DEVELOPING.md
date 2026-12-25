@@ -12,6 +12,7 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 pnpm check && pnpm lint && pnpm test
 scripts/build-mod.sh            # builds the mod for every game version, copies the jars
+(cd server && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test)
 ```
 
 `docs/FEATURES.md` gets a row (or an updated row) for every feature that changes.
