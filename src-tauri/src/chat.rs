@@ -305,6 +305,7 @@ async fn fetch(app: &AppHandle, state: &AppState, account: &Account) -> Result<(
                         mine: false,
                         text: m.text.clone(),
                         sent: m.sent,
+                        seq: m.seq,
                         pending: false,
                         failed: false,
                     };
@@ -349,9 +350,9 @@ async fn flush(app: &AppHandle, state: &AppState, account: &Account) -> Result<(
         })
         .await;
         match sent {
-            Ok(()) => {
+            Ok(stamp) => {
                 state.chat.with_history(&state.paths.data, |h| {
-                    h.delivered(&friend, &msg.id);
+                    h.delivered(&friend, &msg.id, stamp);
                     ((), true)
                 });
             }
@@ -407,6 +408,7 @@ pub fn send(app: &AppHandle, state: &AppState, friend: &str, text: &str) -> Resu
         sent: std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs() as i64),
+        seq: 0,
         pending: true,
         failed: false,
     };

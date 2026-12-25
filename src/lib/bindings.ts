@@ -716,8 +716,10 @@ export type ChatMessage_Deserialize = {
 	/**  Written by this account (else by the friend). */
 	mine: boolean,
 	text: string,
-	/**  Seconds since 1970. */
+	/**  Seconds since 1970: the server's time, or this computer's until it has taken mine. */
 	sent: number,
+	/**  The server's running number (0: not known), for messages of the same second. */
+	seq?: number,
 	/**  Mine and not yet taken by the server (sent again later). */
 	pending?: boolean,
 	/**  Mine and refused by the server for good (the friendship ended meanwhile): never sent. */
@@ -729,8 +731,10 @@ export type ChatMessage_Serialize = {
 	/**  Written by this account (else by the friend). */
 	mine: boolean,
 	text: string,
-	/**  Seconds since 1970. */
+	/**  Seconds since 1970: the server's time, or this computer's until it has taken mine. */
 	sent: number,
+	/**  The server's running number (0: not known), for messages of the same second. */
+	seq: number,
 	/**  Mine and not yet taken by the server (sent again later). */
 	pending?: boolean,
 	/**  Mine and refused by the server for good (the friendship ended meanwhile): never sent. */

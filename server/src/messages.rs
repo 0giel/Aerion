@@ -7,7 +7,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::app::AppState;
@@ -38,12 +38,23 @@ fn valid_id(id: &str) -> bool {
     (8..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
-/// `POST /v1/messages`: only to a friend, never across a block.
+/// Where a message stands in a talk. Both friends sort by it, so the server alone decides it,
+/// never a player's clock.
+#[derive(Serialize)]
+pub struct Stamp {
+    /// Seconds since 1970, as the server got it.
+    sent: i64,
+    /// Rises with every message: orders those of the same second.
+    seq: i64,
+}
+
+/// `POST /v1/messages`: only to a friend, never across a block. Answers with the message's
+/// [`Stamp`] (the first one, for a resend of a message still waiting).
 pub async fn send(
     State(state): State<Arc<AppState>>,
     player: Player,
     Json(msg): Json<Outgoing>,
-) -> ApiResult<StatusCode> {
+) -> ApiResult<Json<Stamp>> {
     if !valid_id(&msg.id) {
         return Err(ApiError::BadRequest("bad_id"));
     }
@@ -70,14 +81,34 @@ pub async fn send(
     if waiting >= MAX_WAITING {
         return Err(ApiError::BadRequest("too_many_waiting"));
     }
-    tx.execute(
-        "INSERT OR IGNORE INTO messages (id, sender, recipient, body, created) VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![msg.id, player.uuid, to, text, now()],
+    let seq: i64 = tx.query_row(
+        "UPDATE message_seq SET last = last + 1 RETURNING last",
+        [],
+        |r| r.get(0),
     )?;
+    tx.execute(
+        "INSERT OR IGNORE INTO messages (id, sender, recipient, body, created, seq)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![msg.id, player.uuid, to, text, now(), seq],
+    )?;
+    // Nothing of the sender's under this id: somebody else's message has it.
+    let stamp = tx
+        .query_row(
+            "SELECT created, seq FROM messages WHERE id = ?1 AND sender = ?2",
+            params![msg.id, player.uuid],
+            |r| {
+                Ok(Stamp {
+                    sent: r.get(0)?,
+                    seq: r.get(1)?,
+                })
+            },
+        )
+        .optional()?
+        .ok_or(ApiError::BadRequest("bad_id"))?;
     tx.commit()?;
     drop(db);
     state.live.notify(&to, Hint::Message);
-    Ok(StatusCode::NO_CONTENT)
+    Ok(Json(stamp))
 }
 
 #[derive(Serialize)]
@@ -86,8 +117,9 @@ pub struct Incoming {
     /// The sender, without dashes.
     from: String,
     text: String,
-    /// Seconds since 1970, as the server got it.
+    /// As in [`Stamp`].
     sent: i64,
+    seq: i64,
 }
 
 #[derive(Serialize)]
@@ -102,8 +134,8 @@ pub async fn waiting(
 ) -> ApiResult<Json<Waiting>> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     let mut q = db.prepare_cached(
-        "SELECT id, sender, body, created FROM messages WHERE recipient = ?1
-         ORDER BY created, rowid LIMIT ?2",
+        "SELECT id, sender, body, created, seq FROM messages WHERE recipient = ?1
+         ORDER BY created, seq LIMIT ?2",
     )?;
     let messages = q
         .query_map(params![player.uuid, PAGE], |r| {
@@ -113,6 +145,7 @@ pub async fn waiting(
                 from: simple_uuid(&from).unwrap_or(from),
                 text: r.get(2)?,
                 sent: r.get(3)?,
+                seq: r.get(4)?,
             })
         })?
         .collect::<Result<_, _>>()?;

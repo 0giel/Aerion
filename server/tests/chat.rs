@@ -123,7 +123,7 @@ async fn messages_wait_until_acknowledged() {
     make_friends(&p).await;
     assert_eq!(
         send(&p.t, &p.alex, "msg-00000001", BEA, " hello ").await.0,
-        StatusCode::NO_CONTENT
+        StatusCode::OK
     );
     // A resend after a lost answer is the same message.
     send(&p.t, &p.alex, "msg-00000001", BEA, "hello").await;
@@ -306,4 +306,51 @@ async fn the_live_stream_hints_and_ends() {
     // Shutting down ends every stream.
     p.t.state.live.shut_down();
     assert_eq!(next_event(&mut body).await, None);
+}
+
+#[tokio::test]
+async fn a_message_has_one_place_for_both_friends() {
+    let p = three().await;
+    make_friends(&p).await;
+    let (status, first) = send(&p.t, &p.alex, "msg-00000001", BEA, "one").await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, again) = send(&p.t, &p.alex, "msg-00000001", BEA, "one").await;
+    assert_eq!(again, first, "a resend keeps the stamp");
+    let (_, second) = send(&p.t, &p.alex, "msg-00000002", BEA, "two").await;
+    assert!(second["seq"].as_i64() > first["seq"].as_i64());
+
+    let (_, w) = call(&p.t.app, "GET", "/v1/messages", Some(&p.bea), None).await;
+    for (got, stamp) in w["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip([&first, &second])
+    {
+        assert_eq!(got["sent"], stamp["sent"]);
+        assert_eq!(got["seq"], stamp["seq"]);
+    }
+
+    let ids = json!({"ids": ["msg-00000001", "msg-00000002"]});
+    call(
+        &p.t.app,
+        "POST",
+        "/v1/messages/ack",
+        Some(&p.bea),
+        Some(ids),
+    )
+    .await;
+    let (_, later) = send(&p.t, &p.alex, "msg-00000003", BEA, "three").await;
+    assert!(
+        later["seq"].as_i64() > second["seq"].as_i64(),
+        "numbers aren't given out again"
+    );
+}
+
+#[tokio::test]
+async fn somebody_elses_id_is_refused() {
+    let p = three().await;
+    make_friends(&p).await;
+    send(&p.t, &p.alex, "msg-00000001", BEA, "mine").await;
+    let (status, _) = send(&p.t, &p.bea, "msg-00000001", ALEX, "theirs").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
 }

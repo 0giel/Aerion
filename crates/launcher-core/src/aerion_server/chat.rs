@@ -31,6 +31,15 @@ pub struct Waiting {
     pub from: String,
     pub text: String,
     pub sent: i64,
+    #[serde(default)]
+    pub seq: i64,
+}
+
+/// The server's place for a message in a talk (see [`super::history::ChatMessage`]).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Stamp {
+    pub sent: i64,
+    pub seq: i64,
 }
 
 #[derive(Deserialize)]
@@ -118,15 +127,16 @@ pub async fn send(
     id: &str,
     to: &str,
     text: &str,
-) -> Result<()> {
-    check(
+) -> Result<Option<Stamp>> {
+    let res = check(
         req(http, reqwest::Method::POST, server, "/v1/messages", session)
             .json(&json!({ "id": id, "to": to, "text": text }))
             .send()
             .await?,
     )
     .await?;
-    Ok(())
+    // A server from before stamps answers with nothing: delivered all the same.
+    Ok(res.json().await.ok())
 }
 
 pub async fn waiting(http: &Http, server: &Server, session: &str) -> Result<Vec<Waiting>> {

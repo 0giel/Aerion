@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::chat::Stamp;
 use crate::error::{Error, Result};
 
 /// Messages kept per friend.
@@ -21,14 +22,29 @@ pub struct ChatMessage {
     /// Written by this account (else by the friend).
     pub mine: bool,
     pub text: String,
-    /// Seconds since 1970.
+    /// Seconds since 1970: the server's time, or this computer's until it has taken mine.
     pub sent: i64,
+    /// The server's running number (0: not known), for messages of the same second.
+    #[serde(default)]
+    pub seq: i64,
     /// Mine and not yet taken by the server (sent again later).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub pending: bool,
     /// Mine and refused by the server for good (the friendship ended meanwhile): never sent.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub failed: bool,
+}
+
+/// Puts a talk in the order both friends see: by the server's stamp. Mine still waiting go
+/// last, as they were written (the server hasn't placed them yet).
+fn order(list: &mut [ChatMessage]) {
+    list.sort_by_key(|m| {
+        if m.pending {
+            (i64::MAX, i64::MAX)
+        } else {
+            (m.sent, m.seq)
+        }
+    });
 }
 
 pub struct History {
@@ -85,31 +101,40 @@ impl History {
             .collect()
     }
 
-    /// Adds a message unless one with its id is already there; `true` when added.
+    /// Adds a message unless one with its id is already there; `true` when added. A friend's
+    /// message that comes again (their launcher missed the server's answer) takes its new
+    /// place, the one they see.
     pub fn add(&mut self, friend: &str, msg: ChatMessage) -> bool {
         let list = self.by_friend.entry(friend.to_owned()).or_default();
-        if list.iter().any(|m| m.id == msg.id) {
+        if let Some(old) = list.iter_mut().find(|m| m.id == msg.id) {
+            if !old.mine && !msg.mine {
+                (old.sent, old.seq) = (msg.sent, msg.seq);
+                order(list);
+            }
             return false;
         }
         if !msg.mine {
             *self.unread.entry(friend.to_owned()).or_default() += 1;
         }
         list.push(msg);
-        list.sort_by_key(|m| m.sent);
+        order(list);
         if list.len() > KEEP {
             list.drain(..list.len() - KEEP);
         }
         true
     }
 
-    /// Marks one of mine as taken by the server.
-    pub fn delivered(&mut self, friend: &str, id: &str) {
-        if let Some(m) = self
-            .by_friend
-            .get_mut(friend)
-            .and_then(|l| l.iter_mut().find(|m| m.id == id))
-        {
+    /// Marks one of mine as taken by the server and moves it where the server put it.
+    pub fn delivered(&mut self, friend: &str, id: &str, stamp: Option<Stamp>) {
+        let Some(list) = self.by_friend.get_mut(friend) else {
+            return;
+        };
+        if let Some(m) = list.iter_mut().find(|m| m.id == id) {
             m.pending = false;
+            if let Some(stamp) = stamp {
+                (m.sent, m.seq) = (stamp.sent, stamp.seq);
+            }
+            order(list);
         }
     }
 
@@ -123,21 +148,21 @@ impl History {
             m.pending = false;
             m.failed = true;
         }
+        if let Some(list) = self.by_friend.get_mut(friend) {
+            order(list);
+        }
     }
 
-    /// Mine that the server hasn't taken yet, oldest first.
+    /// Mine that the server hasn't taken yet, as they were written.
     pub fn pending(&self) -> Vec<(String, ChatMessage)> {
-        let mut out: Vec<_> = self
-            .by_friend
+        self.by_friend
             .iter()
             .flat_map(|(f, l)| {
                 l.iter()
                     .filter(|m| m.pending)
                     .map(move |m| (f.clone(), m.clone()))
             })
-            .collect();
-        out.sort_by_key(|(_, m)| m.sent);
-        out
+            .collect()
     }
 
     /// Forgets the talk with one friend (after a block, or when asked).
@@ -168,6 +193,7 @@ mod tests {
             mine,
             text: "hi".into(),
             sent,
+            seq: 0,
             pending: mine,
             failed: false,
         }
@@ -181,7 +207,7 @@ mod tests {
         assert!(h.add("f", msg("a", 1, true)));
         assert!(!h.add("f", msg("b", 2, false)), "a message fetched twice");
         assert_eq!(h.pending().len(), 1);
-        h.delivered("f", "a");
+        h.delivered("f", "a", None);
         assert!(h.pending().is_empty());
         h.add("f", msg("c", 3, true));
         h.refused("f", "c");
@@ -212,5 +238,58 @@ mod tests {
         assert!(!h.read("f"), "nothing left to read");
         h.clear("g");
         assert!(h.unread().is_empty());
+    }
+
+    fn ids(h: &History) -> Vec<&str> {
+        h.of("f").iter().map(|m| m.id.as_str()).collect()
+    }
+
+    fn theirs(id: &str, sent: i64, seq: i64) -> ChatMessage {
+        ChatMessage {
+            seq,
+            ..msg(id, sent, false)
+        }
+    }
+
+    #[test]
+    fn both_friends_see_one_order_whatever_their_clocks_say() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut ann = History::load(dir.path(), "ann");
+        let mut bob = History::load(dir.path(), "bob");
+        let at = |sent, seq| Some(Stamp { sent, seq });
+        // Ann's clock is 10 minutes fast, Bob's 10 minutes slow; the server says 1000.
+        ann.add("f", msg("question", 1600, true));
+        ann.delivered("f", "question", at(1000, 1));
+        bob.add("f", theirs("question", 1000, 1));
+        bob.add("f", msg("answer", 400, true));
+        assert_eq!(ids(&bob), ["question", "answer"], "waiting goes last");
+        bob.delivered("f", "answer", at(1000, 2));
+        ann.add("f", theirs("answer", 1000, 2));
+        assert_eq!(ids(&ann), ["question", "answer"]);
+        assert_eq!(ids(&bob), ids(&ann));
+    }
+
+    #[test]
+    fn a_resent_message_moves_to_its_new_place_quietly() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut h = History::load(dir.path(), "acc");
+        h.add("f", theirs("a", 10, 1));
+        h.add("f", theirs("b", 20, 2));
+        assert!(!h.add("f", theirs("a", 30, 3)), "not a new message");
+        assert_eq!(ids(&h), ["b", "a"]);
+        assert_eq!(h.unread().get("f"), Some(&2));
+    }
+
+    #[test]
+    fn loads_history_saved_before_the_running_number() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = History::file(dir.path(), "acc");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(
+            &file,
+            r#"{"f":[{"id":"a","mine":true,"text":"hi","sent":5}]}"#,
+        )
+        .unwrap();
+        assert_eq!(History::load(dir.path(), "acc").of("f")[0].seq, 0);
     }
 }

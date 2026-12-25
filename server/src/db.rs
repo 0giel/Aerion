@@ -65,6 +65,13 @@ const MIGRATIONS: &[&str] = &[
         reason TEXT NOT NULL,
         created INTEGER NOT NULL
     );",
+    // 4: a running number for messages, so both friends list a talk in the same order (the
+    // time alone is in seconds). Kept apart: a delivered message's row is deleted, and its
+    // number must not be given out again.
+    "ALTER TABLE messages ADD COLUMN seq INTEGER NOT NULL DEFAULT 0;
+    UPDATE messages SET seq = rowid;
+    CREATE TABLE message_seq (last INTEGER NOT NULL);
+    INSERT INTO message_seq SELECT COALESCE(MAX(seq), 0) FROM messages;",
 ];
 
 /// Forgets what has outlived its time: expired sessions, unanswered invites, undelivered
@@ -167,5 +174,25 @@ mod tests {
             })
             .unwrap();
         assert_eq!(name, "Steve");
+    }
+
+    #[test]
+    fn waiting_messages_get_numbers_in_their_order() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..3] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 3).unwrap();
+        conn.execute_batch(
+            "INSERT INTO accounts (uuid, name, created, last_seen) VALUES ('a', 'A', 0, 0);
+             INSERT INTO messages VALUES ('first', 'a', 'b', 'x', 1);
+             INSERT INTO messages VALUES ('second', 'a', 'b', 'y', 1);",
+        )
+        .unwrap();
+        migrate(&mut conn).unwrap();
+        let get = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!(get("SELECT seq FROM messages WHERE id = 'first'"), 1);
+        assert_eq!(get("SELECT seq FROM messages WHERE id = 'second'"), 2);
+        assert_eq!(get("SELECT last FROM message_seq"), 2);
     }
 }
