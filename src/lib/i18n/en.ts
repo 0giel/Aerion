@@ -311,6 +311,14 @@ const en = {
     createAndPlay: "Create & play",
   },
   instance: {
+    banner: {
+      change: "Change banner",
+      island: "Island",
+      shot: "Game screenshot",
+      own: "Your own image…",
+      noShots: "No screenshots yet. Take one in the game with F2.",
+      title: "Instance banner",
+    },
     tabContent: "Content",
     tabSettings: "Settings",
     tabLogs: "Logs",

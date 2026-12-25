@@ -332,6 +332,14 @@ const de: Dict = {
     createAndPlay: "Erstellen & spielen",
   },
   instance: {
+    banner: {
+      change: "Banner ändern",
+      island: "Insel",
+      shot: "Screenshot aus dem Spiel",
+      own: "Eigenes Bild…",
+      noShots: "Noch keine Screenshots. Mach im Spiel mit F2 einen.",
+      title: "Instanz-Banner",
+    },
     tabContent: "Inhalt",
     tabSettings: "Einstellungen",
     tabLogs: "Logs",

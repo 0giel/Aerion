@@ -4,11 +4,19 @@
   import Icon from "../../components/Icon.svelte";
   import InstanceIcon from "../../components/InstanceIcon.svelte";
   import SkyIsland, { biomeFor, type Biome } from "../../components/SkyIsland.svelte";
+  import BannerPicker from "./BannerPicker.svelte";
   import { app } from "../../stores/app.svelte";
   import { router } from "../../stores/router.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { ui } from "../../stores/ui.svelte";
-  import { commands, errorMessage, instanceVersionLabel, worldIconUrl, type Instance } from "../../api";
+  import {
+    bannerUrl,
+    commands,
+    errorMessage,
+    instanceVersionLabel,
+    worldIconUrl,
+    type Instance,
+  } from "../../api";
   import type { SavedServer_Serialize, WorldInfo } from "../../bindings";
   import { formatPlayTime, formatRelative, t } from "../../i18n/index.svelte";
 
@@ -17,6 +25,14 @@
   const running = $derived(!!app.running[inst.id]);
   const busy = $derived(app.isBusy(inst.id));
   const biome = $derived<Biome>((inst.island as Biome | null) ?? biomeFor(inst.name));
+
+  let picking = $state(false);
+  // A screenshot deleted since it was chosen: back to the island.
+  let broken = $state<string>();
+  const picture = $derived.by(() => {
+    const url = bannerUrl(inst.id, inst.banner);
+    return url === broken ? undefined : url;
+  });
 
   let worlds = $state.raw<WorldInfo[]>([]);
   let servers = $state.raw<SavedServer_Serialize[]>([]);
@@ -65,8 +81,18 @@
 </script>
 
 <section class="preview card" aria-label={inst.name}>
-  <div class="banner">
-    <div class="island" aria-hidden="true"><SkyIsland scale={2.5} {biome} /></div>
+  <div class="banner" class:picture={!!picture}>
+    {#if picture}
+      <img class="art" src={picture} alt="" onerror={() => (broken = picture)} />
+    {:else}
+      <div class="island" aria-hidden="true"><SkyIsland scale={2.5} {biome} /></div>
+    {/if}
+    <button
+      class="icon-btn change"
+      title={t("instance.banner.change")}
+      aria-label={t("instance.banner.change")}
+      onclick={() => (picking = true)}><Icon name="image" size={17} /></button
+    >
     <div class="title">
       <InstanceIcon name={inst.name} loader={inst.loader} icon={inst.icon} id={inst.id} size={52} />
       <div class="text">
@@ -156,6 +182,10 @@
   {/if}
 </section>
 
+{#if picking}
+  <BannerPicker {inst} onclose={() => (picking = false)} />
+{/if}
+
 <style>
   .preview {
     display: flex;
@@ -183,7 +213,29 @@
     top: -1.1rem;
     right: var(--sp-4);
   }
+  .art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* A picture can be any colour: the name gets the card's own colour behind it. */
+  .picture::after {
+    content: "";
+    position: absolute;
+    inset: 35% 0 0;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--c-surface) 92%, transparent));
+  }
+  .change {
+    position: absolute;
+    top: var(--sp-2);
+    left: var(--sp-2);
+    z-index: 2;
+    background: color-mix(in srgb, var(--c-surface) 80%, transparent);
+  }
   .title {
+    z-index: 1;
     position: absolute;
     left: var(--sp-3);
     bottom: var(--sp-3);

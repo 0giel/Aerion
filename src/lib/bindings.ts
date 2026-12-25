@@ -96,6 +96,9 @@ export const commands = {
 	setInstanceIcon: (id: string, icon: string | null) => __TAURI_INVOKE<Instance_Serialize>("set_instance_icon", { id, icon }),
 	/**  Use an image file picked by the user as the icon. */
 	importInstanceIcon: (id: string, path: string) => __TAURI_INVOKE<Instance_Serialize>("import_instance_icon", { id, path }),
+	/**  The picture behind the instance's preview: `shot:<screenshot>`, or `None` for its island. */
+	setInstanceBanner: (id: string, banner: string | null) => __TAURI_INVOKE<Instance_Serialize>("set_instance_banner", { id, banner }),
+	importInstanceBanner: (id: string, path: string) => __TAURI_INVOKE<Instance_Serialize>("import_instance_banner", { id, path }),
 	/**
 	 *  Move the instance's game folder to `path` (empty or new folder), or back into the launcher's
 	 *  data folder with `None`.
@@ -1963,6 +1966,8 @@ export type Instance_Deserialize = {
 	 *  chosen: one of [`ISLANDS`]; `None` = picked from the instance's name.
 	 */
 	island?: string | null,
+	/**  What the instance's preview shows behind its name instead of the island: see [`banner`]. */
+	banner?: string | null,
 	/**  Pinned by the user: listed first and shown under "Favourites". */
 	favorite?: boolean,
 	group?: string | null,
@@ -2023,6 +2028,8 @@ export type Instance_Serialize = {
 	 *  chosen: one of [`ISLANDS`]; `None` = picked from the instance's name.
 	 */
 	island: string | null,
+	/**  What the instance's preview shows behind its name instead of the island: see [`banner`]. */
+	banner: string | null,
 	/**  Pinned by the user: listed first and shown under "Favourites". */
 	favorite: boolean,
 	group: string | null,

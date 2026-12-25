@@ -367,7 +367,14 @@ pub fn local_img<R: Runtime>(
             Some(LocalImg::Screenshot { .. })
         );
         let file = match parse_local_img(request.uri().path()) {
-            Some(LocalImg::InstanceIcon { id, file }) => state.instances.icon_file(&id, &file),
+            // An instance folder serves its icon and its banner.
+            Some(LocalImg::InstanceIcon { id, file }) => {
+                if launcher_core::instances::banner::is_banner_file(&file) {
+                    state.instances.banner_file(&id, &file)
+                } else {
+                    state.instances.icon_file(&id, &file)
+                }
+            }
             Some(LocalImg::Skin(id)) => state.skins.file(&id),
             Some(LocalImg::Screenshot { id, name }) => state
                 .instances

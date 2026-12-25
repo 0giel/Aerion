@@ -125,6 +125,13 @@ export function textureUrl(texture: string): string {
   return `${LOCAL_IMG}mc/${texture.split("/").map(encodeURIComponent).join("/")}`;
 }
 
+/** The picture an instance's preview shows instead of its island (`instance.banner`), if any. */
+export function bannerUrl(id: string, banner: string | null | undefined): string | undefined {
+  if (banner?.startsWith("shot:")) return screenshotUrl(id, banner.slice(5));
+  const file = banner?.startsWith("file:") ? banner.slice(5) : null;
+  return file ? `${LOCAL_IMG}instance/${encodeURIComponent(id)}/${encodeURIComponent(file)}` : undefined;
+}
+
 export function screenshotUrl(id: string, name: string): string {
   return `${LOCAL_IMG}instance/${encodeURIComponent(id)}/screenshots/${encodeURIComponent(name)}`;
 }
