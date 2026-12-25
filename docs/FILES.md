@@ -83,6 +83,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../hud/HudEditor.java` | Layout screen (Right Shift) |
 | `common/.../hud/EditorTour.java` | The four-step tour the first time the layout screen opens |
 | `common/.../hud/AerionMenu.java` | Mods menu: opening, input, the window. Under it, each extending the one before: `MenuData` (sizes, options), `MenuBase` (state, helpers), `MenuControls` (rows, switches, sliders, tiles), `MenuNav` (start page, sidebar, search), `MenuLayouts` (cards and live layouts), `MenuIslands` (the islands layout) |
+| `common/.../hud/IslandSide.java` | Which edge of the screen the islands layout stands at, and the change between them |
 | `common/.../hud/Place.java` | The places of the islands layout's menu: which sections each one holds as tabs |
 | `common/.../hud/*Tab.java` | One page of the mods menu each (`SoundsTab`, `KeysTab`, `ModuleTab` = one module's settings…), drawing with the menu's controls through `m` |
 | `common/.../hud/HudConfig.java` | `hud.json` and defaults (keep in step with `aerion_mod/hud.rs`) |

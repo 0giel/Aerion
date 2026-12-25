@@ -329,24 +329,30 @@ abstract class MenuBase extends MenuData {
 		return m;
 	}
 
+	/** The menu's layout until the player picks one. */
+	static final String DEFAULT_LAYOUT = "islands";
+
+	/** The menu's layout; "live" while there are no settings to read (it does without them). */
+	private static String menuLayout() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null ? "live" : HudConfig.opt(cfg.feature("menus"), "layout", DEFAULT_LAYOUT);
+	}
+
 	/** The new layout (live previews, settings beside the list) unless the player chose the classic one. */
 	static boolean newLayout() {
-		HudConfig cfg = AerionClient.hud();
-		return cfg == null || !"classic".equals(HudConfig.opt(cfg.feature("menus"), "layout", "live"));
+		return !menuLayout().equals("classic");
 	}
 
 	/** "Live": a panel at the screen's edge over the HUD itself (in a world; elsewhere the new layout). */
 	static boolean liveLayout() {
-		HudConfig cfg = AerionClient.hud();
 		// "new" was the only choice besides classic before the live one: it means "not classic".
-		String l = cfg == null ? "live" : HudConfig.opt(cfg.feature("menus"), "layout", "live");
+		String l = menuLayout();
 		return l.equals("live") || l.equals("new");
 	}
 
 	/** "Islands": separate pieces floating over the game and its HUD ({@link MenuIslands}). */
 	static boolean islandLayout() {
-		HudConfig cfg = AerionClient.hud();
-		return cfg != null && "islands".equals(HudConfig.opt(cfg.feature("menus"), "layout", "live"));
+		return menuLayout().equals("islands");
 	}
 
 	static final java.util.Set<String> FEATURE_SET = java.util.Set.of(FEATURES);
@@ -426,8 +432,7 @@ abstract class MenuBase extends MenuData {
 	 * bar that switches it on and off.
 	 */
 	static boolean cardsLayout() {
-		HudConfig cfg = AerionClient.hud();
-		return cfg != null && "cards".equals(HudConfig.opt(cfg.feature("menus"), "layout", "live"));
+		return menuLayout().equals("cards");
 	}
 
 	/** Which cards the grid shows: everything, the HUD's modules or the game's features. Kept between openings. */

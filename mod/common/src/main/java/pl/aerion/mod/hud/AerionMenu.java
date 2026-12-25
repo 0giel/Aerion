@@ -615,6 +615,7 @@ public final class AerionMenu extends MenuIslands implements Page {
 				focusOn = enabled(AerionClient.hud(), focusId);
 				focus = focusOn && Hud.BOUNDS.containsKey(focusId) ? Hud.BOUNDS.get(focusId) : Hud.drawGhost(g, focusId);
 			}
+			if (islands()) islandsMakeWay(focusId, focus);
 			// Marked only where it can be seen; its preview is beside its settings.
 			if (focus != null && Hud.covered != null && Hud.covered.test(focusId, focus)) focus = null;
 			Hud.covered = null;

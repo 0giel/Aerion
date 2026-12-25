@@ -55,6 +55,9 @@ abstract class MenuIslands extends MenuLayouts {
 	private Set<String> shown = new HashSet<>(), drawn = new HashSet<>();
 	/** How far the menu is gone while leaving (0 to 1), set by {@link AerionMenu#render}. */
 	float leaving;
+	/** The edge the pieces are at, and how far out they are on the way to the other one (0 to 1). */
+	private final IslandSide edge = new IslandSide();
+	private float crossing;
 	/** The height the sheet's content asks for. */
 	private int sheetWant = SHEET_MIN_H;
 	/** The tab each place was left on (kept between openings). */
@@ -91,7 +94,45 @@ abstract class MenuIslands extends MenuLayouts {
 		return islands() ? listPiece != null && listPiece.has(ux, uy) : splitX >= 0 && ux < splitX;
 	}
 
+	/**
+	 * Left to choose its edge, the menu goes to the one that leaves the edited module in view. Not
+	 * while something is dragged or a slider is held: it would jump away from under the pointer.
+	 */
+	void islandsMakeWay(String focusId, int[] focus) {
+		if (!sideOption().equals("auto") || section != Section.HUD || detail == null) return;
+		if (hudDrag != null || sliding != null || leaving > 0f) return;
+		int[] b = detail.equals(focusId) ? focus : Hud.BOUNDS.get(detail);
+		if (b != null) edge.show(b[0] * toUnits, (b[0] + b[2]) * toUnits, unitsW, EDGE + railW() + BETWEEN + (sheetBeside() ? LIST_W + BETWEEN + sheetW() : sheetW()));
+	}
+
+	private static String sideOption() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg == null ? "auto" : HudConfig.opt(cfg.feature("menus"), "side", "auto");
+	}
+
+	private int railW() {
+		return unitsW >= RAIL_NAMES_FROM ? RAIL_W : RAIL_SMALL_W;
+	}
+
+	/** The width left beside the menu's own piece. */
+	private int room() {
+		return unitsW - 2 * EDGE - railW() - BETWEEN;
+	}
+
+	private int sheetW() {
+		boolean wide = section == Section.FRIENDS || detail != null && FULL_PAGE.contains(detail);
+		return Math.min(room(), wide ? SHEET_WIDE_W : SHEET_W);
+	}
+
+	/** Whether the list and the sheet both fit; else the sheet takes the list's place, with a way back. */
+	private boolean sheetBeside() {
+		return room() >= LIST_W + BETWEEN + sheetW();
+	}
+
 	void islandsWindow() {
+		String side = sideOption();
+		if (!side.equals("auto")) edge.set(side.equals("right"));
+		crossing = edge.out(animationsOn() && !openAnim().equals("none"), () -> shown = new HashSet<>());
 		if (section == Section.START) section = Section.HUD;
 		HudConfig cfg = AerionClient.hud();
 		groups();
@@ -109,12 +150,10 @@ abstract class MenuIslands extends MenuLayouts {
 		boolean searching = !find.isEmpty(), friends = section == Section.FRIENDS;
 		boolean listed = friends || section == Section.HUD || section == Section.FEATURES;
 		boolean sheet = listed && !searching && (friends ? ChatTab.talking() : detail != null);
-		int top = EDGE, h = unitsH - 2 * EDGE, railW = unitsW >= RAIL_NAMES_FROM ? RAIL_W : RAIL_SMALL_W;
-		int room = unitsW - 2 * EDGE - railW - BETWEEN;
-		int sheetW = Math.min(room, friends || detail != null && FULL_PAGE.contains(detail) ? SHEET_WIDE_W : SHEET_W);
-		// Too narrow for the list and the sheet: the sheet takes the list's place, with a way back.
-		boolean beside = room >= LIST_W + BETWEEN + sheetW;
-		int mainW = Math.min(room, listed ? LIST_W : PAGE_W);
+		int top = EDGE, h = unitsH - 2 * EDGE, railW = railW();
+		int sheetW = sheetW();
+		boolean beside = sheetBeside();
+		int mainW = Math.min(room(), listed ? LIST_W : PAGE_W);
 		int start = islandsOverHud() ? EDGE : Math.max(EDGE, (unitsW - railW - BETWEEN - PAGE_W) / 2);
 		int mainX = start + railW + BETWEEN;
 
@@ -148,7 +187,7 @@ abstract class MenuIslands extends MenuLayouts {
 
 	/** One piece: it slides in from the menu's side when it wasn't there, and out again on leaving. */
 	private void piece(String key, int order, int left, int top, int w, int h, java.util.function.Consumer<Rect> body) {
-		boolean right = rightSide();
+		boolean right = edge.right();
 		Rect r = new Rect(right ? unitsW - left - w : left, top, w, h);
 		pieces.add(r);
 		drawn.add(key);
@@ -158,7 +197,7 @@ abstract class MenuIslands extends MenuLayouts {
 		boolean moves = animationsOn() && !openAnim().equals("none");
 		float t = moves ? Math.max(0f, Math.min(1f, (now - arrived.get(key)) / (ARRIVE_NS * animTime()))) : 1f;
 		if (t <= 0f) return;
-		float away = (1f - Hud.spring(t)) * 22f + leaving * (left + w + 12f);
+		float away = (1f - Hud.spring(t)) * 22f + Math.max(leaving, crossing) * (left + w + 12f);
 		g.push();
 		g.translate(right ? away : -away, 0);
 		surface(r.x, r.y, w, h);
@@ -168,11 +207,6 @@ abstract class MenuIslands extends MenuLayouts {
 		} finally {
 			g.pop();
 		}
-	}
-
-	private static boolean rightSide() {
-		HudConfig cfg = AerionClient.hud();
-		return cfg != null && "right".equals(HudConfig.opt(cfg.feature("menus"), "side", "left"));
 	}
 
 	// --- the menu ----------------------------------------------------------------------------
