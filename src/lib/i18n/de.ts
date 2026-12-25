@@ -958,6 +958,9 @@ const de: Dict = {
       cardStyle: "Kartenform",
       parallax: "Hintergrund folgt der Maus",
       parallaxHint: "Leicht, nur wenn Animationen laufen.",
+      newLayout: "Neues Layout (Test)",
+      newLayoutHint:
+        "Der Startbildschirm als eine Szene mit den Instanzen unten, die Instanzen als Liste mit Vorschau. Ersetzt auch den Widget-Startbildschirm.",
       systemTitleBar: "System-Titelleiste",
       systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",
       scale: "Größe der Oberfläche",

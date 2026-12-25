@@ -2174,6 +2174,11 @@ export type LayoutPrefs_Deserialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene?: string,
+	/**
+	 *  The new layout on trial: the home screen as one scene with a dock of instances, the
+	 *  instances as a list beside a preview. Off by default.
+	 */
+	newLayout?: boolean,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax?: boolean,
 	/**  The system's window title bar in place of Aerion's own. */
@@ -2252,6 +2257,11 @@ export type LayoutPrefs_Serialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene: string,
+	/**
+	 *  The new layout on trial: the home screen as one scene with a dock of instances, the
+	 *  instances as a list beside a preview. Off by default.
+	 */
+	newLayout: boolean,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax: boolean,
 	/**  The system's window title bar in place of Aerion's own. */

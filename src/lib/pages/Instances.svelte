@@ -4,6 +4,8 @@
   import InstanceIcon from "../components/InstanceIcon.svelte";
   import ImportLaunchersModal from "./ImportLaunchersModal.svelte";
   import PasteCodeModal from "./instance/PasteCodeModal.svelte";
+  import InstanceSplit from "./instance/InstanceSplit.svelte";
+  import { layout } from "../stores/layout.svelte";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
   import { ui } from "../stores/ui.svelte";
@@ -194,6 +196,8 @@
     </div>
   {:else if !list.length}
     <div class="empty"><p>{t("instances.noResults")}</p></div>
+  {:else if layout.newLayout}
+    <InstanceSplit {list} onmenu={openMenu} />
   {:else}
     <div class="grid">
       {#each list as inst (inst.id)}

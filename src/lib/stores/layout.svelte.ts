@@ -118,7 +118,13 @@ export type ChoiceKey = keyof typeof CHOICES;
 type ChoiceValue<K extends ChoiceKey> = (typeof CHOICES)[K]["values"][number];
 
 /** On/off preferences in `settings.layout` and what they are until the player changes them. */
-const FLAGS = { navFavorites: true, navLabels: true, bgParallax: true, systemTitleBar: false } as const;
+const FLAGS = {
+  navFavorites: true,
+  navLabels: true,
+  bgParallax: true,
+  systemTitleBar: false,
+  newLayout: false,
+} as const;
 type FlagKey = keyof typeof FLAGS;
 
 class Layout {
@@ -201,6 +207,13 @@ class Layout {
   /** What the home scene shows: the player on the island, the player alone or the island alone. */
   get homeScene(): HomeScene {
     return this.choice("homeScene");
+  }
+  /** The layout on trial: the home screen as one scene, instances as a list with a preview. */
+  get newLayout(): boolean {
+    return this.flag("newLayout");
+  }
+  setNewLayout(on: boolean) {
+    return this.save({ newLayout: on });
   }
   /** The background follows the mouse a little. */
   get bgParallax(): boolean {

@@ -937,6 +937,9 @@ const pl: Dict = {
       cardStyle: "Kształt kart",
       parallax: "Tło porusza się za myszką",
       parallaxHint: "Lekko, tylko gdy działają animacje.",
+      newLayout: "Nowy układ (test)",
+      newLayoutHint:
+        "Ekran główny jako jedna scena z paskiem instancji na dole, a instancje jako lista z podglądem. Zastępuje też ekran z widgetów.",
       systemTitleBar: "Pasek systemowy okna",
       systemTitleBarHint: "Zwykły pasek systemu zamiast paska Aerion.",
       scale: "Skala interfejsu",

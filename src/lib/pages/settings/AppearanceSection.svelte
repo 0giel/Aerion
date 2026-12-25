@@ -305,6 +305,12 @@
     onchange={(v) => void layout.setSystemTitleBar(v)}
   />
   <h3 class="set-sub">{t("settings.sub.experimental")}</h3>
+  <Switch
+    label={t("settings.ui.newLayout")}
+    hint={t("settings.ui.newLayoutHint")}
+    checked={layout.newLayout}
+    onchange={(v) => void layout.setNewLayout(v)}
+  />
   <div class="col layout-text">
     <span class="label">{t("widgets.settingsTitle")}</span>
     <span class="small muted">{t("widgets.settingsHint")}</span>
