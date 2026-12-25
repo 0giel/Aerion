@@ -1,19 +1,17 @@
 <script lang="ts">
-  // Play for one instance: starts it, fills up while it starts, stops it while it runs. `quiet`
-  // is for places where it isn't the screen's main action (the dock on every page).
+  // Play for one instance: starts it, fills up while it starts, stops it while it runs.
   import Icon from "./Icon.svelte";
   import { app } from "../stores/app.svelte";
   import { playState } from "../playState";
   import { t } from "../i18n/index.svelte";
 
-  let { id, quiet = false }: { id: string; quiet?: boolean } = $props();
+  let { id }: { id: string } = $props();
   const play = $derived(playState(id));
   const label = $derived(t(play.running ? "common.stop" : play.starting ? "home.starting" : "common.play"));
 </script>
 
 <button
   class="play"
-  class:quiet
   class:running={play.running}
   class:starting={play.starting}
   class:unknown={play.starting && play.progress === null}
@@ -70,14 +68,10 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .quiet:not(.running):not(:hover):not(:focus-visible),
   .play.starting {
     background: color-mix(in srgb, var(--c-accent) 20%, var(--c-surface));
     color: var(--c-text);
     box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--c-accent) 24%, transparent);
-  }
-  .quiet:not(.running):not(:hover):not(:focus-visible) :global(.icon) {
-    color: var(--c-accent);
   }
   .play.running {
     background: color-mix(in srgb, var(--c-danger) 20%, var(--c-surface));

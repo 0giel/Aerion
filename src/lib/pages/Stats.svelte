@@ -49,7 +49,7 @@
   const maxMod = $derived(stats?.mods[0]?.instances ?? 0);
 </script>
 
-<div class="page">
+<div class="page stats">
   <header class="page-header"><h1>{t("stats.title")}</h1></header>
 
   {#if failed}
@@ -57,7 +57,7 @@
   {:else if !stats}
     <div class="empty"><span class="spinner"></span></div>
   {:else}
-    <div class="tiles">
+    <div class="tiles sheet">
       {#each [["clock", hours(stats.totalPlaySecs), "stats.playTime"], ["play", String(stats.totalLaunches), "stats.launches"], ["grid", String(stats.instanceCount), "stats.instances"], ["globe", String(stats.worldCount), "stats.worlds"], ["image", String(stats.screenshotCount), "stats.screenshots"], ["package", String(stats.modCount), "stats.mods"]] as [icon, value, label] (label)}
         <div class="tile card">
           <span class="tile-icon"><Icon name={icon} size={18} /></span>
@@ -105,7 +105,8 @@
             {#each week as secs, i (i)}
               <div class="col-bar" title="{t(`stats.days.${DAYS[i]}`)}: {hours(secs)}">
                 <span class="col-track"
-                  ><span class="col-fill" style:height="{share(secs, maxWeek)}%"></span></span
+                  ><span class="col-fill" class:top={secs === maxWeek} style:height="{share(secs, maxWeek)}%"
+                  ></span></span
                 >
                 <span class="tiny muted">{t(`stats.days.${DAYS[i]}`)}</span>
               </div>
@@ -116,7 +117,11 @@
             {#each year as [y, m, secs] (`${y}-${m}`)}
               <div class="col-bar" title="{monthName(y, m)} {y}: {hours(secs)}">
                 <span class="col-track"
-                  ><span class="col-fill" style:height="{share(secs, maxMonth)}%"></span></span
+                  ><span
+                    class="col-fill"
+                    class:top={secs === maxMonth}
+                    style:height="{share(secs, maxMonth)}%"
+                  ></span></span
                 >
                 <span class="tiny muted">{monthName(y, m)}</span>
               </div>
@@ -457,5 +462,54 @@
     place-items: center;
     background: var(--c-surface-2);
     object-fit: cover;
+  }
+
+  /* "Sky" pages: the numbers on one strip, three columns that fill the page, taller charts with
+     only the best day and month in the full accent. */
+  :global(:root[data-pages="sky"]) .stats {
+    container-type: inline-size;
+  }
+  :global(:root[data-pages="sky"]) .tiles {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  :global(:root[data-pages="sky"]) .tile {
+    padding: var(--sp-4);
+  }
+  :global(:root[data-pages="sky"]) .value {
+    font-size: 1.5rem;
+    white-space: nowrap;
+  }
+  :global(:root[data-pages="sky"]) .col-track {
+    max-width: none;
+    height: 8.5rem;
+  }
+  :global(:root[data-pages="sky"]) .col-fill:not(.top) {
+    background: color-mix(in srgb, var(--c-accent) 45%, transparent);
+  }
+  /* The bar shares a narrow column with the name instead of vanishing. */
+  :global(:root[data-pages="sky"]) .bar-row {
+    grid-template-columns: auto minmax(0, 1.2fr) minmax(2rem, 1fr) auto;
+  }
+  :global(:root[data-pages="sky"]) .bar-row.static {
+    grid-template-columns: minmax(0, 1.2fr) minmax(2rem, 1fr) auto;
+  }
+  /* How many instances have a mod is a small number: the bar said nothing more. */
+  :global(:root[data-pages="sky"]) .mods .bar-row.static {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  :global(:root[data-pages="sky"]) .mods .track {
+    display: none;
+  }
+  @container (min-width: 56rem) {
+    :global(:root[data-pages="sky"]) .tiles {
+      grid-template-columns: repeat(6, 1fr);
+    }
+    :global(:root[data-pages="sky"]) .tile + .tile {
+      border-left: 1px solid var(--c-border) !important;
+    }
+    :global(:root[data-pages="sky"]) .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 </style>

@@ -463,7 +463,7 @@
   .sky .cols {
     display: grid;
     flex: 1;
-    grid-template-columns: 15.5rem minmax(0, 1fr);
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
     gap: var(--sp-5);
     min-height: 0;
   }

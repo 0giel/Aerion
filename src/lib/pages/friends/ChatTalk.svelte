@@ -173,4 +173,13 @@
     min-height: 2.4rem;
     max-height: 8rem;
   }
+
+  /* "Sky" pages: the messages on the card itself, between two lines, instead of a box in a box. */
+  :global(:root[data-pages="sky"]) .messages {
+    height: clamp(10rem, calc(100vh - 21.5rem), 60rem);
+    padding: var(--sp-3) 0;
+    border-block: 1px solid var(--c-border);
+    border-radius: 0;
+    background: none;
+  }
 </style>

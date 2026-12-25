@@ -174,12 +174,9 @@ const de: Dict = {
     hours: "{n} Std.",
   },
   sky: {
+    all: "Alle",
     inGame: "Im Spiel",
-    inGameFor: "Im Spiel seit {time}",
-    openInstance: "{name} öffnen",
-    jumpIn: "Direkt loslegen",
     playHere: "Direkt hier spielen: {name}",
-    server: "Server",
   },
   home: {
     greeting: "Willkommen zurück, {name}",
@@ -1050,7 +1047,7 @@ const de: Dict = {
       parallaxHint: "Leicht, nur wenn Animationen laufen.",
       pages: "Seitenlayout",
       pagesHint:
-        "„Inseln“ ist der neueste Test: Spielen auf jeder Seite neben dem Menü, Instanzen als Inseln und leichtere Seiten. „Liste“ ist der vorige.",
+        "„Inseln“ ist der neueste Test: eine Instanzliste mit großer Vorschau, ein Menü, das nichts verdeckt, und leichtere Seiten in einem Stil. „Liste“ ist der vorige.",
       pageStyles: { classic: "Klassisch", instances: "Liste (Test)", sky: "Inseln (Test)" },
       systemTitleBar: "System-Titelleiste",
       systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",

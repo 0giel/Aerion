@@ -28,12 +28,12 @@
   const low = $derived(free != null && space?.limit != null && (free < 1 << 30 || free < space.limit / 20));
 </script>
 
-<div class="page">
+<div class="page cloud">
   <header class="page-header">
     <h1>{t("nav.cloud")}</h1>
     <span class="small muted">{t("cloud.pageText")}</span>
   </header>
-  <div class="col gap-4 wrapw">
+  <div class="col gap-4 wrapw" class:two={cloud.ready}>
     {#if !cloud.status}
       <span class="spinner"></span>
     {:else if !cloud.status.available}
@@ -156,5 +156,30 @@
     padding: 0.5rem 0.7rem;
     border-radius: var(--r-sm);
     background: color-mix(in srgb, var(--c-warning) 12%, transparent);
+  }
+
+  /* "Sky" pages: the account and the space beside the worlds; before connecting, what it gives
+     in a row across the page. */
+  :global(:root[data-pages="sky"]) .cloud {
+    container-type: inline-size;
+  }
+  @container (min-width: 56rem) {
+    :global(:root[data-pages="sky"]) .two {
+      display: grid;
+      grid-template-columns: 22rem minmax(0, 1fr);
+      align-items: start;
+    }
+    :global(:root[data-pages="sky"]) .intro {
+      align-self: stretch;
+    }
+    :global(:root[data-pages="sky"]) .intro ul {
+      flex-direction: row;
+      gap: var(--sp-5);
+      width: 100%;
+    }
+    :global(:root[data-pages="sky"]) .intro li {
+      flex: 1;
+      align-items: flex-start;
+    }
   }
 </style>

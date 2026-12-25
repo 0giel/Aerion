@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from "vitest";
+import type { SavedServer_Serialize, WorldInfo } from "../../bindings";
+
+const commands = vi.hoisted(() => ({
+  listWorlds: vi.fn(),
+  listServers: vi.fn(),
+  listScreenshots: vi.fn(),
+  listContent: vi.fn(),
+}));
+vi.mock("../../api", () => ({ commands, worldIconUrl: (id: string, f: string) => `icon:${id}/${f}` }));
+import { lately, serverPlaces, worldPlaces } from "./lately";
+
+const world = (folder: string, lastPlayed: number) =>
+  ({ folder, name: folder.toUpperCase(), lastPlayed, hasIcon: folder === "a" }) as WorldInfo;
+const server = (address: string) => ({ address, name: address, icon: null }) as SavedServer_Serialize;
+
+describe("lately", () => {
+  it("lists the newest worlds first and starts the game in the world's folder, not its name", () => {
+    const list = worldPlaces("i", [world("a", 1), world("b", 9), world("c", 5)], 2);
+    expect(list.map((p) => p.into)).toEqual([{ world: "b" }, { world: "c" }]);
+    expect(worldPlaces("i", [world("a", 1)], 2)[0].icon).toBe("icon:i/a");
+  });
+
+  it("keeps the servers in the game's order", () => {
+    expect(serverPlaces([server("x"), server("y"), server("z")], 2).map((p) => p.key)).toEqual(["x", "y"]);
+  });
+
+  it("shows the rest when one part can't be read", async () => {
+    commands.listWorlds.mockRejectedValue(new Error("no folder"));
+    commands.listServers.mockResolvedValue([server("x")]);
+    commands.listScreenshots.mockResolvedValue([
+      { name: "old", taken: 1 },
+      { name: "new", taken: 2 },
+    ]);
+    commands.listContent.mockResolvedValue([
+      { kind: "mod", enabled: true },
+      { kind: "mod", enabled: false },
+      { kind: "shader", enabled: true },
+    ]);
+    const l = await lately("i", 4, 1);
+    expect(l.worlds).toEqual([]);
+    expect(l.servers).toHaveLength(1);
+    expect(l.shots.map((s) => s.name)).toEqual(["new"]);
+    expect(l.mods).toBe(1);
+  });
+});

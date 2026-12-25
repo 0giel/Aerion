@@ -7,9 +7,10 @@
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { router } from "../stores/router.svelte";
+  import { layout } from "../stores/layout.svelte";
   import { commands, errorMessage, screenshotThumbUrl, screenshotUrl } from "../api";
   import type { GalleryShot } from "../bindings";
-  import { formatDecimal, formatRelative, t } from "../i18n/index.svelte";
+  import { formatDecimal, formatRelative, i18n, t } from "../i18n/index.svelte";
 
   let all = $state.raw<GalleryShot[] | null>(null);
   let filter = $state("");
@@ -25,6 +26,21 @@
       seen[s.instanceId].n++;
     }
     return Object.values(seen);
+  });
+  /** The gallery in parts: by month on the "sky" pages, else all in one without a heading. `at` is
+   *  the picture's place in `shots`, which the viewer steps through. */
+  const parts = $derived.by(() => {
+    const out: { label: string; shots: { s: GalleryShot; at: number }[] }[] = [];
+    const month = (s: GalleryShot) =>
+      layout.pageStyle === "sky"
+        ? new Date(s.taken * 1000).toLocaleDateString(i18n.locale, { month: "long", year: "numeric" })
+        : "";
+    (shots ?? []).forEach((s, at) => {
+      const label = month(s);
+      if (out.at(-1)?.label !== label) out.push({ label, shots: [] });
+      out.at(-1)!.shots.push({ s, at });
+    });
+    return out;
   });
   const totalBytes = $derived(shots?.reduce((a, s) => a + s.sizeBytes, 0) ?? 0);
 
@@ -129,21 +145,24 @@
       <p class="muted">{t("shots.empty")}</p>
     </div>
   {:else}
-    <div class="gallery">
-      {#each shots as s, i (key(s))}
-        <button class="shot" onclick={() => (open = i)} title={s.name}>
-          {#if ready}<img
-              src={screenshotThumbUrl(s.instanceId, s.name)}
-              alt={s.name}
-              loading="lazy"
-              decoding="async"
-              onload={(e) => e.currentTarget.classList.add("in")}
-            />{/if}
-          <span class="tiny tag who">{s.instanceName}</span>
-          <span class="tiny tag when">{formatRelative(s.taken)}</span>
-        </button>
-      {/each}
-    </div>
+    {#each parts as part (part.label)}
+      {#if part.label}<h2 class="month">{part.label}</h2>{/if}
+      <div class="gallery">
+        {#each part.shots as { s, at } (key(s))}
+          <button class="shot" onclick={() => (open = at)} title={s.name}>
+            {#if ready}<img
+                src={screenshotThumbUrl(s.instanceId, s.name)}
+                alt={s.name}
+                loading="lazy"
+                decoding="async"
+                onload={(e) => e.currentTarget.classList.add("in")}
+              />{/if}
+            <span class="tiny tag who">{s.instanceName}</span>
+            <span class="tiny tag when">{formatRelative(s.taken)}</span>
+          </button>
+        {/each}
+      </div>
+    {/each}
   {/if}
 </div>
 
@@ -290,5 +309,51 @@
     gap: var(--sp-2);
     padding: var(--sp-5);
     color: var(--c-text-faint);
+  }
+
+  .month {
+    margin: var(--sp-5) 0 var(--sp-2);
+    font-size: 0.95rem;
+    font-weight: 650;
+  }
+  .month::first-letter {
+    text-transform: uppercase;
+  }
+  .page-header + .month,
+  .chips + .month {
+    margin-top: 0;
+  }
+  /* "Sky" pages: larger pictures, their captions on a shade instead of in two black boxes. */
+  :global(:root[data-pages="sky"]) .gallery {
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: var(--sp-3);
+  }
+  :global(:root[data-pages="sky"]) .shot {
+    border: 0;
+    border-radius: var(--r-lg);
+  }
+  :global(:root[data-pages="sky"]) .shot::after {
+    content: "";
+    position: absolute;
+    inset: 55% 0 0;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
+  }
+  :global(:root[data-pages="sky"]) .tag {
+    z-index: 1;
+    bottom: 0.6rem;
+    background: none;
+    font-size: 0.8rem;
+  }
+  :global(:root[data-pages="sky"]) .who {
+    left: 0.5rem;
+    font-weight: 600;
+  }
+  :global(:root[data-pages="sky"]) .when {
+    right: 0.5rem;
+  }
+  :global(:root[data-pages="sky"]) .chip.on {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--c-text) 14%, transparent);
+    color: var(--c-text);
   }
 </style>

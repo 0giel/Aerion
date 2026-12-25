@@ -1,85 +1,36 @@
 /*
- * The "sky" pages (Settings → Appearance → Page layout, on trial): the whole window's grid with
- * the dock, and what every page shares. A page's own parts are in src/lib/pages/sky/. Like
+ * The "sky" pages (Settings → Appearance → Page layout, on trial): the window's grid and
+ * what every page shares. A page's own parts are in src/lib/pages/sky/. Like
  * app.css, everything is drawn from the theme's variables, and the menu looks (glass, neon…) and
  * the block card shape keep their say.
  */
 
-/* ---------- The window: menu, page, dock ----------
-   The menu and the dock have a place of their own, so nothing ever lies under them. */
+/* ---------- The window: the menu and the page ----------
+   A bottom menu has a place of its own, so nothing ever lies under it. */
 :root[data-pages="sky"] {
-  /* The height of the dock's two parts; what floats at the window's edge stands above it. */
-  --dock-slot: 3.4rem;
-  --dock-gap: 0.7rem;
-  /* How wide pages get, and where their edges are in a window without a side menu. */
+  /* How wide pages get, and how wide the column on their left is (instances, settings…). */
   --page-w: 96rem;
-  --page-edge: max(var(--sp-6), calc((100vw - var(--page-w)) / 2));
-  --dock-h: calc(var(--dock-slot) + 2 * var(--dock-gap));
+  --side-w: 17rem;
 }
 :root[data-pages="sky"][data-sidebar="hotbar"] {
-  /* As tall as the slots between them. */
-  --dock-slot: 4.1rem;
+  /* The menu's row; what floats at the window's edge stands above it. */
+  --dock-h: 5.2rem;
 }
-/* [data-sidebar] is always there: it only makes these win over App.svelte's own placing. */
-:root[data-pages="sky"][data-sidebar] .shell > .content {
-  grid-area: main;
-}
-/* A little air between the end of a page and what stands under it. */
-:root[data-pages="sky"] .shell > .dock-now,
-:root[data-pages="sky"] .shell > .dock-play,
-:root[data-pages="sky"][data-sidebar="hotbar"] .shell > .navslot {
-  margin-top: var(--dock-gap);
-}
-:root[data-pages="sky"][data-sidebar] .shell > .navslot {
-  grid-area: nav;
-}
-:root[data-pages="sky"] .shell > .dock-now {
-  grid-area: now;
-  margin-bottom: var(--dock-gap);
-  margin-left: var(--page-edge);
-}
-:root[data-pages="sky"] .shell > .dock-play {
-  grid-area: play;
-  margin-right: var(--page-edge);
-  margin-bottom: var(--dock-gap);
-}
-:root[data-pages="sky"][data-sidebar="left"] .shell {
-  grid-template: "nav main main" 1fr "nav now play" auto / auto minmax(0, 1fr) 14rem;
-}
-:root[data-pages="sky"][data-sidebar="right"] .shell {
-  grid-template: "main main nav" 1fr "now play nav" auto / minmax(0, 1fr) 14rem auto;
-}
-:root[data-pages="sky"][data-sidebar="top"] .shell {
-  grid-template: "nav nav" auto "main main" 1fr "now play" auto / minmax(0, 1fr) 14rem;
-}
-:root[data-pages="sky"][data-sidebar="bottom"] .shell {
-  grid-template: "main main" 1fr "now play" auto "nav nav" auto / minmax(0, 1fr) 14rem;
-}
-/* The bottom bar: the game on its left, Play on its right, as hands beside a hotbar. */
 :root[data-pages="sky"][data-sidebar="hotbar"] .shell {
-  grid-template: "main main main" 1fr "now nav play" auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+:root[data-pages="sky"][data-sidebar="hotbar"] .shell > .content {
+  grid-row: 1;
 }
 :root[data-pages="sky"][data-sidebar="hotbar"] .shell > .navslot {
   position: relative;
   left: auto;
   bottom: auto;
+  grid-row: 2;
+  justify-self: center;
+  max-width: 100%;
+  margin-block: 0.7rem;
   transform: none;
-  align-self: center;
-  margin-inline: var(--sp-3);
-  margin-bottom: var(--dock-gap);
-}
-/* Beside a side menu the page is narrower than the window. */
-:root[data-pages="sky"]:is([data-sidebar="left"], [data-sidebar="right"]) {
-  --page-edge: var(--sp-6);
-}
-/* A small window and a full menu: every pixel goes to the slots. */
-@media (max-width: 1000px) {
-  :root[data-pages="sky"][data-sidebar="hotbar"] {
-    --page-edge: var(--sp-3);
-  }
-  :root[data-pages="sky"][data-sidebar="hotbar"] .shell > .navslot {
-    margin-inline: var(--sp-1);
-  }
 }
 /* A row of its own for the menu: pages no longer end with room for it. */
 :root[data-pages="sky"] .shell > .content.content > .page {
@@ -90,13 +41,10 @@
 }
 
 /* ---------- Every page ---------- */
-/* One width for all of them, in the middle; the scrollbar stays at the window's edge. */
+/* One width and one left edge for all of them, so the title stays put from page to page; the
+   scrollbar is at the window's edge. */
 :root[data-pages="sky"] .page {
   padding-inline: max(var(--sp-6), calc((100% - var(--page-w)) / 2));
-}
-/* Pages of forms and short lists: a readable column in the middle, not at the left edge. */
-:root[data-pages="sky"] .page:has(> .wrapw) {
-  padding-inline: max(var(--sp-6), calc((100% - 56rem) / 2));
 }
 :root[data-pages="sky"] .page > .wrapw {
   max-width: none;
@@ -104,6 +52,60 @@
 :root[data-pages="sky"] .page-header h1 {
   font-size: 1.7rem;
   letter-spacing: -0.02em;
+}
+:root[data-pages="sky"] .page > .page-header,
+:root[data-pages="sky"] .page > * > .page-header {
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 2.5rem;
+}
+/* A page of two panes that scroll each on its own: the list stays while the rest moves. */
+:root[data-pages="sky"] .shell > .content.content > .page.panes {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+/* Play in the panel is the loud button there: the page's own action stays a step quieter. */
+:root[data-pages="sky"] .page.panes .page-header .btn.primary:not(:hover):not(:focus-visible) {
+  background: color-mix(in srgb, var(--c-accent) 18%, var(--c-surface));
+  color: var(--c-text);
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c-accent) 22%, transparent);
+}
+/* Rows or numbers on one surface with hairlines between them, instead of a box for each. */
+:root[data-pages="sky"] .sheet {
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--c-surface) calc(60% + var(--glass) * 30%), transparent);
+}
+
+[data-cards="block"][data-pages="sky"] .sheet {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--c-text) 6%, transparent),
+    0 4px 0 rgb(0 0 0 / calc(var(--shadow-a) * 0.75));
+}
+/* A card inside a sheet is one of its rows. */
+:root[data-pages="sky"][data-look][data-look] .page .sheet > .card.card {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:root[data-pages="sky"][data-look][data-look] .page .sheet.rows > .card.card:first-child {
+  border-start-start-radius: var(--r-lg);
+  border-start-end-radius: var(--r-lg);
+}
+:root[data-pages="sky"][data-look][data-look] .page .sheet.rows > .card.card:last-child {
+  border-end-start-radius: var(--r-lg);
+  border-end-end-radius: var(--r-lg);
+}
+:root[data-pages="sky"][data-look][data-look] .page .sheet.rows {
+  display: block;
+  /* A row's own menu opens over the edge. */
+  overflow: visible;
+}
+:root[data-pages="sky"][data-look][data-look] .page .sheet.rows > .card.card + .card {
+  border-top: 1px solid var(--c-border);
 }
 
 /* Fewer frames: a panel is a tone, not a box. The looks and the block shape draw their own. */
@@ -122,15 +124,7 @@
   text-transform: none;
   color: var(--c-text-muted);
 }
-/* The dock already has Play: a page's own actions stay a step quieter until pointed at. */
-:root[data-pages="sky"] .page-header .btn.primary:not(:hover):not(:focus-visible) {
-  background: color-mix(in srgb, var(--c-accent) 18%, var(--c-surface));
-  color: var(--c-text);
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c-accent) 22%, transparent);
-}
-
 /* ---------- The menu looks on the new panels ---------- */
-:root[data-pages="sky"]:is([data-look="glass"], [data-look="neon"])
-  :is(.stage, .cover, .shelf .tile:not(.chosen)) {
+:root[data-pages="sky"]:is([data-look="glass"], [data-look="neon"]) :is(.cover, .sheet) {
   box-shadow: inset 0 0 0 1px var(--c-border);
 }

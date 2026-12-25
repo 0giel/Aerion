@@ -1,5 +1,5 @@
 // What an instance is doing right now, for everything that has a Play button on it (PlayButton,
-// the dock). Read inside `$derived` or markup: it follows the running games and tasks.
+// an instance's page). Read inside `$derived` or markup: it follows the running games and tasks.
 import { app } from "./stores/app.svelte";
 import { speeds } from "./stores/speeds.svelte";
 import { t } from "./i18n/index.svelte";

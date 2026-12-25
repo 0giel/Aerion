@@ -306,22 +306,28 @@
           </FriendRow>
         {/snippet}
 
-        {#if !people.length}
-          <div class="empty card">
-            <Icon name="user" size={32} />
-            <p class="muted">{t("friends.empty")}</p>
-          </div>
-        {:else if !chatOn}
-          {#each people as p (p.key)}{@render row(p)}{/each}
-        {:else}
-          {#each SECTIONS as section (section)}
-            {@const here = people.filter((p) => sectionOf(p) === section)}
-            {#if here.length}
-              <h2 class="section-title">{t(`friends.section.${section}`)} · {here.length}</h2>
-              {#each here as p (p.key)}{@render row(p)}{/each}
-            {/if}
-          {/each}
-        {/if}
+        <div class="people">
+          {#if !people.length}
+            <div class="empty card">
+              <Icon name="user" size={32} />
+              <p class="muted">{t("friends.empty")}</p>
+            </div>
+          {:else if !chatOn}
+            <div class="rows sheet">
+              {#each people as p (p.key)}{@render row(p)}{/each}
+            </div>
+          {:else}
+            {#each SECTIONS as section (section)}
+              {@const here = people.filter((p) => sectionOf(p) === section)}
+              {#if here.length}
+                <h2 class="section-title">{t(`friends.section.${section}`)} · {here.length}</h2>
+                <div class="rows sheet">
+                  {#each here as p (p.key)}{@render row(p)}{/each}
+                </div>
+              {/if}
+            {/each}
+          {/if}
+        </div>
 
         {#if server && !chatOn}<ChatBar />{/if}
 
@@ -404,5 +410,46 @@
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
+  }
+
+  .people,
+  .rows {
+    display: contents;
+  }
+  /* "Sky" pages: the friends on one sheet, and adding, the chat and the how-to in a column beside
+     them. With a talk open the list becomes that column. */
+  :global(:root[data-pages="sky"]) .inner {
+    max-width: none;
+  }
+  :global(:root[data-pages="sky"]) .talking .columns {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+  :global(:root[data-pages="sky"]) .people {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    min-width: 0;
+  }
+  :global(:root[data-pages="sky"]) .talking .people {
+    order: -1;
+  }
+  :global(:root[data-pages="sky"]) .people .section-title:not(:first-child) {
+    margin-top: var(--sp-3);
+  }
+  @container (min-width: 56rem) {
+    :global(:root[data-pages="sky"]) .inner:not(.talking) .side {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 26rem;
+      grid-template-rows: auto auto auto 1fr;
+      gap: var(--sp-3) var(--sp-4);
+      align-items: start;
+    }
+    :global(:root[data-pages="sky"]) .inner:not(.talking) .side > :global(*) {
+      grid-column: 2;
+    }
+    :global(:root[data-pages="sky"]) .inner:not(.talking) .side > .people {
+      grid-column: 1;
+      grid-row: 1 / span 4;
+    }
   }
 </style>

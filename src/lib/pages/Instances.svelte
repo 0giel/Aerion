@@ -5,7 +5,7 @@
   import ImportLaunchersModal from "./ImportLaunchersModal.svelte";
   import PasteCodeModal from "./instance/PasteCodeModal.svelte";
   import InstanceSplit from "./instance/InstanceSplit.svelte";
-  import InstanceShelf from "./sky/InstanceShelf.svelte";
+  import InstanceBrowser from "./sky/InstanceBrowser.svelte";
   import { layout } from "../stores/layout.svelte";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
@@ -155,7 +155,7 @@
   {/if}
 {/snippet}
 
-<div class="page">
+<div class="page" class:panes={sky && app.instances.length > 0}>
   <header class="page-header">
     <h1 class="grow">{t("instances.title")}</h1>
     {#if updatable}
@@ -203,7 +203,7 @@
       >
     </div>
   {:else if sky}
-    <InstanceShelf {list} {tools} onmenu={openMenu} />
+    <InstanceBrowser {list} {tools} onmenu={openMenu} />
   {:else if !list.length}
     <div class="empty"><p>{t("instances.noResults")}</p></div>
   {:else if layout.pageStyle === "instances"}

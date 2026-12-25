@@ -173,12 +173,9 @@ const pl: Dict = {
     hours: "{n} godz.",
   },
   sky: {
+    all: "Wszystkie",
     inGame: "W grze",
-    inGameFor: "W grze od {time}",
-    openInstance: "Otwórz {name}",
-    jumpIn: "Wskocz od razu",
     playHere: "Graj od razu tutaj: {name}",
-    server: "Serwer",
   },
   home: {
     greeting: "Witaj ponownie, {name}",
@@ -1028,7 +1025,7 @@ const pl: Dict = {
       parallaxHint: "Lekko, tylko gdy działają animacje.",
       pages: "Układ stron",
       pagesHint:
-        "„Wyspy” to najnowsza wersja testowa: przycisk Graj na każdej stronie obok menu, instancje jako wyspy i lżejsze strony. „Lista” to poprzednia.",
+        "„Wyspy” to najnowsza wersja testowa: lista instancji z dużym podglądem, menu, które nic nie zasłania, i lżejsze strony w jednym stylu. „Lista” to poprzednia.",
       pageStyles: { classic: "Klasyczny", instances: "Lista (test)", sky: "Wyspy (test)" },
       systemTitleBar: "Pasek systemowy okna",
       systemTitleBarHint: "Zwykły pasek systemu zamiast paska Aerion.",

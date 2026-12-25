@@ -11,7 +11,6 @@
   import { startUiZoom } from "./lib/uiZoom";
   import Nav from "./lib/components/Nav.svelte";
   import NavClean from "./lib/components/NavClean.svelte";
-  import PlayDock from "./lib/components/PlayDock.svelte";
   import TaskPanel from "./lib/components/TaskPanel.svelte";
   import Toasts from "./lib/components/Toasts.svelte";
   import Dialogs from "./lib/components/Dialogs.svelte";
@@ -326,7 +325,6 @@
     {:else}
       <Nav onpalette={() => (ui.paletteOpen = true)} />
     {/if}
-    {#if layout.pageStyle === "sky"}<PlayDock />{/if}
   {/if}
   <main class="content" id="main">
     {#if app.ready && router.page !== "onboarding" && !app.issues.length}<StatusBar />{/if}

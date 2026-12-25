@@ -159,12 +159,9 @@ const en = {
     hours: "{n} h",
   },
   sky: {
+    all: "All",
     inGame: "In game",
-    inGameFor: "In game for {time}",
-    openInstance: "Open {name}",
-    jumpIn: "Jump right in",
     playHere: "Play right here: {name}",
-    server: "Server",
   },
   home: {
     greeting: "Welcome back, {name}",
@@ -970,7 +967,7 @@ const en = {
       parallaxHint: "Slightly, only while animations run.",
       pages: "Page layout",
       pagesHint:
-        '"Islands" is the newest trial: Play on every page beside the menu, instances as islands and lighter pages. "List" is the one before.',
+        '"Islands" is the newest trial: a list of instances with a large preview, a menu that covers nothing and lighter pages in one style. "List" is the one before.',
       pageStyles: { classic: "Classic", instances: "List (test)", sky: "Islands (test)" },
       systemTitleBar: "System title bar",
       systemTitleBarHint: "The system's usual bar instead of Aerion's.",

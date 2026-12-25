@@ -391,13 +391,6 @@
       gap: var(--sp-3);
       margin: calc(var(--control-h) + var(--sp-4)) 0 0;
     }
-    /* "Sky" pages: the list starts beside the title and always fits above the dock. */
-    :global(:root[data-pages="sky"]) .toc {
-      margin-top: 0;
-      max-height: calc(100vh - var(--titlebar-h) - var(--dock-h) - var(--sp-5) - var(--sp-2));
-      overflow: auto;
-      scrollbar-width: none;
-    }
     .toc .group {
       flex-direction: column;
       align-items: stretch;
@@ -428,6 +421,52 @@
     }
     .body {
       grid-column: 2;
+    }
+  }
+
+  /* "Sky" pages: the title where every page has it, the sections as the plain column an instance's
+     page has, the settings over the rest of the page. */
+  :global(:root[data-pages="sky"]) .frame,
+  :global(:root[data-pages="sky"]) .body {
+    max-width: none;
+  }
+  :global(:root[data-pages="sky"]) .settings :global(.set-sub),
+  :global(:root[data-pages="sky"]) .group-name {
+    font-size: 0.82rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  @container (min-width: 64rem) {
+    :global(:root[data-pages="sky"]) .frame {
+      display: grid;
+      grid-template-columns: var(--side-w) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      justify-content: start;
+    }
+    :global(:root[data-pages="sky"]) .page-header {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    :global(:root[data-pages="sky"]) .toc {
+      grid-row: 2;
+      max-height: calc(100vh - var(--titlebar-h) - var(--dock-h, 0px) - var(--sp-5));
+      margin-top: 0;
+      padding: 0 0 var(--sp-3);
+      overflow: auto;
+      border: 0 !important;
+      background: none !important;
+      box-shadow: none !important;
+      scrollbar-width: none;
+    }
+    :global(:root[data-pages="sky"]) .body {
+      grid-row: 2;
+    }
+    :global(:root[data-pages="sky"]) .toc .chip[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--c-text) 10%, transparent) !important;
+      color: var(--c-text) !important;
+    }
+    :global(:root[data-pages="sky"]) .toc .chip[aria-pressed="true"] :global(.icon) {
+      color: var(--c-accent);
     }
   }
 </style>

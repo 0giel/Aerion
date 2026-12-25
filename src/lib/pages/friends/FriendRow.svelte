@@ -179,4 +179,9 @@
   .menu :global(.faint) {
     padding: 4px 8px 2px;
   }
+
+  /* "Sky" pages: rows on a sheet have no border to light up. */
+  :global(:root[data-pages="sky"]) .friend.active {
+    background: color-mix(in srgb, var(--c-text) 10%, transparent) !important;
+  }
 </style>

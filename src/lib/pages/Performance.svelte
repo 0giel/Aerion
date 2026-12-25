@@ -200,7 +200,7 @@
   {/if}
 
   {#if snap}
-    <section class="tiles">
+    <section class="tiles sheet">
       <article class="tile card">
         <span class="label">{t("perf.cpu")}</span>
         <strong class="value">{pct(num(snap.cpu.usage))}</strong>
@@ -637,5 +637,36 @@
     flex: none;
     margin-top: 0.15rem;
     color: var(--c-info);
+  }
+
+  /* "Sky" pages: the four readings on one strip that fills the page, their graphs in line. */
+  :global(:root[data-pages="sky"]) .perf {
+    container-type: inline-size;
+  }
+  :global(:root[data-pages="sky"]) .tiles {
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+  :global(:root[data-pages="sky"]) .tile {
+    padding: var(--sp-4);
+  }
+  :global(:root[data-pages="sky"]) .tile > :global(:last-child) {
+    margin-top: auto;
+  }
+  :global(:root[data-pages="sky"]) .perf > .page-header {
+    margin-bottom: 0;
+  }
+  :global(:root[data-pages="sky"]) .perf .section-title {
+    font-size: 0.95rem;
+    color: var(--c-text);
+  }
+  @container (min-width: 56rem) {
+    :global(:root[data-pages="sky"]) .tiles {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    :global(:root[data-pages="sky"]) .tile + .tile {
+      border-left: 1px solid var(--c-border) !important;
+    }
   }
 </style>
