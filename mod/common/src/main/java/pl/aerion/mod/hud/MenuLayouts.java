@@ -19,6 +19,61 @@ import pl.aerion.mod.features.GameMods;
 
 /** Part of {@link AerionMenu}: The cards and live layouts. */
 abstract class MenuLayouts extends MenuNav {
+	/** The see-through surface of a window, panel or island: lighter at the top, with a faint light along its edge like glass. */
+	void surface(int left, int top, int w, int h) {
+		Draw.shadow(g, left, top, w, h, 6);
+		glass = glass();
+		int lit = Colors.mix(surface, text, 0.03f);
+		Draw.roundedGradient(g, left, top, w, h, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
+		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, w - 12, Colors.alpha(text, 0x18));
+	}
+
+	/** The one loud button of the menu: to the HUD layout. */
+	void editHudButton(int bx, int by, int w) {
+		int h = 19;
+		boolean over = inside(bx, by, w, h);
+		block(bx, by, w, h, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
+		String edit = Lang.tr("aerion.live.editHud");
+		float ew = Txt.width(edit, TEXT);
+		Icons.draw(g, "layout", bx + w / 2f - ew / 2f - 8, by + 4, 10, accentText);
+		Txt.draw(g, edit, bx + w / 2f - ew / 2f + 6, by + (h - 2) / 2f, TEXT, accentText);
+		hit(bx, by, w, h, f -> toLayout(), false);
+	}
+
+	/**
+	 * The head over a module's or feature's settings: its icon on a block, its name, what it does (at
+	 * most two lines), star and hide, on/off and the switch, which starts `room` before the right end
+	 * (the corner's own buttons go after it). Returns the head's height.
+	 */
+	int detailHead(HudConfig cfg, String id, int px, int top, int pw, int room) {
+		int descW = pw - room - 26;
+		descLines.clear();
+		String about = Lang.get("aerion.desc." + id);
+		if (about != null) {
+			List<String> lines = wrap(about, descW);
+			descLines.addAll(lines.subList(0, Math.min(2, lines.size())));
+			if (lines.size() > 2) descLines.set(1, ellipsize(descLines.get(1) + " " + lines.get(2), descW, SMALL));
+		}
+		block(px - 2, top + 6, 16, 17, accent);
+		Icons.draw(g, id, px + 1, top + 9, 10, accentText);
+		boolean on = enabled(cfg, id);
+		int sx = px + pw - room;
+		String state = Lang.tr(on ? "aerion.state.on" : "aerion.state.off");
+		float stw = Txt.width(state, SMALL);
+		int marks = listMarks(Math.round(sx - 8 - stw), top + 8, id);
+		Txt.Display.draw(g, heading(name(id), marks - px - 23), px + 19, top + (descLines.isEmpty() ? 14 : 11), HEADING, text);
+		Txt.draw(g, state, sx - 5 - stw, top + 14, SMALL, on ? Colors.mix(muted, text, 0.5f) : muted);
+		switchAt("head" + id, sx, top + 9, on);
+		for (int i = 0; i < descLines.size(); i++) {
+			Txt.draw(g, descLines.get(i), px + 19, top + 21 + i * 9, SMALL, Colors.mix(muted, text, 0.45f));
+		}
+		hit(sx - 3, top + 5, 26, 18, f -> {
+			setEnabled(cfg, id, !on);
+			touch();
+		}, false);
+		return 26 + 9 * descLines.size();
+	}
+
 	// --- cards layout --------------------------------------------------------------------------
 
 	boolean cards() {
@@ -33,11 +88,7 @@ abstract class MenuLayouts extends MenuNav {
 		panelY = top;
 		panelW = winW;
 		panelH = winH;
-		Draw.shadow(g, left, top, winW, winH, 6);
-		glass = glass();
-		int lit = Colors.mix(surface, text, 0.03f);
-		Draw.roundedGradient(g, left, top, winW, winH, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
-		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, winW - 12, Colors.alpha(text, 0x18));
+		surface(left, top, winW, winH);
 		boolean mods = section == Section.HUD || section == Section.FEATURES || section == Section.PROFILES;
 		int side = mods ? SIDE : 0, bodyTop = top + TOP_BAR;
 		cardsTabs(left, top, winW);
@@ -413,11 +464,7 @@ abstract class MenuLayouts extends MenuNav {
 		panelW = w;
 		panelH = h;
 		splitX = -1;
-		Draw.shadow(g, left, top, w, h, 6);
-		glass = glass();
-		int lit = Colors.mix(surface, text, 0.03f);
-		Draw.roundedGradient(g, left, top, w, h, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
-		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, w - 12, Colors.alpha(text, 0x18));
+		surface(left, top, w, h);
 		Draw.control(g, left, top, w, h, 6, line, 0);
 		int px = left + 9, pw = listW - 18;
 		// The list keeps its width; the settings take what the panel grew by.
@@ -440,14 +487,7 @@ abstract class MenuLayouts extends MenuNav {
 		// Foot: the one loud button, to the HUD layout.
 		int footTop = top + h - 40;
 		Draw.hline(g, left + 6, footTop, listW - 12, line);
-		int by = footTop + 7, bh = 19;
-		boolean over = inside(px, by, pw, bh);
-		block(px, by, pw, bh, over ? Colors.mix(accent, 0xFFFFFFFF, 0.12f) : accent);
-		String edit = Lang.tr("aerion.live.editHud");
-		float ew = Txt.width(edit, TEXT);
-		Icons.draw(g, "layout", px + pw / 2f - ew / 2f - 8, by + 4, 10, accentText);
-		Txt.draw(g, edit, px + pw / 2f - ew / 2f + 6, by + (bh - 2) / 2f, TEXT, accentText);
-		hit(px, by, pw, bh, f -> toLayout(), false);
+		editHudButton(px, footTop + 7, pw);
 		Txt.center(g, ellipsize(Lang.tr(dragHud() ? "aerion.live.hintDrag" : "aerion.live.hint"), pw, SMALL), px + pw / 2f, footTop + 33, SMALL, muted);
 
 		// The list (it keeps its own scroll, so it is where it was after a page), or the page.
@@ -530,39 +570,14 @@ abstract class MenuLayouts extends MenuNav {
 		try {
 			int px = ix + 10, pw = fullW - 20;
 			String id = sectionOpen ? "section/" + section : detail;
-			// What it does, under its name: at most two lines (the rest is cut).
-			descLines.clear();
-			String about = sectionOpen ? null : Lang.get("aerion.desc." + id);
-			if (about != null) {
-				List<String> lines = wrap(about, pw - 84);
-				descLines.addAll(lines.subList(0, Math.min(2, lines.size())));
-				if (lines.size() > 2) descLines.set(1, ellipsize(descLines.get(1) + " " + lines.get(2), pw - 84, SMALL));
-			}
-			int headH = descLines.isEmpty() ? 26 : 26 + 9 * descLines.size();
+			int headH = 26;
 			if (sectionOpen) {
 				// A section's own menu: its name at the top.
 				block(px - 2, top + 6, 16, 17, accent);
 				Icons.draw(g, navIcon(section), px + 1, top + 9, 10, accentText);
 				Txt.Display.draw(g, heading(Lang.tr("aerion.nav." + navKey(section)), pw - 54), px + 19, top + 14, HEADING, text);
 			} else {
-				// The block motif behind the icon, the name, then on/off and the switch.
-				block(px - 2, top + 6, 16, 17, accent);
-				Icons.draw(g, id, px + 1, top + 9, 10, accentText);
-				boolean on = enabled(cfg, id);
-				int sx = px + pw - 58;
-				String state = Lang.tr(on ? "aerion.state.on" : "aerion.state.off");
-				float stw = Txt.width(state, SMALL);
-				int marks = listMarks(Math.round(sx - 8 - stw), top + 8, id);
-				Txt.Display.draw(g, heading(name(id), marks - px - 23), px + 19, top + 11, HEADING, text);
-				Txt.draw(g, state, sx - 5 - stw, top + 14, SMALL, on ? Colors.mix(muted, text, 0.5f) : muted);
-				switchAt("head" + id, sx, top + 9, on);
-				for (int i = 0; i < descLines.size(); i++) {
-					Txt.draw(g, descLines.get(i), px + 19, top + 21 + i * 9, SMALL, Colors.mix(muted, text, 0.45f));
-				}
-				hit(sx - 3, top + 5, 26, 18, f -> {
-					setEnabled(cfg, id, !on);
-					touch();
-				}, false);
+				headH = detailHead(cfg, id, px, top, pw, 58);
 			}
 			Draw.hline(g, ix + 6, top + headH, iw - 12, line);
 			viewTop = sectionOpen ? top + headH + 4 : pinPreview(px, top + headH + 6, pw - 4);

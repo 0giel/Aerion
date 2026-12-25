@@ -36,6 +36,7 @@ mod/.gradle/
 mod/build/
 mod/run/
 mod/*/build/
+mod/*/logs/
 
 # Built by the release job (the Windows installer crate), bundled into the setup file.
 /src-tauri/nsis/AerionUninstall.exe

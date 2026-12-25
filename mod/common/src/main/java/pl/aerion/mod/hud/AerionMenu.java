@@ -27,7 +27,8 @@ import pl.aerion.mod.platform.Gfx;
  * file had grown past 7000 lines; nothing was changed but where the code lives):
  * {@link MenuData} (sizes, feature list, every option) → {@link MenuBase} (state, static helpers)
  * → {@link MenuControls} (rows, switches, sliders, descriptions, tiles) → {@link MenuNav} (start
- * page, preview, sidebar, search) → {@link MenuLayouts} (cards and live layouts) → this class
+ * page, preview, sidebar, search) → {@link MenuLayouts} (cards and live layouts) → {@link MenuIslands}
+ * (the islands layout) → this class
  * (opening, input, the window). A lower layer that needs a method of a higher one calls it
  * through an abstract declaration at the end of MenuBase.
  *
@@ -39,7 +40,7 @@ import pl.aerion.mod.platform.Gfx;
  * ({@code m.button(...)}, {@code m.y += ROW}); MenuBase holds one of each, made with the menu, and
  * {@code sectionBody}/{@code pageBody} call its {@code draw()}. A new page: docs/DEVELOPING.md.
  */
-public final class AerionMenu extends MenuLayouts implements Page {
+public final class AerionMenu extends MenuIslands implements Page {
 	public AerionMenu() {}
 
 	/** Opens directly on one module's settings. */
@@ -112,9 +113,14 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		scroll = 0;
 	}
 
+	/** The menu floats over the game with the HUD in view: the live panel or the islands. */
+	boolean overHud() {
+		return panelMode() || islandsOverHud();
+	}
+
 	@Override
 	public boolean veil() {
-		return !panelMode();
+		return !overHud();
 	}
 
 	void toLayout() {
@@ -158,7 +164,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		commitField();
 		hexRow = null;
 		naming = null;
-		if (panelMode() && dragHud() && !onPanel(px, py)) {
+		if (overHud() && dragHud() && !onPanel(px, py)) {
 			// A corner of the marked module: pulled, it makes the module bigger or smaller.
 			String target = handlesOn;
 			int[] open = resizable(target) ? Hud.BOUNDS.get(target) : null;
@@ -320,6 +326,8 @@ public final class AerionMenu extends MenuLayouts implements Page {
 				detail = null;
 				expanded = null;
 				scroll = 0;
+			} else if (islands() && section == Section.FRIENDS && ChatTab.talking()) {
+				chatTab.closeTalk();
 			} else if (section == Section.ADD && (infoHit != null || infoItem != null)) {
 				addModsTab.closeInfo();
 			} else if (live() && panelSection()) {
@@ -382,7 +390,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		// On the pages that add mods, list schematics and set sounds typing searches there, also beside the
 		// list of sections.
 		boolean adding = (section == Section.ADD || section == Section.SCHEMATICS || section == Section.SOUNDS) && detail == null && (!panelMode() || panelSection());
-		if (!adding && (panelMode() || (live() && (section == Section.HUD || section == Section.FEATURES || section == Section.START)))) {
+		if (!adding && (panelMode() || islands() || (live() && (section == Section.HUD || section == Section.FEATURES || section == Section.START)))) {
 			if (find.isEmpty() && Character.isWhitespace(codepoint)) return true;
 			if (find.length() < 40 && Character.isValidCodePoint(codepoint) && !Character.isISOControl(codepoint)) {
 				finding = true;
@@ -470,14 +478,14 @@ public final class AerionMenu extends MenuLayouts implements Page {
 	@Override
 	public void scrolled(double px, double py, double amount) {
 		// The wheel over a module beside the panel makes it bigger or smaller.
-		if (panelMode() && dragHud() && hudDrag == null && !onPanel(px * toUnits, py * toUnits)) {
+		if (overHud() && dragHud() && hudDrag == null && !onPanel(px * toUnits, py * toUnits)) {
 			String id = HudEditor.at(px, py);
 			if (id != null && !isFeature(id) && HudEditor.wheelScale(id, amount, guiW, guiH)) {
 				changed = true;
 				return;
 			}
 		}
-		if (splitX >= 0 && px * toUnits < splitX) listScroll -= (int) Math.signum(amount) * ROW * 2;
+		if (wheelOnList(px * toUnits, py * toUnits)) listScroll -= (int) Math.signum(amount) * ROW * 2;
 		else scroll -= (int) Math.signum(amount) * ROW * 2;
 	}
 
@@ -582,13 +590,15 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		mouseY = (int) (my * toUnits);
 		// Live: the HUD stays in view, as in game; the module under the pointer (or open) is marked
 		// on it, a switched-off one shown faintly where it would be.
-		boolean panel = panelMode();
+		boolean panel = overHud();
 		int[] focus = null;
 		String focusId = null;
 		boolean focusOn = false;
 		guiW = g.width();
 		guiH = g.height();
 		if (panel) {
+			// Not under the islands, except the one being dragged there (it must stay in sight).
+			Hud.covered = islands() && leaving == 0f ? (id, b) -> !id.equals(hudDrag) && covers(b) : null;
 			Hud.render(g, true, false);
 			// A module under the pointer (beside the panel) can be dragged: it is marked as on hover.
 			hudHover = hudDrag == null && dragHud() && !onPanel(mouseX, mouseY) ? HudEditor.at(mx, my) : null;
@@ -605,8 +615,11 @@ public final class AerionMenu extends MenuLayouts implements Page {
 				focusOn = enabled(AerionClient.hud(), focusId);
 				focus = focusOn && Hud.BOUNDS.containsKey(focusId) ? Hud.BOUNDS.get(focusId) : Hud.drawGhost(g, focusId);
 			}
+			// Marked only where it can be seen; its preview is beside its settings.
+			if (focus != null && Hud.covered != null && Hud.covered.test(focusId, focus)) focus = null;
+			Hud.covered = null;
 			// Not while a module is dragged: the panel would jump about under the pointer.
-			if (hudDrag == null) liveSide(focusId, focus);
+			if (hudDrag == null && !islands()) liveSide(focusId, focus);
 		}
 		Draw.corners = cornersNow;
 		g.push();
@@ -630,6 +643,11 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		if (closingAt < 0) gone = 1f;
 		if (panel) {
 			if (focus != null && gone == 0f) mark(focus, focusId, focusOn);
+		}
+		leaving = gone;
+		if (islands()) {
+			// Each island comes and goes on its own.
+		} else if (panel) {
 			// The panel slides in from its edge, and back out past it when leaving.
 			float away = (1f - open) * 30f + gone * (panelW + 12f);
 			g.translate(liveLeft ? -away : away, 0);
@@ -698,6 +716,10 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		}
 		// The start page belongs to the new layout.
 		if (section == Section.START && (!newLayout() || docked)) section = Section.HUD;
+		if (islands()) {
+			islandsWindow();
+			return;
+		}
 		if (panelMode()) {
 			liveWindow();
 			return;
@@ -725,13 +747,7 @@ public final class AerionMenu extends MenuLayouts implements Page {
 		panelY = top;
 		panelW = winW;
 		panelH = winH;
-		Draw.shadow(g, left, top, winW, winH, 6);
-		// A little see-through (the player's choice), with a faint light along the top edge like glass.
-		glass = glass();
-		// Lighter at the top, a touch denser at the bottom, so the world shows through mostly up high.
-		int lit = Colors.mix(surface, text, 0.03f);
-		Draw.roundedGradient(g, left, top, winW, winH, 6, Colors.alpha(lit, Math.max(0, glass - 0x10)), Colors.alpha(surface, Math.min(0xFF, glass + 0x10)));
-		if (glass < 0xFF) Draw.hline(g, left + 6, top + 1, winW - 12, Colors.alpha(text, 0x18));
+		surface(left, top, winW, winH);
 		if (fromTitle) {
 			if (titleSkins) skinsTab.skinsSidebar(left, top, winH);
 			else addModsTab.modsSidebar(left, top, winH);

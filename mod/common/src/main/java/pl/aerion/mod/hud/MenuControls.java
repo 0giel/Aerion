@@ -352,14 +352,19 @@ abstract class MenuControls extends MenuBase {
 		}
 	}
 
+	/** How far a card's rows are in from its edge: a flat one has no edge, its rows line up with the page. */
+	private int cardIn() {
+		return flatCards ? 0 : ROW_IN;
+	}
+
 	void openCard(String title) {
 		cardKey = section + ":" + detail + ":" + liveTab + ":" + title + ":" + cardSeq++;
 		cardStart = y;
 		Integer h = cards.get(cardKey);
 		// Its first frame has no height yet: the rows show without the surface for one frame.
-		if (h != null && y + h >= viewTop - 40) Draw.rounded(g, x, y, colW, h, 5, tile);
-		x += ROW_IN;
-		colW -= 2 * ROW_IN;
+		if (h != null && y + h >= viewTop - 40 && !flatCards) Draw.rounded(g, x, y, colW, h, 5, tile);
+		x += cardIn();
+		colW -= 2 * cardIn();
 		y += CARD_PAD;
 		cardTop = y;
 		cardRows = 0;
@@ -377,8 +382,8 @@ abstract class MenuControls extends MenuBase {
 
 	void closeCard() {
 		inCard = false;
-		x -= ROW_IN;
-		colW += 2 * ROW_IN;
+		x -= cardIn();
+		colW += 2 * cardIn();
 		if (y == cardTop && !foldCard) {
 			// Nothing in it: no surface.
 			y = cardStart;

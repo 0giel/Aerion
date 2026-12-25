@@ -168,8 +168,10 @@ abstract class MenuBase extends MenuData {
 				corners = 0;
 			}
 			case "lookNeon" -> {
-				surface = Colors.mix(surface, 0xFF000000, 0.45f);
-				sidebar = Colors.mix(surface, 0xFF000000, 0.25f);
+				// Darker, so the edges glow; a light theme stays light, else its dark text couldn't be read.
+				boolean light = Colors.luminance(surface) > 0.5f;
+				surface = Colors.mix(surface, 0xFF000000, light ? 0f : 0.45f);
+				sidebar = Colors.mix(surface, 0xFF000000, light ? 0.04f : 0.25f);
 				tile = Colors.mix(surface, accent, 0.07f);
 				control = Colors.mix(surface, accent, 0.16f);
 				line = Colors.alpha(accent, 0xB0);
@@ -339,6 +341,12 @@ abstract class MenuBase extends MenuData {
 		// "new" was the only choice besides classic before the live one: it means "not classic".
 		String l = cfg == null ? "live" : HudConfig.opt(cfg.feature("menus"), "layout", "live");
 		return l.equals("live") || l.equals("new");
+	}
+
+	/** "Islands": separate pieces floating over the game and its HUD ({@link MenuIslands}). */
+	static boolean islandLayout() {
+		HudConfig cfg = AerionClient.hud();
+		return cfg != null && "islands".equals(HudConfig.opt(cfg.feature("menus"), "layout", "live"));
 	}
 
 	static final java.util.Set<String> FEATURE_SET = java.util.Set.of(FEATURES);
@@ -1110,7 +1118,7 @@ abstract class MenuBase extends MenuData {
 	/** Which card of the game menus page an option is on. */
 	static String menusCard(String key) {
 		return switch (key) {
-			case "layout", "look", "opacity", "scale", "openAnim", "animSpeed", "sounds", "soundVolume", "panel", "pause", "remember", "dragHud", "onlyUsed" -> "aerionMenu";
+			case "layout", "side", "look", "opacity", "scale", "openAnim", "animSpeed", "sounds", "soundVolume", "panel", "pause", "remember", "dragHud", "onlyUsed" -> "aerionMenu";
 			case "hotbar", "tooltips", "chat", "tabList" -> "inTheme";
 			default -> "titleScreen";
 		};
@@ -1339,6 +1347,8 @@ abstract class MenuBase extends MenuData {
 	final Map<String, Integer> cards = new HashMap<>();
 	/** Set while a group is open: its rows sit flush on its surface, split by hairlines. */
 	boolean inCard, foldCard;
+	/** Groups without a surface of their own, only their name and hairlines: the page itself is the surface. */
+	boolean flatCards;
 	String cardKey;
 	int cardStart, cardRows, cardSeq;
 	static final int CARD_PAD = 2;

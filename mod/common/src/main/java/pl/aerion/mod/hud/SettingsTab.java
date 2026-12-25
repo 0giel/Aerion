@@ -26,12 +26,17 @@ final class SettingsTab implements MenuPage {
 	/** Which card of the Settings page a menu option is on. */
 	static String settingsCard(String key) {
 		return switch (key) {
-			case "layout", "scale", "panel" -> "menuWindow";
+			case "layout", "side", "scale", "panel" -> "menuWindow";
 			case "openAnim", "animSpeed" -> "menuOpen";
 			case "sounds", "soundVolume" -> "menuSounds";
 			case "onlyUsed" -> "performance";
 			default -> "behavior";
 		};
+	}
+
+	/** Settings of another menu layout or background change nothing, so they aren't shown. */
+	private static boolean shown(JsonObject menus, String key) {
+		return key.equals("side") ? MenuBase.islandLayout() : backgroundUses(menus, key);
 	}
 
 	@Override
@@ -41,7 +46,7 @@ final class SettingsTab implements MenuPage {
 		for (String card : new String[] {"menuWindow", "menuOpen", "menuSounds", "behavior", "performance"}) {
 			m.beginCard(Lang.tr("aerion.sec." + card));
 			for (Option o : OPTIONS.get("menus")) {
-				if (menuSetting(o.key) && settingsCard(o.key).equals(card) && backgroundUses(menus, o.key)) m.moduleTab.option(menus, o, "menus");
+				if (menuSetting(o.key) && settingsCard(o.key).equals(card) && shown(menus, o.key)) m.moduleTab.option(menus, o, "menus");
 			}
 			m.endCard();
 		}

@@ -41,8 +41,32 @@ final class ChatTab implements MenuPage {
 	/** The friend and newest message the talk was last scrolled down for. */
 	private String atEnd;
 
+	/** One page: the friends, or in their place the open talk. */
 	@Override
 	public void draw() {
+		if (!talking()) {
+			drawFriends();
+			return;
+		}
+		GameChat.drawingPage();
+		status();
+		String friend = GameChat.open();
+		m.beginCard(null);
+		talkHead(friend, false);
+		talkMessages(friend);
+		m.y += 4;
+		talkField(friend);
+		m.endCard();
+		error();
+	}
+
+	/** A talk is open and can be shown (the chat works and is this player's). */
+	static boolean talking() {
+		return GameChat.known() && GameChat.reason() == null && GameChat.open() != null;
+	}
+
+	/** Invites and friends, or why there is no chat. */
+	void drawFriends() {
 		// Asks again every 15 s while shown, so a launcher closed or back shows here.
 		GameChat.drawingPage();
 		if (!GameChat.known()) {
@@ -64,18 +88,25 @@ final class ChatTab implements MenuPage {
 			return;
 		}
 		status();
-		if (GameChat.open() != null) talk(GameChat.open());
-		else {
-			atEnd = null;
-			invites();
-			friends();
-			m.note(Lang.tr("aerion.chat.inLauncher"));
-		}
-		if (GameChat.error != null) {
-			for (String row : wrap(Lang.tr(GameChat.error), m.colW)) {
-				Txt.draw(m.g, row, m.x, m.y + 5, SMALL, ERROR);
-				m.y += 10;
-			}
+		if (!talking()) atEnd = null;
+		invites();
+		friends();
+		m.note(Lang.tr("aerion.chat.inLauncher"));
+		error();
+	}
+
+	/** Back to the friends; what was typed stays as the draft. */
+	void closeTalk() {
+		m.commitField();
+		GameChat.closeTalk();
+	}
+
+	/** Why the last thing asked for didn't work, if it didn't. */
+	void error() {
+		if (GameChat.error == null) return;
+		for (String row : wrap(Lang.tr(GameChat.error), m.colW)) {
+			Txt.draw(m.g, row, m.x, m.y + 5, SMALL, ERROR);
+			m.y += 10;
 		}
 	}
 
@@ -109,7 +140,10 @@ final class ChatTab implements MenuPage {
 			int yw = Math.round(Txt.width(yes, SMALL)) + 14, nw = Math.round(Txt.width(no, SMALL)) + 14;
 			String line = Lang.tr("aerion.chat.wantsFriend").replace("{}", i.name());
 			face(i.uuid(), m.x, rowY + (ROW - 12) / 2, 12);
-			Txt.draw(m.g, ellipsize(line, m.colW - yw - nw - 29, TEXT), m.x + 17, rowY + ROW / 2f, TEXT, m.text);
+			int room = m.colW - yw - nw - 29;
+			// Under "Invites" the name alone says enough where the sentence doesn't fit.
+			if (Txt.width(line, TEXT) > room) line = i.name();
+			Txt.draw(m.g, ellipsize(line, room, TEXT), m.x + 17, rowY + ROW / 2f, TEXT, m.text);
 			if (!GameChat.busy(i.uuid())) {
 				m.smallButton(right - yw - nw - 4, rowY + 1, yw, 14, yes, true, () -> GameChat.answer(i.uuid(), true));
 				m.smallButton(right - nw, rowY + 1, nw, 14, no, false, () -> GameChat.answer(i.uuid(), false));
@@ -132,6 +166,11 @@ final class ChatTab implements MenuPage {
 		m.beginRow("chatFriend:" + f.uuid());
 		int right = m.x + m.colW, rowY = m.y, rh = ROW + 10;
 		if (m.inside(m.x - ROW_IN, rowY, m.colW + 2 * ROW_IN, rh)) Draw.rounded(m.g, m.x - 4, rowY + 1, m.colW + 8, rh - 2, 4, m.control);
+		if (f.uuid().equals(GameChat.open())) {
+			// Its talk is beside the list.
+			Draw.rounded(m.g, m.x - 4, rowY + 1, m.colW + 8, rh - 2, 4, m.picked());
+			m.openMark(m.x - 4, rowY + 1, rh - 2);
+		}
 		int badge = 0;
 		if (f.unread() > 0) {
 			String n = String.valueOf(f.unread());
@@ -166,18 +205,15 @@ final class ChatTab implements MenuPage {
 		GameChat.openTalk(uuid);
 	}
 
-	/** The talk: back, the name, Block (pressed twice), the newest messages, and the field. */
-	private void talk(String friend) {
+	/** The talk's top: back (`beside` the list of friends: close), the name and Block (pressed twice). */
+	void talkHead(String friend, boolean beside) {
 		GameChat.drawingTalk();
 		String name = GameChat.name(friend);
-		m.beginCard(null);
-		int right = m.x + m.colW, top = m.y;
-		m.iconButton(m.x - 2, top, 14, "back", () -> {
-			m.commitField();
-			GameChat.closeTalk();
-		});
-		face(friend, m.x + 16, top, 14);
-		Txt.draw(m.g, ellipsize(name, m.colW - 118, TEXT), m.x + 35, top + 7, TEXT, m.text);
+		int right = m.x + m.colW - (beside ? 18 : 0), top = m.y;
+		int faceX = beside ? m.x : m.x + 16;
+		m.iconButton(beside ? right + 4 : m.x - 2, top, 14, beside ? "close" : "back", this::closeTalk);
+		face(friend, faceX, top, 14);
+		Txt.draw(m.g, ellipsize(name, m.colW - 118, TEXT), faceX + 19, top + 7, TEXT, m.text);
 		boolean sure = friend.equals(blocking) && System.currentTimeMillis() - blockingAt < 4000;
 		String label = Lang.tr(sure ? "aerion.chat.blockSure" : "aerion.chat.block");
 		int bw = Math.round(Txt.width(label, SMALL)) + 22;
@@ -198,7 +234,10 @@ final class ChatTab implements MenuPage {
 		m.g.fill(m.x, top + 19, m.x + m.colW, top + 20, m.line);
 		m.y += 26;
 		if (sure) m.note(Lang.tr("aerion.chat.blockHint").replace("{}", name));
+	}
 
+	/** The newest messages, with a button for the older ones. */
+	void talkMessages(String friend) {
 		List<GameChat.Message> all = GameChat.talk();
 		int from = Math.max(0, all.size() - shownCount);
 		if (from > 0) {
@@ -209,9 +248,6 @@ final class ChatTab implements MenuPage {
 		}
 		if (all.isEmpty()) m.note(Lang.tr(GameChat.talkLoading() ? "aerion.chat.loading" : "aerion.chat.empty"));
 		for (int i = from; i < all.size(); i++) bubble(all.get(i), i + 1 == all.size() || !sameRun(all.get(i), all.get(i + 1)));
-		m.y += 4;
-		field(friend, name);
-		m.endCard();
 		follow(friend, all);
 	}
 
@@ -255,7 +291,8 @@ final class ChatTab implements MenuPage {
 	}
 
 	/** The field: Enter or Send sends; a click elsewhere only keeps what was written. */
-	private void field(String friend, String name) {
+	void talkField(String friend) {
+		String name = GameChat.name(friend);
 		String key = "chat:" + friend;
 		boolean typing = key.equals(m.fieldKey);
 		// A message that didn't go out comes back into the empty field (else it waits as the draft).

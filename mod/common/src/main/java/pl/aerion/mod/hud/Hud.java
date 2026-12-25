@@ -806,6 +806,13 @@ public final class Hud {
 	}
 
 	/** One measured module drawn at its place, with its pop, pulse and box. */
+	/** Set around drawing by a menu whose pieces lie over the HUD: a module (its id; x, y, w, h) it answers true for isn't drawn. */
+	static java.util.function.BiPredicate<String, int[]> covered;
+
+	private static boolean isCovered(String id, int x, int y, int w, int h) {
+		return covered != null && covered.test(id, new int[] {x, y, w, h});
+	}
+
 	private static void draw(Gfx g, Shown it, Box b, Minecraft mc, Theme t, boolean preview) {
 		Ctx c = it.c();
 		Anim a = it.a();
@@ -822,6 +829,7 @@ public final class Hud {
 		int x = b.x(), y = b.y(), w = it.w(), h = it.h();
 		int[] s = it.s();
 		BOUNDS.put(it.id(), new int[] {x, y, w, h});
+		if (isCovered(it.id(), x, y, w, h)) return;
 		float pop = it.animate() ? 0.88f + 0.12f * spring(a.vis) : 1f;
 		float bump = 1f + 0.12f * a.pulse * a.pulse;
 		g.push();
@@ -932,7 +940,7 @@ public final class Hud {
 			float k = scaleOf(m);
 			int w = Math.round(s[0] * k), h = Math.round(s[1] * k);
 			int[] pos = ghostPlace(cfg, id, m, g.width(), g.height(), w, h);
-			if (!(mod instanceof GameElement) && !NO_PREVIEW.contains(id)) {
+			if (!(mod instanceof GameElement) && !NO_PREVIEW.contains(id) && !isCovered(id, pos[0], pos[1], w, h)) {
 				g.push();
 				g.translate(pos[0], pos[1]);
 				g.scale(k);

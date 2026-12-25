@@ -79,7 +79,8 @@ has no field for a feature; the registry dump's `problems` lists missing texts a
    (`Map.entry(Section.<NAME>, <name>Tab)`). Both the full window and the side panel then draw
    it.
 3. Its place: `navKey` (`MenuBase`), a sidebar row (`rows.add` in `MenuNav`), the cards' tabs and
-   the live panel's Tools list (`MenuLayouts`); `aerion.nav.<key>` and `aerion.hint.<key>` in
+   the live panel's Tools list (`MenuLayouts`), a place in `Place.ALL` (`PlaceTest` fails without
+   it); `aerion.nav.<key>` and `aerion.hint.<key>` in
    `Lang.java` + `de_de.json`; an icon.
 
 ## A launcher setting

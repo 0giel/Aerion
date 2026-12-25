@@ -241,29 +241,33 @@ abstract class MenuNav extends MenuControls {
 		return tabs.contains(tab) ? tab : tabs.get(0);
 	}
 
-	/** The sections as tabs along the top; the picked one's lift slides over to a new pick. */
+	/** The sections as tabs along the top. */
 	void sectionStrip(int px, int py, int pw, List<String> tabs) {
-		int n = tabs.size(), h = TAB_H;
 		String open = openTab(tabs);
+		List<String> labels = tabs.stream().map(k -> Lang.tr("aerion.tabs." + k)).toList();
+		tabStrip("secTab:" + tabs.size(), px, py, pw, labels, tabs.indexOf(open), i -> {
+			if (tabs.get(i).equals(openTab(tabs))) return;
+			tab = tabs.get(i);
+			tabAt = System.nanoTime();
+			expanded = null;
+			scroll = 0;
+		});
+	}
+
+	/** Tabs side by side; the picked one's lift slides over to a new pick (`key` names the strip). */
+	void tabStrip(String key, int px, int py, int pw, List<String> labels, int open, java.util.function.IntConsumer pick) {
+		int n = labels.size(), h = TAB_H;
 		Draw.rounded(g, px, py, pw, h, 4, tile);
-		float at = glide("secTab:" + n, tabs.indexOf(open));
+		float at = glide(key, open);
 		int l = Math.round(px + 2 + at * (pw - 4) / n), r = Math.round(px + 2 + (at + 1) * (pw - 4) / n);
 		Draw.rounded(g, l, py + 2, r - l, h - 4, 3, picked());
 		Draw.rounded(g, (l + r) / 2 - 5, py + h - 3, 10, 1, 0, accent);
 		for (int i = 0; i < n; i++) {
-			String k = tabs.get(i);
-			int cx = px + 2 + i * (pw - 4) / n, w = px + 2 + (i + 1) * (pw - 4) / n - cx;
-			boolean on = k.equals(open), over = inside(cx, py, w, h);
+			int cx = px + 2 + i * (pw - 4) / n, w = px + 2 + (i + 1) * (pw - 4) / n - cx, picked = i;
+			boolean on = i == open, over = inside(cx, py, w, h);
 			if (over && !on) Draw.rounded(g, cx, py + 2, w, h - 4, 3, Colors.alpha(control, 0xC0));
-			String label = ellipsize(Lang.tr("aerion.tabs." + k), w - 4, SMALL);
-			Txt.center(g, label, cx + w / 2f, py + h / 2f, SMALL, on || over ? text : muted);
-			hit(cx, py, w, h, f -> {
-				if (k.equals(openTab(tabs))) return;
-				tab = k;
-				tabAt = System.nanoTime();
-				expanded = null;
-				scroll = 0;
-			}, false);
+			Txt.center(g, ellipsize(labels.get(i), w - 4, SMALL), cx + w / 2f, py + h / 2f, SMALL, on || over ? text : muted);
+			hit(cx, py, w, h, f -> pick.accept(picked), false);
 		}
 	}
 
@@ -560,9 +564,9 @@ abstract class MenuNav extends MenuControls {
 
 	void open(Result r) {
 		if (quick) {
-			// The bar grows into the menu.
+			// The bar grows into the menu (the islands come in on their own).
 			quick = false;
-			if (lastRect != null && animationsOn()) {
+			if (lastRect != null && animationsOn() && !islandLayout()) {
 				morphFrom = lastRect;
 				morphAt = System.nanoTime();
 			}
