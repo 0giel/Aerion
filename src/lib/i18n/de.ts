@@ -967,7 +967,8 @@ const de: Dict = {
       parallax: "Hintergrund folgt der Maus",
       parallaxHint: "Leicht, nur wenn Animationen laufen.",
       newLayout: "Neue Instanzen-Seite (Test)",
-      newLayoutHint: "Instanzen als Liste mit Vorschau statt Kacheln, dazu neue Seitenüberschriften.",
+      newLayoutHint:
+        "Instanzen als Liste mit Vorschau, auf der Instanzseite die Reiter in einer Spalte am Rand. Dazu neue Seitenüberschriften.",
       systemTitleBar: "System-Titelleiste",
       systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",
       scale: "Größe der Oberfläche",

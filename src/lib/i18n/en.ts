@@ -894,7 +894,7 @@ const en = {
       parallaxHint: "Slightly, only while animations run.",
       newLayout: "New instances page (test)",
       newLayoutHint:
-        "Instances as a list with a preview of the chosen one instead of cards, and new page headers.",
+        "Instances as a list with a preview of the chosen one, and on an instance's page the tabs in a column at the side. New page headers too.",
       systemTitleBar: "System title bar",
       systemTitleBarHint: "The system's usual bar instead of Aerion's.",
       scale: "Interface size",

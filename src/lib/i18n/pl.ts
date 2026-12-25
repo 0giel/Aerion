@@ -947,7 +947,7 @@ const pl: Dict = {
       parallaxHint: "Lekko, tylko gdy działają animacje.",
       newLayout: "Nowe instancje (test)",
       newLayoutHint:
-        "Instancje jako lista z podglądem wybranej, zamiast kafelków. Do tego nowe nagłówki stron.",
+        "Instancje jako lista z podglądem wybranej, a na stronie instancji zakładki w kolumnie z boku. Do tego nowe nagłówki stron.",
       systemTitleBar: "Pasek systemowy okna",
       systemTitleBarHint: "Zwykły pasek systemu zamiast paska Aerion.",
       scale: "Skala interfejsu",
