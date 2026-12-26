@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **More FPS and ready HUD layouts (1.22, mod 1.29.0):** three more speed-up mods in the one-click
+  pack (chests, particles, leaves), an after-game summary that spots a frame limit, and HUD layouts
+  for PvP, survival, building and recording.
 - **Islands menu and a new title screen (1.21, mod 1.28.0):** the game menu as separate panels that
   keep clear of the module being set up, settings in parts, and cards of your last worlds and
   servers on the title screen. The earlier layouts can still be picked.

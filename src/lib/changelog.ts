@@ -10,6 +10,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.22.0",
+    notes: {
+      pl: [
+        "Trzy nowe mody przyspieszające: szybsze skrzynie, cząsteczki i liście. Istniejącej instancji dodasz je w Zawartości: „Mody przyspieszające” → Dodaj.",
+        "Podsumowanie po grze ocenia uczciwiej: nie liczy czasu, gdy gra sama zwalnia w tle, i nie straszy brakiem pamięci bez powodu.",
+        "Gdy FPS trzyma VSync albo limit klatek, podsumowanie to powie, a „Zdejmij limit” wyłączy oba.",
+        "Gotowe zestawy HUD: PvP, Przetrwanie, Budowanie, Nagrywanie i Minimalny (mod Aerion 1.29.0). Każdy to osobny profil, Twój układ zostaje bez zmian.",
+        "Poprawka: przerwane pobieranie modów nie zostawia już moda bez wymaganych bibliotek.",
+        "Poprawka: ikonki przy Minecraft Realms na ekranie tytułowym nie wchodzą już na napis.",
+      ],
+      en: [
+        "Three new speed-up mods: faster chests, particles and leaves. Add them to an existing instance under Content: Performance mods → Add.",
+        "The after-game summary is fairer: time when the game slows itself in the background doesn't count, and there are no needless memory warnings.",
+        "When VSync or the frame limit holds your FPS back, the summary says so, and “Lift the limit” turns both off.",
+        "Ready HUD layouts: PvP, Survival, Building, Recording and Minimal (Aerion mod 1.29.0). Each is its own profile, your layout stays as it is.",
+        "Fixed: an interrupted mod download no longer leaves a mod without the libraries it needs.",
+        "Fixed: the icons on the Minecraft Realms button of the title screen no longer cover its text.",
+      ],
+    },
+  },
+  {
     version: "1.21.0",
     notes: {
       pl: [
