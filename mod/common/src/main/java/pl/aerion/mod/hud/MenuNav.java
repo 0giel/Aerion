@@ -110,8 +110,16 @@ abstract class MenuNav extends MenuControls {
 
 	/** A profile's layout in small: where its modules are on the screen. */
 	void thumb(HudConfig cfg, String name, boolean active, int tx, int ty, int tw, int th) {
+		thumb(active ? cfg.modules() : Profiles.modules(cfg, name), active, tx, ty, tw, th);
+	}
+
+	/** Rough sizes of the bigger modules, for a layout drawn before they were ever on the screen. */
+	private static final java.util.Map<String, int[]> ROUGH = java.util.Map.of("minimap", new int[] {84, 84}, "keystrokes", new int[] {62, 80}, "armor", new int[] {46, 86},
+			"potions", new int[] {92, 26}, "coords", new int[] {96, 14}, "armorWarn", new int[] {110, 14}, "totemWarn", new int[] {110, 14});
+
+	/** A layout (hud.json "modules") in small; `live`: the one in use, drawn just as it stands on the screen now. */
+	void thumb(JsonObject mods, boolean live, int tx, int ty, int tw, int th) {
 		Draw.rounded(g, tx, ty, tw, th, 3, 0xFF2D5A20);
-		JsonObject mods = active ? cfg.modules() : Profiles.modules(cfg, name);
 		if (mods == null) return;
 		var win = Minecraft.getInstance().getWindow();
 		int sw = Math.max(1, win.getGuiScaledWidth()), sh = Math.max(1, win.getGuiScaledHeight());
@@ -119,18 +127,25 @@ abstract class MenuNav extends MenuControls {
 		float ox = tx + (tw - sw * k) / 2f, oy = ty + (th - sh * k) / 2f;
 		for (var e : mods.entrySet()) {
 			if (!(e.getValue() instanceof JsonObject m) || !HudConfig.bool(m, "enabled", false)) continue;
-			int[] b = Hud.BOUNDS.get(e.getKey());
-			int w = b != null ? b[2] : 40, h = b != null ? b[3] : 10;
-			float px, py;
-			if (active && b != null) {
-				px = b[0];
-				py = b[1];
-			} else {
-				px = HudConfig.num(m, "x", 0) / 1000f * Math.max(0, sw - w);
-				py = HudConfig.num(m, "y", 0) / 1000f * Math.max(0, sh - h);
-			}
-			Draw.rounded(g, Math.round(ox + px * k), Math.round(oy + py * k), Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), 1, 0xA6ECECEC);
+			int[] now = live ? Hud.BOUNDS.get(e.getKey()) : null;
+			int[] b = now != null ? now : roughPlace(mods, e.getKey(), sw, sh, 0);
+			Draw.rounded(g, Math.round(ox + b[0] * k), Math.round(oy + b[1] * k), Math.max(2, Math.round(b[2] * k)), Math.max(2, Math.round(b[3] * k)), 1, 0xA6ECECEC);
 		}
+	}
+
+	/** About where a module of a layout not in use would stand (x, y, w, h), columns included; the real rules are `Hud.place`. */
+	private static int[] roughPlace(JsonObject mods, String id, int sw, int sh, int depth) {
+		JsonObject m = mods.getAsJsonObject(id);
+		int[] size = ROUGH.getOrDefault(id, new int[] {48, 14}), seen = Hud.BOUNDS.get(id);
+		int w = seen != null ? seen[2] : size[0], h = seen != null ? seen[3] : size[1];
+		String lead = HudConfig.opt(m, "attach", "");
+		if (depth < 12 && mods.get(lead) instanceof JsonObject) {
+			int[] b = roughPlace(mods, lead, sw, sh, depth + 1);
+			int mid = b[0] + b[2] / 2;
+			int x = mid > sw * 0.6f ? b[0] + b[2] - w : mid > sw * 0.4f ? mid - w / 2 : b[0];
+			return new int[] {x, b[1] + b[3] / 2 > sh * 2 / 3 ? b[1] - 2 - h : b[1] + b[3] + 2, w, h};
+		}
+		return new int[] {Math.round(HudConfig.num(m, "x", 0) / 1000f * Math.max(0, sw - w)), Math.round(HudConfig.num(m, "y", 0) / 1000f * Math.max(0, sh - h)), w, h};
 	}
 
 	/**
@@ -513,6 +528,9 @@ abstract class MenuNav extends MenuControls {
 			String label = Lang.tr("aerion.nav." + navKey(s));
 			if (hit.test(label)) out.add(new Result(label, Lang.tr("aerion.find.section"), () -> go(s, null), null));
 		}
+		String sets = Lang.tr("aerion.sets.title");
+		if (hit.test(sets)) out.add(new Result(sets, Lang.tr("aerion.nav.profiles"), () -> go(Section.PROFILES, null), null));
+		for (HudSets.HudSet set : HudSets.ALL) if (hit.test(set.name())) out.add(new Result(set.name(), sets, () -> go(Section.PROFILES, null), null));
 		for (String id : Features.MODULE_IDS) if (hit.test(name(id)) || inEnglish(id, q)) out.add(new Result(name(id), Lang.tr("aerion.nav.hud"), () -> go(Section.HUD, id), id));
 		for (String id : FEATURES) if (hit.test(name(id)) || inEnglish(id, q)) out.add(new Result(name(id), Lang.tr("aerion.nav.features"), () -> go(Section.FEATURES, id), id));
 		for (var e : OPTIONS.entrySet()) {

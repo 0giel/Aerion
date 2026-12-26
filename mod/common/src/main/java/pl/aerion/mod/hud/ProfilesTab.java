@@ -67,7 +67,8 @@ final class ProfilesTab implements MenuPage {
 		HudConfig cfg = AerionClient.hud();
 		String active = Profiles.active(cfg);
 		List<String> names = Profiles.names(cfg);
-		m.beginCard(null);
+		SetsCard.draw(m, cfg);
+		m.beginCard(Lang.tr("aerion.nav.profiles"));
 		for (String name : names) {
 			m.beginRow("profile:" + name);
 			boolean on = name.equals(active);
@@ -100,6 +101,8 @@ final class ProfilesTab implements MenuPage {
 		});
 		m.y += 21;
 		m.endCard();
+
+		SetsCard.drawUsed(m, cfg);
 
 		m.beginCard(Lang.tr("aerion.profile.settings").replace("{}", active));
 		m.textRow("name", Lang.tr("aerion.profile.name"), active, "", v -> Profiles.rename(cfg, Profiles.active(cfg), v));

@@ -80,6 +80,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../hud/RegistryDump.java` | With `AERION_DUMP_REGISTRY=<file>`: writes the registry and what a module/feature is missing (texts, drawing, icon) |
 | `common/.../hud/HudModules.java` | The drawing of each HUD module; the text modules (FPS, ping, coordinates…) |
 | `common/.../hud/Armor.java`, `Effects.java`, `Counter.java`, `Cooldowns.java`, `Keystrokes.java`, `BlockInfo.java`, `FpsGraph.java`, `PlayerList.java`, `Minimap.java` | The bigger HUD modules, one per file |
+| `common/.../hud/HudSets.java`, `SetsCard.java` | The ready HUD layouts (PvP, Survival…), described once; their tiles on the profiles page |
 | `common/.../hud/HudEditor.java` | Layout screen (Right Shift) |
 | `common/.../hud/EditorTour.java` | The four-step tour the first time the layout screen opens |
 | `common/.../hud/AerionMenu.java` | Mods menu: opening, input, the window. Under it, each extending the one before: `MenuData` (sizes, options), `MenuBase` (state, helpers), `MenuControls` (rows, switches, sliders, tiles), `MenuNav` (start page, sidebar, search), `MenuLayouts` (cards and live layouts), `MenuIslands` (the islands layout) |

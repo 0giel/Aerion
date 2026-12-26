@@ -114,6 +114,34 @@ public final class Profiles {
 		switchTo(cfg, name);
 	}
 
+	/**
+	 * Use a ready set ({@link HudSets}): its profile when there is one already, else a new one of
+	 * that name in the look in use. The player's own layout stays in its profile. False when there
+	 * are too many profiles.
+	 */
+	static boolean useSet(HudConfig cfg, HudSets.HudSet set) {
+		if (!names(cfg).contains(set.name())) {
+			if (list(cfg.root).size() >= MAX - 1 && find(cfg.root, active(cfg)) == null || list(cfg.root).size() >= MAX) return false;
+			saved(cfg, active(cfg));
+			JsonObject p = new JsonObject();
+			p.addProperty("name", set.name());
+			p.add("style", cfg.root.get("style").deepCopy());
+			p.add("modules", HudSets.modules(set));
+			p.add("servers", new JsonArray());
+			list(cfg.root).add(p);
+		}
+		switchTo(cfg, set.name());
+		return true;
+	}
+
+	/** Puts the set's own layout back into its profile, the one in use. */
+	static void restoreSet(HudConfig cfg, HudSets.HudSet set) {
+		if (!set.name().equals(active(cfg))) return;
+		cfg.root.add("modules", HudSets.modules(set));
+		saved(cfg, set.name());
+		AerionClient.saveHud();
+	}
+
 	/** Rename a profile; false when the name is empty, too long or taken. */
 	public static boolean rename(HudConfig cfg, String from, String to) {
 		String name = to.strip();

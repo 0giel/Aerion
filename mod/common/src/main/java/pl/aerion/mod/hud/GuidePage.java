@@ -1,15 +1,10 @@
 package pl.aerion.mod.hud;
 
-import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -41,13 +36,6 @@ public final class GuidePage implements Page {
 
 	private record Step(String key, String text) {}
 
-	/** The ready HUD sets: their name, then the modules they switch on (all others go off). */
-	private static final String[][] HUD_SETS = {
-		{"pvp", "fps", "cps", "ping", "keystrokes", "armor", "potions", "combo"},
-		{"build", "fps", "coords", "direction", "minimap", "clock", "armor", "potions"},
-		{"minimal", "fps", "coords"},
-	};
-
 	private static final String[] LOOKS = {"lookTheme", "lookGlass", "lookSolid", "lookBlocky", "lookNeon"};
 
 	private static boolean shownThisRun;
@@ -56,9 +44,9 @@ public final class GuidePage implements Page {
 	private final List<Hit> hits = new ArrayList<>();
 	private float toUnits = 1, mouseUx, mouseUy;
 	private int step;
-	/** The HUD set picked ("keep": as it was) and the modules' state before, to put back. */
-	private String hudSet = "keep";
-	private Map<String, Boolean> before;
+	/** The HUD set picked ("keep": as it was), the profile in use before, and whether the set's profile was made here. */
+	private String hudSet = "keep", profileBefore;
+	private boolean setAdded;
 	/** The volume slider being dragged: its key, left edge and width, in units. */
 	private String sliding;
 	private int slideX, slideW;
@@ -163,7 +151,7 @@ public final class GuidePage implements Page {
 		// One height for every step, so the window doesn't jump between them.
 		int themeRows = t == null || t.choices.isEmpty() ? 0 : (t.choices.size() + 4) / 5;
 		int lookH = 22 + (themeRows > 0 ? 12 + themeRows * 30 : 0) + 12 + 18 + 14;
-		int hudH = 22 + 2 * 52 + 14;
+		int hudH = 22 + 3 * 52 + 4;
 		int soundH = 22 + 3 * 30;
 		int doneH = 22 + 4 * 13 + 8 + keys.size() * ROW;
 		int h = 46 + Math.max(Math.max(lookH, hudH), Math.max(soundH, doneH)) + 30, y0 = (unitsH - h) / 2;
@@ -245,57 +233,40 @@ public final class GuidePage implements Page {
 		pl.aerion.mod.MenuLook.refresh();
 	}
 
-	/** Step 2: a ready set of HUD modules, or the HUD as it is. */
+	/** Step 2: a ready HUD layout ({@link HudSets}), or the HUD as it is. */
 	private void hudStep(Gfx g, int x, int y) {
 		Txt.draw(g, Lang.tr("aerion.setup.hudHint"), x, y + 4, 7, muted);
 		y += 16;
-		String[] ids = {"pvp", "build", "minimal", "keep"};
-		String[] icons = {"armor", "schematics", "fps", "check"};
 		int gap = 6, cw = (W - 24 - gap) / 2, ch = 46;
-		for (int i = 0; i < ids.length; i++) {
-			String id = ids[i];
+		for (int i = 0; i <= HudSets.ALL.size(); i++) {
+			HudSets.HudSet set = i < HudSets.ALL.size() ? HudSets.ALL.get(i) : null;
+			String id = set == null ? "keep" : set.id();
 			int cx = x + (i % 2) * (cw + gap), cy = y + (i / 2) * (ch + gap);
 			boolean on = id.equals(hudSet), hover = over(cx, cy, cw, ch);
 			if (on) Draw.rounded(g, cx - 1, cy - 1, cw + 2, ch + 2, r(5), accent);
 			Draw.rounded(g, cx, cy, cw, ch, r(4), hover && !on ? control : tile);
-			Icons.draw(g, icons[i], cx + 7, cy + 7, 10, on ? accent : muted);
+			Icons.draw(g, set == null ? "check" : set.icon(), cx + 7, cy + 7, 10, on ? accent : muted);
 			Txt.draw(g, Lang.tr("aerion.setup.set." + id), cx + 21, cy + 12, 8, text);
 			// What it shows, in two short lines.
-			List<String> lines = wrap(setText(id), cw - 14, 6.5f);
+			List<String> lines = wrap(Lang.tr("aerion.setup.set." + id + "Hint"), cw - 14, 6.5f);
 			for (int l = 0; l < Math.min(2, lines.size()); l++) Txt.draw(g, lines.get(l), cx + 7, cy + 26 + l * 9, 6.5f, muted);
 			hit(cx, cy, cw, ch, () -> pickHud(id));
 		}
 	}
 
-	private static String setText(String id) {
-		if (id.equals("keep")) return Lang.tr("aerion.setup.set.keepHint");
-		for (String[] set : HUD_SETS) {
-			if (!set[0].equals(id)) continue;
-			List<String> names = new ArrayList<>();
-			for (int i = 1; i < set.length; i++) names.add(Lang.tr("aerion.module." + set[i]));
-			return String.join(", ", names);
-		}
-		return "";
-	}
-
-	/** Switches the modules of that set on and all others off (works at once; "keep" puts back how they were). */
+	/** Uses that set at once, as a HUD profile of its own; another pick (or "keep") takes back what this window added. */
 	private void pickHud(String id) {
 		HudConfig cfg = AerionClient.hud();
-		if (cfg == null) return;
-		JsonObject modules = cfg.modules();
-		if (before == null) {
-			before = new HashMap<>();
-			for (var e : modules.entrySet()) if (e.getValue() instanceof JsonObject m) before.put(e.getKey(), HudConfig.bool(m, "enabled", false));
+		if (cfg == null || id.equals(hudSet)) return;
+		if (profileBefore == null) profileBefore = Profiles.active(cfg);
+		String now = Profiles.active(cfg);
+		if (!now.equals(profileBefore)) {
+			Profiles.switchTo(cfg, profileBefore);
+			if (setAdded) Profiles.delete(cfg, now);
 		}
-		Set<String> on = new HashSet<>();
-		for (String[] set : HUD_SETS) if (set[0].equals(id)) for (int i = 1; i < set.length; i++) on.add(set[i]);
-		for (var e : modules.entrySet()) {
-			if (!(e.getValue() instanceof JsonObject m)) continue;
-			boolean want = id.equals("keep") ? before.getOrDefault(e.getKey(), false) : on.contains(e.getKey());
-			m.addProperty("enabled", want);
-		}
-		hudSet = id;
-		AerionClient.saveHud();
+		HudSets.HudSet set = HudSets.byId(id);
+		setAdded = set != null && !Profiles.names(cfg).contains(set.name());
+		hudSet = set == null || Profiles.useSet(cfg, set) ? id : "keep";
 	}
 
 	/** Step 3: the game's volume, its music, and the Aerion menu's own sounds. */
