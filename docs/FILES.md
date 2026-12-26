@@ -20,7 +20,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 
 | Path | What it does |
 |---|---|
-| `net/` | HTTP client, disk cache with ETag, resumable verified downloads |
+| `net/` | HTTP client, disk cache with ETag, resumable verified downloads; `together.rs`: files that only work together (a mod and its libraries) move into place once all have arrived |
 | `mojang/` | Version manifest and JSON, rules, libraries, assets, arguments |
 | `java/` | Finding and downloading Java, JVM presets, flag checks |
 | `game/` | Install, launch, log parsing, crash analysis, log sharing; `linux_tools.rs`: GameMode, MangoHud and the stronger graphics card on Linux |

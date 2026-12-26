@@ -358,7 +358,9 @@ impl ContentManager {
             });
         }
         ctx.stage("stage.installContent", None);
-        downloader.run(items, VerifyMode::Full, ctx).await?;
+        downloader
+            .run_together(items, &self.waiting_dir(), VerifyMode::Full, ctx)
+            .await?;
 
         let mut m = self.load().await;
         for e in &new_entries {
@@ -605,6 +607,11 @@ impl ContentManager {
         Ok(plan)
     }
 
+    /// Where new files wait until all of them have arrived (see `net/together.rs`).
+    fn waiting_dir(&self) -> PathBuf {
+        self.game_dir.join(".aerion-downloads")
+    }
+
     fn backups_dir(&self) -> PathBuf {
         self.instance_dir.join(crate::paths::INSTANCE_BACKUPS)
     }
@@ -647,7 +654,9 @@ impl ContentManager {
             moved.push((old.clone(), u.clone()));
         }
         ctx.stage("stage.updateContent", None);
-        downloader.run(items, VerifyMode::Full, ctx).await?;
+        downloader
+            .run_together(items, &self.waiting_dir(), VerifyMode::Full, ctx)
+            .await?;
 
         let mut m = m;
         let mut files = Vec::new();

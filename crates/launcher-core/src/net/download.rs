@@ -99,7 +99,7 @@ impl Downloader {
         &self.http
     }
 
-    async fn is_needed(item: &DownloadItem, mode: VerifyMode) -> bool {
+    pub(super) async fn is_needed(item: &DownloadItem, mode: VerifyMode) -> bool {
         let Ok(meta) = tokio::fs::metadata(&item.dest).await else {
             return true;
         };
