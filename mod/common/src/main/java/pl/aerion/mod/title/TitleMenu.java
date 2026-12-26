@@ -38,6 +38,8 @@ public abstract class TitleMenu {
 		final String icon;
 		final TitleMenu menu;
 		final int slot;
+		/** Room kept at the button's right end for the icons the game draws there. */
+		int badges;
 		float lit;
 		long last;
 
@@ -52,6 +54,8 @@ public abstract class TitleMenu {
 	private record Placed(AbstractWidget widget, int x, int y) {}
 
 	static final int ICON = 20, GAP = 4;
+	/** From one of the game's icons on the Realms button to the next. */
+	private static final int REALMS_ICON = 16;
 	/** Under these the game's own layout stays, as in the demo. */
 	private static final int MIN_W = 300, MIN_H = 225;
 	private static final float ARRIVE_S = 0.5f, ARRIVE_FROM = 18;
@@ -135,6 +139,11 @@ public abstract class TitleMenu {
 	/** Where the player's part of the screen begins, at the right. */
 	public abstract int playerFrom();
 
+	/** The game's icons stand left of the Realms button instead of on it (no room for both there). */
+	boolean realmsIconsBeside() {
+		return false;
+	}
+
 	/** Puts every widget in its place with {@link #place}. */
 	abstract void layOut();
 
@@ -205,7 +214,8 @@ public abstract class TitleMenu {
 		placed.add(new Placed(b, x, y));
 		// The game has the news and invitations at the button's right end, 100 right of the middle and 98
 		// under a quarter of the height: the size of a screen on which that would be here.
-		if (b == realms) realmsScreen = new int[] {2 * (x + w - 100), 4 * (y - 96 + (h - 20) / 2)};
+		int right = realmsIconsBeside() ? x : x + w;
+		if (b == realms) realmsScreen = new int[] {2 * (right - 100), 4 * (y - 96 + (h - 20) / 2)};
 	}
 
 	/** How many slots there is something for. */
@@ -266,6 +276,16 @@ public abstract class TitleMenu {
 			arrivedOn = new WeakReference<>(screen);
 		}
 		return (1f - Motion.spring(Math.min(1f, (now - arriveFrom) / 1e9f / ARRIVE_S))) * ARRIVE_FROM;
+	}
+
+	/** The game draws this many icons on the Realms button: it gets wider by their room. */
+	public static void realmsIcons(Screen screen, int count) {
+		TitleMenu m = latest.get();
+		Part part = m == null || m.screen != screen || m.realms == null || m.realmsIconsBeside() ? null : part(m.realms);
+		int room = count * REALMS_ICON;
+		if (part == null || part.badges == room) return;
+		part.badges = room;
+		m.laidOut = false;
 	}
 
 	/**

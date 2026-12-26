@@ -28,6 +28,12 @@ final class CenterLayout extends TitleMenu {
 		return width / 2 + columnW / 2 + 6;
 	}
 
+	/** Realms is the first of its row, with nothing left of it. */
+	@Override
+	boolean realmsIconsBeside() {
+		return true;
+	}
+
 	@Override
 	void layOut() {
 		List<AbstractWidget> main = there(single, multi), rest = there(realms, mods);

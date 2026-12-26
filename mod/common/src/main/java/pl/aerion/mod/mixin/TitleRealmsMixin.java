@@ -1,6 +1,7 @@
 package pl.aerion.mod.mixin;
 
 import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,9 +29,23 @@ abstract class TitleRealmsMixin {
 	/** The game reckons their place from the screen's size: it gets the one that puts them on the button where the layout has it. */
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void aerion$realmsNewsPlace(CallbackInfo ci) {
-		int[] size = TitleMenu.realmsScreen((Screen) (Object) this);
-		if (size == null || realmsNotificationsScreen == null || size == aerion$laidFor) return;
+		if (realmsNotificationsScreen == null) return;
+		Screen self = (Screen) (Object) this;
+		TitleMenu.realmsIcons(self, aerion$icons());
+		int[] size = TitleMenu.realmsScreen(self);
+		if (size == null || size == aerion$laidFor) return;
 		aerion$laidFor = size;
 		realmsNotificationsScreen.init(size[0], size[1]);
+	}
+
+	/** How many icons the game draws on the button now (as in RealmsNotificationsScreen). */
+	@Unique
+	private int aerion$icons() {
+		int n = RealmsNotificationsAccessor.aerion$unseen() ? 1 : 0;
+		// The other three are gone with the game's own switch for them.
+		if (!Minecraft.getInstance().options.realmsNotifications().get()) return n;
+		if (RealmsNotificationsAccessor.aerion$news()) n++;
+		if (RealmsNotificationsAccessor.aerion$trial()) n++;
+		return ((RealmsNotificationsAccessor) realmsNotificationsScreen).aerion$invites() > 0 ? n + 1 : n;
 	}
 }

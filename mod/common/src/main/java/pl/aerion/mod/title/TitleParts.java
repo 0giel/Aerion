@@ -147,7 +147,10 @@ public final class TitleParts {
 	/** How wide a button wants to be for its icon and text. */
 	static int buttonWidth(AbstractWidget b) {
 		String s = b.getMessage().getString();
-		return AerionClient.buttons() == null ? Gfx.textWidth(s) + 16 : Math.round(Txt.width(s, TEXT)) + 32;
+		TitleMenu.Part part = TitleMenu.part(b);
+		int badges = part == null ? 0 : part.badges;
+		// The game's own button keeps its text in the middle, so its icons need their room on both sides.
+		return AerionClient.buttons() == null ? Gfx.textWidth(s) + 16 + 2 * badges : Math.round(Txt.width(s, TEXT)) + 32 + badges;
 	}
 
 	/** The text of one of the layouts' buttons, with its icon; false when the game's own is wanted. */
@@ -158,10 +161,10 @@ public final class TitleParts {
 		if (AerionClient.buttons() == null) return false;
 		// A text too long gets smaller first, and only then cut.
 		String s = b.getMessage().getString();
-		int room = b.getWidth() - 24;
+		int wide = b.getWidth() - part.badges, room = wide - 24;
 		float size = shrunk(s, room, TEXT, SMALLEST);
 		s = Txt.fit(s, room, size);
-		float x = b.getX() + (b.getWidth() - 14 - Txt.width(s, size)) / 2f, cy = b.getY() + b.getHeight() / 2f;
+		float x = b.getX() + (wide - 14 - Txt.width(s, size)) / 2f, cy = b.getY() + b.getHeight() / 2f;
 		int color = fade(b.active ? WHITE : 0xFFA0A0A0, b.getAlpha());
 		Icons.draw(g, part.icon, x, cy - 5, 10, color);
 		Txt.draw(g, s, x + 14, cy, size, color);
