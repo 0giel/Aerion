@@ -472,13 +472,14 @@
     bottom: calc(100% + 0.5rem);
   }
 
-  /* The bottom bar position: one floating capsule over the page, pages and tools in a row. */
+  /* The bottom bar position: one capsule under the page, pages and tools in a row. */
   [data-side="hotbar"] {
-    position: fixed;
-    left: 50%;
-    bottom: 0.9rem;
+    position: relative;
     z-index: 20;
-    transform: translateX(-50%);
+    grid-row: 2;
+    justify-self: center;
+    max-width: 100%;
+    margin-block: 0.7rem;
   }
   [data-side="hotbar"] .bar {
     display: flex;

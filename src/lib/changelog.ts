@@ -10,6 +10,33 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.23.0",
+    notes: {
+      pl: [
+        "Minecraft 26.4.1: mod Aerion działa na nim od razu.",
+        "Jeden wygląd stron: „Wyspy”. Układy „Klasyczny” i „Lista” zniknęły.",
+        "Ikonę instancji zmienisz teraz w jej menu „⋯” → „Zmień ikonę”.",
+        "Gotowy zestaw HUD wybrany w launcherze zapisuje się jako osobny profil, Twój układ zostaje bez zmian.",
+        "Przed zmianą wersji instancji launcher uprzedza, gdy mod Aerion na nowej nie zadziała, i proponuje kopię.",
+        "Podsumowanie po grze nie ocenia już sesji krótszych niż 5 minut.",
+        "Poprawka: dwie szybkie zmiany w Ustawieniach nie cofają się już nawzajem.",
+        "Poprawka: gdy strona się nie wczyta, launcher mówi o tym i daje przycisk „Spróbuj ponownie”.",
+        "Poprawka: rozwijane menu nie prześwituje już przy wyglądzie „Szkło”.",
+      ],
+      en: [
+        "Minecraft 26.4.1: the Aerion mod runs on it right away.",
+        "One look for the pages: Islands. The Classic and List layouts are gone.",
+        "An instance's icon is now changed in its “⋯” menu → Change icon.",
+        "A ready HUD layout picked in the launcher becomes its own profile, your layout stays as it is.",
+        "Before an instance changes version, the launcher warns when the Aerion mod won't run there and suggests a copy.",
+        "The after-game summary no longer judges sessions shorter than 5 minutes.",
+        "Fixed: two quick changes in Settings no longer undo each other.",
+        "Fixed: when a page fails to load, the launcher says so and offers a “Try again” button.",
+        "Fixed: drop-down menus are no longer see-through in the Glass look.",
+      ],
+    },
+  },
+  {
     version: "1.22.0",
     notes: {
       pl: [

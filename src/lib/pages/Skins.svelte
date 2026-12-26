@@ -7,9 +7,7 @@
   import Modal from "../components/Modal.svelte";
   import SkinViewer from "../components/SkinViewer.svelte";
   import SkinBody from "../components/SkinBody.svelte";
-  import SkinFace from "../components/SkinFace.svelte";
   import { app } from "../stores/app.svelte";
-  import { layout } from "../stores/layout.svelte";
   import { router } from "../stores/router.svelte";
   import { ui } from "../stores/ui.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
@@ -27,7 +25,6 @@
   import { formatRelative, t } from "../i18n/index.svelte";
 
   const account = $derived(app.selectedAccount);
-  const sky = $derived(layout.pageStyle === "sky");
   const microsoft = $derived(account?.kind === "microsoft");
 
   let library = $state.raw<SavedSkin[]>([]);
@@ -247,7 +244,7 @@
   </div>
 {/snippet}
 
-<div class="page skins" class:sky>
+<div class="page skins">
   <header class="page-header">
     <h1 class="grow">{t("skins.title")}</h1>
     <button class="btn" onclick={() => draw({ url: DEFAULT_SKIN }, "", "classic")}
@@ -294,34 +291,12 @@
           >
           <button class="btn ghost" onclick={() => (selected = null)}>{t("skins.showCurrent")}</button>
         </div>
-      {:else if sky && microsoft && !editing}
+      {:else if microsoft && !editing}
         {@render own()}
       {/if}
     </aside>
 
     <div class="col gap-4 grow main">
-      {#if account && !sky}
-        <section class="card col gap-3">
-          <div class="row">
-            <SkinFace skinUrl={account.skinUrl ?? DEFAULT_SKIN} size={36} />
-            <div class="col gap-1 grow" style="min-width:0">
-              <h3 class="truncate">{t("skins.currentOf", { name: account.username })}</h3>
-              <span class="tiny faint"
-                >{account.skinUrl ? t("skins.customSkin") : t("skins.defaultSkin")} · {account.skinVariant ===
-                "slim"
-                  ? t("skins.slim")
-                  : t("skins.classic")}</span
-              >
-            </div>
-            <button class="btn sm" onclick={() => (selected = null)} aria-pressed={selected === null}
-              ><Icon name="eye" size={14} />{t("skins.preview")}</button
-            >
-          </div>
-          {#if microsoft}
-            {@render own()}
-          {/if}
-        </section>
-      {/if}
       {#if account}
         {#if !microsoft}
           <section class="card col gap-2">
@@ -403,16 +378,9 @@
                   onclick={() => (selected = s.id)}
                   aria-label={t("skins.previewOf", { name: shown(s) })}
                 >
-                  {#if sky}<SkinBody skinUrl={savedSkinUrl(s.id)} slim={s.variant === "slim"} height={132} />
-                  {:else}<SkinFace skinUrl={savedSkinUrl(s.id)} size={44} />{/if}
+                  <SkinBody skinUrl={savedSkinUrl(s.id)} slim={s.variant === "slim"} height={132} />
                   <span class="truncate strong small" class:faint={shown(s) !== s.name}>{shown(s)}</span>
-                  <span class="tiny faint"
-                    >{sky
-                      ? ""
-                      : `${s.variant === "slim" ? t("skins.slim") : t("skins.classic")} · `}{formatRelative(
-                      s.addedAt,
-                    )}</span
-                  >
+                  <span class="tiny faint">{formatRelative(s.addedAt)}</span>
                 </button>
                 <div class="actions row gap-1">
                   <button
@@ -498,23 +466,31 @@
   }
   .layout {
     display: flex;
-    gap: var(--sp-4);
     align-items: flex-start;
+    gap: var(--sp-5);
   }
   .preview {
     position: sticky;
     top: 0;
     flex: none;
-    width: 15rem;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--sp-3);
+    width: var(--side-w);
+    padding-bottom: var(--sp-4);
   }
   .viewer {
     display: grid;
     place-items: center;
-    min-height: 280px;
+    width: 100%;
+    min-height: 22rem;
+    border-radius: var(--r-md);
+    background: radial-gradient(
+      closest-side at 50% 55%,
+      color-mix(in srgb, var(--c-accent) 20%, transparent),
+      transparent
+    );
   }
   .center {
     align-items: center;
@@ -527,8 +503,8 @@
   }
   .lib {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    gap: var(--sp-2);
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+    gap: var(--sp-3);
   }
   .skin {
     display: flex;
@@ -537,8 +513,9 @@
     padding: var(--sp-2);
     border: 1px solid var(--c-border);
     border-radius: var(--r-md);
-    background: var(--c-surface-2);
     transition: border-color var(--dur) var(--ease);
+    border-color: transparent;
+    background: color-mix(in srgb, var(--c-text) 5%, transparent);
   }
   .skin.selected {
     border-color: var(--c-accent);
@@ -555,6 +532,7 @@
     color: inherit;
     cursor: pointer;
     text-align: center;
+    padding-top: var(--sp-3);
   }
   .pick > span {
     max-width: 100%;
@@ -622,62 +600,26 @@
     }
   }
 
-  /* "Sky" pages: the player in a column as on an instance's page, the library first and largest,
+  /* The player in a column as on an instance's page, the library first and largest,
      every skin shown whole. */
-  .sky .layout {
-    gap: var(--sp-5);
-  }
-  .sky .preview {
-    width: var(--side-w);
-    padding-bottom: var(--sp-4);
-  }
-  .sky .viewer {
-    width: 100%;
-    min-height: 22rem;
-    border-radius: var(--r-md);
-    background: radial-gradient(
-      closest-side at 50% 55%,
-      color-mix(in srgb, var(--c-accent) 20%, transparent),
-      transparent
-    );
-  }
-  .sky .own {
+  .own {
     flex-direction: column;
     align-items: stretch;
     width: 100%;
   }
-  .sky .own :global(.btn) {
+  .own :global(.btn) {
     justify-content: center;
   }
-  .sky .library {
+  .library {
     order: -1;
   }
-  .sky .lib {
-    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
-    gap: var(--sp-3);
-  }
-  .sky .skin {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--c-text) 5%, transparent);
-  }
-  .sky .skin.selected {
-    border-color: var(--c-accent);
-  }
-  .sky .pick {
-    padding-top: var(--sp-3);
-  }
-  .sky .pick .strong {
+  .pick .strong {
     margin-top: var(--sp-2);
   }
   /* One loud button on the page (adding a skin): wearing one is quiet until it is pointed at. */
-  .sky .skin:not(:hover) .actions .primary:not(:focus-visible) {
+  .skin:not(:hover) .actions .primary:not(:focus-visible) {
     background: var(--c-accent-soft);
     color: var(--c-accent);
     box-shadow: none;
-  }
-  @media (max-width: 900px) {
-    .sky .preview {
-      width: auto;
-    }
   }
 </style>

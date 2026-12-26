@@ -117,7 +117,9 @@
     max-width: 20rem;
   }
   .filter {
-    width: min(18rem, 100%);
+    flex: 0 1 18rem;
+    width: auto;
+    min-width: 8rem;
   }
   .auto {
     gap: 0.4rem;
@@ -135,13 +137,13 @@
     display: inline-block;
   }
 
-  /* "Sky" pages: the log always fills the page, and a level is told by its colour. */
-  :global(:root[data-pages="sky"]) .view .empty {
+  /* The log always fills the page, and a level is told by its colour. */
+  .view .empty {
     height: 100%;
     align-content: center;
     justify-content: center;
   }
-  :global(:root[data-pages="sky"]) .level {
+  .level {
     --level: var(--c-text-faint);
     gap: 0.45rem;
     border-color: transparent !important;
@@ -149,11 +151,11 @@
     color: var(--c-text-muted) !important;
     box-shadow: none !important;
   }
-  :global(:root[data-pages="sky"]) .level[aria-pressed="true"] {
+  .level[aria-pressed="true"] {
     background: color-mix(in srgb, var(--c-text) 9%, transparent) !important;
     color: var(--c-text) !important;
   }
-  :global(:root[data-pages="sky"]) .level::before {
+  .level::before {
     content: "";
     width: 0.5rem;
     height: 0.5rem;
@@ -161,7 +163,7 @@
     background: var(--level);
     opacity: 0.4;
   }
-  :global(:root[data-pages="sky"]) .level[aria-pressed="true"]::before {
+  .level[aria-pressed="true"]::before {
     opacity: 1;
   }
   .level.info {
@@ -172,11 +174,5 @@
   }
   .level.error {
     --level: var(--c-danger) !important;
-  }
-
-  :global(:root[data-pages="sky"]) .filter {
-    flex: 0 1 18rem;
-    width: auto;
-    min-width: 8rem;
   }
 </style>

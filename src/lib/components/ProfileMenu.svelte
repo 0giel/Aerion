@@ -11,6 +11,7 @@
   import { commands, DEFAULT_SKIN, errorMessage, type Account, type AfterLaunch } from "../api";
   import { save } from "../pages/settings/save";
   import { t } from "../i18n/index.svelte";
+  import { toBody } from "../toBody";
 
   let { anchor, open = $bindable(false) }: { anchor: HTMLElement | undefined; open?: boolean } = $props();
 
@@ -42,12 +43,6 @@
       window.removeEventListener("keydown", key);
     };
   });
-
-  /** Out to the page itself: a menu inside a moved or blurred bar would be placed from the bar. */
-  function toBody(node: HTMLElement) {
-    document.body.appendChild(node);
-    return { destroy: () => node.remove() };
-  }
 
   function go(p: Page) {
     open = false;

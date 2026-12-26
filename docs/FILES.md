@@ -55,7 +55,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | Path | What it does |
 |---|---|
 | `App.svelte`, `app.css` | Shell and shared styles |
-| `sky.css`, `lib/pages/sky/*` | The "Islands" page layout (test): what all pages share, the instances list and panel, an instance's left column |
+| `pages.css` | What all pages share: width and margins, headers, the list-beside-a-panel page, sheets |
 | `lib/bindings.ts` | Generated from Rust; don't edit by hand |
 | `lib/api.ts` | Type aliases and small helpers over the bindings |
 | `lib/changelog.ts` | "What's new" entries |
@@ -64,6 +64,9 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/stores/` | Global state, router, toasts, dashboards |
 | `lib/components/` | Shared components |
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
+| `lib/pages/instance/InstanceBrowser.svelte`, `InstancePanel.svelte`, `InstanceRail.svelte` | The instances list, the chosen instance beside it, the left column of an instance's page |
+| `lib/components/PageHost.svelte` | Loads the open page; says so and offers a retry when it breaks |
+| `lib/aerionMod.ts` | Which game versions the Aerion mod runs on, as the UI says it |
 | `lib/pages/HudEditor.svelte` | HUD and game features page: presets, the preview with dragging, the module list |
 | `lib/hud/ProfileBar.svelte`, `ModulePanel.svelte`, `FeaturePanel.svelte` | The HUD page's profile bar, the picked module's settings, the game features |
 | `lib/hud/modules.ts`, `StyleFields.svelte` | HUD module data (fields, samples, presets) and the style editor |

@@ -175,7 +175,7 @@ const de: Dict = {
     playTimeMinutes: "{m} Min.",
     hours: "{n} Std.",
   },
-  sky: {
+  instancePanel: {
     all: "Alle",
     inGame: "Im Spiel",
     playHere: "Direkt hier spielen: {name}",
@@ -818,7 +818,7 @@ const de: Dict = {
   },
   console: {
     title: "Konsole",
-    noGame: "Noch nichts gestartet",
+    noGame: "Noch keine Logs. Sie erscheinen hier, sobald du diese Instanz startest.",
     pick: "Instanz",
     filter: "Filtern…",
     levels: "Stufen",
@@ -1049,10 +1049,6 @@ const de: Dict = {
       cardStyle: "Kartenform",
       parallax: "Hintergrund folgt der Maus",
       parallaxHint: "Leicht, nur wenn Animationen laufen.",
-      pages: "Seitenlayout",
-      pagesHint:
-        "„Inseln“ ist der neueste Test: eine Instanzliste mit großer Vorschau, ein Menü, das nichts verdeckt, und leichtere Seiten in einem Stil. „Liste“ ist der vorige.",
-      pageStyles: { classic: "Klassisch", instances: "Liste (Test)", sky: "Inseln (Test)" },
       systemTitleBar: "System-Titelleiste",
       systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",
       scale: "Größe der Oberfläche",
@@ -1562,9 +1558,6 @@ const de: Dict = {
       "Offline-Konten können den Skin im Spiel nicht ändern – dafür braucht es ein Microsoft-Konto. Bibliothek und Vorschau funktionieren trotzdem.",
     needsMicrosoft: "Braucht ein Microsoft-Konto",
     currentSkin: "Aktueller Skin",
-    currentOf: "Skin von {name}",
-    customSkin: "Eigener Skin",
-    defaultSkin: "Standard-Skin",
     preview: "Vorschau",
     previewOf: "Vorschau {name}",
     showCurrent: "Aktuellen zeigen",

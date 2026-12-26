@@ -1,23 +1,19 @@
 <script lang="ts">
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import Icon from "../components/Icon.svelte";
-  import InstanceIcon from "../components/InstanceIcon.svelte";
   import ImportLaunchersModal from "./ImportLaunchersModal.svelte";
   import PasteCodeModal from "./instance/PasteCodeModal.svelte";
-  import InstanceSplit from "./instance/InstanceSplit.svelte";
-  import InstanceBrowser from "./sky/InstanceBrowser.svelte";
-  import { layout } from "../stores/layout.svelte";
+  import InstanceBrowser from "./instance/InstanceBrowser.svelte";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
   import { ui } from "../stores/ui.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
-  import { commands, errorMessage, instanceVersionLabel, type Instance } from "../api";
-  import { formatPlayTime, formatRelative, t } from "../i18n/index.svelte";
+  import { commands, errorMessage, type Instance } from "../api";
+  import { t } from "../i18n/index.svelte";
   import { confirmPack } from "../packCheck";
 
   type Sort = "recent" | "name" | "version" | "created";
-  const sky = $derived(layout.pageStyle === "sky");
   let query = $state("");
   let sort = $state<Sort>("recent");
   let group = $state<string | null>(null);
@@ -155,7 +151,7 @@
   {/if}
 {/snippet}
 
-<div class="page" class:panes={sky && app.instances.length > 0}>
+<div class="page" class:panes={app.instances.length > 0}>
   <header class="page-header">
     <h1 class="grow">{t("instances.title")}</h1>
     {#if updatable}
@@ -191,8 +187,6 @@
     >
   </header>
 
-  {#if !sky}{@render tools()}{/if}
-
   {#if !app.instances.length}
     <div class="empty card">
       <Icon name="grid" size={40} />
@@ -202,57 +196,8 @@
         ><Icon name="plus" size={16} />{t("instances.new")}</button
       >
     </div>
-  {:else if sky}
-    <InstanceBrowser {list} {tools} onmenu={openMenu} />
-  {:else if !list.length}
-    <div class="empty"><p>{t("instances.noResults")}</p></div>
-  {:else if layout.pageStyle === "instances"}
-    <InstanceSplit {list} onmenu={openMenu} />
   {:else}
-    <div class="grid">
-      {#each list as inst (inst.id)}
-        {@const running = !!app.running[inst.id]}
-        {@const busy = app.isBusy(inst.id)}
-        <article class="tile card" class:running data-tilt oncontextmenu={(e) => openMenu(e, inst)}>
-          <button class="open" onclick={() => router.go("instance", { id: inst.id })} aria-label={inst.name}
-          ></button>
-          <button
-            class="icon-btn sm star"
-            class:on={inst.favorite}
-            aria-pressed={inst.favorite}
-            title={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
-            aria-label={t(inst.favorite ? "instances.unfavorite" : "instances.favorite")}
-            onclick={() => app.toggleFavorite(inst.id)}><Icon name="star" size={16} /></button
-          >
-          <div class="row head">
-            <InstanceIcon name={inst.name} loader={inst.loader} icon={inst.icon} id={inst.id} size={46} />
-            <div class="col gap-1 grow" style="min-width:0">
-              <strong class="truncate">{inst.name}</strong>
-              <span class="small muted truncate">{instanceVersionLabel(inst)}</span>
-            </div>
-          </div>
-          <div class="meta tiny faint">
-            <span><Icon name="clock" size={13} />{formatRelative(inst.lastPlayed)}</span>
-            {#if inst.playTimeSecs}<span>{formatPlayTime(inst.playTimeSecs)}</span>{/if}
-            {#if inst.group}<span class="badge">{inst.group}</span>{/if}
-            {#if app.contentUpdates[inst.id]}<span
-                class="badge success"
-                title={t("instances.modUpdates", { n: app.contentUpdates[inst.id] })}
-                ><Icon name="arrowUp" size={11} />{app.contentUpdates[inst.id]}</span
-              >{/if}
-          </div>
-          <button
-            class="btn play"
-            class:primary={!running}
-            class:danger={running}
-            disabled={busy && !running}
-            onclick={() => (running ? app.stop(inst.id) : app.launch(inst.id))}
-          >
-            <Icon name={running ? "stop" : "play"} size={15} />{running ? t("common.stop") : t("common.play")}
-          </button>
-        </article>
-      {/each}
-    </div>
+    <InstanceBrowser {list} {tools} onmenu={openMenu} />
   {/if}
 </div>
 
@@ -381,81 +326,9 @@
   .groups {
     margin-bottom: var(--sp-3);
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    gap: var(--sp-3);
-  }
-  .tile {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-3);
-    transition:
-      transform var(--dur) var(--ease),
-      border-color var(--dur) var(--ease);
-  }
-  .tile:hover {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--c-accent) 40%, var(--c-border));
-  }
-  .tile.running {
-    border-color: color-mix(in srgb, var(--c-success) 50%, transparent);
-  }
-  .open {
-    position: absolute;
-    inset: 0;
-    border: 0;
-    background: transparent;
-    border-radius: inherit;
-    cursor: pointer;
-  }
-  /* Room for the favourite star, so long names end in an ellipsis before it. */
-  .head {
-    padding-right: 1.4rem;
-  }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.8rem;
-    min-height: 1.4rem;
-  }
-  .meta span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-  /* Play buttons line up across a row of tiles whatever the metadata above them. */
-  .play {
-    position: relative;
-    align-self: flex-start;
-    margin-top: auto;
-  }
-  /* One loud button per screen ("New instance"): Play on a card is quiet until the card is
-     pointed at or the button has focus. */
-  .tile:not(:hover) .play.primary:not(:focus-visible) {
-    background: var(--c-accent-soft);
-    color: var(--c-accent);
-    box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c-accent) 22%, transparent);
-  }
-  .star {
-    position: absolute;
-    top: var(--sp-2);
-    right: var(--sp-2);
-    opacity: 0;
-    transition: opacity var(--dur) var(--ease);
-  }
-  .tile:hover .star,
-  .star:focus-visible,
-  .star.on {
-    opacity: 1;
-  }
-  .star.on,
   .fav-chip[aria-pressed="true"] {
     color: var(--c-warning);
   }
-  .star.on :global(svg),
   .fav-chip[aria-pressed="true"] :global(svg) {
     fill: currentColor;
   }

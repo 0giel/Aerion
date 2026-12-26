@@ -7,6 +7,7 @@
   import { ui } from "../stores/ui.svelte";
   import { router } from "../stores/router.svelte";
   import { t } from "../i18n/index.svelte";
+  import { toBody } from "../toBody";
 
   interface Step {
     id: string;
@@ -108,12 +109,6 @@
       return `left:${r.right + gap}px; top:${clampY(r.top + r.height / 2 - bubbleH / 2)}px`;
     return `left:${clampX(r.left - gap - W)}px; top:${clampY(r.top + r.height / 2 - bubbleH / 2)}px`;
   });
-
-  /** Out to the page itself, above the moved or blurred menu bars. */
-  function toBody(node: HTMLElement) {
-    document.body.appendChild(node);
-    return { destroy: () => node.remove() };
-  }
 
   const step = $derived(steps[at]);
   const counted = $derived(steps.filter((s) => s.el).length);

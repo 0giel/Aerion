@@ -9,7 +9,6 @@
   import InstallPlanModal from "./mods/InstallPlanModal.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { app } from "../stores/app.svelte";
-  import { layout } from "../stores/layout.svelte";
   import { router } from "../stores/router.svelte";
   import {
     commands,
@@ -137,10 +136,9 @@
     void search(true);
   });
 
-  const sky = $derived(layout.pageStyle === "sky");
-  // "Sky" pages: two results beside each other where there is room for them.
+  // Two results beside each other where there is room for them.
   let room = $state(0);
-  const cols = $derived(sky && room > 900 ? 2 : 1);
+  const cols = $derived(room > 900 ? 2 : 1);
   const rows = $derived(
     Array.from({ length: Math.ceil(hits.length / cols) }, (_, i) => hits.slice(i * cols, (i + 1) * cols)),
   );
@@ -292,23 +290,20 @@
   </div>
 {/snippet}
 
-<!-- What to look for: chips on a line of their own, or ("sky") one switch beside the title. -->
+<!-- What to look for: one switch beside the title. -->
 {#snippet kindPick()}
-  <div class="kinds" class:segmented={sky} class:row={!sky} class:wrap={!sky} role="tablist">
+  <div class="kinds segmented" role="tablist">
     {#each kinds as k (k.kind)}
-      <button class:chip={!sky} role="tab" aria-selected={kind === k.kind} onclick={() => (kind = k.kind)}
-        >{#if !sky}<Icon name={k.icon} size={15} />{/if}{t(k.key)}</button
-      >
+      <button role="tab" aria-selected={kind === k.kind} onclick={() => (kind = k.kind)}>{t(k.key)}</button>
     {/each}
   </div>
 {/snippet}
 
-<div class="page mods" class:sky>
+<div class="page mods">
   <header class="page-header">
     <h1>{t("mods.title")}</h1>
-    {#if sky}{@render kindPick()}{/if}
+    {@render kindPick()}
     <span class="grow"></span>
-    {#if !sky}{@render targetPick()}{/if}
     {@render sourcePick()}
   </header>
 
@@ -321,8 +316,6 @@
       >
     </div>
   {/if}
-
-  {#if !sky}{@render kindPick()}{/if}
 
   <div class="bar row wrap">
     <label class="search grow">
@@ -338,7 +331,7 @@
         aria-label={t("common.search")}
       />
     </label>
-    {#if sky}{@render targetPick()}{/if}
+    {@render targetPick()}
     <select class="select sort" bind:value={sort} aria-label={t("mods.sort")}>
       <option value="relevance">{t("mods.sortRelevance")}</option>
       <option value="downloads">{t("mods.sortDownloads")}</option>
@@ -463,7 +456,7 @@
   }
   .target .select {
     width: auto;
-    max-width: 18rem;
+    max-width: 14rem;
   }
   .search {
     position: relative;
@@ -550,6 +543,7 @@
     transition:
       border-color var(--dur) var(--ease),
       background var(--dur) var(--ease);
+    border-color: transparent;
   }
   .hit:hover {
     border-color: color-mix(in srgb, var(--c-accent) 45%, var(--c-border));
@@ -597,25 +591,11 @@
     align-items: center;
     gap: 0.25rem;
   }
-  .src.modrinth {
-    color: var(--c-brand-modrinth);
-    background: color-mix(in srgb, var(--c-brand-modrinth) 14%, transparent);
-  }
-  .src.curseforge {
-    color: var(--c-brand-curseforge);
-    background: color-mix(in srgb, var(--c-brand-curseforge) 14%, transparent);
-  }
-  /* "Sky" pages: the sorting beside the search field, plain names instead of coloured badges. */
-  .sky .target .small {
+  /* The sorting beside the search field, plain names instead of coloured badges. */
+  .target .small {
     display: none;
   }
-  .sky .target .select {
-    max-width: 14rem;
-  }
-  .sky .hit {
-    border-color: transparent;
-  }
-  .sky .src {
+  .src {
     padding: 0;
     border: 0;
     background: none;

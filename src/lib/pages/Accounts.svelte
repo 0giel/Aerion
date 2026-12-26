@@ -87,7 +87,7 @@
 
 <div class="page accounts">
   <header class="page-header"><h1>{t("accounts.title")}</h1></header>
-  <div class="col gap-4 wrapw">
+  <div class="col gap-4 parts">
     {#if app.info && !app.info.keyringAvailable}
       <div class="alert warning">
         <Icon name="key" size={18} />
@@ -102,7 +102,7 @@
       </div>
     {/if}
 
-    <!-- The two parts only count on the "sky" pages; elsewhere everything is one column. -->
+    <!-- Two parts beside each other on a wide page; a narrow one has everything in one column. -->
     <div class="part">
       {#if view && !view.clientIdConfigured}
         <section class="card col gap-3">
@@ -235,9 +235,6 @@
 </div>
 
 <style>
-  .wrapw {
-    max-width: 46rem;
-  }
   .account {
     display: flex;
     align-items: center;
@@ -273,26 +270,26 @@
   .part {
     display: contents;
   }
-  /* "Sky" pages: the accounts and signing in on the left, what belongs to them on the right. */
-  :global(:root[data-pages="sky"]) .accounts {
+  /* The accounts and signing in on the left, what belongs to them on the right. */
+  .accounts {
     container-type: inline-size;
   }
   @container (min-width: 56rem) {
-    :global(:root[data-pages="sky"]) .wrapw {
+    .parts {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: start;
     }
-    :global(:root[data-pages="sky"]) .wrapw > .alert {
+    .parts > .alert {
       grid-column: 1 / -1;
     }
-    :global(:root[data-pages="sky"]) .part {
+    .part {
       display: flex;
       flex-direction: column;
       gap: var(--sp-4);
       min-width: 0;
     }
-    :global(:root[data-pages="sky"]) .list {
+    .list {
       order: -1;
     }
   }

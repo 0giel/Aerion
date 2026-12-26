@@ -4,8 +4,8 @@
   import Icon from "../../components/Icon.svelte";
   import InstanceIcon from "../../components/InstanceIcon.svelte";
   import PlayButton from "../../components/PlayButton.svelte";
-  import BannerPicker from "../instance/BannerPicker.svelte";
-  import InstanceArt from "../instance/InstanceArt.svelte";
+  import BannerPicker from "./BannerPicker.svelte";
+  import InstanceArt from "./InstanceArt.svelte";
   import { app } from "../../stores/app.svelte";
   import { router } from "../../stores/router.svelte";
   import { toasts } from "../../stores/toasts.svelte";
@@ -42,7 +42,7 @@
 
 {#snippet heading(title: string, tab: Tab)}
   <button class="heading" onclick={() => open(tab)}
-    >{title}<span class="all">{t("sky.all")}<Icon name="arrowRight" size={13} /></span></button
+    >{title}<span class="all">{t("instancePanel.all")}<Icon name="arrowRight" size={13} /></span></button
   >
 {/snippet}
 
@@ -53,7 +53,7 @@
         <button
           class="place"
           disabled={app.isBusy(inst.id)}
-          title={t("sky.playHere", { name: p.name })}
+          title={t("instancePanel.playHere", { name: p.name })}
           onclick={() => app.launch(inst.id, p.into)}
         >
           {#if p.icon}<img src={p.icon} alt="" />

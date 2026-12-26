@@ -279,22 +279,24 @@
 <style>
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-    gap: var(--sp-3);
     margin-bottom: var(--sp-4);
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
   }
   .tile {
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
+    padding: var(--sp-4);
   }
   .tile-icon {
     color: var(--c-accent);
   }
   .value {
-    font-size: 1.6rem;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
+    font-size: 1.5rem;
+    white-space: nowrap;
   }
   .grid {
     display: grid;
@@ -336,7 +338,6 @@
   }
   .bar-row {
     display: grid;
-    grid-template-columns: auto minmax(5rem, 10rem) 1fr auto;
     align-items: center;
     gap: var(--sp-2);
     width: 100%;
@@ -346,12 +347,13 @@
     background: none;
     color: inherit;
     text-align: left;
+    grid-template-columns: auto minmax(0, 1.2fr) minmax(2rem, 1fr) auto;
   }
   .bar-row.static {
-    grid-template-columns: minmax(5rem, 10rem) 1fr auto;
+    grid-template-columns: minmax(0, 1.2fr) minmax(2rem, 1fr) auto;
   }
   .mods .bar-row.static {
-    grid-template-columns: auto minmax(5rem, 12rem) 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
   button.bar-row {
     cursor: pointer;
@@ -440,13 +442,13 @@
   }
   .col-track {
     width: 100%;
-    max-width: 2.2rem;
-    height: 5.5rem;
     display: flex;
     align-items: flex-end;
     border-radius: 4px;
     background: color-mix(in srgb, var(--c-text) 7%, transparent);
     overflow: hidden;
+    max-width: none;
+    height: 8.5rem;
   }
   .col-fill {
     display: block;
@@ -464,51 +466,27 @@
     object-fit: cover;
   }
 
-  /* "Sky" pages: the numbers on one strip, three columns that fill the page, taller charts with
+  /* The numbers on one strip, three columns that fill the page, taller charts with
      only the best day and month in the full accent. */
-  :global(:root[data-pages="sky"]) .stats {
+  .stats {
     container-type: inline-size;
   }
-  :global(:root[data-pages="sky"]) .tiles {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
-  }
-  :global(:root[data-pages="sky"]) .tile {
-    padding: var(--sp-4);
-  }
-  :global(:root[data-pages="sky"]) .value {
-    font-size: 1.5rem;
-    white-space: nowrap;
-  }
-  :global(:root[data-pages="sky"]) .col-track {
-    max-width: none;
-    height: 8.5rem;
-  }
-  :global(:root[data-pages="sky"]) .col-fill:not(.top) {
+  .col-fill:not(.top) {
     background: color-mix(in srgb, var(--c-accent) 45%, transparent);
   }
   /* The bar shares a narrow column with the name instead of vanishing. */
-  :global(:root[data-pages="sky"]) .bar-row {
-    grid-template-columns: auto minmax(0, 1.2fr) minmax(2rem, 1fr) auto;
-  }
-  :global(:root[data-pages="sky"]) .bar-row.static {
-    grid-template-columns: minmax(0, 1.2fr) minmax(2rem, 1fr) auto;
-  }
   /* How many instances have a mod is a small number: the bar said nothing more. */
-  :global(:root[data-pages="sky"]) .mods .bar-row.static {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  :global(:root[data-pages="sky"]) .mods .track {
+  .mods .track {
     display: none;
   }
   @container (min-width: 56rem) {
-    :global(:root[data-pages="sky"]) .tiles {
+    .tiles {
       grid-template-columns: repeat(6, 1fr);
     }
-    :global(:root[data-pages="sky"]) .tile + .tile {
+    .tile + .tile {
       border-left: 1px solid var(--c-border) !important;
     }
-    :global(:root[data-pages="sky"]) .grid {
+    .grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }

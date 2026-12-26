@@ -667,19 +667,22 @@
   .list {
     list-style: none;
     margin: 0;
-    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0;
+    padding: 0.25rem 0;
+    border: 1px solid transparent;
+    border-radius: var(--r-lg);
+    background: var(--c-glass);
   }
   li {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.55rem 0.75rem;
-    border-radius: var(--r-md);
-    background: var(--c-glass);
-    border: 1px solid var(--c-border);
+    padding: 0.5rem 0.9rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
   }
   li.disabled {
     opacity: 0.55;
@@ -757,43 +760,30 @@
     color: var(--c-text);
     background: color-mix(in srgb, var(--c-text) 8%, transparent);
   }
-  /* "Sky" pages: one sheet with a line between the mods instead of a box around each; what is
+  /* One sheet with a line between the mods instead of a box around each; what is
      rarely used stays faint until its row is pointed at. */
-  :global([data-pages="sky"]) .list {
-    gap: 0;
-    padding: 0.25rem 0;
-    border: 1px solid transparent;
-    border-radius: var(--r-lg);
-    background: var(--c-glass);
-  }
-  :global([data-pages="sky"]) li {
-    padding: 0.5rem 0.9rem;
-    border: 0;
-    border-radius: 0;
-    background: none;
-  }
-  :global([data-pages="sky"]) li + li {
+  li + li {
     border-top: 1px solid color-mix(in srgb, var(--c-text) 6%, transparent);
   }
-  :global([data-pages="sky"]) li:hover {
+  li:hover {
     background: var(--c-hover);
   }
-  :global([data-pages="sky"]) .from {
+  .from {
     background: none;
     border-color: transparent;
     color: var(--c-text-faint);
     font-weight: 500;
   }
-  :global([data-pages="sky"]) li:not(:hover):not(:focus-within) > .icon-btn {
+  li:not(:hover):not(:focus-within) > .icon-btn {
     opacity: 0.35;
   }
-  /* The layouts on trial: the page's one loud button is Play, so the actions here are quieter. */
-  :global([data-pages]:not([data-pages="classic"])) .content .btn.primary {
+  /* The page's one loud button is Play, so the actions here are quieter. */
+  :global(:root) .content .btn.primary {
     background: var(--c-accent-soft);
     color: var(--c-text);
     box-shadow: none;
   }
-  :global([data-pages]:not([data-pages="classic"])) .content .btn.primary:hover:not(:disabled) {
+  :global(:root) .content .btn.primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--c-accent) 32%, transparent);
   }
 </style>

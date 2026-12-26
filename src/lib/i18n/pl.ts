@@ -174,7 +174,7 @@ const pl: Dict = {
     playTimeMinutes: "{m} min",
     hours: "{n} godz.",
   },
-  sky: {
+  instancePanel: {
     all: "Wszystkie",
     inGame: "W grze",
     playHere: "Graj od razu tutaj: {name}",
@@ -812,7 +812,7 @@ const pl: Dict = {
   },
   console: {
     title: "Konsola",
-    noGame: "Jeszcze nic nie uruchomiono",
+    noGame: "Brak logów. Pojawią się tu, gdy uruchomisz tę instancję.",
     pick: "Instancja",
     filter: "Filtruj…",
     levels: "Poziomy",
@@ -1027,10 +1027,6 @@ const pl: Dict = {
       cardStyle: "Kształt kart",
       parallax: "Tło porusza się za myszką",
       parallaxHint: "Lekko, tylko gdy działają animacje.",
-      pages: "Układ stron",
-      pagesHint:
-        "„Wyspy” to najnowsza wersja testowa: lista instancji z dużym podglądem, menu, które nic nie zasłania, i lżejsze strony w jednym stylu. „Lista” to poprzednia.",
-      pageStyles: { classic: "Klasyczny", instances: "Lista (test)", sky: "Wyspy (test)" },
       systemTitleBar: "Pasek systemowy okna",
       systemTitleBarHint: "Zwykły pasek systemu zamiast paska Aerion.",
       scale: "Skala interfejsu",
@@ -1520,9 +1516,6 @@ const pl: Dict = {
       "Konto offline nie może zmienić skina widocznego w grze — do tego potrzebne jest konto Microsoft. Biblioteka i podgląd działają.",
     needsMicrosoft: "Wymaga konta Microsoft",
     currentSkin: "Obecny skin",
-    currentOf: "Skin gracza {name}",
-    customSkin: "Własny skin",
-    defaultSkin: "Domyślny skin",
     preview: "Podgląd",
     previewOf: "Podgląd: {name}",
     showCurrent: "Pokaż obecny",

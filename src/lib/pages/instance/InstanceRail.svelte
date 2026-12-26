@@ -13,13 +13,13 @@
 </script>
 
 <script lang="ts">
-  // The left column of the "sky" instance page: the instance's island with its name, Play, and
+  // The left column of an instance's page: the instance's island with its name, Play, and
   // the page's tabs. It stays in place while the chosen tab scrolls beside it.
   import type { Snippet } from "svelte";
   import Icon from "../../components/Icon.svelte";
   import PlayButton from "../../components/PlayButton.svelte";
-  import InstanceArt from "../instance/InstanceArt.svelte";
-  import BannerPicker from "../instance/BannerPicker.svelte";
+  import InstanceArt from "./InstanceArt.svelte";
+  import BannerPicker from "./BannerPicker.svelte";
   import { app } from "../../stores/app.svelte";
   import { router } from "../../stores/router.svelte";
   import { instanceVersionLabel, type Instance } from "../../api";

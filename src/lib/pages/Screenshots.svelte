@@ -7,7 +7,6 @@
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { router } from "../stores/router.svelte";
-  import { layout } from "../stores/layout.svelte";
   import { commands, errorMessage, screenshotThumbUrl, screenshotUrl } from "../api";
   import type { GalleryShot } from "../bindings";
   import { formatDecimal, formatRelative, i18n, t } from "../i18n/index.svelte";
@@ -27,14 +26,12 @@
     }
     return Object.values(seen);
   });
-  /** The gallery in parts: by month on the "sky" pages, else all in one without a heading. `at` is
+  /** The gallery in parts: by month. `at` is
    *  the picture's place in `shots`, which the viewer steps through. */
   const parts = $derived.by(() => {
     const out: { label: string; shots: { s: GalleryShot; at: number }[] }[] = [];
     const month = (s: GalleryShot) =>
-      layout.pageStyle === "sky"
-        ? new Date(s.taken * 1000).toLocaleDateString(i18n.locale, { month: "long", year: "numeric" })
-        : "";
+      new Date(s.taken * 1000).toLocaleDateString(i18n.locale, { month: "long", year: "numeric" });
     (shots ?? []).forEach((s, at) => {
       const label = month(s);
       if (out.at(-1)?.label !== label) out.push({ label, shots: [] });
@@ -235,10 +232,11 @@
       background var(--dur) var(--ease),
       color var(--dur) var(--ease);
   }
-  .chip.on {
-    background: var(--c-accent);
-    border-color: var(--c-accent);
-    color: var(--c-accent-text);
+  /* The root gives it weight over what the menu looks make of every chip. */
+  :global(:root) .chip.on {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--c-text) 14%, transparent);
+    color: var(--c-text);
   }
   .chip.on .faint {
     color: inherit;
@@ -246,18 +244,18 @@
   }
   .gallery {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-    gap: var(--sp-2);
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: var(--sp-3);
   }
   .shot {
     position: relative;
     padding: 0;
-    border: 1px solid var(--c-border);
-    border-radius: var(--r-md);
     overflow: hidden;
     background: var(--c-surface-2);
     aspect-ratio: 16 / 9;
     cursor: zoom-in;
+    border: 0;
+    border-radius: var(--r-lg);
   }
   .shot img:global(.in) {
     opacity: 1;
@@ -277,21 +275,24 @@
   }
   .tag {
     position: absolute;
-    bottom: 6px;
     max-width: 60%;
     padding: 1px 6px;
     border-radius: var(--r-sm);
-    background: rgb(0 0 0 / 0.55);
     color: #fff;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    z-index: 1;
+    bottom: 0.6rem;
+    background: none;
+    font-size: 0.8rem;
   }
   .who {
-    left: 6px;
+    left: 0.5rem;
+    font-weight: 600;
   }
   .when {
-    right: 6px;
+    right: 0.5rem;
   }
   .full {
     display: block;
@@ -323,37 +324,11 @@
   .chips + .month {
     margin-top: 0;
   }
-  /* "Sky" pages: larger pictures, their captions on a shade instead of in two black boxes. */
-  :global(:root[data-pages="sky"]) .gallery {
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    gap: var(--sp-3);
-  }
-  :global(:root[data-pages="sky"]) .shot {
-    border: 0;
-    border-radius: var(--r-lg);
-  }
-  :global(:root[data-pages="sky"]) .shot::after {
+  /* Larger pictures, their captions on a shade instead of in two black boxes. */
+  .shot::after {
     content: "";
     position: absolute;
     inset: 55% 0 0;
     background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
-  }
-  :global(:root[data-pages="sky"]) .tag {
-    z-index: 1;
-    bottom: 0.6rem;
-    background: none;
-    font-size: 0.8rem;
-  }
-  :global(:root[data-pages="sky"]) .who {
-    left: 0.5rem;
-    font-weight: 600;
-  }
-  :global(:root[data-pages="sky"]) .when {
-    right: 0.5rem;
-  }
-  :global(:root[data-pages="sky"]) .chip.on {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--c-text) 14%, transparent);
-    color: var(--c-text);
   }
 </style>

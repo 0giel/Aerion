@@ -2,6 +2,7 @@
   import type { Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import { t } from "../i18n/index.svelte";
+  import { toBody } from "../toBody";
 
   let {
     open = $bindable(false),
@@ -61,7 +62,12 @@
 </script>
 
 {#if open}
-  <div class="backdrop" role="presentation" onmousedown={(e) => e.target === e.currentTarget && close()}>
+  <div
+    class="backdrop"
+    role="presentation"
+    use:toBody
+    onmousedown={(e) => e.target === e.currentTarget && close()}
+  >
     <div
       class="dialog"
       role="dialog"

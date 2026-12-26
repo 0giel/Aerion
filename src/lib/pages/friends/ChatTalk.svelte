@@ -133,11 +133,12 @@
     flex-direction: column;
     gap: var(--sp-2);
     /* What is left under the page's title and over a bottom menu: the field stays in view. */
-    height: clamp(10rem, calc(100vh - 21rem), 40rem);
     overflow-y: auto;
-    padding: var(--sp-2);
-    border-radius: var(--r-md);
-    background: var(--c-surface-2);
+    height: clamp(10rem, calc(100vh - 21.5rem), 60rem);
+    padding: var(--sp-3) 0;
+    border-block: 1px solid var(--c-border);
+    border-radius: 0;
+    background: none;
   }
   .msg {
     display: flex;
@@ -174,12 +175,5 @@
     max-height: 8rem;
   }
 
-  /* "Sky" pages: the messages on the card itself, between two lines, instead of a box in a box. */
-  :global(:root[data-pages="sky"]) .messages {
-    height: clamp(10rem, calc(100vh - 21.5rem), 60rem);
-    padding: var(--sp-3) 0;
-    border-block: 1px solid var(--c-border);
-    border-radius: 0;
-    background: none;
-  }
+  /* The messages on the card itself, between two lines, instead of a box in a box. */
 </style>

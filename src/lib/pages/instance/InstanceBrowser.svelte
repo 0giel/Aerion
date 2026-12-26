@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The "sky" instances page: every instance in a list on the left, the chosen one beside it.
+  // The instances page: every instance in a list on the left, the chosen one beside it.
   // Built like an instance's own page (a column that stays, a panel that scrolls), so opening one
   // from here feels like going one step further in. Looking around doesn't change what Home plays.
   import type { Snippet } from "svelte";
@@ -51,7 +51,7 @@
                 <span class="truncate">{i.name}</span>
                 {#if i.favorite}<span class="fav"><Icon name="star" size={12} /></span>{/if}
               </span>
-              {#if running}<span class="line live">{t("sky.inGame")}</span>
+              {#if running}<span class="line live">{t("instancePanel.inGame")}</span>
               {:else}<span class="line truncate">{instanceVersionLabel(i)}</span>{/if}
             </span>
             {#if app.contentUpdates[i.id]}<span

@@ -246,8 +246,6 @@
     top: calc(-1 * var(--sp-5));
     z-index: 3;
     margin-bottom: var(--sp-3);
-    /* A bar of its own, as wide as the cards below it. */
-    max-width: 52rem;
     padding: var(--sp-2);
     border: 1px solid var(--c-border);
     border-radius: var(--r-lg);
@@ -287,7 +285,6 @@
     box-shadow: 0 6px 20px rgb(0 0 0 / calc(var(--shadow-a) * 1.1));
   }
   .body {
-    max-width: 52rem;
     padding-bottom: 3rem;
   }
   /* Narrow: the groups side by side, their pages as chips. */
@@ -309,10 +306,8 @@
   }
   .group-name {
     min-width: 5rem;
-    font-size: 0.68rem;
+    font-size: 0.82rem;
     font-weight: 650;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--c-text-faint, var(--c-text-muted));
   }
   .toc .chip {
@@ -323,10 +318,8 @@
     margin: var(--sp-3) 0 calc(-1 * var(--sp-1));
     padding-top: var(--sp-3);
     border-top: 1px solid var(--c-border);
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     font-weight: 650;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
     color: var(--c-text-muted);
   }
   .settings :global(.set-line) {
@@ -365,31 +358,34 @@
   .settings {
     container-type: inline-size;
   }
-  .frame {
-    max-width: 52rem;
-    margin-inline: auto;
-  }
-  /* Wide: the sections as a list on the left that stays in place, the settings beside it,
-     both centred. */
+  /* Wide: the title where every page has it, the sections as a plain column on the left that stays
+     in place (as on an instance's page), the settings over the rest. */
   @container (min-width: 64rem) {
     .frame {
       display: grid;
-      grid-template-columns: 12rem minmax(0, 52rem);
+      grid-template-columns: var(--side-w) minmax(0, 1fr);
       grid-template-rows: auto 1fr;
       column-gap: var(--sp-5);
-      max-width: none;
-      justify-content: center;
+      justify-content: start;
     }
     .page-header {
-      grid-column: 2;
+      grid-column: 1 / -1;
+      grid-row: 1;
     }
     .toc {
       grid-column: 1;
-      grid-row: 1 / span 2;
+      grid-row: 2;
       align-self: start;
       top: 0;
       gap: var(--sp-3);
-      margin: calc(var(--control-h) + var(--sp-4)) 0 0;
+      margin: 0;
+      max-height: calc(100vh - var(--titlebar-h) - var(--dock-h, 0px) - var(--sp-5));
+      padding: 0 0 var(--sp-3);
+      overflow: auto;
+      border: 0 !important;
+      background: none !important;
+      box-shadow: none !important;
+      scrollbar-width: none;
     }
     .toc .group {
       flex-direction: column;
@@ -416,57 +412,15 @@
       background: var(--c-hover) !important;
     }
     .frame .toc .chip[aria-pressed="true"] {
-      background: var(--c-accent-soft) !important;
-      color: var(--c-accent) !important;
-    }
-    .body {
-      grid-column: 2;
-    }
-  }
-
-  /* "Sky" pages: the title where every page has it, the sections as the plain column an instance's
-     page has, the settings over the rest of the page. */
-  :global(:root[data-pages="sky"]) .frame,
-  :global(:root[data-pages="sky"]) .body {
-    max-width: none;
-  }
-  :global(:root[data-pages="sky"]) .settings :global(.set-sub),
-  :global(:root[data-pages="sky"]) .group-name {
-    font-size: 0.82rem;
-    letter-spacing: 0;
-    text-transform: none;
-  }
-  @container (min-width: 64rem) {
-    :global(:root[data-pages="sky"]) .frame {
-      display: grid;
-      grid-template-columns: var(--side-w) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      justify-content: start;
-    }
-    :global(:root[data-pages="sky"]) .page-header {
-      grid-column: 1 / -1;
-      grid-row: 1;
-    }
-    :global(:root[data-pages="sky"]) .toc {
-      grid-row: 2;
-      max-height: calc(100vh - var(--titlebar-h) - var(--dock-h, 0px) - var(--sp-5));
-      margin-top: 0;
-      padding: 0 0 var(--sp-3);
-      overflow: auto;
-      border: 0 !important;
-      background: none !important;
-      box-shadow: none !important;
-      scrollbar-width: none;
-    }
-    :global(:root[data-pages="sky"]) .body {
-      grid-row: 2;
-    }
-    :global(:root[data-pages="sky"]) .toc .chip[aria-pressed="true"] {
       background: color-mix(in srgb, var(--c-text) 10%, transparent) !important;
       color: var(--c-text) !important;
     }
-    :global(:root[data-pages="sky"]) .toc .chip[aria-pressed="true"] :global(.icon) {
+    .toc .chip[aria-pressed="true"] :global(.icon) {
       color: var(--c-accent);
+    }
+    .body {
+      grid-column: 2;
+      grid-row: 2;
     }
   }
 </style>

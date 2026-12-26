@@ -631,14 +631,15 @@
     left: 1.6rem;
   }
 
-  /* Hotbar: a row of square slots floating over the bottom of the page, like the game's own bar.
-     The account sits apart on the left (the off-hand slot), search on the right. */
+  /* Hotbar: a row of square slots under the page, like the game's own bar. The account sits apart
+     on the left (the off-hand slot), search on the right. */
   .navslot[data-side="hotbar"] {
-    position: absolute;
-    left: 50%;
-    bottom: 0.75rem;
+    position: relative;
     z-index: 30;
-    transform: translateX(-50%);
+    grid-row: 2;
+    justify-self: center;
+    max-width: 100%;
+    margin-block: 0.7rem;
   }
   [data-side="hotbar"] .nav {
     flex-direction: row;

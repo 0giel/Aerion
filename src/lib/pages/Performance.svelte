@@ -526,6 +526,7 @@
     flex-direction: column;
     gap: var(--sp-4);
     padding-bottom: var(--sp-5);
+    container-type: inline-size;
   }
   .page-header {
     flex-wrap: wrap;
@@ -533,14 +534,16 @@
   }
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-    gap: var(--sp-3);
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
   }
   .tile {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
     min-width: 0;
+    padding: var(--sp-4);
   }
   .value {
     font-size: 1.5rem;
@@ -665,33 +668,22 @@
     color: var(--c-info);
   }
 
-  /* "Sky" pages: the four readings on one strip that fills the page, their graphs in line. */
-  :global(:root[data-pages="sky"]) .perf {
-    container-type: inline-size;
-  }
-  :global(:root[data-pages="sky"]) .tiles {
-    flex: none;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
-  }
-  :global(:root[data-pages="sky"]) .tile {
-    padding: var(--sp-4);
-  }
-  :global(:root[data-pages="sky"]) .tile > :global(:last-child) {
+  /* The four readings on one strip that fills the page, their graphs in line. */
+  .tile > :global(:last-child) {
     margin-top: auto;
   }
-  :global(:root[data-pages="sky"]) .perf > .page-header {
+  .perf > .page-header {
     margin-bottom: 0;
   }
-  :global(:root[data-pages="sky"]) .perf .section-title {
+  .perf .section-title {
     font-size: 0.95rem;
     color: var(--c-text);
   }
   @container (min-width: 56rem) {
-    :global(:root[data-pages="sky"]) .tiles {
+    .tiles {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    :global(:root[data-pages="sky"]) .tile + .tile {
+    .tile + .tile {
       border-left: 1px solid var(--c-border) !important;
     }
   }

@@ -184,7 +184,6 @@
     themes.lite = app.settings?.liteMode === true;
     document.documentElement.dataset.lite = themes.lite ? "on" : "off";
     document.documentElement.dataset.cards = layout.cardStyle;
-    document.documentElement.dataset.pages = layout.pageStyle;
     document.documentElement.dataset.buttons = layout.buttonShape;
     // The menu look reaches the pages too: cards, buttons and fields (app.css, "Menu looks").
     document.documentElement.dataset.look = layout.look;
@@ -429,16 +428,10 @@
     grid-template-columns: 1fr;
     grid-template-rows: 1fr auto;
   }
+  /* The hotbar has a row of its own under the page, so nothing ever lies under it. */
   :global([data-sidebar="hotbar"]) .shell {
     grid-template-columns: 1fr;
-  }
-  /* The bar floats over the bottom: pages scroll on under it (nothing is cut at a hard edge)
-     and end with room for it; the home screen, which doesn't scroll, keeps the room outside. */
-  :global([data-sidebar="hotbar"]) .content :global(.page) {
-    padding-bottom: calc(var(--sp-6) + 4.6rem);
-  }
-  :global([data-sidebar="hotbar"]) .content:has(> :global(.home)) {
-    padding-bottom: 4.6rem;
+    grid-template-rows: minmax(0, 1fr) auto;
   }
   .content {
     /* Always the last track, also when the navigation is hidden (onboarding, splash). */
@@ -458,7 +451,7 @@
     grid-column: auto;
     grid-row: -2;
   }
-  :global([data-sidebar="bottom"]) .content {
+  :global(:is([data-sidebar="bottom"], [data-sidebar="hotbar"])) .content {
     grid-column: auto;
     grid-row: 1;
   }

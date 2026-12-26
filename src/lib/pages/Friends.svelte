@@ -355,14 +355,8 @@
 </div>
 
 <style>
-  /* A readable column in the middle; with a talk open, the list and the talk side by side. */
   .inner {
-    max-width: 54rem;
-    margin-inline: auto;
     container-type: inline-size;
-  }
-  .inner.talking {
-    max-width: 72rem;
   }
   .page-header {
     flex-wrap: wrap;
@@ -374,7 +368,7 @@
     align-items: start;
   }
   .talking .columns {
-    grid-template-columns: minmax(15rem, 22rem) minmax(0, 1fr);
+    grid-template-columns: 20rem minmax(0, 1fr);
   }
   /* Too narrow for both: the talk takes the list's place (closing it brings the list back). */
   @container (max-width: 44rem) {
@@ -412,42 +406,32 @@
     gap: 0.3rem;
   }
 
-  .people,
-  .rows {
-    display: contents;
-  }
-  /* "Sky" pages: the friends on one sheet, and adding, the chat and the how-to in a column beside
+  /* The friends on one sheet, and adding, the chat and the how-to in a column beside
      them. With a talk open the list becomes that column. */
-  :global(:root[data-pages="sky"]) .inner {
-    max-width: none;
-  }
-  :global(:root[data-pages="sky"]) .talking .columns {
-    grid-template-columns: 20rem minmax(0, 1fr);
-  }
-  :global(:root[data-pages="sky"]) .people {
+  .people {
     display: flex;
     flex-direction: column;
     gap: var(--sp-2);
     min-width: 0;
   }
-  :global(:root[data-pages="sky"]) .talking .people {
+  .talking .people {
     order: -1;
   }
-  :global(:root[data-pages="sky"]) .people .section-title:not(:first-child) {
+  .people .section-title:not(:first-child) {
     margin-top: var(--sp-3);
   }
   @container (min-width: 56rem) {
-    :global(:root[data-pages="sky"]) .inner:not(.talking) .side {
+    .inner:not(.talking) .side {
       display: grid;
       grid-template-columns: minmax(0, 1fr) 26rem;
       grid-template-rows: auto auto auto 1fr;
       gap: var(--sp-3) var(--sp-4);
       align-items: start;
     }
-    :global(:root[data-pages="sky"]) .inner:not(.talking) .side > :global(*) {
+    .inner:not(.talking) .side > :global(*) {
       grid-column: 2;
     }
-    :global(:root[data-pages="sky"]) .inner:not(.talking) .side > .people {
+    .inner:not(.talking) .side > .people {
       grid-column: 1;
       grid-row: 1 / span 4;
     }

@@ -160,7 +160,7 @@ const en = {
     playTimeMinutes: "{m} min",
     hours: "{n} h",
   },
-  sky: {
+  instancePanel: {
     all: "All",
     inGame: "In game",
     playHere: "Play right here: {name}",
@@ -755,7 +755,7 @@ const en = {
   },
   console: {
     title: "Console",
-    noGame: "Nothing has been launched yet",
+    noGame: "No logs yet. They show up here once you start this instance.",
     pick: "Instance",
     filter: "Filter…",
     levels: "Levels",
@@ -969,10 +969,6 @@ const en = {
       cardStyle: "Card shape",
       parallax: "Background follows the mouse",
       parallaxHint: "Slightly, only while animations run.",
-      pages: "Page layout",
-      pagesHint:
-        '"Islands" is the newest trial: a list of instances with a large preview, a menu that covers nothing and lighter pages in one style. "List" is the one before.',
-      pageStyles: { classic: "Classic", instances: "List (test)", sky: "Islands (test)" },
       systemTitleBar: "System title bar",
       systemTitleBarHint: "The system's usual bar instead of Aerion's.",
       scale: "Interface size",
@@ -1441,9 +1437,6 @@ const en = {
       "Offline accounts cannot change the skin seen in game — that needs a Microsoft account. The library and preview still work.",
     needsMicrosoft: "Needs a Microsoft account",
     currentSkin: "Current skin",
-    currentOf: "{name}'s skin",
-    customSkin: "Custom skin",
-    defaultSkin: "Default skin",
     preview: "Preview",
     previewOf: "Preview {name}",
     showCurrent: "Show current",

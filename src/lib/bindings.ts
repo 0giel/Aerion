@@ -2337,17 +2337,6 @@ export type LayoutPrefs_Deserialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene?: string,
-	/**
-	 *  The new layout on trial: the instances as a list beside a preview, and new page headers.
-	 *  Off by default.
-	 */
-	newLayout?: boolean,
-	/**
-	 *  How the pages are laid out: `classic`, `instances` (the instances page above) or `sky` (the
-	 *  second layout on trial: the game to play and Play beside the menu on every page, instances
-	 *  as islands). Empty: settings saved before it existed, `new_layout` says which.
-	 */
-	pageStyle?: string,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax?: boolean,
 	/**  The system's window title bar in place of Aerion's own. */
@@ -2426,17 +2415,6 @@ export type LayoutPrefs_Serialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene: string,
-	/**
-	 *  The new layout on trial: the instances as a list beside a preview, and new page headers.
-	 *  Off by default.
-	 */
-	newLayout: boolean,
-	/**
-	 *  How the pages are laid out: `classic`, `instances` (the instances page above) or `sky` (the
-	 *  second layout on trial: the game to play and Play beside the menu on every page, instances
-	 *  as islands). Empty: settings saved before it existed, `new_layout` says which.
-	 */
-	pageStyle: string,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax: boolean,
 	/**  The system's window title bar in place of Aerion's own. */

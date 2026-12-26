@@ -78,6 +78,7 @@ fn group(instances: &[Instance], key: impl Fn(&Instance) -> String) -> Vec<Group
         b.play_secs
             .cmp(&a.play_secs)
             .then(b.instances.cmp(&a.instances))
+            .then_with(|| a.key.cmp(&b.key))
     });
     out
 }
@@ -134,6 +135,8 @@ pub async fn compute(manager: &InstanceManager) -> Stats {
         b.instances
             .cmp(&a.instances)
             .then(b.play_secs.cmp(&a.play_secs))
+            // Equal ones by name: the map's own order changes from run to run.
+            .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
     });
     mods.truncate(12);
     let mut per_instance: Vec<InstanceStat> = instances

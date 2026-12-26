@@ -849,27 +849,6 @@ body.reordering * {
   min-height: var(--control-h);
 }
 
-/* The first layout on trial (Settings → Appearance → Pages; the second is sky.css): page titles carry the accent block and a rule
-   under the header, so every page reads as part of it. */
-:root[data-pages="instances"] .page-header {
-  padding-bottom: var(--sp-3);
-  border-bottom: 1px solid var(--c-border);
-}
-:root[data-pages="instances"] .page-header h1 {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-}
-:root[data-pages="instances"] .page-header h1::before {
-  content: "";
-  flex: none;
-  width: 0.7em;
-  height: 0.7em;
-  background: var(--c-accent);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.2);
-  border-radius: var(--r-sm);
-}
-
 /* Lite mode (Settings → Appearance): the costly effects go, the cheap transitions stay. The
    !important beats a theme's own CSS, and a higher glass level keeps panels readable without
    their blur. */
@@ -1113,6 +1092,11 @@ body.reordering * {
     fill 0.48s cubic-bezier(0.4, 0, 0.2, 1),
     stroke 0.48s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
+/* A menu lies over the page's text, so its ground is solid in every look. */
+:root[data-look] .card[role="menu"] {
+  background-color: var(--c-surface);
+}
+
 /* After the menu moves or changes look: it glides in from its edge, the page settles in.
    `translate` (not transform) so it adds to the bars' own centring. */
 :root {
