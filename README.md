@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **Islands menu and a new title screen (1.21, mod 1.28.0):** the game menu as separate panels that
+  keep clear of the module being set up, settings in parts, and cards of your last worlds and
+  servers on the title screen. The earlier layouts can still be picked.
 - **Friends, redone (1.20.1, mod 1.27.0):** one list with the chat beside it, friends only once
   they accept, and Shift+Tab for your friends in the game.
 - **Friends' chat (test) and new instance pages (1.20, mod 1.26.0):** an optional chat through the

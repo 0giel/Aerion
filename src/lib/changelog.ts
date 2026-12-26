@@ -10,6 +10,25 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.21.0",
+    notes: {
+      pl: [
+        "Nowe menu moda „Wyspy” (mod Aerion 1.28.0): osobne panele nad grą, osiem miejsc zamiast piętnastu. Samo odsuwa się od modułu, który ustawiasz.",
+        "Wolisz poprzednie menu? W grze: Ustawienia → Układ → „Na żywo”. Jeśli układ był już przez Ciebie wybrany, zostaje bez zmian.",
+        "Ustawienia modułów w częściach: opcje zależne pokazują się dopiero, gdy coś zmieniają, a „Przywróć domyślne” jest pod nimi.",
+        "Nowy ekran tytułowy: karty ostatnich światów i serwerów, wejście jednym kliknięciem. Inne układy są pod pędzlem.",
+        "Launcher: układ stron „Wyspy” na próbę, domyślnie wyłączony (Ustawienia → Wygląd → Eksperymentalne).",
+      ],
+      en: [
+        "A new mod menu, Islands (Aerion mod 1.28.0): separate panels over the game, eight places instead of fifteen. It moves out of the way of the module you are setting up.",
+        "Prefer the previous menu? In the game: Settings → Layout → Live. A layout you had already picked stays as it is.",
+        "Module settings in parts: options that depend on another show only when they matter, with Restore defaults under them.",
+        "A new title screen: cards of your last worlds and servers, one click to get in. Other layouts are under the brush.",
+        "Launcher: the Islands page layout to try out, off by default (Settings → Appearance → Experimental).",
+      ],
+    },
+  },
+  {
     version: "1.20.1",
     notes: {
       pl: [
