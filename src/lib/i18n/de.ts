@@ -4,6 +4,8 @@ import type { Dict } from "./en";
 
 const de: Dict = {
   app: {
+    pageFailed: "Diese Seite konnte nicht angezeigt werden",
+    reload: "Launcher neu laden",
     name: "Aerion",
     tagline: "Ein schneller, anpassbarer Launcher für Minecraft: Java Edition",
     disclaimer: "Inoffizielles Produkt. Nicht von Mojang oder Microsoft genehmigt oder mit ihnen verbunden.",
@@ -478,6 +480,8 @@ const de: Dict = {
       target: "Neue Version (jetzt {current})",
       upToDate: "Schon auf der neuesten Version",
       checking: "Prüfe Mods für die neue Version…",
+      noMod:
+        "Die Aerion-Mod läuft auf {version} noch nicht: HUD, Minikarte und Aerion-Menü wären weg. Sie läuft auf {versions}.",
       noLoader:
         "{loader} ist für {version} noch nicht verfügbar. Versuch es später oder wähle eine ältere Version.",
       worldsBackedUp: "Alle Welten werden vorher gesichert.",
@@ -1077,7 +1081,7 @@ const de: Dict = {
     gameAdvancedHint: "Anfangsspeicher, JVM- und Spielargumente, Wrapper-Befehl, Umgebungsvariablen",
     inGame: "Im Spiel (Aerion-Mod)",
     inGameHint:
-      "Gilt für Instanzen mit eingeschalteter Aerion-Mod (Instanzeinstellungen → Start; Fabric 26.4, 26.3 und 1.21.11). Änderungen erscheinen sofort, auch in einem laufenden Spiel.",
+      "Gilt für Instanzen mit eingeschalteter Aerion-Mod (Instanzeinstellungen → Start; Fabric {versions}). Änderungen erscheinen sofort, auch in einem laufenden Spiel.",
     inGameOptions: {
       colors: "Knöpfe, Schieberegler und Menühintergründe in den Farben des Themas",
       particles: "Partikel in den Menüs (wie der Launcher-Hintergrund)",
@@ -1773,7 +1777,7 @@ const de: Dict = {
     fpsHistory: "FPS, letzte Minute",
     fpsEnableMod: "Schalte die Aerion-Mod in den Instanzeinstellungen ein, um FPS zu sehen.",
     fpsWaiting: "Warte auf den ersten Messwert aus dem Spiel…",
-    fpsUnsupported: "FPS kommen von der Aerion-Mod (Fabric 26.4, 26.3 und 1.21.11).",
+    fpsUnsupported: "FPS kommen von der Aerion-Mod (Fabric {versions}).",
     fpsUnknown: "Keine FPS-Daten.",
     gameMemory: "Spielspeicher",
     gameMemoryHint:
@@ -1804,6 +1808,8 @@ const de: Dict = {
       done: "{name}: {list}.",
     },
     hints: {
+      tooShort:
+        "Zu kurz gespielt für Tipps. Spiele mindestens {n} Minuten, damit der Launcher etwas zum Auswerten hat.",
       allGood: "Nichts hat dieses Spiel gebremst.",
       aerionCost:
         "Die Aerion-Mod brauchte {ms} ms pro Bild ({share}% der Zeit); am meisten: {part}. Schalte diesen Teil ab oder vereinfache seine Einstellungen.",
@@ -1902,7 +1908,7 @@ const de: Dict = {
     title: "HUD und Spielfunktionen",
     open: "HUD und Spielfunktionen bearbeiten",
     intro:
-      "HUD-Module und Funktionen der Aerion-Mod (Instanzen mit Fabric 26.4, 26.3 und 1.21.11 und eingeschalteter Mod). Änderungen werden sofort gespeichert und gelten auch in einem laufenden Spiel. Im Spiel öffnet die rechte Umschalttaste das HUD-Layout, sein Knopf Module alle Einstellungen.",
+      "HUD-Module und Funktionen der Aerion-Mod (Instanzen mit Fabric {versions} und eingeschalteter Mod). Änderungen werden sofort gespeichert und gelten auch in einem laufenden Spiel. Im Spiel öffnet die rechte Umschalttaste das HUD-Layout, sein Knopf Module alle Einstellungen.",
     enabled: "Aerion-HUD",
     textHint: "Schreib beliebigen Text; \\n beginnt eine neue Zeile. Einsetzbare Werte:",
     pickHint: "Umschalt + Klick wählt mehrere Module; ziehe eines davon, um alle zu verschieben.",
@@ -1970,7 +1976,7 @@ const de: Dict = {
       },
     },
     presetsLabel: "Fertige Anordnungen:",
-    presetApplied: "Anordnung übernommen: {name}",
+    presetApplied: "Profil „{name}“ ist aktiv. Die vorige Anordnung bleibt in ihrem eigenen Profil.",
     profiles: {
       label: "Profile:",
       main: "Haupt",
@@ -1989,7 +1995,7 @@ const de: Dict = {
       minimal: "Minimal",
       pvp: "PvP",
       survival: "Überleben",
-      off: "Alles aus",
+      empty: "Leer",
     },
     previewHint:
       "Ein Spielbildschirm mit 1280×720. Ziehe Module; die Pfeiltasten verschieben das gewählte (Umschalt für schneller). Positionen sind relativ und passen zu jeder Fenstergröße.",

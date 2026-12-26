@@ -432,6 +432,7 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
   }
 }
 
+/** A ready layout: changes the modules and the style of the profile made for it. */
 type Preset = (cfg: HudConfig) => HudConfig;
 const only =
   (ids: string[], extra?: (c: HudConfig) => void): Preset =>
@@ -448,10 +449,9 @@ export const PRESETS: Record<string, Preset> = {
   }),
   pvp: only(["fps", "cps", "keystrokes", "armor", "potions", "ping", "toggles"], (c) => {
     c.style.background = "theme";
-    c.features.zoom.enabled = true;
   }),
   survival: only(["fps", "coords", "direction", "armor", "potions", "minimap", "clock", "toggles"]),
-  off: only([]),
+  empty: only([]),
 };
 
 /** The game's own elements: they can't be in a column. */

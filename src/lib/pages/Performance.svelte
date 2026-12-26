@@ -5,6 +5,7 @@
   import Icon from "../components/Icon.svelte";
   import Meter from "../components/Meter.svelte";
   import Sparkline from "../components/Sparkline.svelte";
+  import { modRunsOn, modVersionsText } from "../aerionMod";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
   import { toasts } from "../stores/toasts.svelte";
@@ -177,10 +178,9 @@
   function fpsHint(id: string) {
     const inst = app.instances.find((i) => i.id === id);
     if (!inst) return t("perf.fpsUnknown");
-    const supported =
-      inst.loader === "fabric" && (app.info?.aerionModVersions ?? []).includes(inst.gameVersion);
+    const supported = modRunsOn(inst.loader, inst.gameVersion);
     if (supported && !inst.aerionMod) return t("perf.fpsEnableMod");
-    return supported ? t("perf.fpsWaiting") : t("perf.fpsUnsupported");
+    return supported ? t("perf.fpsWaiting") : t("perf.fpsUnsupported", { versions: modVersionsText() });
   }
 
   // Short, measured advice; nothing is shown when everything is fine.

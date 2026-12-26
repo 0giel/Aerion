@@ -15,6 +15,7 @@
   import { commands, errorMessage, type HudConfig, type HudModule, type HudStyle } from "../api";
   import { t } from "../i18n/index.svelte";
   import { themes } from "../theme/engine.svelte";
+  import { modVersionsText } from "../aerionMod";
 
   let cfg = $state<HudConfig | null>(null);
   let selected = $state<string>("fps");
@@ -403,12 +404,22 @@
     ].join(";");
   }
 
-  function applyPreset(name: string) {
+  /** Uses a ready layout in a profile of its name, as the sets in the game do: the player's own
+   *  layout stays in its profile, and one changed since is used as it was left. */
+  async function applyPreset(id: string) {
     if (!cfg) return;
-    // The presets clone what they get, which a reactive proxy doesn't allow.
-    cfg = PRESETS[name]($state.snapshot(cfg) as HudConfig);
+    const name = t(`hudEditor.presets.${id}`);
+    const made = cfg.profiles?.some((p) => p.name === name);
+    try {
+      const own = $state.snapshot(cfg) as HudConfig;
+      const next = await commands.switchHudProfile(own, name, t("hudEditor.profiles.main"));
+      cfg = made ? next : PRESETS[id](next);
+    } catch (e) {
+      toasts.error(errorMessage(e));
+      return;
+    }
     changed();
-    toasts.success(t("hudEditor.presetApplied", { name: t(`hudEditor.presets.${name}`) }));
+    toasts.success(t("hudEditor.presetApplied", { name }));
   }
 </script>
 
@@ -416,7 +427,7 @@
   <header class="page-header">
     <h1 class="grow">{t("hudEditor.title")}</h1>
   </header>
-  <p class="hint">{t("hudEditor.intro")}</p>
+  <p class="hint">{t("hudEditor.intro", { versions: modVersionsText() })}</p>
 
   {#if cfg}
     <div class="row wrap gap-2">

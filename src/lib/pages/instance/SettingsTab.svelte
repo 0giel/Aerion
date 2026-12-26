@@ -7,6 +7,7 @@
   import CopySettingsModal from "../../components/CopySettingsModal.svelte";
   import Icon from "../../components/Icon.svelte";
   import MemorySlider from "../../components/MemorySlider.svelte";
+  import { modVersions, modVersionsText } from "../../aerionMod";
   import { app } from "../../stores/app.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
@@ -31,8 +32,8 @@
 
   // Editable draft; arrays/maps are edited as text.
   const initial = untrack(() => $state.snapshot(instance)) as Instance;
-  const AERION_MOD_VERSIONS = $derived(app.info?.aerionModVersions ?? []);
   let draft = $state<Instance>(structuredClone(initial));
+  const modSupported = $derived(modVersions().includes(draft.gameVersion));
   let jvmText = $state(initial.jvmArgs.join("\n"));
   let gameText = $state(initial.gameArgs.join("\n"));
   let envText = $state(
@@ -492,10 +493,10 @@
       <!-- The bundled jar is built for these versions only (aerion_mod::GAME_VERSIONS). -->
       <Switch
         label={t("instance.settings.aerionMod")}
-        hint={AERION_MOD_VERSIONS.includes(draft.gameVersion)
+        hint={modSupported
           ? t("instance.settings.aerionModHint")
-          : t("instance.settings.aerionModUnsupported", { versions: AERION_MOD_VERSIONS.join(", ") })}
-        disabled={!AERION_MOD_VERSIONS.includes(draft.gameVersion)}
+          : t("instance.settings.aerionModUnsupported", { versions: modVersionsText() })}
+        disabled={!modSupported}
         bind:checked={draft.aerionMod}
       />
     {/if}

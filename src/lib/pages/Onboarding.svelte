@@ -4,6 +4,7 @@
   import SkyIsland, { ISLAND } from "../components/SkyIsland.svelte";
   import SkinViewer from "../components/SkinViewer.svelte";
   import { DEFAULT_SKIN } from "../api";
+  import { modVersions } from "../aerionMod";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
   import { ui } from "../stores/ui.svelte";
@@ -41,7 +42,7 @@
       .listGameVersions()
       .then(async (v) => {
         latest = v.latestRelease;
-        const supported = app.info?.aerionModVersions ?? [];
+        const supported = modVersions();
         const pick = v.versions.find((x) => x.kind === "release" && supported.includes(x.id))?.id;
         if (!pick) return;
         const fabric = await commands.listLoaderVersions("fabric", pick).catch(() => []);

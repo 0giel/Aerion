@@ -3,6 +3,8 @@
 
 const en = {
   app: {
+    pageFailed: "This page couldn't be shown",
+    reload: "Load the launcher again",
     name: "Aerion",
     tagline: "A fast, themeable launcher for Minecraft: Java Edition",
     disclaimer: "Unofficial product. Not approved by or associated with Mojang or Microsoft.",
@@ -447,6 +449,8 @@ const en = {
       target: "New version (now {current})",
       upToDate: "Already on the newest release",
       checking: "Checking mods for the new version…",
+      noMod:
+        "The Aerion mod doesn't run on {version} yet: the HUD, the minimap and the Aerion menu would be gone. It runs on {versions}.",
       noLoader: "{loader} is not available for {version} yet. Try again later or pick an older version.",
       worldsBackedUp: "All worlds are backed up first.",
       updates: { one: "{n} mod will be updated", other: "{n} mods will be updated" },
@@ -994,7 +998,7 @@ const en = {
     gameAdvancedHint: "Initial memory, JVM and game arguments, wrapper command, environment variables",
     inGame: "In game (Aerion mod)",
     inGameHint:
-      "Applies to instances with the Aerion mod turned on (instance settings → Launching; Fabric 26.4, 26.3 and 1.21.11). Changes show at once, even in a running game.",
+      "Applies to instances with the Aerion mod turned on (instance settings → Launching; Fabric {versions}). Changes show at once, even in a running game.",
     inGameOptions: {
       colors: "Buttons, sliders and menu backgrounds in the theme colours",
       particles: "Particles in the menus (like the launcher background)",
@@ -1655,7 +1659,7 @@ const en = {
     fpsHistory: "FPS, last minute",
     fpsEnableMod: "Turn on the Aerion mod in the instance settings to see FPS.",
     fpsWaiting: "Waiting for the first reading from the game…",
-    fpsUnsupported: "FPS comes from the Aerion mod (Fabric 26.4, 26.3 and 1.21.11).",
+    fpsUnsupported: "FPS comes from the Aerion mod (Fabric {versions}).",
     fpsUnknown: "No FPS data.",
     gameMemory: "Game memory",
     gameMemoryHint:
@@ -1686,6 +1690,8 @@ const en = {
       done: "{name}: {list}.",
     },
     hints: {
+      tooShort:
+        "Too short a game for advice. Play at least {n} minutes so the launcher has something to go by.",
       allGood: "Nothing slowed this game down.",
       aerionCost:
         "The Aerion mod took {ms} ms of every frame ({share}% of the time); the most: {part}. Turn that part off or simplify its settings.",
@@ -1781,7 +1787,7 @@ const en = {
     title: "HUD and game features",
     open: "Edit HUD and game features",
     intro:
-      "HUD modules and features of the Aerion mod (Fabric 26.4, 26.3 and 1.21.11 instances with the mod on). Changes save at once and apply to a running game too. In game, Right Shift opens the HUD layout, and its Modules button all settings.",
+      "HUD modules and features of the Aerion mod (Fabric {versions} instances with the mod on). Changes save at once and apply to a running game too. In game, Right Shift opens the HUD layout, and its Modules button all settings.",
     enabled: "Aerion HUD",
     textHint: "Type any text; \\n starts a new line. Values to put in:",
     pickHint: "Shift + click picks several modules; drag one of them to move them all.",
@@ -1849,7 +1855,7 @@ const en = {
       },
     },
     presetsLabel: "Ready layouts:",
-    presetApplied: "Layout applied: {name}",
+    presetApplied: 'Profile "{name}" is on. The layout before it is still in its own profile.',
     profiles: {
       label: "Profiles:",
       main: "Main",
@@ -1868,7 +1874,7 @@ const en = {
       minimal: "Minimal",
       pvp: "PvP",
       survival: "Survival",
-      off: "All off",
+      empty: "Empty",
     },
     previewHint:
       "A 1280×720 game screen. Drag modules; arrow keys move the selected one (Shift for faster). Positions are relative, so they fit any window size.",

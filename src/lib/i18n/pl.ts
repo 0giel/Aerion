@@ -3,6 +3,8 @@ import type { Dict } from "./en";
 
 const pl: Dict = {
   app: {
+    pageFailed: "Nie udało się pokazać tej strony",
+    reload: "Wczytaj launcher od nowa",
     name: "Aerion",
     tagline: "Szybki launcher Minecraft: Java Edition z motywami",
     disclaimer: "Produkt nieoficjalny. Niezatwierdzony przez Mojang ani Microsoft i z nimi niezwiązany.",
@@ -480,6 +482,8 @@ const pl: Dict = {
       target: "Nowa wersja (teraz {current})",
       upToDate: "To już najnowsze wydanie",
       checking: "Sprawdzanie modów dla nowej wersji…",
+      noMod:
+        "Mod Aeriona nie działa jeszcze na {version}: znikną HUD, minimapa i menu Aeriona. Działa na {versions}.",
       noLoader:
         "{loader} nie jest jeszcze dostępny dla {version}. Spróbuj później albo wybierz starszą wersję.",
       worldsBackedUp: "Najpierw powstanie kopia zapasowa wszystkich światów.",
@@ -1057,7 +1061,7 @@ const pl: Dict = {
     gameAdvancedHint: "Pamięć początkowa, argumenty JVM i gry, polecenie opakowujące, zmienne środowiskowe",
     inGame: "W grze (mod Aeriona)",
     inGameHint:
-      "Działa w instancjach z włączonym modem Aeriona (ustawienia instancji → Uruchamianie; Fabric 26.4, 26.3 i 1.21.11). Zmiany widać od razu, także w uruchomionej grze.",
+      "Działa w instancjach z włączonym modem Aeriona (ustawienia instancji → Uruchamianie; Fabric {versions}). Zmiany widać od razu, także w uruchomionej grze.",
     inGameOptions: {
       colors: "Przyciski, suwaki i tła menu w kolorach motywu",
       particles: "Cząsteczki w menu (jak w tle launchera)",
@@ -1740,7 +1744,7 @@ const pl: Dict = {
     fpsHistory: "FPS, ostatnia minuta",
     fpsEnableMod: "Włącz mod Aeriona w ustawieniach instancji, aby widzieć FPS.",
     fpsWaiting: "Czekam na pierwszy pomiar z gry…",
-    fpsUnsupported: "FPS jest dostępny z modem Aeriona (Fabric 26.4, 26.3 i 1.21.11).",
+    fpsUnsupported: "FPS jest dostępny z modem Aeriona (Fabric {versions}).",
     fpsUnknown: "Brak danych o FPS.",
     gameMemory: "Pamięć gry",
     gameMemoryHint:
@@ -1772,6 +1776,8 @@ const pl: Dict = {
       done: "{name}: {list}.",
     },
     hints: {
+      tooShort:
+        "Za krótka gra na porady. Zagraj co najmniej {n} minut, żeby launcher miał z czego wyciągać wnioski.",
       allGood: "Nic nie spowalniało tej gry.",
       aerionCost:
         "Mod Aerion zabierał {ms} ms z każdej klatki ({share}% czasu); najwięcej: {part}. Wyłącz tę część albo uprość jej ustawienia.",
@@ -1867,7 +1873,7 @@ const pl: Dict = {
     title: "HUD i funkcje gry",
     open: "Edytuj HUD i funkcje gry",
     intro:
-      "Moduły HUD i funkcje moda Aeriona (instancje Fabric 26.4, 26.3 i 1.21.11 z włączonym modem). Zmiany zapisują się od razu i działają także w uruchomionej grze. W grze prawy Shift otwiera układ HUD, a jego przycisk Moduły wszystkie ustawienia.",
+      "Moduły HUD i funkcje moda Aeriona (instancje Fabric {versions} z włączonym modem). Zmiany zapisują się od razu i działają także w uruchomionej grze. W grze prawy Shift otwiera układ HUD, a jego przycisk Moduły wszystkie ustawienia.",
     enabled: "HUD Aeriona",
     textHint: "Wpisz dowolny tekst; \\n zaczyna nową linię. Wstawki:",
     pickHint: "Shift + klik zaznacza kilka modułów; przeciągnij jeden, aby przesunąć wszystkie.",
@@ -1935,7 +1941,7 @@ const pl: Dict = {
       },
     },
     presetsLabel: "Gotowe układy:",
-    presetApplied: "Ustawiono układ: {name}",
+    presetApplied: "Włączono profil „{name}”. Poprzedni układ został w swoim profilu.",
     profiles: {
       label: "Profile:",
       main: "Główny",
@@ -1954,7 +1960,7 @@ const pl: Dict = {
       minimal: "Minimalny",
       pvp: "PvP",
       survival: "Przetrwanie",
-      off: "Wszystko wył.",
+      empty: "Pusty",
     },
     previewHint:
       "Podgląd ekranu gry 1280×720. Przeciągaj moduły; strzałki przesuwają zaznaczony (Shift — szybciej). Pozycje są względne, więc pasują do każdego rozmiaru okna.",

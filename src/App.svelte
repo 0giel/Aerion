@@ -7,6 +7,7 @@
   import Background from "./lib/components/Background.svelte";
   import TitleBar from "./lib/components/TitleBar.svelte";
   import StatusBar from "./lib/components/StatusBar.svelte";
+  import PageHost from "./lib/components/PageHost.svelte";
   import Rescue from "./lib/components/Rescue.svelte";
   import { startUiZoom } from "./lib/uiZoom";
   import Nav from "./lib/components/Nav.svelte";
@@ -348,14 +349,10 @@
     {:else if router.page === "home" && !dashboards.homeActive}
       <Home />
     {:else if router.page === "home"}
-      {#await pages.dashboard?.() then mod}
-        {#if mod}<mod.default />{/if}
-      {/await}
+      <PageHost load={pages.dashboard} />
     {:else}
       {#key router.page + JSON.stringify(router.params)}
-        {#await pages[router.page]?.() then mod}
-          {#if mod}<mod.default />{/if}
-        {/await}
+        <PageHost load={pages[router.page]} />
       {/key}
     {/if}
   </main>

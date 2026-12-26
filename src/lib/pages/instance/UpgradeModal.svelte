@@ -4,6 +4,7 @@
   import Modal from "../../components/Modal.svelte";
   import Icon from "../../components/Icon.svelte";
   import ReplacementsModal from "./ReplacementsModal.svelte";
+  import { losesMod, modVersionsText } from "../../aerionMod";
   import { toasts } from "../../stores/toasts.svelte";
   import {
     commands,
@@ -52,8 +53,8 @@
       .then((c) => {
         if (target !== tgt) return;
         check = c;
-        // Mods that would stop working: safer to keep the old instance.
-        mode = c.plan.unavailable.length ? "copy" : "inPlace";
+        // Mods that would stop working, Aerion's own too: safer to keep the old instance.
+        mode = c.plan.unavailable.length || losesMod(instance, tgt) ? "copy" : "inPlace";
       })
       .catch((e) => (failed = errorMessage(e)))
       .finally(() => (loading = false));
@@ -102,6 +103,13 @@
         <div class="alert warning">
           <Icon name="alert" size={16} /><span class="small"
             >{t("instance.upgrade.noLoader", { loader: loaderLabel(instance.loader), version: target })}</span
+          >
+        </div>
+      {/if}
+      {#if losesMod(instance, target)}
+        <div class="alert warning">
+          <Icon name="alert" size={16} /><span class="small"
+            >{t("instance.upgrade.noMod", { version: target, versions: modVersionsText() })}</span
           >
         </div>
       {/if}

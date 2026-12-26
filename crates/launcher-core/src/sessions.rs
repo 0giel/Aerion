@@ -18,6 +18,9 @@ use crate::util::fs::{read_json, write_json};
 const EVERY: Duration = Duration::from_secs(2);
 /// Shorter games say too little to be worth a summary.
 const MIN_SECS: u64 = 45;
+/// Shorter ones say what they measured, without advice: a world loading and its first minutes
+/// always stutter and fill the memory.
+const MIN_ADVICE_SECS: u64 = 5 * 60;
 const KEEP: usize = 20;
 const MB: u64 = 1024 * 1024;
 
@@ -189,11 +192,43 @@ fn summarize(ctx: &Context, samples: &[Sample], ended: i64) -> Option<SessionSum
     let free_min = samples.iter().map(|s| s.system_free_mb).min().unwrap_or(0);
     let (cost, cost_parts, background) = mod_cost(samples);
 
+    let mut summary = SessionSummary {
+        instance_id: ctx.instance_id.clone(),
+        instance_name: ctx.instance_name.clone(),
+        ended,
+        play_secs: ctx.play_secs,
+        fps_avg,
+        fps_low,
+        heap_peak_mb: heap_peak,
+        heap_avg_mb: avg(&heaps),
+        max_memory_mb: max_mb,
+        process_peak_mb: samples.iter().map(|s| s.process_mb).max().unwrap_or(0),
+        system_total_mb: ctx.system_total_mb,
+        system_free_min_mb: free_min,
+        mod_cost_ms: cost,
+        mod_cost_parts: cost_parts,
+        mod_background_ms: background,
+        hints: Vec::new(),
+    };
+    summary.hints = if ctx.play_secs < MIN_ADVICE_SECS {
+        let minutes = (MIN_ADVICE_SECS / 60).to_string();
+        vec![hint("tooShort", "info", &[("n", minutes)])]
+    } else {
+        advice(ctx, samples, &heaps, &summary)
+    };
+    Some(summary)
+}
+
+/// What could be better, from a summary's numbers.
+fn advice(ctx: &Context, samples: &[Sample], heaps: &[u32], summary: &SessionSummary) -> Vec<Hint> {
+    let max_mb = summary.max_memory_mb;
+    let free_min = summary.system_free_min_mb;
+    let fps_avg = summary.fps_avg;
     let mut hints = Vec::new();
-    if let Some(peak) = heap_peak
+    if let Some(peak) = summary.heap_peak_mb
         && max_mb > 0
     {
-        let needed = heap_needed(&heaps).unwrap_or(peak);
+        let needed = heap_needed(heaps).unwrap_or(peak);
         let suggest = whole_gb(needed.saturating_mul(3) / 2).min(whole_gb(ctx.system_total_mb / 2));
         if needed * 100 >= max_mb * 75 && suggest > max_mb {
             hints.push(hint(
@@ -227,7 +262,7 @@ fn summarize(ctx: &Context, samples: &[Sample], ended: i64) -> Option<SessionSum
             &[("free", free_min.to_string())],
         ));
     }
-    if let (Some(a), Some(low)) = (fps_avg, fps_low) {
+    if let (Some(a), Some(low)) = (fps_avg, summary.fps_low) {
         if a < 50 && !ctx.has_sodium && ctx.modded {
             hints.push(hint("noSodium", "warn", &[("fps", a.to_string())]));
         }
@@ -256,7 +291,7 @@ fn summarize(ctx: &Context, samples: &[Sample], ended: i64) -> Option<SessionSum
         hints.push(hint("fpsCapped", "info", &[("limit", max.to_string())]));
     }
     // The mod's share of each frame: worth a word when it is both noticeable and a real part.
-    if let (Some(c), Some(a)) = (cost, fps_avg)
+    if let (Some(c), Some(a)) = (summary.mod_cost_ms, fps_avg)
         && a > 0
         && c >= 2.0
         && c * a as f32 >= 100.0
@@ -265,7 +300,7 @@ fn summarize(ctx: &Context, samples: &[Sample], ended: i64) -> Option<SessionSum
             ("ms", format!("{c:.1}")),
             ("share", format!("{:.0}", c * a as f32 / 10.0)),
         ];
-        if let Some(top) = cost_parts.first() {
+        if let Some(top) = summary.mod_cost_parts.first() {
             params.push(("part", top.id.clone()));
         }
         hints.push(hint("aerionCost", "warn", &params));
@@ -273,25 +308,7 @@ fn summarize(ctx: &Context, samples: &[Sample], ended: i64) -> Option<SessionSum
     if hints.is_empty() && fps_avg.is_some() {
         hints.push(hint("allGood", "ok", &[]));
     }
-
-    Some(SessionSummary {
-        instance_id: ctx.instance_id.clone(),
-        instance_name: ctx.instance_name.clone(),
-        ended,
-        play_secs: ctx.play_secs,
-        fps_avg,
-        fps_low,
-        heap_peak_mb: heap_peak,
-        heap_avg_mb: avg(&heaps),
-        max_memory_mb: max_mb,
-        process_peak_mb: samples.iter().map(|s| s.process_mb).max().unwrap_or(0),
-        system_total_mb: ctx.system_total_mb,
-        system_free_min_mb: free_min,
-        mod_cost_ms: cost,
-        mod_cost_parts: cost_parts,
-        mod_background_ms: background,
-        hints,
-    })
+    hints
 }
 
 /// The mod's average cost per frame, its five biggest parts and its background time, from the
@@ -500,6 +517,15 @@ mod tests {
             ..ctx()
         };
         assert!(summarize(&short, &samples, 0).is_none());
+        // Long enough for numbers, too short for advice: even a full heap says nothing yet.
+        let quick = Context {
+            play_secs: 120,
+            ..ctx()
+        };
+        let full: Vec<Sample> = (0..60).map(|_| s(20, 4000)).collect();
+        let sum = summarize(&quick, &full, 0).unwrap();
+        assert_eq!(kinds(&sum), ["tooShort"]);
+        assert_eq!(sum.fps_avg, Some(20));
     }
 
     #[test]

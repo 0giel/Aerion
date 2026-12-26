@@ -7,6 +7,7 @@
   import IconPicker from "../components/IconPicker.svelte";
   import { installBundled, waitForTasks } from "../bundled";
   import Switch from "../components/Switch.svelte";
+  import { modVersions, modVersionsText } from "../aerionMod";
   import { app } from "../stores/app.svelte";
   import { router } from "../stores/router.svelte";
   import { toasts } from "../stores/toasts.svelte";
@@ -43,8 +44,7 @@
   const canOptimize = $derived(loader === "fabric" || loader === "quilt");
   /** New instances share the game settings unless the player says otherwise. */
   let sharedOptions = $state(true);
-  const aerionVersions = $derived(app.info?.aerionModVersions ?? []);
-  const aerionSupported = $derived(aerionVersions.includes(gameVersion));
+  const aerionSupported = $derived(modVersions().includes(gameVersion));
   let loaderVersions = $state.raw<LoaderVersion[] | null>(null);
   let loaderVersion = $state("");
   let group = $state("");
@@ -224,7 +224,7 @@
               disabled={!aerionSupported}
               title={aerionSupported
                 ? t("newInstance.aerionHint")
-                : t("instance.settings.aerionModUnsupported", { versions: aerionVersions.join(", ") })}
+                : t("instance.settings.aerionModUnsupported", { versions: modVersionsText() })}
               onclick={() => ((loader = "fabric"), (withAerion = true))}
               ><Icon name="sparkles" size={14} />{t("newInstance.fabricAerion")}</button
             >
