@@ -314,7 +314,7 @@ as they are.
   (`1.2.0+26.3`, `1.2.0+1.21.11`), environment "client, optional on server", disclosures: AI-generated
   content and external system interactions. Uploaded by hand through the API for now.
 - **Site:** `site/` deploys from `main` (Pages) on every push. Redone 2026-12-26 (owner's
-  request): an island of blocks by day or night (the visitor's clock, a button), a HUD demo with situations, a
+  request): the launcher's window in a sky by day or night (the visitor's clock; the sun and the moon change it), a HUD demo with situations, a
   click on a theme repaints the whole page (`js/themes.js`), a friends section, an example of the cloud next to
   a world. Pictures: launcher 1.20.1 and mod 1.27.0 with invented people. File map: `docs/FILES.md`.
 

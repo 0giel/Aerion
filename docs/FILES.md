@@ -122,7 +122,7 @@ Plain files without a build step; `.github/workflows/pages.yml` publishes them f
 | `js/texts.en.js` | English texts by the same keys |
 | `js/page.js` | Loaded first: language, tabs and the tour, pictures by language, `window.Aerion` for the other files |
 | `js/downloads.js` | The newest release from GitHub, the button for the visitor's system |
-| `js/hero.js` | The island by day and by night |
+| `js/hero.js` | The sky by day and by night |
 | `js/hud-demo.js` | The HUD to try; which module shows in which situation is `data-in` in `index.html` |
 | `js/themes.js` | A theme repaints the page; the gallery and its codes |
 | `js/worlds.js` | The example of the cloud next to a world |

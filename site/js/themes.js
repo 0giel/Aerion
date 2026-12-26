@@ -32,10 +32,7 @@
     press(b);
     const shot = "home-" + b.dataset.themeShot;
     swap($("theme-img"), shot);
-    // The first picture of the tour is the launcher's home too: it follows.
-    const tab = $("tour-tabs").firstElementChild;
-    tab.dataset.shot = shot;
-    if (tab.getAttribute("aria-selected") === "true") swap($("tour-img"), shot);
+    swap($("hero-shot"), shot);
   }));
 
   // --- gallery: the same themes the launcher offers, each as a code to paste ---------------------

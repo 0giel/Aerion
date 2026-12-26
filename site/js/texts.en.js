@@ -6,7 +6,7 @@ window.AERION_EN = {
   "hero.lead": "A launcher for Minecraft: Java Edition with its own mod. You arrange the HUD with the mouse, your theme reaches the game menus, and mods from Modrinth and CurseForge install in one click.",
   "hero.download": "Download", "hero.discord": "Discord",
   "hero.need": 'Free · Windows and Linux · <span id="version-line">Version <span id="version"></span></span> · Needs Minecraft: Java Edition',
-  "tt.1": "Home", "tt.2": "In-game HUD", "tt.3": "Arranging the HUD", "tt.4": "Mod menu", "tt.5": "Instances", "tt.6": "Friends in the game", "tt.7": "Mods",
+  "tour.title": "Look inside", "tt.2": "In-game HUD", "tt.3": "Arranging the HUD", "tt.4": "Mod menu", "tt.5": "Instances", "tt.6": "Friends in the game", "tt.7": "Mods",
   "new.title": "New in 1.20", "new.all": "All changes",
   "new.1t": "Friends and chat", "new.1d": "One list in the launcher and in the game. A test version for now.",
   "new.2d": "Opens your friends over the game, without leaving the world.",

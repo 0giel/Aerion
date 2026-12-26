@@ -1,8 +1,8 @@
 /* The home page: hero, tour, demo, sections. Colours, header, buttons and footer are in style.css. */
 
-/* Hero: a floating island of blocks, by day or by night (data-time on <html>, js/hero.js).
+/* Hero: the launcher's window in a sky, by day or by night (data-time on <html>, js/hero.js).
    It stands in its own sky, so its text is light in every theme. */
-.hero { --sky-top: #1c4a8f; --sky-low: #3a77bd; --text: #ffffff; --muted: #dbe7f7; --faint: #c9daf0; --surface-2: rgb(10 25 55 / 0.42); --line-2: rgb(255 255 255 / 0.24); position: relative; padding-top: clamp(2.2rem, 5vw, 3.6rem); color: var(--text); background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-low) 48%, var(--bg) 82%); overflow: clip; transition: --sky-top 0.8s, --sky-low 0.8s; }
+.hero { --sky-top: #1c4a8f; --sky-low: #3a77bd; --text: #ffffff; --muted: #dbe7f7; --faint: #c9daf0; --surface-2: rgb(10 25 55 / 0.42); --line-2: rgb(255 255 255 / 0.24); position: relative; padding-block: clamp(2.6rem, 6vw, 5rem); color: var(--text); background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-low) 100%); overflow: clip; transition: --sky-top 0.8s, --sky-low 0.8s; }
 [data-time="night"] .hero { --sky-top: var(--night); --sky-low: #1a1c36; --muted: #bdbccb; --faint: #a3a2b2; --surface-2: rgb(255 255 255 / 0.08); --line-2: rgb(255 255 255 / 0.16); }
 /* Registered, so the sky itself fades from day to night. */
 @property --sky-top { syntax: "<color>"; inherits: true; initial-value: #1c4a8f; }
@@ -16,7 +16,7 @@
 @keyframes drift { to { background-position-x: 1100px; } }
 [data-time="night"] .clouds { opacity: 0.07; }
 .hero > * { position: relative; }
-.hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr); gap: clamp(1.5rem, 4vw, 3rem); align-items: center; }
 .news { max-width: 100%; display: inline-flex; align-items: center; gap: 0.6rem; margin-bottom: 1.4rem; padding: 0.3rem 0.75rem 0.3rem 0.3rem; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface-2); box-shadow: var(--edge); color: var(--muted); font-size: 0.86rem; font-weight: 550; text-decoration: none; }
 .news:hover { color: var(--text); }
 .news b { padding: 0.12rem 0.5rem; border-radius: 6px; background: var(--accent); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.22); color: var(--accent-ink); font-size: 0.75rem; font-weight: 750; letter-spacing: 0.02em; text-transform: uppercase; }
@@ -27,32 +27,29 @@ h1 em { font-style: normal; color: color-mix(in srgb, var(--accent) 82%, #fff); 
 .lead { max-width: 34rem; margin: 1.4rem 0 2rem; color: var(--muted); font-size: clamp(1.05rem, 1.8vw, 1.18rem); line-height: 1.6; }
 .cta { display: flex; flex-wrap: wrap; gap: 0.7rem; }
 .hero .fine { margin-top: 1.1rem; }
-.hero-art { position: relative; justify-self: center; width: min(100%, 520px); }
-/* It floats the way the launcher's does: a slow bob in a few whole steps, not a glide. */
-.island { display: grid; filter: drop-shadow(0 40px 40px rgb(0 0 0 / 0.35)); animation: bob 6s steps(3, jump-none) infinite alternate; }
-@keyframes bob { to { translate: 0 -9px; } }
-.island img { grid-area: 1 / 1; width: 100%; opacity: 0; transition: opacity 0.8s; }
-[data-time="day"] .island [data-time="day"], [data-time="night"] .island [data-time="night"] { opacity: 1; }
-/* The sun and the moon are blocks too; one sets as the other rises. */
-.sky-block { position: absolute; right: 4%; top: 2%; width: 15%; aspect-ratio: 1; transition: translate 0.9s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s; }
+/* The window reaches past the column on wide screens. */
+.hero-art { position: relative; margin-right: calc(-1 * clamp(0px, (100vw - 1160px) / 2 - 1.5rem, 9rem)); }
+.window { position: relative; }
+/* Two lines beside the window. */
+.hero h1 { font-size: clamp(2.2rem, 4.1vw, 3.5rem); }
+/* The sun and the moon are blocks behind the window; a click changes the time of day (js/hero.js). */
+.daytime { position: absolute; right: 9%; top: -3.6rem; width: 5.2rem; height: 5.2rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.daytime i { position: absolute; inset: 0; transition: translate 0.9s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.6s; }
 .sun { background: #ffe98a; box-shadow: inset 0 0 0 0.35rem #fff5c9, 0 0 70px 18px rgb(255 236 160 / 0.55); }
-.moon { width: 11%; right: 6%; background: linear-gradient(#c4cbe0 0 0) 22% 30% / 25% 25% no-repeat, linear-gradient(#c4cbe0 0 0) 75% 72% / 25% 12.5% no-repeat, #e4e8f4; box-shadow: 0 0 50px 10px rgb(200 210 255 / 0.25); }
-[data-time="day"] .moon, [data-time="night"] .sun { translate: 0 220%; opacity: 0; }
-.daytime { position: absolute; left: 50%; bottom: -1rem; translate: -50% 0; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.9rem; border: 1px solid var(--line-2); border-radius: 9px; background: rgb(12 20 42 / 0.72); box-shadow: var(--edge); font-size: 0.86rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.daytime:hover { background: rgb(12 20 42 / 0.9); }
-.daytime i { width: 0.8rem; height: 0.8rem; background: #e4e8f4; }
-[data-time="night"] .daytime i { background: #ffe07a; }
+.daytime .moon { inset: 0.6rem; background: linear-gradient(#c4cbe0 0 0) 22% 30% / 25% 25% no-repeat, linear-gradient(#c4cbe0 0 0) 75% 72% / 25% 12.5% no-repeat, #e4e8f4; box-shadow: 0 0 50px 10px rgb(200 210 255 / 0.25); }
+.daytime:hover i { translate: 0 -5px; }
+[data-time="day"] .daytime .moon, [data-time="night"] .daytime .sun { translate: 0 130%; opacity: 0; }
 
-.tour { margin-top: clamp(2rem, 4vw, 3rem); text-align: center; }
-.tabs { display: inline-flex; max-width: 100%; gap: 0.25rem; padding: 0.3rem; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 12px; background: rgb(12 16 32 / 0.72); overflow-x: auto; scrollbar-width: none; }
+.tour { text-align: center; }
+.tour h2 { margin-bottom: 1.4rem; }
+.tabs { display: inline-flex; max-width: 100%; gap: 0.25rem; padding: 0.3rem; margin-bottom: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow-x: auto; scrollbar-width: none; }
 .tabs button { flex: none; padding: 0.45rem 1rem; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 0.9rem; font-weight: 550; cursor: pointer; transition: color 0.15s, background 0.15s; }
 .tabs button:hover { color: var(--text); }
-.tabs button[aria-selected="true"] { background: rgb(255 255 255 / 0.16); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2), var(--edge); }
+.tabs button[aria-selected="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2), var(--edge); }
 .frame { margin: 0; border: 1px solid var(--line-2); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.7); }
 .frame img { width: 100%; transition: opacity 0.18s; }
 .frame video { display: block; width: 100%; height: auto; }
 .frame img.swap { opacity: 0.35; }
-.tour .frame { margin-bottom: -1px; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; max-height: 620px; text-align: left; }
 
 /* Stepped lower edge, like the underside of the island. */
 .stepped { position: relative; z-index: 1; }
@@ -227,11 +224,9 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .faq details[open] summary::after { content: "−"; }
 .faq details p { max-width: 65ch; padding: 0 2.2rem 1.2rem 0; color: var(--muted); }
 
-/* Closing: the same island at night. */
+/* Closing: the night sky again. */
 .final { --text: #ffffff; --muted: #bdbccb; color: var(--text); padding-block: clamp(3rem, 6vw, 4.5rem) clamp(3rem, 7vw, 5rem); background: linear-gradient(180deg, #1a1c36, var(--night)); border-top: 1px solid var(--line); }
-.final-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
-.island-night { justify-self: center; width: min(100%, 340px); }
-.final p { margin-top: 0.9rem; max-width: 44ch; color: var(--muted); font-size: 1.05rem; }
+.final p { margin: 0.9rem auto 0; max-width: 44ch; color: var(--muted); font-size: 1.05rem; }
 .big-cta { margin-top: 1.6rem; padding: 0.85rem 2rem; font-size: 1.05rem; }
 
 /* Players' themes: a tile each, with a code to paste in the launcher. */
@@ -251,18 +246,18 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 
 @media (max-width: 960px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
-  .hero-art { order: -1; width: min(74%, 330px); }
-  .split, .split.flip, .demo, .trust, .band-head, .friends-head, .final-grid { grid-template-columns: minmax(0, 1fr); }
-  .split.flip .frame, .worlds { order: 2; }
+  .hero-art { margin: 1.6rem 0 0; }
+  .daytime { width: 4rem; height: 4rem; top: -2.9rem; }
+  .split, .split.flip, .demo, .trust, .band-head, .friends-head,   .split.flip .frame, .worlds { order: 2; }
   .fresh { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fresh-head { grid-column: 1 / -1; }
   .cell.skin, .cell.side { grid-column: span 12; grid-row: auto; }
   .cell { grid-column: span 6; }
   .perks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .island-night { width: min(60%, 260px); }
 }
 @media (max-width: 620px) {
+  .clouds { display: none; }
   .block { padding-block: 2.8rem; }
   .cta .btn { width: 100%; }
   .facts { gap: 0.5rem; }
@@ -271,8 +266,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .fresh { gap: 1rem; }
   .file { grid-template-columns: minmax(0, 1fr); }
   .tabs { display: flex; }
-  .tour .frame { max-height: none; }
-  .trust-cta { flex-wrap: wrap; }
+    .trust-cta { flex-wrap: wrap; }
   .cell { grid-column: span 6; padding: 1rem; }
   .cell.pic { padding: 0; }
   .cell.side { flex-direction: row; }

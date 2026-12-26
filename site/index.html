@@ -18,7 +18,7 @@
   <link rel="icon" href="favicon.png">
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script>
-    // Before the first paint: scripts are on, and the island has the visitor's time of day.
+    // Before the first paint: scripts are on, and the sky has the visitor's time of day.
     document.documentElement.classList.add("js");
     document.documentElement.dataset.time = new Date().getHours() >= 6 && new Date().getHours() < 20 ? "day" : "night";
   </script>
@@ -81,29 +81,9 @@
           <p class="fine" data-i18n-html="hero.need">Darmowy · Windows i Linux · <span id="version-line">Wersja <span id="version"></span></span> · Wymaga Minecraft: Java Edition</p>
         </div>
         <div class="hero-art">
-          <i class="sky-block sun"></i><i class="sky-block moon"></i>
-          <div class="island" aria-hidden="true">
-            <img data-time="day" data-src="assets/island-day.webp" alt="" width="1000" height="1067">
-            <img data-time="night" data-src="assets/island-night.webp" alt="" width="1000" height="1067">
-          </div>
-          <script>
-            // Only the island of the current time loads now; the other one on the first switch.
-            document.querySelectorAll(".island img").forEach(function (i) { if (i.dataset.time === document.documentElement.dataset.time) i.src = i.dataset.src; });
-          </script>
-          <button type="button" id="daytime" class="daytime"><i></i><span id="daytime-text">Zmień porę dnia</span></button>
+          <button type="button" id="daytime" class="daytime"><i class="sun"></i><i class="moon"></i></button>
+          <figure class="frame window"><img id="hero-shot" data-localized="home-amber" src="assets/shots/home-amber-pl.webp" width="1280" height="800" alt="Ekran główny Aeriona" fetchpriority="high"></figure>
         </div>
-      </div>
-      <div class="wrap tour">
-        <div class="tabs" role="tablist" aria-label="Prezentacja" id="tour-tabs">
-          <button type="button" role="tab" aria-selected="true" data-shot="home-amber" data-i18n="tt.1">Start</button>
-          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="hud" data-i18n="tt.2">HUD w grze</button>
-          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="editor" data-i18n="tt.3">Układanie HUD</button>
-          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="menu" data-i18n="tt.4">Menu moda</button>
-          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="ingame" data-i18n="tt.6">Znajomi w grze</button>
-          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="instances" data-i18n="tt.5">Instancje</button>
-          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="mods" data-i18n="tt.7">Mody</button>
-        </div>
-        <figure class="frame"><img id="tour-img" src="assets/shots/home-amber-pl.webp" data-localized="home-amber" width="1280" height="800" alt="Ekran główny Aeriona"></figure>
       </div>
     </section>
 
@@ -113,6 +93,21 @@
         <div><h3 data-i18n="new.1t">Znajomi i czat</h3><p data-i18n="new.1d">Jedna lista w launcherze i w grze. Na razie w wersji testowej.</p></div>
         <div><h3><kbd>Shift</kbd> <kbd>Tab</kbd></h3><p data-i18n="new.2d">Otwiera znajomych nad grą, bez wychodzenia ze świata.</p></div>
         <div><h3 data-i18n="new.3t">Nowe strony instancji</h3><p data-i18n="new.3d">Lista z podglądem i własne banery. Włączysz je w Ustawieniach → Wygląd.</p></div>
+      </div>
+    </section>
+
+    <section id="tour" class="block">
+      <div class="wrap tour reveal">
+        <h2 data-i18n="tour.title">Zajrzyj do środka</h2>
+        <div class="tabs" role="tablist" aria-label="Prezentacja" id="tour-tabs">
+          <button type="button" role="tab" aria-selected="true" data-shot="hud" data-i18n="tt.2">HUD w grze</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="editor" data-i18n="tt.3">Układanie HUD</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="menu" data-i18n="tt.4">Menu moda</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="ingame" data-i18n="tt.6">Znajomi w grze</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="instances" data-i18n="tt.5">Instancje</button>
+          <button type="button" role="tab" aria-selected="false" tabindex="-1" data-shot="mods" data-i18n="tt.7">Mody</button>
+        </div>
+        <figure class="frame wide"><img id="tour-img" src="assets/shots/hud-pl.webp" data-localized="hud" loading="lazy" width="1280" height="800" alt="HUD w grze"></figure>
       </div>
     </section>
 
@@ -418,8 +413,7 @@
     </section>
 
     <section class="final">
-      <div class="wrap final-grid reveal">
-        <img class="island-night" src="assets/island-night.webp" alt="" width="1000" height="1067" loading="lazy">
+      <div class="wrap c reveal">
         <div>
           <h2 data-i18n="c.title">Bez zakładania konta. Bez opłat.</h2>
           <p data-i18n="c.text">Logujesz się kontem Microsoft, na którym masz Minecrafta, i grasz. Launcher i mod aktualizują się same.</p>
