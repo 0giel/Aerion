@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use launcher_core::mods::boost::{self, BoostItem, BoostResult};
+use launcher_core::mods::boost::{self, BoostItem, BoostResult, Recorded};
 use launcher_core::mods::model::*;
 use launcher_core::mods::resolve::InstallPlan;
 use tauri::{AppHandle, Manager, State};
@@ -38,20 +38,44 @@ pub async fn boost_status(
     ))
 }
 
-/// Modrinth project ids the launcher itself installed into the instance.
-pub(super) async fn recorded_modrinth_projects(
+/// The Modrinth projects the launcher itself installed into the instance (see [`Recorded`]).
+async fn recorded_modrinth_projects(
     state: &AppState,
     instance_id: &str,
-) -> launcher_core::Result<HashSet<String>> {
+) -> launcher_core::Result<Recorded> {
     Ok(state
         .instances
         .content(instance_id)?
-        .installed_projects()
+        .entries()
         .await
         .into_iter()
-        .filter(|(p, _)| *p == Provider::Modrinth)
-        .map(|(_, id)| id)
+        .filter(|e| e.provider == Some(Provider::Modrinth))
+        .filter_map(|e| Some((e.project_id?, e.enabled && !e.pinned)))
         .collect())
+}
+
+/// What to download for one mod of the pack, with the mod it runs on when that needs an update.
+async fn plan_item(
+    state: &AppState,
+    instance_id: &str,
+    item: &BoostItem,
+    planned: &HashSet<(Provider, String)>,
+) -> launcher_core::Result<InstallPlan> {
+    let mut out = InstallPlan::default();
+    for id in item.renew.iter().chain([&item.project_id]) {
+        let plan = make_plan(
+            state,
+            instance_id,
+            Provider::Modrinth,
+            id,
+            None,
+            ContentKind::Mod,
+            planned,
+        )
+        .await?;
+        out.install.extend(plan.install);
+    }
+    Ok(out)
 }
 
 /// Install the missing mods of the performance pack (with what they require) as one task. A mod
@@ -93,17 +117,7 @@ pub async fn install_boost_pack(
                     result.present.push(item.title);
                     continue;
                 }
-                match make_plan(
-                    &state,
-                    &iid,
-                    Provider::Modrinth,
-                    &item.project_id,
-                    None,
-                    ContentKind::Mod,
-                    &planned,
-                )
-                .await
-                {
+                match plan_item(&state, &iid, &item, &planned).await {
                     Ok(plan) if !plan.install.is_empty() => {
                         for f in plan.install {
                             if planned.insert((Provider::Modrinth, f.project_id.clone())) {
