@@ -21,6 +21,8 @@ pub struct BoostMod {
     pub mod_ids: &'static [&'static str],
     /// Another mod of the pack (project id) this one runs on, in a recent version.
     pub needs: Option<&'static str>,
+    /// Mod ids it can't run beside, or that already do its work: with one of them it stays out.
+    pub conflicts: &'static [&'static str],
 }
 
 const SODIUM: &str = "AANobbMI";
@@ -28,46 +30,68 @@ const SODIUM: &str = "AANobbMI";
 /// The pack, most important first. Only mods that keep vanilla gameplay, have stable releases
 /// and were checked in game together with the Aerion mod (its themed menus and inventories) on
 /// 26.3 and 1.21.11. Left out: ModernFix (`nmDcB62a`), which has no Fabric build for these
-/// versions. Measured on 26.4 (2026-12-26, four heavy scenes, this pack as the base): Better Block
-/// Entities about doubled the FPS in a hall of chests; Particle Core, Cull Leaves (changes how
-/// trees look), BadOptimizations, More Culling, Krypton and ScalableLux showed no gain beyond the
-/// spread between runs, so they stay out.
-pub const PACK: [BoostMod; 6] = [
+/// versions. Measured on 26.4 (2026-12-26, four heavy scenes, repeated runs): Better Block Entities
+/// about doubled the FPS in a hall of chests; Particle Core gave about a quarter more in smoke and
+/// particles; Cull Fewer Leaves some 10 % among trees, keeping their look. No gain beyond the
+/// spread between runs, so left out: Cull Leaves (also changes how trees look), BadOptimizations,
+/// More Culling, Krypton, ScalableLux, Gnetum, Ixeris, ModernFix (mVUS), Slipstream.
+pub const PACK: [BoostMod; 8] = [
     BoostMod {
         project_id: SODIUM,
         title: "Sodium",
         mod_ids: &["sodium", "embeddium", "rubidium"],
         needs: None,
+        conflicts: &[],
     },
     BoostMod {
         project_id: "gvQqBUqZ",
         title: "Lithium",
         mod_ids: &["lithium", "canary", "radium"],
         needs: None,
+        conflicts: &[],
     },
     BoostMod {
         project_id: "uXXizFIs",
         title: "FerriteCore",
         mod_ids: &["ferritecore"],
         needs: None,
+        conflicts: &[],
     },
     BoostMod {
         project_id: "5ZwdcRci",
         title: "ImmediatelyFast",
         mod_ids: &["immediatelyfast"],
         needs: None,
+        conflicts: &[],
     },
     BoostMod {
         project_id: "NNAgCjsB",
         title: "EntityCulling",
         mod_ids: &["entityculling"],
         needs: None,
+        conflicts: &[],
     },
     BoostMod {
         project_id: "ONZm0H7Y",
         title: "Better Block Entities",
         mod_ids: &["betterblockentities"],
         needs: Some(SODIUM),
+        conflicts: &[],
+    },
+    BoostMod {
+        project_id: "RSeLon5O",
+        title: "Particle Core",
+        mod_ids: &["particle_core"],
+        needs: None,
+        conflicts: &[],
+    },
+    BoostMod {
+        project_id: "alhWWxax",
+        title: "Cull Fewer Leaves",
+        mod_ids: &["cull-fewer-leaves"],
+        needs: Some(SODIUM),
+        // The game doesn't start with More Culling beside it.
+        conflicts: &["moreculling", "cullleaves", "cull-less-leaves"],
     },
 ];
 
@@ -134,6 +158,9 @@ pub fn status(mods_dir: &Path, recorded: &Recorded) -> Vec<BoostItem> {
     PACK.iter()
         .filter_map(|m| {
             let here = present(m);
+            if !here && m.conflicts.iter().any(|id| ids.contains(*id)) {
+                return None;
+            }
             let base = m
                 .needs
                 .filter(|_| !here)
@@ -191,8 +218,9 @@ mod tests {
             .map(|i| i.title.as_str())
             .collect();
         assert_eq!(present, ["Sodium", "Lithium", "ImmediatelyFast"]);
-        // Better Block Entities needs a recent Sodium, and this one was put in by hand.
-        assert_eq!(s.len(), PACK.len() - 1);
+        // Those that need a recent Sodium stay out: this one was put in by hand.
+        let on_sodium = PACK.iter().filter(|m| m.needs.is_some()).count();
+        assert_eq!(s.len(), PACK.len() - on_sodium);
     }
 
     #[test]
@@ -210,6 +238,19 @@ mod tests {
         assert_eq!(bbe(&own).unwrap().renew.as_deref(), Some(SODIUM));
         // Pinned or switched off by the player: neither touched nor offered.
         assert!(bbe(&Recorded::from([(SODIUM.to_string(), false)])).is_none());
+    }
+
+    #[test]
+    fn a_mod_is_not_offered_beside_one_it_breaks_with() {
+        let d = tempfile::tempdir().unwrap();
+        let leaves = || {
+            status(d.path(), &Recorded::new())
+                .iter()
+                .any(|i| i.title == "Cull Fewer Leaves")
+        };
+        assert!(leaves());
+        jar(d.path(), "mc.jar", r#"{"id":"moreculling","version":"1"}"#);
+        assert!(!leaves());
     }
 
     #[test]
