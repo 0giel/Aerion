@@ -1689,7 +1689,7 @@ const en = {
       allGood: "Nothing slowed this game down.",
       aerionCost:
         "The Aerion mod took {ms} ms of every frame ({share}% of the time); the most: {part}. Turn that part off or simplify its settings.",
-      lowMemory: "Too little memory for this instance: it used {peak} of {max}. Give it {suggest}.",
+      lowMemory: "Too little memory for this instance: it kept using {peak} of {max}. Give it {suggest}.",
       tooMuchMemory:
         "The instance used at most {peak} of {max}. {suggest} is enough — less memory means shorter garbage-collection pauses.",
       systemMemory:
@@ -1699,6 +1699,10 @@ const en = {
       renderDistance: "Average {fps} FPS at render distance {now}. Try 10–12 chunks.",
       stutter:
         "Stutters: the slowest moments dropped to {low} FPS (average {avg}). More memory or a lower render distance helps.",
+      fpsCapped:
+        "The game ran at its limit of {limit} FPS (frame limit or VSync). Without it there can be more, but the picture may tear.",
+      uncap: "Lift the limit",
+      uncapped: "{name}: no FPS limit from the next start.",
       setMemory: "Set {size}",
       memorySet: "{name}: memory set to {size}.",
       openMods: "Open mods",

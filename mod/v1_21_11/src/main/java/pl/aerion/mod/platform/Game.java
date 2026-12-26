@@ -44,6 +44,12 @@ public final class Game {
 		mc.getTextureManager().registerAndLoad(id, new net.minecraft.client.renderer.texture.CubeMapTexture(id));
 	}
 
+	/** How many times a second the monitor the game is on refreshes, or 0 when unknown. */
+	public static int refreshRate() {
+		var monitor = Minecraft.getInstance().getWindow().findBestMonitor();
+		return monitor == null ? 0 : Math.round((float) monitor.getCurrentMode().getRefreshRate());
+	}
+
 	/** The loading screen covers the game. */
 	public static boolean loading() {
 		return Minecraft.getInstance().getOverlay() != null;

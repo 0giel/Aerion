@@ -23,8 +23,11 @@ const MB: u64 = 1024 * 1024;
 
 #[derive(Debug, Clone, Default)]
 pub struct Sample {
-    /// Only while a world is open (menus run at other frame rates).
+    /// Only while a world is open and played: menus run at other frame rates, and a game nobody
+    /// touches or left in the background is slowed on purpose.
     pub fps: Option<u32>,
+    /// The most FPS the video settings allow, when something limits them.
+    pub fps_max: Option<u32>,
     pub heap_mb: Option<u32>,
     pub heap_max_mb: Option<u32>,
     pub process_mb: u32,
@@ -154,6 +157,19 @@ fn avg(v: &[u32]) -> Option<u32> {
     (!v.is_empty()).then(|| (v.iter().map(|&x| u64::from(x)).sum::<u64>() / v.len() as u64) as u32)
 }
 
+/// How much memory the game really needs. Java fills the heap to the brim before it cleans up, so
+/// the peak is always close to the limit; what counts is what is left after a clean-up: the lowest
+/// value of each minute. The upper quarter of those, so a long game's fuller part decides.
+fn heap_needed(heaps: &[u32]) -> Option<u32> {
+    const MINUTE: usize = (60 / EVERY.as_secs()) as usize;
+    let mut lows: Vec<u32> = heaps
+        .chunks(MINUTE)
+        .filter_map(|c| c.iter().copied().min())
+        .collect();
+    lows.sort_unstable();
+    lows.get(lows.len() * 3 / 4).copied()
+}
+
 fn summarize(ctx: &Context, samples: &[Sample], ended: i64) -> Option<SessionSummary> {
     if samples.is_empty() || ctx.play_secs < MIN_SECS {
         return None;
@@ -177,13 +193,14 @@ fn summarize(ctx: &Context, samples: &[Sample], ended: i64) -> Option<SessionSum
     if let Some(peak) = heap_peak
         && max_mb > 0
     {
-        let suggest = whole_gb(peak.saturating_mul(3) / 2).min(whole_gb(ctx.system_total_mb / 2));
-        if peak * 100 >= max_mb * 90 && suggest > max_mb {
+        let needed = heap_needed(&heaps).unwrap_or(peak);
+        let suggest = whole_gb(needed.saturating_mul(3) / 2).min(whole_gb(ctx.system_total_mb / 2));
+        if needed * 100 >= max_mb * 75 && suggest > max_mb {
             hints.push(hint(
                 "lowMemory",
                 "warn",
                 &[
-                    ("peak", peak.to_string()),
+                    ("peak", needed.to_string()),
                     ("max", max_mb.to_string()),
                     ("suggest", suggest.to_string()),
                 ],
@@ -230,6 +247,13 @@ fn summarize(ctx: &Context, samples: &[Sample], ended: i64) -> Option<SessionSum
                 &[("low", low.to_string()), ("avg", a.to_string())],
             ));
         }
+    }
+    // At the limit of the video settings: the computer could do more.
+    let fps_max = samples.iter().filter_map(|s| s.fps_max).max();
+    if let (Some(a), Some(max)) = (fps_avg, fps_max)
+        && a * 100 >= max * 93
+    {
+        hints.push(hint("fpsCapped", "info", &[("limit", max.to_string())]));
     }
     // The mod's share of each frame: worth a word when it is both noticeable and a real part.
     if let (Some(c), Some(a)) = (cost, fps_avg)
@@ -341,8 +365,9 @@ pub async fn record(
         out.push(Sample {
             fps: status
                 .as_ref()
-                .filter(|s| s.in_world.unwrap_or(true))
+                .filter(|s| s.in_world.unwrap_or(true) && !s.held)
                 .map(|s| s.fps),
+            fps_max: status.as_ref().and_then(|s| s.fps_max).filter(|&m| m > 0),
             heap_mb: status.as_ref().and_then(|s| s.heap_mb),
             heap_max_mb: status.as_ref().and_then(|s| s.heap_max_mb),
             process_mb: (process.memory() / MB) as u32,
@@ -431,11 +456,39 @@ mod tests {
 
     #[test]
     fn a_full_heap_asks_for_more_memory() {
-        let samples: Vec<Sample> = (0..100).map(|i| s(90, 1200 + i * 8)).collect();
+        // Even right after a clean-up most of the 2048 MB stays taken.
+        let samples: Vec<Sample> = (0..100).map(|i| s(90, 1700 + i % 30 * 10)).collect();
         let sum = summarize(&ctx(), &samples, 0).unwrap();
-        assert_eq!(sum.heap_peak_mb, Some(1992));
+        assert_eq!(sum.heap_peak_mb, Some(1990));
         assert_eq!(kinds(&sum), ["lowMemory"]);
         assert_eq!(sum.hints[0].params["suggest"], "3072");
+    }
+
+    #[test]
+    fn a_heap_that_empties_again_is_big_enough() {
+        // Fills to the limit and drops to 900 MB, over and over: how Java always works.
+        let samples: Vec<Sample> = (0..300).map(|i| s(90, 900 + i % 30 * 39)).collect();
+        let sum = summarize(&ctx(), &samples, 0).unwrap();
+        assert_eq!(sum.heap_peak_mb, Some(2031));
+        assert_eq!(kinds(&sum), ["allGood"]);
+    }
+
+    #[test]
+    fn a_game_at_its_frame_limit_is_told_so() {
+        let at = |fps, max| {
+            let samples: Vec<Sample> = (0..100)
+                .map(|_| Sample {
+                    fps_max: max,
+                    ..s(fps, 900)
+                })
+                .collect();
+            summarize(&ctx(), &samples, 0).unwrap()
+        };
+        let sum = at(119, Some(120));
+        assert_eq!(kinds(&sum), ["fpsCapped"]);
+        assert_eq!(sum.hints[0].params["limit"], "120");
+        assert_eq!(kinds(&at(90, Some(120))), ["allGood"]);
+        assert_eq!(kinds(&at(300, None)), ["allGood"]);
     }
 
     #[test]

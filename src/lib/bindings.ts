@@ -220,10 +220,11 @@ export const commands = {
 	 */
 	installSharedContent: (instanceId: string, items: SharedContent[]) => __TAURI_INVOKE<string>("install_shared_content", { instanceId, items }),
 	/**
-	 *  The game's render distance for an instance (and the shared settings when it uses them, or the
-	 *  next start would bring the old value back). Refused while the game runs: it writes its own.
+	 *  Change the game's video settings for an instance (and the shared settings when it uses them,
+	 *  or the next start would bring the old values back). Refused while the game runs: it writes
+	 *  its own.
 	 */
-	setRenderDistance: (instanceId: string, chunks: number) => __TAURI_INVOKE<null>("set_render_distance", { instanceId, chunks }),
+	setVideo: (instanceId: string, change: VideoChange_Deserialize) => __TAURI_INVOKE<null>("set_video", { instanceId, change }),
 	listContent: (instanceId: string) => __TAURI_INVOKE<ContentEntry_Serialize[]>("list_content", { instanceId }),
 	setContentEnabled: (instanceId: string, kind: ContentKind, fileName: string, enabled: boolean) => __TAURI_INVOKE<null>("set_content_enabled", { instanceId, kind, fileName, enabled }),
 	removeContent: (instanceId: string, kind: ContentKind, fileName: string) => __TAURI_INVOKE<null>("remove_content", { instanceId, kind, fileName }),
@@ -3626,6 +3627,34 @@ export type VersionFile_Serialize = {
 	sha1: string | null,
 	sha512: string | null,
 	primary: boolean,
+};
+
+/**
+ *  Changes to the game's video settings for more FPS (the performance page's fixes); what is left
+ *  out stays as it is.
+ */
+export type VideoChange = VideoChange_Serialize | VideoChange_Deserialize;
+
+/**
+ *  Changes to the game's video settings for more FPS (the performance page's fixes); what is left
+ *  out stays as it is.
+ */
+export type VideoChange_Deserialize = {
+	renderDistance?: number | null,
+	simulationDistance?: number | null,
+	/**  No frame limit and no VSync. */
+	uncap?: boolean,
+};
+
+/**
+ *  Changes to the game's video settings for more FPS (the performance page's fixes); what is left
+ *  out stays as it is.
+ */
+export type VideoChange_Serialize = {
+	renderDistance: number | null,
+	simulationDistance: number | null,
+	/**  No frame limit and no VSync. */
+	uncap: boolean,
 };
 
 /**  One widget on a dashboard: a 12-column grid, `x`/`w` in columns, `y`/`h` in rows. */

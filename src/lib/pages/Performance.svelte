@@ -103,6 +103,18 @@
     }
   }
 
+  /** Instances whose frame limit was lifted here, so the button isn't offered twice. */
+  let uncapped = $state<string[]>([]);
+  async function uncap(id: string, name: string) {
+    try {
+      await commands.setVideo(id, { uncap: true });
+      uncapped = [...uncapped, id];
+      toasts.success(t("perf.hints.uncapped", { name }));
+    } catch (e) {
+      toasts.error(errorMessage(e));
+    }
+  }
+
   /** Hints the launcher can act on by itself, for "Tune automatically". */
   const fabricLike = (id: string) => {
     const l = app.instances.find((i) => i.id === id)?.loader;
@@ -134,7 +146,7 @@
           await commands.updateInstance({ ...inst, maxMemoryMb: mb });
           done.push(t("perf.tune.memory", { size: size(mb) }));
         } else if (h.kind === "renderDistance") {
-          await commands.setRenderDistance(s.instanceId, 12);
+          await commands.setVideo(s.instanceId, { renderDistance: 12 });
           done.push(t("perf.tune.render", { n: 12 }));
         } else if (h.kind === "noSodium" && fabricLike(s.instanceId)) {
           await app.installBoost(s.instanceId);
@@ -374,7 +386,14 @@
                 <strong class="value"
                   >{size(session.heapPeakMb)} <span class="of">/ {size(session.maxMemoryMb)}</span></strong
                 >
-                <Meter value={session.heapPeakMb} max={session.maxMemoryMb} label={t("perf.heapPeak")} />
+                <!-- Never red: Java fills its memory before cleaning up, so a high peak is normal. -->
+                <Meter
+                  value={session.heapPeakMb}
+                  max={session.maxMemoryMb}
+                  label={t("perf.heapPeak")}
+                  warn={2}
+                  danger={2}
+                />
               {:else}
                 <strong class="value">—</strong>
               {/if}
@@ -424,6 +443,13 @@
                       class="btn sm"
                       onclick={() => setMemory(session.instanceId, Number(h.params.suggest))}
                       >{t("perf.hints.setMemory", { size: size(Number(h.params.suggest)) })}</button
+                    >
+                  {:else if h.kind === "fpsCapped" && app.instances.some((i) => i.id === session.instanceId)}
+                    <button
+                      class="btn sm"
+                      disabled={uncapped.includes(session.instanceId)}
+                      onclick={() => uncap(session.instanceId, session.instanceName)}
+                      >{t("perf.hints.uncap")}</button
                     >
                   {:else if h.kind === "noSodium" && app.instances.some((i) => i.id === session.instanceId)}
                     {@const loader = app.instances.find((i) => i.id === session.instanceId)?.loader}

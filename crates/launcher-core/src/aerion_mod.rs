@@ -329,6 +329,13 @@ pub struct Status {
     pub heap_max_mb: Option<u32>,
     /// A world is open (not the menus).
     pub in_world: Option<bool>,
+    /// The game slows itself on purpose: nobody plays, or its window isn't in front (mods from
+    /// 1.29 on).
+    #[serde(default)]
+    pub held: bool,
+    /// The most FPS the video settings allow (frame limit, VSync); 0 for no limit (mods from
+    /// 1.29 on).
+    pub fps_max: Option<u32>,
     /// Processor time of the mod's own parts per frame over the last second (mods from 1.3 on).
     pub cost_ms: Option<f32>,
     /// The biggest of those parts by id (HUD module or feature).

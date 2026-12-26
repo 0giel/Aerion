@@ -1775,7 +1775,7 @@ const pl: Dict = {
       allGood: "Nic nie spowalniało tej gry.",
       aerionCost:
         "Mod Aerion zabierał {ms} ms z każdej klatki ({share}% czasu); najwięcej: {part}. Wyłącz tę część albo uprość jej ustawienia.",
-      lowMemory: "Ta instancja ma za mało RAM: użyła {peak} z {max}. Daj jej {suggest}.",
+      lowMemory: "Ta instancja ma za mało RAM: stale zajmowała {peak} z {max}. Daj jej {suggest}.",
       tooMuchMemory:
         "Instancja użyła najwyżej {peak} z {max}. Wystarczy {suggest} — mniej pamięci to krótsze przycięcia od zbierania śmieci.",
       systemMemory:
@@ -1785,6 +1785,10 @@ const pl: Dict = {
       renderDistance: "Średnio {fps} FPS przy zasięgu renderowania {now}. Spróbuj 10–12 chunków.",
       stutter:
         "Przycięcia: w najwolniejszych momentach FPS spadało do {low} (średnio {avg}). Pomoże więcej pamięci albo mniejszy zasięg renderowania.",
+      fpsCapped:
+        "Gra trzymała limit {limit} FPS (limit klatek albo VSync). Bez niego może być więcej, ale obraz może się rwać.",
+      uncap: "Zdejmij limit",
+      uncapped: "{name}: bez limitu FPS od następnego startu.",
       setMemory: "Ustaw {size}",
       memorySet: "{name}: pamięć ustawiona na {size}.",
       openMods: "Otwórz mody",

@@ -394,19 +394,49 @@ async fn bindings_dir(
     }
 }
 
-/// The game's render distance for an instance (and the shared settings when it uses them, or the
-/// next start would bring the old value back). Refused while the game runs: it writes its own.
+/// Changes to the game's video settings for more FPS (the performance page's fixes); what is left
+/// out stays as it is.
+#[derive(Debug, Default, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct VideoChange {
+    pub render_distance: Option<u32>,
+    pub simulation_distance: Option<u32>,
+    /// No frame limit and no VSync.
+    pub uncap: bool,
+}
+
+impl VideoChange {
+    /// The lines of `options.txt` to write.
+    fn options(&self) -> Vec<(&'static str, String)> {
+        let mut out = Vec::new();
+        if let Some(n) = self.render_distance {
+            out.push(("renderDistance", n.clamp(2, 32).to_string()));
+        }
+        if let Some(n) = self.simulation_distance {
+            out.push(("simulationDistance", n.clamp(5, 32).to_string()));
+        }
+        if self.uncap {
+            out.push(("enableVsync", "false".into()));
+            // The end of the game's own slider: "unlimited".
+            out.push(("maxFps", "260".into()));
+        }
+        out
+    }
+}
+
+/// Change the game's video settings for an instance (and the shared settings when it uses them,
+/// or the next start would bring the old values back). Refused while the game runs: it writes
+/// its own.
 #[tauri::command]
 #[specta::specta]
-pub async fn set_render_distance(
+pub async fn set_video(
     state: State<'_, AppState>,
     instance_id: String,
-    chunks: u32,
+    change: VideoChange,
 ) -> CmdResult<()> {
     if state.games.is_running(&instance_id) {
         return Err(launcher_core::Error::AlreadyRunning.into());
     }
-    let chunks = chunks.clamp(2, 32).to_string();
     let inst = state.instances.get(&instance_id).await?;
     let mut dirs = vec![state.instances.game_dir(&instance_id)?];
     if inst.shared_options {
@@ -414,7 +444,9 @@ pub async fn set_render_distance(
     }
     launcher_core::util::blocking(move || {
         for d in &dirs {
-            options::set_value(d, "renderDistance", &chunks)?;
+            for (key, value) in change.options() {
+                options::set_value(d, key, &value)?;
+            }
         }
         Ok(())
     })

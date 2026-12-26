@@ -1807,7 +1807,8 @@ const de: Dict = {
       allGood: "Nichts hat dieses Spiel gebremst.",
       aerionCost:
         "Die Aerion-Mod brauchte {ms} ms pro Bild ({share}% der Zeit); am meisten: {part}. Schalte diesen Teil ab oder vereinfache seine Einstellungen.",
-      lowMemory: "Zu wenig Speicher für diese Instanz: Sie nutzte {peak} von {max}. Gib ihr {suggest}.",
+      lowMemory:
+        "Zu wenig Speicher für diese Instanz: Sie belegte dauerhaft {peak} von {max}. Gib ihr {suggest}.",
       tooMuchMemory:
         "Die Instanz nutzte höchstens {peak} von {max}. {suggest} reicht – weniger Speicher bedeutet kürzere Pausen der Speicherbereinigung.",
       systemMemory:
@@ -1817,6 +1818,10 @@ const de: Dict = {
       renderDistance: "Im Schnitt {fps} FPS bei Sichtweite {now}. Versuch 10–12 Chunks.",
       stutter:
         "Ruckler: In den langsamsten Momenten fiel es auf {low} FPS (Schnitt {avg}). Mehr Speicher oder eine geringere Sichtweite hilft.",
+      fpsCapped:
+        "Das Spiel lief an seinem Limit von {limit} FPS (Bildratenlimit oder VSync). Ohne geht vielleicht mehr, aber das Bild kann reißen.",
+      uncap: "Limit aufheben",
+      uncapped: "{name}: ab dem nächsten Start ohne FPS-Limit.",
       setMemory: "{size} einstellen",
       memorySet: "{name}: Speicher auf {size} gesetzt.",
       openMods: "Mods öffnen",

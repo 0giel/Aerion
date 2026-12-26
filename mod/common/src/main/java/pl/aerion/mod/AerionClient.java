@@ -396,12 +396,13 @@ public final class AerionClient implements ClientModInitializer {
 		try {
 			Files.createDirectories(status.getParent());
 			Path tmp = status.resolveSibling(status.getFileName() + ".tmp");
-			// FPS, used heap and whether a world is open: the launcher's after-game summary.
+			// FPS (and what holds it down), used heap and whether a world is open: the launcher's after-game summary.
 			Minecraft mc = Minecraft.getInstance();
 			Runtime rt = Runtime.getRuntime();
 			long heapMb = (rt.totalMemory() - rt.freeMemory()) >> 20;
 			String json = "{\"fps\":" + mc.getFps() + ",\"heapMb\":" + heapMb + ",\"heapMaxMb\":" + (rt.maxMemory() >> 20)
-					+ ",\"inWorld\":" + (mc.level != null && mc.player != null && !pl.aerion.mod.features.Takeover.hidden()) + ",\"started\":" + started(mc) + Cost.report() + ",\"time\":" + System.currentTimeMillis() + "}";
+					+ ",\"inWorld\":" + (mc.level != null && mc.player != null && !pl.aerion.mod.features.Takeover.hidden()) + ",\"started\":" + started(mc)
+					+ ",\"held\":" + pl.aerion.mod.features.FrameLimit.held() + ",\"fpsMax\":" + pl.aerion.mod.features.FrameLimit.ceiling() + Cost.report() + ",\"time\":" + System.currentTimeMillis() + "}";
 			Files.writeString(tmp, json, StandardCharsets.UTF_8);
 			Files.move(tmp, status, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 		} catch (Exception e) {

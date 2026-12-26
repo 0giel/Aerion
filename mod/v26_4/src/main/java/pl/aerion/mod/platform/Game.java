@@ -44,6 +44,12 @@ public final class Game {
 		mc.getTextureManager().getTexture(net.minecraft.resources.Identifier.withDefaultNamespace("textures/gui/title/background/panorama"));
 	}
 
+	/** How many times a second the monitor the game is on refreshes, or 0 when unknown. */
+	public static int refreshRate() {
+		var monitor = Minecraft.getInstance().getWindow().findBestMonitor();
+		return monitor == null ? 0 : Math.round((float) monitor.currentMode().getRefreshRate());
+	}
+
 	/** The loading screen covers the game. */
 	public static boolean loading() {
 		return Minecraft.getInstance().gui.overlay() != null;
