@@ -71,22 +71,6 @@ pub async fn chat_state(state: State<'_, AppState>) -> CmdResult<ChatState> {
     })
 }
 
-#[tauri::command]
-#[specta::specta]
-pub async fn chat_set_enabled(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    on: bool,
-) -> CmdResult<()> {
-    {
-        let mut s = state.settings.write().await;
-        s.chat = on;
-        s.save(&state.paths).await?;
-    }
-    crate::chat::follow(&app).await;
-    Ok(())
-}
-
 /// Invites a player by name (looked up at Mojang), or accepts their invite.
 #[tauri::command]
 #[specta::specta]
@@ -213,12 +197,7 @@ pub async fn delete_server_data(app: AppHandle, state: State<'_, AppState>) -> C
         .await
         .selected
         .ok_or_else(|| Error::Invalid("no account".into()))?;
-    {
-        let mut s = state.settings.write().await;
-        s.chat = false;
-        s.save(&state.paths).await?;
-    }
-    crate::chat::follow(&app).await;
+    crate::settings::change(&app, |s| s.chat = false).await?;
     let engine = state.engine().await;
     let client_id = state.settings.read().await.effective_client_id();
     badge_choice::delete_my_data(

@@ -1,6 +1,7 @@
 <script lang="ts">
   // The chat's switch on the Friends page: what turning it on means, then its state once on.
   import Icon from "../../components/Icon.svelte";
+  import { app } from "../../stores/app.svelte";
   import { chat } from "../../stores/chat.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage } from "../../api";
@@ -13,7 +14,7 @@
   async function setEnabled(on: boolean) {
     busy = true;
     try {
-      await commands.chatSetEnabled(on);
+      await app.saveSettings({ chat: on });
       await chat.refresh();
     } catch (e) {
       toasts.error(errorMessage(e));

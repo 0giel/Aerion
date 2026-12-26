@@ -10,6 +10,12 @@ export { commands, events };
 export type Instance = B.Instance_Serialize;
 export type NewInstance = B.NewInstance;
 export type Settings = B.Settings_Serialize;
+/** What to change in the settings; everything not named stays as it is. The two groups change
+ *  by field, the rest whole. */
+export type SettingsPatch = Partial<Omit<Settings, "layout" | "gameUi">> & {
+  layout?: Partial<Settings["layout"]>;
+  gameUi?: Partial<Settings["gameUi"]>;
+};
 export type AppInfo = B.AppInfo_Serialize;
 export type Account = B.Account_Serialize;
 export type MyBadges = B.MyBadges;

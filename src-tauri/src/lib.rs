@@ -12,6 +12,7 @@ mod media_server;
 pub mod platform;
 mod presence;
 mod protocols;
+mod settings;
 mod state;
 mod tasks;
 mod themes;
@@ -35,7 +36,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             app::default_settings,
             app::auto_java_plan,
             app::theme_media_base,
-            app::save_settings,
+            app::change_settings,
             app::export_settings,
             app::import_settings,
             app::lookup_player,
@@ -57,7 +58,6 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             badges::my_badges,
             badges::set_my_badge,
             chat_cmd::chat_state,
-            chat_cmd::chat_set_enabled,
             chat_cmd::chat_invite,
             chat_cmd::chat_accept,
             chat_cmd::chat_remove,
@@ -241,6 +241,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             crate::content_watch::ContentUpdatesEvent,
             crate::tray::TrayOpenEvent,
             crate::chat::ChatEvent,
+            crate::settings::SettingsEvent,
         ])
         .error_handling(ErrorHandlingMode::Throw)
         .dangerously_cast_bigints_to_number()

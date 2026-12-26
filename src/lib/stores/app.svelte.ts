@@ -11,6 +11,7 @@ import {
   type Instance,
   type LogLine,
   type Settings,
+  type SettingsPatch,
   type TaskInfo,
 } from "../api";
 import type { StartupIssue } from "../bindings";
@@ -122,6 +123,7 @@ class AppStore {
         }
       }
     });
+    void events.settingsEvent.listen(({ payload }) => this.applySettings(payload.settings as Settings));
     void events.contentUpdatesEvent.listen(({ payload }) => (this.contentUpdates = payload.counts));
     void commands
       .contentUpdateCounts()
@@ -265,9 +267,13 @@ class AppStore {
     this.accounts = await commands.getAccounts();
   }
 
-  async saveSettings(patch: Partial<Settings>) {
+  /** Changes the settings named in `patch`, in the file and here. */
+  async saveSettings(patch: SettingsPatch) {
     if (!this.settings) return;
-    const next = await commands.saveSettings({ ...this.settings, ...patch });
+    const saved = await commands.changeSettings(asJson(patch));
+    // Only the changed ones from the answer: something newer may have come in meanwhile.
+    const changed = Object.fromEntries(Object.keys(patch).map((k) => [k, saved[k as keyof Settings]]));
+    const next: Settings = { ...this.settings, ...changed };
     // A new theme, menu look, language… fades in instead of jumping.
     if (changesLook(this.settings, next)) {
       // Only where the menu sits, how it looks or opens: not every layout setting.
@@ -280,7 +286,7 @@ class AppStore {
     return this.applySettings(next);
   }
 
-  /** Settings already saved by the backend (e.g. imported from a file). */
+  /** Settings already saved by the backend (a started game, an imported file). */
   applySettings(next: Settings) {
     this.settings = next;
     i18n.set(next.language);
@@ -365,6 +371,12 @@ const LOOK_KEYS = [
   "language",
   "layout",
 ] as const;
+/** A patch as it travels to the backend: a value taken back (`undefined`) goes as `null`, or it
+ *  would be left out and stay as it was. */
+function asJson(patch: SettingsPatch) {
+  return JSON.parse(JSON.stringify(patch, (_, v) => (v === undefined ? null : v)));
+}
+
 function changesLook(a: Settings, b: Settings) {
   return LOOK_KEYS.some((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 }

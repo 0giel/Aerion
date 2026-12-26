@@ -263,9 +263,7 @@ class Layout {
   }
 
   private async save(patch: Partial<LayoutPrefs>) {
-    const current = app.settings?.layout;
-    if (!current) return;
-    await app.saveSettings({ layout: { ...current, ...patch } });
+    await app.saveSettings({ layout: patch });
   }
 
   /** One-time changes to a saved menu (`navRev`): Statistics and Performance moved under the

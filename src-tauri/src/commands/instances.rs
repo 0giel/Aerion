@@ -25,7 +25,11 @@ pub async fn get_instance(state: State<'_, AppState>, id: String) -> CmdResult<I
 
 #[tauri::command]
 #[specta::specta]
-pub async fn create_instance(state: State<'_, AppState>, spec: NewInstance) -> CmdResult<Instance> {
+pub async fn create_instance(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    spec: NewInstance,
+) -> CmdResult<Instance> {
     let inst = state.instances.create(spec).await?;
     // New instances start with the saved game settings, if any (a failure only costs that).
     let (tpl, game) = (
@@ -36,9 +40,7 @@ pub async fn create_instance(state: State<'_, AppState>, spec: NewInstance) -> C
         launcher_core::instances::options::apply_template(&tpl, &game)
     })
     .await;
-    let mut settings = state.settings.write().await;
-    settings.last_instance = Some(inst.id.clone());
-    settings.save(&state.paths).await?;
+    crate::settings::remember_instance(&app, &inst.id).await;
     Ok(inst)
 }
 

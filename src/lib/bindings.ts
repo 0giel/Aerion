@@ -25,8 +25,11 @@ export const commands = {
 	 *  Windows, whose window plays them from the `themeasset` scheme.
 	 */
 	themeMediaBase: () => __TAURI_INVOKE<string | null>("theme_media_base"),
-	/**  Save settings; rebuilds the HTTP stack when network options change. */
-	saveSettings: (settings: Settings_Deserialize) => __TAURI_INVOKE<Settings_Serialize>("save_settings", { settings }),
+	/**
+	 *  Change the settings named in `patch` (names as in `settings.json`); the others stay as they
+	 *  are, also when something else changed them meanwhile.
+	 */
+	changeSettings: (patch: Value) => __TAURI_INVOKE<Settings_Serialize>("change_settings", { patch }),
 	/**  Launcher settings, themes, skins, the in-game HUD and the shared game settings in one file. */
 	exportSettings: (dest: string) => __TAURI_INVOKE<TransferSummary>("export_settings", { dest }),
 	/**
@@ -73,7 +76,6 @@ export const commands = {
 	 */
 	setMyBadge: (pick: string) => __TAURI_INVOKE<boolean>("set_my_badge", { pick }),
 	chatState: () => __TAURI_INVOKE<ChatState_Serialize>("chat_state"),
-	chatSetEnabled: (on: boolean) => __TAURI_INVOKE<null>("chat_set_enabled", { on }),
 	/**  Invites a player by name (looked up at Mojang), or accepts their invite. */
 	chatInvite: (name: string) => __TAURI_INVOKE<string>("chat_invite", { name }),
 	/**  Accepts an invite (by UUID). */
@@ -452,6 +454,7 @@ export const events = {
 	gameStateEvent: makeEvent<GameStateEvent_Serialize, GameStateEvent_Deserialize>("game-state-event"),
 	gameThemeCodeEvent: makeEvent<GameThemeCodeEvent, GameThemeCodeEvent>("game-theme-code-event"),
 	gameThemeRequestEvent: makeEvent<GameThemeRequestEvent, GameThemeRequestEvent>("game-theme-request-event"),
+	settingsEvent: makeEvent<SettingsEvent_Serialize, SettingsEvent_Deserialize>("settings-event"),
 	taskEvent: makeEvent<TaskEvent_Serialize, TaskEvent_Deserialize>("task-event"),
 	themesChangedEvent: makeEvent<ThemesChangedEvent, ThemesChangedEvent>("themes-changed-event"),
 	trayOpenEvent: makeEvent<TrayOpenEvent, TrayOpenEvent>("tray-open-event"),
@@ -3154,6 +3157,19 @@ export type SessionSummary_Serialize = {
 
 export type Settings = Settings_Serialize | Settings_Deserialize;
 
+/**  The settings changed without the window asking: what they are now. */
+export type SettingsEvent = SettingsEvent_Serialize | SettingsEvent_Deserialize;
+
+/**  The settings changed without the window asking: what they are now. */
+export type SettingsEvent_Deserialize = {
+	settings: Settings_Deserialize,
+};
+
+/**  The settings changed without the window asking: what they are now. */
+export type SettingsEvent_Serialize = {
+	settings: Settings_Serialize,
+};
+
 export type SettingsFile = {
 	/**  Relative to the game folder, with `/`. */
 	path: string,
@@ -3606,6 +3622,8 @@ export type UpgradePlan_Serialize = {
 	/**  Added by hand (unknown origin): kept as they are. */
 	unknown: string[],
 };
+
+export type Value = null | boolean | number | string | Value[] | { [key in string]: Value };
 
 export type VersionFile = VersionFile_Serialize | VersionFile_Deserialize;
 

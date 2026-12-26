@@ -145,49 +145,15 @@ pub fn default_settings() -> Settings {
     Settings::default()
 }
 
-/// Save settings; rebuilds the HTTP stack when network options change.
+/// Change the settings named in `patch` (names as in `settings.json`); the others stay as they
+/// are, also when something else changed them meanwhile.
 #[tauri::command]
 #[specta::specta]
-pub async fn save_settings(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    mut settings: Settings,
-) -> CmdResult<Settings> {
-    settings.download_concurrency = settings.download_concurrency.clamp(1, 64);
-    settings.wrapper = settings
-        .wrapper
-        .map(|w| w.trim().to_owned())
-        .filter(|w| !w.is_empty());
-    settings.validate()?;
-    settings.proxy = settings.proxy.filter(|p| !p.trim().is_empty());
-    settings.msa_client_id = settings
-        .msa_client_id
-        .map(|s| s.trim().to_owned())
-        .filter(|s| !s.is_empty());
-    if let Some(m) = settings.max_memory_mb
-        && !(512..=262_144).contains(&m)
-    {
-        return Err(ErrorInfo::msg(
-            "settings.memory",
-            "memory must be between 512 MB and 256 GB",
-        ));
-    }
-    let previous = state.settings.read().await.clone();
-    // Keep the generated id stable no matter what the UI sends.
-    settings.client_id = previous.client_id.clone();
-    if previous.proxy != settings.proxy
-        || previous.download_concurrency != settings.download_concurrency
-    {
-        let engine = launcher_core::Engine::new(state.paths.clone(), &settings)?;
-        *state.engine.write().await = engine;
-    }
-    settings.save(&state.paths).await?;
-    *state.settings.write().await = settings.clone();
-    if previous.aerion_server != settings.aerion_server {
-        // The chat starts or stops with the Aerion server switch.
-        crate::chat::follow(&app).await;
-    }
-    Ok(settings)
+pub async fn change_settings(app: AppHandle, patch: serde_json::Value) -> CmdResult<Settings> {
+    let serde_json::Value::Object(patch) = patch else {
+        return Err(ErrorInfo::msg("generic", "settings: not an object"));
+    };
+    crate::settings::apply(&app, |s| s.patched(patch)).await
 }
 
 #[derive(Debug, Clone, Deserialize, Type)]
@@ -410,7 +376,7 @@ pub async fn import_settings(
         launcher_core::transfer::import(&paths, std::path::Path::new(&src), &current)
     })
     .await?;
-    let settings = save_settings(app, state, settings).await?;
+    let settings = crate::settings::apply(&app, |_| Ok(settings)).await?;
     Ok(ImportedSettings { settings, summary })
 }
 

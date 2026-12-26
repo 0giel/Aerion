@@ -9,6 +9,7 @@ pub mod handover;
 pub mod hud;
 pub mod page;
 pub mod update;
+mod versions;
 
 use std::path::{Path, PathBuf};
 
@@ -18,22 +19,7 @@ use crate::error::{IoContext, Result};
 use crate::loaders::LoaderKind;
 use crate::paths::{Paths, display_path};
 
-/// Game versions the bundled jars are built for (one jar each).
-pub const GAME_VERSIONS: &[&str] = &["26.4", "26.3", "1.21.11"];
-
-/// Game versions the mod runs on: the bundled ones and any a downloaded update adds.
-pub fn game_versions(paths: &Paths) -> Vec<String> {
-    let mut out: Vec<String> = GAME_VERSIONS.iter().map(|v| (*v).to_owned()).collect();
-    for v in update::installed(paths)
-        .map(|s| s.game_versions)
-        .unwrap_or_default()
-    {
-        if !out.contains(&v) {
-            out.push(v);
-        }
-    }
-    out
-}
+pub use versions::{builds, game_versions};
 
 fn jar_name(game_version: &str) -> String {
     format!("aerion-ui-{game_version}.jar")
@@ -178,8 +164,13 @@ fn theme_file(paths: &Paths) -> PathBuf {
     paths.aerion_mod_dir().join("theme.json")
 }
 
-fn supports(paths: &Paths, loader: LoaderKind, game_version: &str) -> bool {
-    loader == LoaderKind::Fabric && game_versions(paths).iter().any(|v| v == game_version)
+/// The jar a game version loads. A newer mod downloaded since this launcher was built wins over
+/// the bundled one.
+fn jar_for(paths: &Paths, game_version: &str) -> Option<PathBuf> {
+    let build = versions::build_for(game_version);
+    update::jar(paths, game_version)
+        .or_else(|| update::jar(paths, build?))
+        .or_else(|| Some(paths.aerion_mod_dir().join(jar_name(build?))))
 }
 
 /// Write a bundled jar unless the same bytes are already there.
@@ -213,12 +204,12 @@ pub fn jvm_args(
     loader: LoaderKind,
     game_version: &str,
 ) -> Vec<String> {
-    // A newer mod downloaded since this launcher was built wins over the bundled one.
-    let jar = update::jar(paths, game_version)
-        .unwrap_or_else(|| paths.aerion_mod_dir().join(jar_name(game_version)));
-    if !supports(paths, loader, game_version) || !jar.is_file() {
+    if loader != LoaderKind::Fabric {
         return Vec::new();
     }
+    let Some(jar) = jar_for(paths, game_version).filter(|jar| jar.is_file()) else {
+        return Vec::new();
+    };
     vec![
         format!("-Dfabric.addMods={}", display_path(&jar)),
         format!("-Daerion.theme={}", display_path(&theme_file(paths))),
@@ -454,6 +445,10 @@ mod tests {
         assert!(
             args[0].starts_with("-Dfabric.addMods=") && args[0].ends_with("aerion-ui-26.3.jar")
         );
+        // A small game update loads the jar of the version before.
+        install_jar(&paths, "26.4", b"jar").unwrap();
+        let args = jvm_args(&paths, "a", LoaderKind::Fabric, "26.4.1");
+        assert!(args[0].ends_with("aerion-ui-26.4.jar"));
         // Supported, but its jar isn't installed in this test.
         assert!(jvm_args(&paths, "a", LoaderKind::Fabric, "1.21.11").is_empty());
         assert!(jvm_args(&paths, "a", LoaderKind::Fabric, "1.20.1").is_empty());

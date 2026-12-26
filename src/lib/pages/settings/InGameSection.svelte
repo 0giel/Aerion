@@ -25,7 +25,7 @@
     <Switch
       label={t(`settings.inGameOptions.${key}`)}
       checked={s.gameUi[key]}
-      onchange={(v) => save({ gameUi: { ...s.gameUi, [key]: v } })}
+      onchange={(v) => save({ gameUi: { [key]: v } })}
     />
   {/each}
 </section>

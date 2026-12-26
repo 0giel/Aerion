@@ -102,11 +102,7 @@ pub async fn start_launch(
     let inst = state.instances.get(&id).await?;
     let paths = state.paths.clone();
     let _ = tokio::task::spawn_blocking(move || crate::state::install_bundled_mod(&paths)).await;
-    {
-        let mut s = state.settings.write().await;
-        s.last_instance = Some(id.clone());
-        s.save(&state.paths).await?;
-    }
+    crate::settings::remember_instance(app, &id).await;
     let app2 = app.clone();
     Ok(state.tasks.spawn(
         app,

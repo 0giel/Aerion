@@ -10,6 +10,8 @@ use crate::java::flags::JvmPreset;
 use crate::paths::Paths;
 use crate::util::fs::{read_json, write_json};
 
+mod patch;
+
 /// A game window size.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
