@@ -417,6 +417,12 @@ pub fn run(platform_notes: Vec<String>) {
                 tauri::async_runtime::spawn(async move { chat::follow(&handle).await });
             }
             tauri::async_runtime::spawn(protocols::trim_image_cache(cache));
+            {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    handle.state::<AppState>().instances.remove_unfinished_copies().await;
+                });
+            }
             tauri::async_runtime::spawn(content_watch::run(app.handle().clone()));
             watchdog::start(app.handle().clone());
             if let Err(e) = tray::setup(app) {

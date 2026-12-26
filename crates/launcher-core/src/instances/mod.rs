@@ -8,6 +8,7 @@
 //! ```
 
 pub mod banner;
+mod duplicate;
 pub mod launch;
 pub mod options;
 pub mod schematics;
@@ -210,6 +211,11 @@ fn prepare_external_game_dir(dir: &Path, id: &str) -> Result<()> {
     std::fs::create_dir_all(dir).at(dir)?;
     let marker = dir.join(GAME_DIR_MARKER);
     std::fs::write(&marker, id).at(&marker)
+}
+
+/// Whether the launcher created this game folder for the instance `id` (its marker names it).
+fn belongs_to(game_dir: &Path, id: &str) -> bool {
+    std::fs::read_to_string(game_dir.join(GAME_DIR_MARKER)).is_ok_and(|owner| owner.trim() == id)
 }
 
 /// A game or loader version as it may appear in a folder or file name (`versions/<id>/<id>.jar`).
@@ -558,8 +564,8 @@ impl InstanceManager {
         }
         let external = self.get(id).await?.game_dir;
         tokio::fs::remove_dir_all(&dir).await.at(&dir)?;
-        // A folder elsewhere goes only if the launcher created it (marker present).
-        if let Some(g) = external.filter(|g| g.join(GAME_DIR_MARKER).is_file()) {
+        // A folder elsewhere goes only if the launcher created it for this very instance.
+        if let Some(g) = external.filter(|g| belongs_to(g, id)) {
             tokio::fs::remove_dir_all(&g).await.at(&g)?;
         }
         Ok(())
@@ -583,11 +589,20 @@ impl InstanceManager {
             } else if t.exists() {
                 std::fs::remove_dir(&t).map_err(|_| Error::FolderNotEmpty(t.clone()))?;
             }
-            // Same drive: one rename. Otherwise copy, then delete the source.
+            // The new folder is empty but for the marker: out of the way for the rename.
+            let _ = std::fs::remove_file(t.join(GAME_DIR_MARKER));
             let _ = std::fs::remove_dir(&t);
+            // Same drive: one rename. Otherwise copy, then delete the source.
             if std::fs::rename(&f, &t).is_err() {
-                copy_dir_sync(&f, &t, &|_| false)?;
-                std::fs::remove_dir_all(&f).at(&f)?;
+                if let Err(e) = copy_dir_sync(&f, &t, &|_| false) {
+                    // Half a copy would only be in the way of another try.
+                    let _ = std::fs::remove_dir_all(&t);
+                    return Err(e);
+                }
+                // Everything is in the new place: leftovers in the old one don't undo the move.
+                if let Err(e) = std::fs::remove_dir_all(&f) {
+                    tracing::warn!(folder = %f.display(), error = %e, "old game folder not removed");
+                }
             }
             let marker = t.join(GAME_DIR_MARKER);
             if external {
@@ -600,47 +615,6 @@ impl InstanceManager {
         .await?;
         let mut inst = inst;
         inst.game_dir = target;
-        self.write(&inst).await?;
-        Ok(inst)
-    }
-
-    /// Copy an instance (worlds, mods, configs) under a new name.
-    pub async fn clone_instance(&self, id: &str, new_name: &str) -> Result<Instance> {
-        let name = validate_display_name(new_name)?;
-        let src = self.get(id).await?;
-        let _g = self.lock.lock().await;
-        let new_id = self.unique_id(&name);
-        let from = self.dir(id)?;
-        let to = self.root.join(&new_id);
-        // A relocated game folder is copied into the clone's own default folder.
-        let external = src.game_dir.clone().map(|g| (g, to.join("minecraft")));
-        crate::util::blocking(move || {
-            let skip = |p: &Path| {
-                let n = p
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default();
-                regenerated_by_game(&n)
-                    || n == crate::paths::INSTANCE_BACKUPS
-                    || n == GAME_DIR_MARKER
-            };
-            copy_dir_sync(&from, &to, &skip)?;
-            if let Some((g, dst)) = external {
-                copy_dir_sync(&g, &dst, &skip)?;
-            }
-            Ok::<(), Error>(())
-        })
-        .await?;
-        let inst = Instance {
-            id: new_id,
-            name,
-            created_at: now_secs(),
-            last_played: None,
-            play_time_secs: 0,
-            launches: 0,
-            game_dir: None,
-            ..src
-        };
         self.write(&inst).await?;
         Ok(inst)
     }
@@ -702,7 +676,7 @@ mod tests {
 
     use super::*;
 
-    fn spec(name: &str) -> NewInstance {
+    pub(super) fn spec(name: &str) -> NewInstance {
         NewInstance {
             name: name.into(),
             game_version: "26.3".into(),

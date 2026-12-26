@@ -89,7 +89,8 @@ fn maven(have: &[u64], range: &str) -> Option<bool> {
     }
     let incl_lo = r.starts_with('[');
     let incl_hi = r.ends_with(']');
-    let inner = &r[1..r.len().saturating_sub(1)];
+    // A range that isn't closed ("[1.20") can't be decided.
+    let inner = r[1..].strip_suffix([']', ')'])?;
     let (lo, hi) = match inner.split_once(',') {
         Some((lo, hi)) => (lo.trim(), hi.trim()),
         None => (inner.trim(), inner.trim()),
@@ -141,6 +142,14 @@ mod tests {
     fn ok(v: &str, req: &[&str]) -> Option<bool> {
         let req: Vec<String> = req.iter().map(|s| (*s).to_owned()).collect();
         satisfies(&numeric(v).unwrap(), &req)
+    }
+
+    #[test]
+    fn a_broken_range_is_unknown() {
+        for bad in ["[", "(", "[1.20", "(,", "[1.20,1.21", "[1.20ł"] {
+            assert_eq!(ok("1.20", &[bad]), None, "{bad}");
+        }
+        assert_eq!(ok("1.20", &["[", "[1.20]"]), Some(true));
     }
 
     #[test]

@@ -1,5 +1,5 @@
 //! Installed content of an instance (`content.json`): provenance, enable/disable,
-//! identification of manually added files, updates with backups.
+//! identification of manually added files, looking for updates (applied in `updates.rs`).
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -15,7 +15,7 @@ use crate::mods::resolve::InstallPlan;
 use crate::mods::select::{best_version, loaders_for};
 use crate::net::download::{DownloadItem, Downloader, VerifyMode};
 use crate::progress::TaskCtx;
-use crate::util::fs::{read_json, safe_file_name, write_json};
+use crate::util::fs::{read_json_or_keep, safe_file_name, write_json};
 use crate::util::hash::{curseforge_fingerprint_file, sha1_file};
 use crate::util::now_secs;
 
@@ -62,9 +62,9 @@ impl ContentEntry {
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
-struct Manifest {
+pub(super) struct Manifest {
     #[serde(default)]
-    entries: Vec<ContentEntry>,
+    pub(super) entries: Vec<ContentEntry>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -103,16 +103,7 @@ pub struct ContentRef {
     pub title: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub struct BackupInfo {
-    pub id: String,
-    pub created: i64,
-    pub files: Vec<String>,
-}
-
-const DISABLED: &str = ".disabled";
+pub(super) const DISABLED: &str = ".disabled";
 
 fn accepts(kind: ContentKind, name: &str) -> bool {
     let n = name.trim_end_matches(DISABLED).to_ascii_lowercase();
@@ -123,8 +114,8 @@ fn accepts(kind: ContentKind, name: &str) -> bool {
 }
 
 pub struct ContentManager {
-    instance_dir: PathBuf,
-    game_dir: PathBuf,
+    pub(super) instance_dir: PathBuf,
+    pub(super) game_dir: PathBuf,
 }
 
 impl ContentManager {
@@ -143,12 +134,8 @@ impl ContentManager {
         self.instance_dir.join("pending.json")
     }
 
-    async fn load(&self) -> Manifest {
-        read_json(self.manifest_path())
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or_default()
+    pub(super) async fn load(&self) -> Manifest {
+        read_json_or_keep(self.manifest_path()).await
     }
 
     /// Recorded entries without scanning the folders (fast; for statistics).
@@ -156,7 +143,7 @@ impl ContentManager {
         self.load().await.entries
     }
 
-    async fn save(&self, m: &Manifest) -> Result<()> {
+    pub(super) async fn save(&self, m: &Manifest) -> Result<()> {
         write_json(self.manifest_path(), m).await
     }
 
@@ -608,154 +595,8 @@ impl ContentManager {
     }
 
     /// Where new files wait until all of them have arrived (see `net/together.rs`).
-    fn waiting_dir(&self) -> PathBuf {
+    pub(super) fn waiting_dir(&self) -> PathBuf {
         self.game_dir.join(".aerion-downloads")
-    }
-
-    fn backups_dir(&self) -> PathBuf {
-        self.instance_dir.join(crate::paths::INSTANCE_BACKUPS)
-    }
-
-    /// Apply updates; the replaced files and `content.json` are kept in `.backups/<id>`
-    /// so [`ContentManager::undo_last_update`] can restore them.
-    pub async fn apply_updates(
-        &self,
-        downloader: &Downloader,
-        updates: &[UpdateInfo],
-        ctx: &TaskCtx,
-    ) -> Result<BackupInfo> {
-        self.bisect_guard()?;
-        let id = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
-        let dir = self.backups_dir().join(&id);
-        tokio::fs::create_dir_all(&dir).await.at(&dir)?;
-        let m = self.load().await;
-        write_json(dir.join("content.json"), &m).await?;
-        let mut items = Vec::new();
-        let mut moved = Vec::new();
-        for u in updates {
-            let Some(old) = m
-                .entries
-                .iter()
-                .find(|e| e.kind == u.kind && e.file_name == u.file_name)
-            else {
-                continue;
-            };
-            let Some(file) = u.version.primary_file() else {
-                continue;
-            };
-            let Some(url) = &file.url else { continue };
-            safe_file_name(&file.filename)?;
-            let hash = file.hash();
-            items.push(
-                DownloadItem::new(url, self.folder(u.kind).join(&file.filename))
-                    .hash(hash)
-                    .size(Some(file.size)),
-            );
-            moved.push((old.clone(), u.clone()));
-        }
-        ctx.stage("stage.updateContent", None);
-        downloader
-            .run_together(items, &self.waiting_dir(), VerifyMode::Full, ctx)
-            .await?;
-
-        let mut m = m;
-        let mut files = Vec::new();
-        for (old, u) in moved {
-            let Some(file) = u.version.primary_file() else {
-                continue;
-            };
-            let src = old.path(&self.game_dir);
-            let backup = dir
-                .join(old.kind.folder())
-                .join(src.file_name().unwrap_or_default());
-            if let Some(p) = backup.parent() {
-                tokio::fs::create_dir_all(p).await.at(p)?;
-            }
-            if file.filename != old.file_name && src.is_file() {
-                tokio::fs::rename(&src, &backup).await.at(&backup)?;
-            } else if src.is_file() {
-                tokio::fs::copy(&src, &backup).await.at(&backup)?;
-            }
-            if !old.enabled {
-                let new_path = self.folder(u.kind).join(&file.filename);
-                let _ = tokio::fs::rename(
-                    &new_path,
-                    new_path.with_file_name(format!("{}{DISABLED}", file.filename)),
-                )
-                .await;
-            }
-            files.push(format!("{}/{}", old.kind.folder(), old.file_name));
-            if let Some(e) = m
-                .entries
-                .iter_mut()
-                .find(|e| e.kind == old.kind && e.file_name == old.file_name)
-            {
-                e.file_name = file.filename.clone();
-                e.version_id = Some(u.version.id.clone());
-                e.version_number = Some(u.version.version_number.clone());
-                e.release = Some(u.version.kind);
-                e.sha1 = file.sha1.clone().unwrap_or_default();
-                e.size = file.size;
-                e.modified = 0;
-            }
-        }
-        self.save(&m).await?;
-        let info = BackupInfo {
-            id,
-            created: now_secs(),
-            files,
-        };
-        write_json(dir.join("backup.json"), &info).await?;
-        Ok(info)
-    }
-
-    pub async fn backups(&self) -> Vec<BackupInfo> {
-        let mut out = Vec::new();
-        let Ok(mut rd) = tokio::fs::read_dir(self.backups_dir()).await else {
-            return out;
-        };
-        while let Ok(Some(e)) = rd.next_entry().await {
-            if let Ok(Some(b)) = read_json::<BackupInfo>(e.path().join("backup.json")).await {
-                out.push(b);
-            }
-        }
-        out.sort_by_key(|b| std::cmp::Reverse(b.created));
-        out
-    }
-
-    /// Restore the files and manifest from the most recent update backup.
-    pub async fn undo_last_update(&self) -> Result<bool> {
-        self.bisect_guard()?;
-        let Some(latest) = self.backups().await.into_iter().next() else {
-            return Ok(false);
-        };
-        let dir = self.backups_dir().join(&latest.id);
-        let old: Manifest = read_json(dir.join("content.json"))
-            .await?
-            .unwrap_or_default();
-        let current = self.load().await;
-        for e in &current.entries {
-            if !old
-                .entries
-                .iter()
-                .any(|o| o.kind == e.kind && o.file_name == e.file_name)
-            {
-                let _ = tokio::fs::remove_file(e.path(&self.game_dir)).await;
-            }
-        }
-        for kind in ContentKind::INSTALLABLE {
-            let src_dir = dir.join(kind.folder());
-            let Ok(mut rd) = tokio::fs::read_dir(&src_dir).await else {
-                continue;
-            };
-            while let Ok(Some(e)) = rd.next_entry().await {
-                let to = self.folder(kind).join(e.file_name());
-                tokio::fs::rename(e.path(), &to).await.at(&to)?;
-            }
-        }
-        self.save(&old).await?;
-        tokio::fs::remove_dir_all(&dir).await.at(&dir)?;
-        Ok(true)
     }
 }
 

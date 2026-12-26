@@ -37,6 +37,14 @@ pub struct Manifest {
     pub overrides: Option<String>,
 }
 
+impl Manifest {
+    /// Where the files copied as they are lie in the archive; the pack names the folder itself.
+    pub fn overrides_prefix(&self) -> String {
+        let folder = self.overrides.as_deref().unwrap_or("overrides");
+        format!("{}/", folder.trim_end_matches('/'))
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Minecraft {
@@ -73,7 +81,7 @@ fn loader_from_id(id: &str) -> Option<(LoaderKind, String)> {
     Some((kind, version.to_owned()))
 }
 
-fn read_manifest(archive: &Path) -> Result<Manifest> {
+pub(super) fn read_manifest(archive: &Path) -> Result<Manifest> {
     let bytes = read_zip_entry(archive, "manifest.json")?
         .ok_or_else(|| Error::Invalid("missing manifest.json".into()))?;
     serde_json::from_slice(&bytes).map_err(|e| Error::parse("manifest.json", e))
@@ -171,14 +179,7 @@ pub async fn import(
                     .install(&engine.downloader, &plan, kind, ctx)
                     .await?;
             }
-            let prefix = format!(
-                "{}/",
-                manifest
-                    .overrides
-                    .clone()
-                    .unwrap_or_else(|| "overrides".into())
-                    .trim_end_matches('/')
-            );
+            let prefix = manifest.overrides_prefix();
             let (a, g) = (archive.to_path_buf(), game_dir.clone());
             crate::util::blocking(move || extract_zip_prefix(&a, &prefix, &g)).await?;
             let info = origin.unwrap_or(ModpackInfo {

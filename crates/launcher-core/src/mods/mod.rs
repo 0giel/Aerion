@@ -13,6 +13,7 @@ pub mod ranges;
 pub mod replace;
 pub mod resolve;
 pub mod select;
+pub mod updates;
 
 use model::{ProjectRef, SearchPage};
 

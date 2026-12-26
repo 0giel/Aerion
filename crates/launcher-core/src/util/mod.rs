@@ -3,6 +3,7 @@ pub mod fs;
 pub mod hash;
 pub mod image;
 pub mod jwt;
+pub mod mutf8;
 pub mod names;
 pub mod nbt;
 pub mod process;

@@ -23,9 +23,12 @@ static TOKENS: LazyLock<Regex> = LazyLock::new(|| {
     )
     .expect("static regex")
 });
-/// The user's home folder reveals their account name on the computer.
+/// The user's home folder reveals their account name on the computer. On Windows it is often a
+/// full name with a space, so it ends only at the next separator or a character no folder may
+/// have; elsewhere names have no spaces.
 static HOME: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)(/home/|/Users/|[A-Z]:\\Users\\)[^/\\\s]+").expect("static regex")
+    Regex::new(r#"(?i)([A-Z]:[\\/]+Users[\\/]+)[^\\/:*?"<>|\r\n]+|(/home/|/Users/)[^/\\\s]+"#)
+        .expect("static regex")
 });
 
 /// Chat (private messages too) and the address of the server played on: a log shared for help
@@ -58,7 +61,7 @@ pub fn prepare(text: &str) -> String {
     let out = TOKENS.replace_all(&out, "${1}•••");
     let out = CHAT.replace_all(&out, "${1} •••");
     let out = SERVER.replace_all(&out, "${1}•••");
-    HOME.replace_all(&out, "${1}•••").into_owned()
+    HOME.replace_all(&out, "${1}${2}•••").into_owned()
 }
 
 #[derive(Deserialize)]
@@ -99,6 +102,26 @@ mod tests {
         assert!(!t.contains("piotr") && !t.contains("Piotr"));
         assert!(!t.contains("eyJ"));
         assert!(t.contains("/home/•••/.local") && t.contains("--accessToken •••"));
+    }
+
+    #[test]
+    fn removes_full_names_from_windows_paths() {
+        for (from, to) in [
+            (
+                r"C:\Users\Jan Kowalski\AppData\x",
+                r"C:\Users\•••\AppData\x",
+            ),
+            (r"c:/Users/Jan Kowalski/x y", "c:/Users/•••/x y"),
+            (r"{'C:\\Users\\Jan Kowalski\\a'}", r"{'C:\\Users\\•••\\a'}"),
+            (
+                "at C:\\Users\\Jan Kowalski\nnext line",
+                "at C:\\Users\\•••\nnext line",
+            ),
+            ("/home/jan opened", "/home/••• opened"),
+            ("/Users/jan/Library", "/Users/•••/Library"),
+        ] {
+            assert_eq!(prepare(from), to);
+        }
     }
 
     #[test]

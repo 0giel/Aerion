@@ -167,6 +167,23 @@ pub async fn ack(http: &Http, server: &Server, session: &str, ids: &[String]) ->
     Ok(())
 }
 
+/// The server takes requests of at most 16 KB; this much of a report may be messages.
+const REPORT_BYTES: usize = 12 * 1024;
+/// The longest reason the server takes, in characters.
+const REASON_CHARS: usize = 500;
+
+/// The newest of `messages` that fit in one report (each counted with its fields as JSON).
+fn fitting(messages: &[Quoted]) -> &[Quoted] {
+    let mut left = REPORT_BYTES;
+    let fit = messages.iter().rev().take_while(|m| {
+        let size = serde_json::to_string(m).map_or(usize::MAX, |s| s.len() + 1);
+        let ok = size <= left;
+        left = left.saturating_sub(size);
+        ok
+    });
+    &messages[messages.len() - fit.count()..]
+}
+
 pub async fn report(
     http: &Http,
     server: &Server,
@@ -175,12 +192,42 @@ pub async fn report(
     reason: &str,
     messages: &[Quoted],
 ) -> Result<()> {
+    let reason: String = reason.chars().take(REASON_CHARS).collect();
     check(
         req(http, reqwest::Method::POST, server, "/v1/reports", session)
-            .json(&json!({ "uuid": uuid, "reason": reason, "messages": messages }))
+            .json(&json!({ "uuid": uuid, "reason": reason, "messages": fitting(messages) }))
             .send()
             .await?,
     )
     .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(n: i64, text: String) -> Quoted {
+        Quoted {
+            from: "0".repeat(32),
+            text,
+            sent: n,
+        }
+    }
+
+    /// The server's `MAX_BODY` is 16 KB; the rest of a report must fit beside the messages.
+    #[test]
+    fn a_report_of_long_messages_keeps_the_newest() {
+        for text in ["x".repeat(2000), "🎮".repeat(2000), "\u{1}".repeat(2000)] {
+            let all: Vec<_> = (0..20).map(|n| message(n, text.clone())).collect();
+            let sent = fitting(&all);
+            assert!(!sent.is_empty());
+            assert_eq!(sent.last().unwrap().sent, 19);
+            let reason = "🎮".repeat(REASON_CHARS);
+            let body = json!({ "uuid": "0".repeat(32), "reason": reason, "messages": sent });
+            assert!(body.to_string().len() <= 16 * 1024);
+        }
+        let short: Vec<_> = (0..20).map(|n| message(n, "hi".into())).collect();
+        assert_eq!(fitting(&short).len(), 20);
+    }
 }

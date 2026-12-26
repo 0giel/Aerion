@@ -9,6 +9,7 @@ use std::path::Path;
 
 use crate::error::{Error, IoContext, Result};
 use crate::net::download::{DownloadItem, Downloader, VerifyMode};
+use crate::net::file_locks;
 use crate::progress::TaskCtx;
 
 impl Downloader {
@@ -21,13 +22,8 @@ impl Downloader {
         mode: VerifyMode,
         ctx: &TaskCtx,
     ) -> Result<()> {
-        let mut seen = HashSet::new();
-        let mut downloads = Vec::new();
-        let mut moves = Vec::new();
+        let mut wanted = Vec::new();
         for item in items {
-            if !seen.insert(item.dest.clone()) || !Self::is_needed(&item, mode).await {
-                continue;
-            }
             // mods/x.jar waits as <waiting>/mods/x.jar: files of different folders can't clash.
             let (Some(folder), Some(name)) = (
                 item.dest.parent().and_then(Path::file_name),
@@ -35,7 +31,22 @@ impl Downloader {
             ) else {
                 return Err(Error::Invalid(format!("bad path {}", item.dest.display())));
             };
-            let held = waiting.join(folder).join(name);
+            wanted.push((waiting.join(folder).join(name), item));
+        }
+        let files = wanted.iter().map(|(held, _)| held.clone());
+        let locks = tokio::select! {
+            l = file_locks::lock(files) => l,
+            _ = ctx.cancel.cancelled() => return Err(Error::Cancelled),
+        };
+
+        let mut seen = HashSet::new();
+        let mut downloads = Vec::new();
+        let mut moves = Vec::new();
+        for (held, item) in wanted {
+            // Checked with the lock held: a library both need may have just arrived.
+            if !seen.insert(item.dest.clone()) || !Self::is_needed(&item, mode).await {
+                continue;
+            }
             moves.push((held.clone(), item.dest.clone()));
             downloads.push(DownloadItem { dest: held, ..item });
         }
@@ -43,7 +54,12 @@ impl Downloader {
         for (held, dest) in &moves {
             move_file(held, dest).await?;
         }
-        remove_if_empty(waiting, &moves).await;
+        drop(locks);
+        let folders: HashSet<_> = moves
+            .iter()
+            .filter_map(|(held, _)| held.parent().map(Path::to_path_buf))
+            .collect();
+        file_locks::remove_unused(waiting, folders);
         Ok(())
     }
 }
@@ -59,15 +75,6 @@ async fn move_file(from: &Path, to: &Path) -> Result<()> {
     tokio::fs::copy(from, to).await.at(to)?;
     let _ = tokio::fs::remove_file(from).await;
     Ok(())
-}
-
-/// Tidy up the waiting folder; one that another download still uses isn't empty and stays.
-async fn remove_if_empty(waiting: &Path, moves: &[(std::path::PathBuf, std::path::PathBuf)]) {
-    let folders: HashSet<_> = moves.iter().filter_map(|(held, _)| held.parent()).collect();
-    for folder in folders {
-        let _ = tokio::fs::remove_dir(folder).await;
-    }
-    let _ = tokio::fs::remove_dir(waiting).await;
 }
 
 #[cfg(test)]
@@ -113,5 +120,47 @@ mod tests {
         let fetched = server.received_requests().await.unwrap();
         let mod_requests = fetched.iter().filter(|r| r.url.path() == "/mod.jar");
         assert_eq!(mod_requests.count(), 1, "what had arrived is used again");
+    }
+
+    /// Two mods installed at the same moment, both with the same library.
+    #[tokio::test]
+    async fn installs_at_once_share_a_library() {
+        let server = MockServer::start().await;
+        for name in ["one.jar", "two.jar", "library.jar"] {
+            Mock::given(path(format!("/{name}")))
+                .respond_with(
+                    ResponseTemplate::new(200)
+                        .set_body_bytes(name.as_bytes().to_vec())
+                        .set_delay(std::time::Duration::from_millis(60)),
+                )
+                .mount(&server)
+                .await;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let (mods, waiting) = (dir.path().join("mods"), dir.path().join("waiting"));
+        let install = |name: &str| {
+            let items: Vec<_> = [name, "library.jar"]
+                .map(|n| {
+                    DownloadItem::new(format!("{}/{n}", server.uri()), mods.join(n))
+                        .sha1(Some(&sha1_hex(n.as_bytes())))
+                })
+                .into();
+            let waiting = waiting.clone();
+            async move {
+                let d = Downloader::new(Http::new(&NetConfig::default()).unwrap(), 4);
+                d.run_together(items, &waiting, VerifyMode::Full, &TaskCtx::new())
+                    .await
+            }
+        };
+        let (one, two) = tokio::join!(install("one.jar"), install("two.jar"));
+        one.unwrap();
+        two.unwrap();
+        for name in ["one.jar", "two.jar", "library.jar"] {
+            assert_eq!(std::fs::read(mods.join(name)).unwrap(), name.as_bytes());
+        }
+        assert!(!waiting.exists());
+        let fetched = server.received_requests().await.unwrap();
+        let library = fetched.iter().filter(|r| r.url.path() == "/library.jar");
+        assert_eq!(library.count(), 1, "fetched once for both");
     }
 }

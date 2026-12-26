@@ -4,6 +4,7 @@
 use std::io::Read;
 
 use crate::error::{Error, Result};
+use crate::util::mutf8;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Tag {
@@ -103,8 +104,7 @@ impl Reader<'_> {
     }
     fn string(&mut self) -> Result<String> {
         let n = self.i16()? as u16 as usize;
-        // Java's modified UTF-8 is plain UTF-8 for everything a player can type.
-        Ok(String::from_utf8_lossy(self.take(n)?).into_owned())
+        Ok(mutf8::decode(self.take(n)?))
     }
     fn payload(&mut self, id: u8) -> Result<Tag> {
         Ok(match id {
@@ -190,10 +190,9 @@ pub fn read_gzip(data: &[u8]) -> Result<Tag> {
 
 fn write_payload(out: &mut Vec<u8>, tag: &Tag) {
     let string = |out: &mut Vec<u8>, s: &str| {
-        let b = s.as_bytes();
-        let n = b.len().min(u16::MAX as usize);
-        out.extend((n as u16).to_be_bytes());
-        out.extend(&b[..n]);
+        let b = mutf8::encode(s, u16::MAX as usize);
+        out.extend((b.len() as u16).to_be_bytes());
+        out.extend(b);
     };
     match tag {
         Tag::Byte(v) => out.push(*v as u8),
