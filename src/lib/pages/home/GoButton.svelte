@@ -31,7 +31,7 @@
 
 <div class="go" data-tour="play">
   <button
-    class="btn lg"
+    class="btn xl"
     class:primary={!game?.running && !game?.starting}
     class:danger={game?.running}
     class:unknown={game?.starting && game.progress === null}
@@ -62,19 +62,15 @@
   .btn {
     position: relative;
     overflow: hidden;
-    min-width: 12.5rem;
-    height: 3.6rem;
-    padding: 0 2rem;
-    border-radius: 999px;
-    font-size: 1.2rem;
+    min-width: 11.5em;
     font-weight: 700;
-  }
-  :global(:root[data-cards="block"]) .btn {
-    border-radius: var(--r-md);
   }
   .btn:disabled {
     opacity: 1;
     cursor: default;
+  }
+  .word {
+    font-size: 1.12em;
   }
   .word,
   .btn > :global(.icon),
@@ -108,8 +104,10 @@
     font-weight: 600;
     cursor: pointer;
   }
+  /* Last in its row, so that its changing length moves no button. */
   .stage {
+    order: 1;
     min-width: 0;
-    font-size: 0.9rem;
+    font-size: calc(var(--xl) * 0.86);
   }
 </style>

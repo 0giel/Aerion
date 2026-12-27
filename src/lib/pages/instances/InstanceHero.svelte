@@ -70,7 +70,7 @@
     <TargetName target={ofInstance(inst)} level="h2" more={facts} />
     <div class="actions">
       <PlayButton id={inst.id} />
-      <button class="btn open" onclick={() => open()}
+      <button class="btn xl solid" onclick={() => open()}
         >{t("common.open")}<Icon name="arrowRight" size={16} /></button
       >
       <button
@@ -192,27 +192,12 @@
     align-items: center;
     gap: var(--sp-2);
     margin-top: var(--sp-3);
-    --play-h: 3.4rem;
-    --play-r: 999px;
+    --play-h: calc(var(--xl) * 3.4);
+    --play-r: var(--r-lg);
+    --play-fs: var(--xl);
   }
   .actions > :global(.play) {
     min-width: 11.5rem;
-  }
-  .open {
-    height: 3.4rem;
-    padding-inline: 1.5rem;
-    border-radius: 999px;
-    border-color: transparent;
-    background: color-mix(in srgb, var(--c-surface) 84%, transparent);
-  }
-  .open:hover {
-    background: var(--c-surface);
-  }
-  :global(:root[data-cards="block"]) .actions {
-    --play-r: var(--r-md);
-  }
-  :global(:root[data-cards="block"]) .open {
-    border-radius: var(--r-md);
   }
   .updates {
     display: inline-flex;

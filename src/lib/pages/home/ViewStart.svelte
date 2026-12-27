@@ -41,7 +41,7 @@
       <GoButton />
       {#if app.instances.length}
         <button
-          class="btn lg solid other"
+          class="btn xl solid"
           bind:this={picker}
           aria-haspopup="listbox"
           aria-expanded={picking}
@@ -53,8 +53,8 @@
         >
         <InstancePicker anchor={picker} bind:open={picking} />
       {/if}
+      {#if shows("news")}<News big />{/if}
     </div>
-    {#if shows("news")}<News />{/if}
   </section>
   {#if layout.player !== "hidden"}
     <aside bind:clientWidth={side}>
@@ -102,6 +102,13 @@
     min-width: 0;
     padding-bottom: var(--sp-4);
   }
+  .hero :global(p) {
+    font-size: var(--xl);
+  }
+  .hero :global(p > .icon) {
+    width: 1.15em;
+    height: 1.15em;
+  }
   /* The panel under the text is see-through: a soft shadow in the theme's background colour keeps
      the letters readable on anything. */
   .pictured .hero :global(p) {
@@ -132,19 +139,6 @@
     align-items: center;
     gap: var(--sp-3);
     margin: var(--sp-3) 0 var(--sp-2);
-  }
-  .other {
-    height: 3.6rem;
-    border-radius: 999px;
-    border-color: transparent;
-    background: color-mix(in srgb, var(--c-surface) 84%, transparent);
-    font-size: 1rem;
-  }
-  :global(:root[data-cards="block"]) .other {
-    border-radius: var(--r-md);
-  }
-  .other:hover {
-    background: var(--c-surface);
   }
   aside {
     grid-area: player;

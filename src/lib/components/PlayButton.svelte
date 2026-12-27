@@ -42,7 +42,7 @@
     color: var(--c-accent-text);
     box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.2);
     font-family: var(--font-display);
-    font-size: 1rem;
+    font-size: var(--play-fs, 1rem);
     font-weight: 700;
     cursor: pointer;
     transition:
