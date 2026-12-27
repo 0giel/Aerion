@@ -150,6 +150,11 @@ export function screenshotThumbUrl(id: string, name: string): string {
   return `${screenshotUrl(id, name)}?thumb=1`;
 }
 
+/** A screenshot's copy for a big card. */
+export function screenshotCardUrl(id: string, name: string): string {
+  return `${screenshotUrl(id, name)}?card=1`;
+}
+
 export function worldIconUrl(id: string, folder: string): string {
   return `${LOCAL_IMG}instance/${encodeURIComponent(id)}/world/${encodeURIComponent(folder)}`;
 }
@@ -159,7 +164,7 @@ export function worldIconUrl(id: string, folder: string): string {
  *  same name. */
 export function viewUrl(id: string, view: B.View, size: "card" | { fill: string | undefined }): string {
   const at = `${LOCAL_IMG}instance/${encodeURIComponent(id)}/view/${encodeURIComponent(view.name)}`;
-  const copy = size === "card" ? "thumb=1&" : size.fill ? `fill=${size.fill}&` : "";
+  const copy = size === "card" ? "card=1&" : size.fill ? `fill=${size.fill}&` : "";
   return `${at}?${copy}v=${view.made}`;
 }
 

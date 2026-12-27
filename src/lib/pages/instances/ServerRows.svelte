@@ -1,34 +1,40 @@
 <script lang="ts">
-  // Worlds or servers of an instance, one under another. A click starts the game right there.
+  // The saved servers of an instance, one under another in a box as tall as the cards beside it.
+  // A click starts the game right there.
   import Icon from "../../components/Icon.svelte";
   import { app } from "../../stores/app.svelte";
   import { places } from "../../stores/places.svelte";
   import type { Instance } from "../../api";
-  import type { PlaceKind } from "../../bindings";
   import { formatRelative, t } from "../../i18n/index.svelte";
   import type { Row } from "./lately";
 
-  let { inst, kind, rows }: { inst: Instance; kind: PlaceKind; rows: Row[] } = $props();
+  let { inst, rows }: { inst: Instance; rows: Row[] } = $props();
+
+  /** The game doesn't note when a server was joined; the launcher does. */
+  const joined = (address: string) =>
+    places.of(inst.id).find((p) => p.kind === "server" && p.key === address)?.lastPlayed;
 </script>
 
-<ul class="sheet {kind}">
+<!-- Room for three: a single server doesn't become one huge row. -->
+<ul class="sheet" style:--rows={Math.max(3, rows.length)}>
   {#each rows as row (row.key)}
-    {@const played = places.of(inst.id).find((p) => p.kind === kind && p.key === row.key)}
-    {@const picture = (played?.view && places.picture(inst, played, true)) || row.icon}
-    {@const when = row.lastPlayed || played?.lastPlayed}
+    {@const when = joined(row.key)}
     <li>
       <button
         disabled={app.isBusy(inst.id)}
         title={t("instancePanel.playHere", { name: row.name })}
         onclick={() => app.launch(inst.id, row.into)}
       >
-        {#if picture}<img class:small={picture === row.icon} src={picture} alt="" decoding="async" />
-        {:else}<span class="blank"><Icon name={kind === "world" ? "globe" : "monitor"} size={16} /></span
-          >{/if}
-        <span class="name truncate"
-          >{row.name}{#if row.apart}<small>{row.apart}</small>{/if}</span
-        >
-        {#if when}<span class="when">{formatRelative(when)}</span>{/if}
+        {#if row.icon}<img src={row.icon} alt="" decoding="async" />
+        {:else}<span class="blank"><Icon name="monitor" size={16} /></span>{/if}
+        <span class="text">
+          <span class="truncate">{row.name}</span>
+          {#if row.apart || when}
+            <small class="truncate"
+              >{[row.apart, when && formatRelative(when)].filter(Boolean).join(" · ")}</small
+            >
+          {/if}
+        </span>
         <span class="go"><Icon name="play" size={15} /></span>
       </button>
     </li>
@@ -37,6 +43,9 @@
 
 <style>
   ul {
+    display: grid;
+    grid-template-rows: repeat(var(--rows), minmax(3rem, 1fr));
+    height: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -49,7 +58,8 @@
     align-items: center;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.5rem 0.75rem;
+    height: 100%;
+    padding: 0.4rem 0.9rem;
     border: 0;
     background: none;
     color: var(--c-text);
@@ -70,15 +80,6 @@
     width: 2.3rem;
     height: 2.3rem;
     border-radius: var(--r-sm);
-    object-fit: cover;
-  }
-  /* A world is known by its view: wider than a server's icon. */
-  .world :is(img, .blank) {
-    width: 4.1rem;
-  }
-  /* The game's own icons are 64 pixels. */
-  .small {
-    image-rendering: pixelated;
   }
   .blank {
     display: grid;
@@ -86,17 +87,12 @@
     background: color-mix(in srgb, var(--c-text) 8%, transparent);
     color: var(--c-text-muted);
   }
-  .name {
+  .text {
+    display: grid;
     flex: 1;
     min-width: 0;
   }
   small {
-    margin-left: 0.5rem;
-    font-size: 0.8rem;
-    color: var(--c-text-muted);
-  }
-  .when {
-    flex: none;
     font-size: 0.8rem;
     color: var(--c-text-muted);
   }

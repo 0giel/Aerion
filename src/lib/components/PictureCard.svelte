@@ -1,6 +1,7 @@
 <script lang="ts">
-  // A card that is a picture with a name on it: a world or a server. A click chooses it, its small
-  // button starts the game. It fills the box it is put in.
+  // A card that is a picture with a name on it: a world or a server. A click chooses it and its
+  // small button starts the game; where there is nothing to choose, a click starts it too. It fills
+  // the box it is put in.
   import Icon from "./Icon.svelte";
   import InstanceArt from "../pages/instance/InstanceArt.svelte";
   import type { Instance } from "../api";
@@ -9,6 +10,7 @@
   let {
     inst,
     picture,
+    tiny = false,
     name,
     about,
     chosen = false,
@@ -20,13 +22,16 @@
     /** Whose island is shown when there is no picture. */
     inst: Instance;
     picture: string | undefined;
+    /** The picture has few pixels (the game's own icon of a world): shown as blocks, not as a blur. */
+    tiny?: boolean;
     name: string;
     /** One quiet line under the name. */
     about: string;
     chosen?: boolean;
     /** It can't be started now. */
     busy?: boolean;
-    onpick: () => void;
+    /** Without it the whole card is one button that starts the game. */
+    onpick?: () => void;
     /** A double click. */
     onopen?: () => void;
     onplay: () => void;
@@ -36,17 +41,28 @@
 </script>
 
 <div class="picture-card" class:chosen>
-  <button class="pick" aria-pressed={chosen} onclick={onpick} ondblclick={onopen}>
-    {#if picture}<img src={picture} alt="" loading="lazy" decoding="async" />
+  <button
+    class="pick"
+    title={onpick ? undefined : play}
+    aria-pressed={onpick ? chosen : undefined}
+    disabled={!onpick && busy}
+    onclick={onpick ?? onplay}
+    ondblclick={onopen}
+  >
+    {#if picture}<img class:tiny src={picture} alt="" loading="lazy" decoding="async" />
     {:else}<InstanceArt {inst} scale={1.75} tinted />{/if}
     <span class="names">
       <span class="name truncate">{name}</span>
       <span class="about truncate">{about}</span>
     </span>
   </button>
-  <button class="go" title={play} aria-label={play} disabled={busy} onclick={onplay}
-    ><Icon name="play" size={15} /></button
-  >
+  {#if onpick}
+    <button class="go" title={play} aria-label={play} disabled={busy} onclick={onplay}
+      ><Icon name="play" size={15} /></button
+    >
+  {:else}
+    <span class="go" class:off={busy} aria-hidden="true"><Icon name="play" size={15} /></span>
+  {/if}
 </div>
 
 <style>
@@ -75,6 +91,9 @@
     text-align: left;
     cursor: pointer;
   }
+  .pick:disabled {
+    cursor: default;
+  }
   .pick:focus-visible {
     outline-offset: -3px;
   }
@@ -85,6 +104,9 @@
     height: 100%;
     object-fit: cover;
     transition: transform var(--dur-slow) var(--ease);
+  }
+  .tiny {
+    image-rendering: pixelated;
   }
   .picture-card:hover img {
     transform: scale(1.04);
@@ -120,12 +142,16 @@
       background var(--dur) var(--ease),
       color var(--dur) var(--ease);
   }
+  span.go {
+    pointer-events: none;
+  }
   .go:hover:not(:disabled),
-  .go:focus-visible {
+  .go:focus-visible,
+  .pick:is(:hover, :focus-visible):not(:disabled) + span.go {
     background: var(--c-accent);
     color: var(--c-accent-text);
   }
-  .go:disabled {
+  .go:is(:disabled, .off) {
     opacity: 0.4;
     cursor: default;
   }

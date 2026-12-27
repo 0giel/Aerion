@@ -1,5 +1,6 @@
 // What happened lately in an instance, for its panel beside the list: the newest worlds and the
-// saved servers (the game can be started straight into both), the newest screenshots, mods.
+// saved servers (the game can be started straight into both), the newest screenshots, mods. And how
+// many of them get a card.
 import { commands, worldIconUrl } from "../../api";
 import type { SavedServer_Serialize, Screenshot, WorldInfo } from "../../bindings";
 import type { Destination } from "../../stores/app.svelte";
@@ -70,4 +71,21 @@ export async function lately(id: string, places = 4, pictures = 4): Promise<Late
     shots: [...shots].sort((a, b) => b.taken - a.taken).slice(0, pictures),
     mods: content.filter((c) => c.kind === "mod" && c.enabled).length,
   };
+}
+
+/** How many cards stand beside each other in a panel this wide (in rem). */
+export function columnsFor(width: number): number {
+  return width < 50 ? 2 : width < 80 ? 3 : 4;
+}
+
+/** How many worlds and screenshots get a card. All servers share one card, and the first row takes
+ *  one part after another: worlds first, because the game can be started into them. What doesn't
+ *  fit goes to a row below. */
+export function cardsFor(columns: number, found: Lately): { worlds: number; shots: number } {
+  const servers = found.servers.length ? 1 : 0;
+  const kept = servers + (found.shots.length ? 1 : 0);
+  const worlds = Math.min(found.worlds.length, columns, Math.max(2, columns - kept));
+  const taken = worlds + servers;
+  const left = taken > columns ? columns - servers : columns - taken;
+  return { worlds, shots: Math.min(found.shots.length, left || columns) };
 }

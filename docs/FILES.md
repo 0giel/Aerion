@@ -77,7 +77,8 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/components/PictureCard.svelte`, `CardShelf.svelte`, `FadePicture.svelte` | The picture card with Play on it; a row of cards that goes on past its edge (wheel, arrows); a picture that fades over to the next one |
 | `lib/pages/Instances.svelte` | The Instances page: what is chosen; its parts are in `instances/` |
 | `lib/pages/instances/InstanceTools.svelte`, `InstanceList.svelte` | The left column: search, order and groups; the list |
-| `lib/pages/instances/InstancePanel.svelte`, `InstanceBanner.svelte`, `PlaceRows.svelte`, `lately.ts` | The chosen instance: buttons, numbers and sections; its banner; rows of worlds and servers; what happened in it lately |
+| `lib/pages/instances/InstancePanel.svelte`, `InstanceBanner.svelte`, `InstanceActions.svelte` | The chosen instance: its banner with the name and numbers, the buttons on it |
+| `lib/pages/instances/LatelyCards.svelte`, `ServerRows.svelte`, `lately.ts` | What was lately in it: cards of worlds and screenshots, the servers; what is read and how many cards fit |
 | `lib/components/Slant.svelte` | The slanted cut with the stripe, on Start and on an instance's banner |
 | `lib/pages/instances/InstanceMenu.svelte`, `ImportMenu.svelte`, `order.ts` | The right-click / "⋯" menu, the Import menu, order, groups and search |
 | `lib/pages/instance/InstanceRail.svelte` | The left column of an instance's page |

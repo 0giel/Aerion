@@ -459,18 +459,19 @@ pub fn local_img<R: Runtime>(
     });
 }
 
-/// The copy an address asks for: `?thumb=1` is the small one of a screenshot or a view,
-/// `?fill=<width>x<height>` a view for a window of that size. None: the file as it is.
+/// The copy an address asks for: `?thumb=1` is a screenshot for a gallery, `?card=1` a screenshot
+/// or a view for a card, `?fill=<width>x<height>` a view for a window of that size. None: the file
+/// as it is.
 fn copy_size(img: &LocalImg, query: &str) -> Option<Size> {
     let param = |name: &str| {
         query
             .split('&')
             .find_map(|p| p.strip_prefix(name)?.strip_prefix('='))
     };
-    let small = param("thumb") == Some("1");
+    let asked = |name: &str| param(name) == Some("1");
     match img {
-        LocalImg::Screenshot { .. } => small.then_some(THUMB),
-        LocalImg::View { .. } if small => Some(CARD),
+        LocalImg::Screenshot { .. } | LocalImg::View { .. } if asked("card") => Some(CARD),
+        LocalImg::Screenshot { .. } => asked("thumb").then_some(THUMB),
         LocalImg::View { .. } => Some(
             param("fill")
                 .and_then(|v| v.split_once('x'))
@@ -639,7 +640,8 @@ mod tests {
             id: "A".into(),
             name: "a.png".into(),
         };
-        assert_eq!(copy_size(&view, "thumb=1&v=5"), Some(CARD));
+        assert_eq!(copy_size(&view, "card=1&v=5"), Some(CARD));
+        assert_eq!(copy_size(&shot, "card=1"), Some(CARD));
         assert_eq!(
             copy_size(&view, "fill=2560x1440&v=5"),
             Some(Size::Filling(2560, 1440))
