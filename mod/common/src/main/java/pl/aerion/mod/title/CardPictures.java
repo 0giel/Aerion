@@ -95,7 +95,7 @@ final class CardPictures {
 		} else {
 			double k = Math.max((double) w / from.getWidth(), (double) h / from.getHeight());
 			int dw = (int) Math.ceil(from.getWidth() * k), dh = (int) Math.ceil(from.getHeight() * k);
-			g.drawImage(from, (w - dw) / 2, (h - dh) / 2, dw, dh, null);
+			g.drawImage(Shrink.halved(from, dw, dh), (w - dw) / 2, (h - dh) / 2, dw, dh, null);
 		}
 		if (dark) {
 			g.setPaint(new java.awt.GradientPaint(0, h * 0.5f, new java.awt.Color(0, 0, 0, 0), 0, h, new java.awt.Color(0, 0, 0, 215)));

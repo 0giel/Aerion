@@ -12,6 +12,7 @@
     NAV_SIDES,
     NAV_LOOKS,
     HOME_SCENES,
+    HOME_STYLES,
     type NavMode,
     type PlayerSide,
   } from "../stores/layout.svelte";
@@ -20,7 +21,14 @@
   import { t } from "../i18n/index.svelte";
 
   const mode = $derived(ui.customize);
-  const items = $derived(mode === "nav" ? layout.nav : mode === "home" ? layout.home : []);
+  type Row = { id: string; key: string; icon: string; visible: boolean; locked?: boolean };
+  const items = $derived<Row[]>(mode === "nav" ? layout.nav : mode === "home" ? layout.home : []);
+  /** Only the island look has parts that can stand in another order; the others have their places. */
+  const orderable = $derived(mode === "nav" || layout.homeStyle === "island");
+  const shown = $derived((id: string) => {
+    const part = mode === "home" ? layout.home.find((x) => x.id === id) : null;
+    return !part || part.looks.includes(layout.homeStyle);
+  });
 
   async function run(p: Promise<unknown> | undefined) {
     try {
@@ -72,7 +80,22 @@
   width="28rem"
 >
   <div class="col gap-3">
-    <span class="hint">{t("layout.dragHint")}</span>
+    {#if mode === "home"}
+      <div class="field">
+        <span class="label">{t("layout.style")}</span>
+        <div class="segmented" role="group" aria-label={t("layout.style")}>
+          {#each HOME_STYLES as s (s)}
+            <button
+              type="button"
+              aria-pressed={layout.homeStyle === s}
+              onclick={() => void run(layout.setHomeStyle(s))}>{t(`layout.styles.${s}`)}</button
+            >
+          {/each}
+        </div>
+        <span class="hint">{t(`layout.styleHints.${layout.homeStyle}`)}</span>
+      </div>
+    {/if}
+    {#if orderable}<span class="hint">{t(mode === "nav" ? "layout.dragHint" : "layout.hint")}</span>{/if}
     <ol
       class="list"
       use:reorderable={{
@@ -87,55 +110,64 @@
       }}
     >
       {#each items as it, i (it.id)}
-        <li class="row" class:hidden={!it.visible} data-reorder={it.id}>
-          <span class="grip" aria-hidden="true"><Icon name="grip" size={15} /></span>
-          <Icon name={it.icon} size={16} />
-          <span class="grow">{t(it.key)}</span>
-          <button
-            class="icon-btn sm"
-            data-move="{it.id}:-1"
-            aria-label={t("layout.up", { name: t(it.key) })}
-            disabled={i === 0}
-            onclick={() => move(i, -1)}><Icon name="arrowUp" size={15} /></button
+        {#if shown(it.id)}
+          <li
+            class="row"
+            class:hidden={!it.visible}
+            class:fixed={!orderable}
+            data-reorder={orderable ? it.id : undefined}
           >
-          <button
-            class="icon-btn sm"
-            data-move="{it.id}:1"
-            aria-label={t("layout.down", { name: t(it.key) })}
-            disabled={i === items.length - 1}
-            onclick={() => move(i, 1)}><Icon name="arrowDown" size={15} /></button
-          >
-          {#if mode === "nav"}
-            <button
-              class="icon-btn sm"
-              aria-pressed={layout.gaps.includes(it.id)}
-              class:on={layout.gaps.includes(it.id)}
-              aria-label={t("layout.gap", { name: t(it.key) })}
-              title={t("layout.gap", { name: t(it.key) })}
-              onclick={() => toggleGap(it.id)}><Icon name="divider" size={15} /></button
-            >
-            {#if layout.arrangement === "bar"}
-              {@const down = layout.tools.includes(it.id)}
+            {#if orderable}<span class="grip" aria-hidden="true"><Icon name="grip" size={15} /></span>{/if}
+            <Icon name={it.icon} size={16} />
+            <span class="grow">{t(it.key)}</span>
+            {#if orderable}
               <button
                 class="icon-btn sm"
-                aria-pressed={down}
-                class:on={down}
-                disabled={!layout.canFoot(it.id)}
-                aria-label={t(down ? "layout.toList" : "layout.toFoot", { name: t(it.key) })}
-                title={t(down ? "layout.toList" : "layout.toFoot", { name: t(it.key) })}
-                onclick={() => void run(layout.setFoot(it.id, !down))}><Icon name="pin" size={15} /></button
+                data-move="{it.id}:-1"
+                aria-label={t("layout.up", { name: t(it.key) })}
+                disabled={i === 0}
+                onclick={() => move(i, -1)}><Icon name="arrowUp" size={15} /></button
+              >
+              <button
+                class="icon-btn sm"
+                data-move="{it.id}:1"
+                aria-label={t("layout.down", { name: t(it.key) })}
+                disabled={i === items.length - 1}
+                onclick={() => move(i, 1)}><Icon name="arrowDown" size={15} /></button
               >
             {/if}
-          {/if}
-          <button
-            class="icon-btn sm"
-            aria-pressed={it.visible}
-            aria-label={t(it.visible ? "layout.hide" : "layout.show", { name: t(it.key) })}
-            title={it.locked ? t("layout.locked") : ""}
-            disabled={it.locked}
-            onclick={() => toggle(i)}><Icon name={it.visible ? "eye" : "eyeOff"} size={15} /></button
-          >
-        </li>
+            {#if mode === "nav"}
+              <button
+                class="icon-btn sm"
+                aria-pressed={layout.gaps.includes(it.id)}
+                class:on={layout.gaps.includes(it.id)}
+                aria-label={t("layout.gap", { name: t(it.key) })}
+                title={t("layout.gap", { name: t(it.key) })}
+                onclick={() => toggleGap(it.id)}><Icon name="divider" size={15} /></button
+              >
+              {#if layout.arrangement === "bar"}
+                {@const down = layout.tools.includes(it.id)}
+                <button
+                  class="icon-btn sm"
+                  aria-pressed={down}
+                  class:on={down}
+                  disabled={!layout.canFoot(it.id)}
+                  aria-label={t(down ? "layout.toList" : "layout.toFoot", { name: t(it.key) })}
+                  title={t(down ? "layout.toList" : "layout.toFoot", { name: t(it.key) })}
+                  onclick={() => void run(layout.setFoot(it.id, !down))}><Icon name="pin" size={15} /></button
+                >
+              {/if}
+            {/if}
+            <button
+              class="icon-btn sm"
+              aria-pressed={it.visible}
+              aria-label={t(it.visible ? "layout.hide" : "layout.show", { name: t(it.key) })}
+              title={it.locked ? t("layout.locked") : ""}
+              disabled={it.locked}
+              onclick={() => toggle(i)}><Icon name={it.visible ? "eye" : "eyeOff"} size={15} /></button
+            >
+          </li>
+        {/if}
       {/each}
     </ol>
     {#if mode === "nav"}
@@ -207,7 +239,7 @@
         checked={layout.navFavorites}
         onchange={(v) => void run(layout.setNavFavorites(v))}
       />
-    {:else if mode === "home"}
+    {:else if mode === "home" && layout.homeStyle !== "names"}
       <div class="field">
         <span class="label">{t("layout.player")}</span>
         <div class="segmented" role="group" aria-label={t("layout.player")}>
@@ -220,7 +252,7 @@
           {/each}
         </div>
       </div>
-      {#if layout.player !== "hidden"}
+      {#if layout.homeStyle === "island" && layout.player !== "hidden"}
         <div class="field">
           <span class="label">{t("layout.scene")}</span>
           <div class="segmented" role="group" aria-label={t("layout.scene")}>
@@ -267,6 +299,9 @@
       transform var(--dur-slow) var(--spring),
       border-color var(--dur) var(--ease),
       opacity var(--dur) var(--ease);
+  }
+  .list li.fixed {
+    cursor: default;
   }
   .list li:global(.reorder-over) {
     border-color: var(--c-accent);

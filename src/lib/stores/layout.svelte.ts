@@ -13,6 +13,9 @@ export type ButtonShape = (typeof BUTTON_SHAPES)[number];
 export const NAV_ARRANGEMENTS = ["look", "classic", "bar"] as const;
 export type NavArrangement = (typeof NAV_ARRANGEMENTS)[number];
 
+/** The looks of the Start page (pages/home/), the default first. */
+export const HOME_STYLES = ["view", "names", "island"] as const;
+export type HomeStyle = (typeof HOME_STYLES)[number];
 export const HOME_SCENES = ["both", "player", "island"] as const;
 export type HomeScene = (typeof HOME_SCENES)[number];
 
@@ -51,15 +54,18 @@ export interface HomeDef {
   key: string;
   icon: string;
   visible: boolean;
+  /** The looks of the page that have this part. */
+  looks: readonly HomeStyle[];
   locked?: boolean;
 }
 
 export const HOME: HomeDef[] = [
-  { id: "greeting", key: "layout.home.greeting", icon: "sparkles", visible: true },
-  { id: "play", key: "layout.home.play", icon: "play", visible: true, locked: true },
-  { id: "actions", key: "layout.home.actions", icon: "command", visible: true },
-  { id: "summary", key: "layout.home.summary", icon: "chart", visible: false },
-  { id: "recent", key: "layout.home.recent", icon: "star", visible: true },
+  { id: "greeting", key: "layout.home.greeting", icon: "sparkles", visible: true, looks: HOME_STYLES },
+  { id: "play", key: "layout.home.play", icon: "play", visible: true, locked: true, looks: HOME_STYLES },
+  { id: "news", key: "layout.home.news", icon: "chat", visible: true, looks: HOME_STYLES },
+  { id: "actions", key: "layout.home.actions", icon: "command", visible: true, looks: ["island"] },
+  { id: "summary", key: "layout.home.summary", icon: "chart", visible: false, looks: ["island"] },
+  { id: "recent", key: "layout.home.recent", icon: "star", visible: true, looks: ["view", "island"] },
 ];
 
 /** Saved order and visibility applied to the definitions; unknown ids dropped, new ones appended. */
@@ -111,6 +117,7 @@ const CHOICES = {
   buttonShape: { values: BUTTON_SHAPES, fallback: "look" },
   cardStyle: { values: ["soft", "block"], fallback: "soft" },
   effects: { values: ["theme", "on", "off"], fallback: "theme" },
+  homeStyle: { values: HOME_STYLES, fallback: "view" },
   homeScene: { values: HOME_SCENES, fallback: "both" },
   homePlayer: { values: ["right", "left", "hidden"], fallback: "right" },
 } as const;
@@ -203,6 +210,10 @@ class Layout {
     return this.effectsPref === "theme" ? themes.active.motion.effects : this.effectsPref === "on";
   }
 
+  /** How the Start page looks. */
+  get homeStyle(): HomeStyle {
+    return this.choice("homeStyle");
+  }
   /** What the home scene shows: the player on the island, the player alone or the island alone. */
   get homeScene(): HomeScene {
     return this.choice("homeScene");
@@ -327,6 +338,9 @@ class Layout {
   setEffects(v: "theme" | "on" | "off") {
     return this.setChoice("effects", v);
   }
+  setHomeStyle(v: HomeStyle) {
+    return this.setChoice("homeStyle", v);
+  }
   setHomeScene(v: HomeScene) {
     return this.setChoice("homeScene", v);
   }
@@ -357,7 +371,7 @@ class Layout {
     });
   }
   resetHome() {
-    return this.save({ home: [], homePlayer: "right", homeScene: "both" });
+    return this.save({ home: [], homeStyle: "view", homePlayer: "right", homeScene: "both" });
   }
 }
 

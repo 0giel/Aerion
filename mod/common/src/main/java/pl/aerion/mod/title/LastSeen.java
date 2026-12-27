@@ -1,7 +1,5 @@
 package pl.aerion.mod.title;
 
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -19,14 +17,17 @@ import pl.aerion.mod.MenuShots;
 import pl.aerion.mod.platform.Game;
 
 /**
- * How a world or server looked when it was last played, for its card on the title screen: a small clean
- * picture (no HUD or hand) taken as the pause menu opens, when nobody notices the moment it takes. Kept in
- * {@code aerion-backgrounds/last}, one for each place.
+ * How a world or server looked when it was last played: a clean picture (no HUD or hand) taken as the pause
+ * menu opens, when nobody notices the moment it takes. Kept in {@code aerion-backgrounds/last}, one for each
+ * place. The title screen shows it on the place's card, and the launcher's Start page over its whole window
+ * (places.rs finds it by the same name).
  */
 public final class LastSeen {
 	private LastSeen() {}
 
-	private static final int W = 800, H = 500, KEEP = 30;
+	/** The longest side in pixels: sharp enough over a whole window, about 300 KB. */
+	private static final int SIDE = 1600;
+	private static final int KEEP = 30;
 	private static final long AGAIN_MS = 60_000;
 	/** Mean brightness, of 255, under which a picture is not kept. */
 	private static final int DARK = 32;
@@ -46,7 +47,7 @@ public final class LastSeen {
 	/** The pause menu opens: the next picture of the world drawn behind it is kept. */
 	public static void paused() {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null || mc.player == null || TitleMenu.layout().equals("classic")) return;
+		if (mc.level == null || mc.player == null) return;
 		Path file = here(mc);
 		if (file == null) return;
 		long now = System.currentTimeMillis();
@@ -84,16 +85,9 @@ public final class LastSeen {
 			try {
 				BufferedImage full = new BufferedImage(f.width(), f.height(), BufferedImage.TYPE_INT_RGB);
 				full.setRGB(0, 0, f.width(), f.height(), f.argb(), 0, f.width());
-				double k = Math.max((double) W / f.width(), (double) H / f.height());
-				int dw = (int) Math.ceil(f.width() * k), dh = (int) Math.ceil(f.height() * k);
-				BufferedImage out = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
-				Graphics2D g = out.createGraphics();
-				g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-				g.drawImage(full, (W - dw) / 2, (H - dh) / 2, dw, dh, null);
-				g.dispose();
 				Files.createDirectories(file.getParent());
 				Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-				ImageIO.write(out, "jpg", tmp.toFile());
+				ImageIO.write(Shrink.within(full, SIDE), "jpg", tmp.toFile());
 				Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 				prune(file.getParent());
 			} catch (Exception e) {

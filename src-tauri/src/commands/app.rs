@@ -300,13 +300,22 @@ pub async fn play_stats(state: State<'_, AppState>) -> CmdResult<launcher_core::
 pub async fn play_history(
     state: State<'_, AppState>,
 ) -> CmdResult<Vec<launcher_core::history::PlayEntry>> {
-    let mut dirs = Vec::new();
-    for i in state.instances.list().await {
-        if let Ok(g) = state.instances.game_dir_of(&i) {
-            dirs.push((i.id.clone(), g));
-        }
-    }
+    let dirs = state.instances.game_dirs().await;
     Ok(launcher_core::history::load(&state.paths, &dirs).await)
+}
+
+/// The last worlds and servers of all instances, with pictures, for the Start page.
+#[tauri::command]
+#[specta::specta]
+pub async fn start_page(state: State<'_, AppState>) -> CmdResult<launcher_core::places::StartPage> {
+    /// As many as the page shows.
+    const PLACES: usize = 8;
+    let dirs = state.instances.game_dirs().await;
+    let plays = launcher_core::history::load(&state.paths, &dirs).await;
+    Ok(launcher_core::util::blocking(move || {
+        Ok(launcher_core::places::start_page(&dirs, &plays, PLACES))
+    })
+    .await?)
 }
 
 /// Live resource use of the computer, Aerion and running games (performance page).

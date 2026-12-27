@@ -27,6 +27,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `auth/` | Microsoft → Xbox → XSTS → Minecraft sign-in |
 | `accounts.rs` | Accounts; tokens only in the OS keyring |
 | `instances/` | Instances, launch planning, worlds and backups, screenshots, schematics |
+| `places.rs` | What the Start page offers: the worlds and servers played last in all instances, and which picture stands for each |
 | `loaders/` | Fabric, Quilt, Forge, NeoForge |
 | `mods/` | Modrinth, CurseForge, resolver, health check, replacements |
 | `modpacks/` | mrpack, CurseForge zip, native archive |
@@ -43,7 +44,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `src/tasks.rs` | Background tasks and their progress |
 | `src/quit.rs` | Closing the launcher: asks while something runs, puts a downloaded update in place |
 | `src/games.rs` | Running games: supervision, logs, crash analysis |
-| `src/protocols.rs` | `img://` image proxy and `themeasset://` |
+| `src/protocols.rs` | `img://` image proxy, `localimg://` (pictures of instances, worlds and servers, also made smaller) and `themeasset://` |
 | `src/themes.rs` | User theme files and their watcher |
 | `src/content_watch.rs` | Background mod update checks |
 | `src/platform.rs` | Per-system workarounds |
@@ -65,6 +66,9 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/stores/` | Global state, router, toasts, dashboards |
 | `lib/components/` | Shared components |
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
+| `lib/pages/Home.svelte` | The Start page: only picks one of its looks |
+| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`Backdrop`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
+| `lib/pages/home/start.svelte.ts`, `targets.ts` | What Start can start (places, instances), what is chosen and its picture |
 | `lib/pages/instance/InstanceBrowser.svelte`, `InstancePanel.svelte`, `InstanceRail.svelte` | The instances list, the chosen instance beside it, the left column of an instance's page |
 | `lib/components/PageHost.svelte` | Loads the open page; says so and offers a retry when it breaks |
 | `lib/quitQuestion.ts` | "Close the launcher?" while something still runs |
@@ -92,7 +96,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../title/TitleMenu.java` | Title screen layouts: finds the game's buttons, moves them, adds what was played last |
 | `common/.../title/CardsLayout.java`, `CenterLayout.java` | The two layouts: where everything stands |
 | `common/.../title/TitleParts.java` | How the cards, "Continue" and the buttons with icons are drawn |
-| `common/.../title/LastSeen.java`, `CardPictures.java` | Pictures of worlds and servers taken at the pause menu, and made into cards |
+| `common/.../title/LastSeen.java`, `CardPictures.java` | Pictures of worlds and servers taken at the pause menu, and made into cards; `Shrink.java` makes big pictures small |
 | `common/.../title/RecentPlay.java` | Worlds and servers played last, and going back to one |
 | `common/.../title/TitleHead.java` | Where the logo and splash go when not in the middle |
 | `common/.../hud/MenuColors.java` | The Aerion menu's colours in the picked look, also for what is drawn outside the menu |

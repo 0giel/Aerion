@@ -320,9 +320,23 @@ pub fn theme_asset<R: Runtime>(
 /// A request path of the `localimg` scheme.
 #[derive(Debug, PartialEq)]
 enum LocalImg {
-    InstanceIcon { id: String, file: String },
-    Screenshot { id: String, name: String },
-    WorldIcon { id: String, folder: String },
+    InstanceIcon {
+        id: String,
+        file: String,
+    },
+    Screenshot {
+        id: String,
+        name: String,
+    },
+    WorldIcon {
+        id: String,
+        folder: String,
+    },
+    /// A picture for the Start page (`launcher_core::places::View`).
+    View {
+        id: String,
+        name: String,
+    },
     Skin(String),
     Texture(String),
 }
@@ -330,12 +344,12 @@ enum LocalImg {
 fn parse_local_img(path: &str) -> Option<LocalImg> {
     let mut parts = path.trim_start_matches('/').split('/');
     let img = match (parts.next()?, parts.next()?, parts.next()) {
-        ("instance", id, Some(kind @ ("screenshots" | "world"))) => {
+        ("instance", id, Some(kind @ ("screenshots" | "world" | "view"))) => {
             let (id, item) = (percent_decode(id), percent_decode(parts.next()?));
-            if kind == "world" {
-                LocalImg::WorldIcon { id, folder: item }
-            } else {
-                LocalImg::Screenshot { id, name: item }
+            match kind {
+                "world" => LocalImg::WorldIcon { id, folder: item },
+                "view" => LocalImg::View { id, name: item },
+                _ => LocalImg::Screenshot { id, name: item },
             }
         }
         ("instance", id, Some(file)) => LocalImg::InstanceIcon {
@@ -357,15 +371,17 @@ pub fn local_img<R: Runtime>(
     let app = ctx.app_handle().clone();
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>();
-        // `?thumb=1` on a screenshot: a small copy for galleries (made once, kept in the cache).
+        // `?thumb=1` on a screenshot or a view: a small copy for galleries and cards (made once,
+        // kept in the cache). A view is never sent bigger than the window needs.
         let thumb = request
             .uri()
             .query()
             .is_some_and(|q| q.split('&').any(|p| p == "thumb=1"));
-        let shot = matches!(
-            parse_local_img(request.uri().path()),
-            Some(LocalImg::Screenshot { .. })
-        );
+        let side = match parse_local_img(request.uri().path()) {
+            Some(LocalImg::Screenshot { .. } | LocalImg::View { .. }) if thumb => Some(THUMB),
+            Some(LocalImg::View { .. }) => Some(VIEW),
+            _ => None,
+        };
         let file = match parse_local_img(request.uri().path()) {
             // An instance folder serves its icon and its banner.
             Some(LocalImg::InstanceIcon { id, file }) => {
@@ -380,6 +396,13 @@ pub fn local_img<R: Runtime>(
                 .instances
                 .game_dir(&id)
                 .and_then(|g| launcher_core::instances::screenshots::path(&g, &name)),
+            Some(LocalImg::View { id, name }) => {
+                let game = state.instances.game_dir(&id);
+                match game.map(|g| launcher_core::places::view_file(&g, &name)) {
+                    Ok(Some(path)) => Ok(path),
+                    _ => return responder.respond(empty(StatusCode::NOT_FOUND)),
+                }
+            }
             Some(LocalImg::WorldIcon { id, folder }) => {
                 if folder.contains(['/', '\\']) || folder.starts_with('.') {
                     return responder.respond(empty(StatusCode::BAD_REQUEST));
@@ -412,8 +435,8 @@ pub fn local_img<R: Runtime>(
         let Ok(path) = file else {
             return responder.respond(empty(StatusCode::BAD_REQUEST));
         };
-        if thumb && shot {
-            return match screenshot_thumb(state.paths.image_cache_dir(), path).await {
+        if let Some(side) = side {
+            return match smaller_copy(state.paths.image_cache_dir(), path, side).await {
                 Some(data) => responder.respond(
                     Response::builder()
                         .status(StatusCode::OK)
@@ -442,14 +465,18 @@ pub fn local_img<R: Runtime>(
     });
 }
 
-/// Widest side of a screenshot's gallery copy, in pixels.
+/// Widest side of a picture's copy for a gallery or a card, in pixels.
 const THUMB: u32 = 480;
+/// Widest side of a picture that fills the window (a 4K screenshot would take 33 MB decoded).
+const VIEW: u32 = 1920;
 
-/// A screenshot's small JPEG copy, from the image cache or made now (keyed by the file's path,
-/// time and size, so a changed file gets a new one; the cache trimming removes old ones).
-async fn screenshot_thumb(
+/// A picture's JPEG copy no bigger than `side`, from the image cache or made now (keyed by the
+/// file's path, time and size, so a changed file gets a new one; the cache trimming removes old
+/// ones).
+async fn smaller_copy(
     cache_dir: std::path::PathBuf,
     path: std::path::PathBuf,
+    side: u32,
 ) -> Option<Vec<u8>> {
     let meta = tokio::fs::metadata(&path).await.ok()?;
     let stamp = meta
@@ -459,7 +486,7 @@ async fn screenshot_thumb(
         .ok()?
         .as_millis();
     let key = format!(
-        "shot-{}",
+        "shot-{side}-{}",
         sha1_hex(format!("{}|{stamp}|{}", path.display(), meta.len()).as_bytes())
     );
     let cached = cache_dir.join(&key);
@@ -467,7 +494,7 @@ async fn screenshot_thumb(
         return Some(data);
     }
     let data = tokio::fs::read(&path).await.ok()?;
-    let small = tokio::task::spawn_blocking(move || thumb_jpeg(&data))
+    let small = tokio::task::spawn_blocking(move || jpeg_within(&data, side))
         .await
         .ok()??;
     let _ = tokio::fs::create_dir_all(&cache_dir).await;
@@ -475,7 +502,8 @@ async fn screenshot_thumb(
     Some(small)
 }
 
-fn thumb_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
+/// Never made bigger than it is.
+fn jpeg_within(bytes: &[u8], side: u32) -> Option<Vec<u8>> {
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
@@ -484,7 +512,13 @@ fn thumb_jpeg(bytes: &[u8]) -> Option<Vec<u8>> {
     limits.max_image_height = Some(16384);
     limits.max_alloc = Some(512 * 1024 * 1024);
     reader.limits(limits);
-    let small = reader.decode().ok()?.thumbnail(THUMB, THUMB).into_rgb8();
+    let full = reader.decode().ok()?;
+    let small = if full.width().max(full.height()) > side {
+        full.thumbnail(side, side)
+    } else {
+        full
+    }
+    .into_rgb8();
     let mut out = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82)
         .encode_image(&small)
@@ -624,6 +658,13 @@ mod tests {
             Some(LocalImg::Screenshot {
                 id: "A".into(),
                 name: "shot 1.png".into()
+            })
+        );
+        assert_eq!(
+            parse_local_img("/instance/A/view/shot%3Aa.png"),
+            Some(LocalImg::View {
+                id: "A".into(),
+                name: "shot:a.png".into()
             })
         );
         assert_eq!(parse_local_img("/instance/a/b/c"), None);

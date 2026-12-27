@@ -198,6 +198,37 @@ const pl: Dict = {
     running: "Uruchomiona",
     signInHint: "Zaloguj się kontem Microsoft, aby grać",
     noPlayYet: "Jeszcze nie grano",
+    continue: "Graj dalej",
+    otherInstance: "Inna instancja",
+    worldIn: "Świat w {name}",
+    serverIn: "Serwer w {name}",
+    news: {
+      updates: {
+        one: "{n} aktualizacja modów",
+        few: "{n} aktualizacje modów",
+        many: "{n} aktualizacji modów",
+        other: "{n} aktualizacji modów",
+      },
+      messages: {
+        one: "{n} nowa wiadomość",
+        few: "{n} nowe wiadomości",
+        many: "{n} nowych wiadomości",
+        other: "{n} nowej wiadomości",
+      },
+      invites: {
+        one: "Zaproszenie do znajomych",
+        few: "{n} zaproszenia do znajomych",
+        many: "{n} zaproszeń do znajomych",
+        other: "{n} zaproszenia do znajomych",
+      },
+    },
+    names: {
+      recent: "Ostatnio grane",
+      instances: "Instancje",
+      choose: "wybierz",
+      play: "graj",
+      switch: "zmień listę",
+    },
     actions: {
       newInstance: "Nowa instancja",
       mods: "Przeglądaj mody",
@@ -2480,6 +2511,13 @@ const pl: Dict = {
   },
   layout: {
     navTitle: "Dostosuj menu",
+    style: "Wygląd",
+    styles: { view: "Widok ze świata", names: "Duże nazwy", island: "Wyspa" },
+    styleHints: {
+      view: "Zdjęcie z ostatniego świata na całe okno, a pod nim karty następnych.",
+      names: "Same nazwy światów. Wybierasz strzałkami, kółkiem myszy albo kliknięciem.",
+      island: "Twoja postać na wyspie, obok ostatnie instancje.",
+    },
     homeTitle: "Dostosuj ekran główny",
     hint: "Ustaw kolejność strzałkami, a oczkiem pokaż lub ukryj pozycję. Zmiany działają od razu.",
     up: "Przesuń {name} w górę",
@@ -2507,6 +2545,7 @@ const pl: Dict = {
       play: "Przycisk Graj",
       actions: "Szybkie akcje",
       summary: "Podsumowanie",
+      news: "Nowości i wiadomości",
       recent: "Ulubione i ostatnie",
     },
   },
@@ -2562,7 +2601,7 @@ const pl: Dict = {
     start: "Pokaż",
     finish: "Gotowe",
     welcome: { title: "Krótki przewodnik", text: "Pokażemy w minutę, gdzie co jest. Możesz go pominąć." },
-    play: { title: "Graj", text: "Uruchamia ostatnią instancję. Strzałka obok wybiera inną." },
+    play: { title: "Graj", text: "Uruchamia to, w co grasz ostatnio. Obok wybierzesz coś innego." },
     instances: {
       title: "Instancje",
       text: "Osobne zestawy gry z własnymi modami i światami. W instancji skopiujesz ustawienia z innej i znajdziesz mod, który psuje grę.",

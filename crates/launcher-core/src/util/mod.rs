@@ -26,6 +26,14 @@ pub fn now_millis() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 
+/// Java's `UUID.nameUUIDFromBytes`: the same bytes always give the same id.
+pub fn java_uuid(name: &[u8]) -> uuid::Uuid {
+    use md5::Digest;
+    let mut bytes = [0u8; 16];
+    bytes.copy_from_slice(&md5::Md5::digest(name));
+    uuid::Builder::from_md5_bytes(bytes).into_uuid()
+}
+
 /// UNIX seconds of a file time (0 before 1970).
 pub fn unix_secs(t: std::time::SystemTime) -> i64 {
     t.duration_since(std::time::UNIX_EPOCH)

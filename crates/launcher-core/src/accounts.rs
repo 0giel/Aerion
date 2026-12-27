@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use md5::Digest;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
@@ -202,11 +201,7 @@ struct CachedToken {
 
 /// `UUID.nameUUIDFromBytes("OfflinePlayer:" + name)` — what servers in offline mode expect.
 fn offline_uuid(name: &str) -> String {
-    let digest = md5::Md5::digest(format!("OfflinePlayer:{name}").as_bytes());
-    let mut bytes = [0u8; 16];
-    bytes.copy_from_slice(&digest);
-    uuid::Builder::from_md5_bytes(bytes)
-        .into_uuid()
+    crate::util::java_uuid(format!("OfflinePlayer:{name}").as_bytes())
         .simple()
         .to_string()
 }

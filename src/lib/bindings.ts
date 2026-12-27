@@ -61,6 +61,8 @@ export const commands = {
 	playStats: () => __TAURI_INVOKE<Stats_Serialize>("play_stats"),
 	/**  Every game played (start, length, servers), for the statistics' badges and charts. */
 	playHistory: () => __TAURI_INVOKE<PlayEntry[]>("play_history"),
+	/**  The last worlds and servers of all instances, with pictures, for the Start page. */
+	startPage: () => __TAURI_INVOKE<StartPage_Serialize>("start_page"),
 	/**  Live resource use of the computer, Aerion and running games (performance page). */
 	perfSnapshot: () => __TAURI_INVOKE<PerfSnapshot_Serialize>("perf_snapshot"),
 	listGameVersions: () => __TAURI_INVOKE<GameVersions>("list_game_versions"),
@@ -2337,6 +2339,11 @@ export type LayoutPrefs_Deserialize = {
 	 */
 	navArrangement?: string,
 	/**
+	 *  How the home screen looks: `view` (the last world's picture over the whole window; the
+	 *  default), `names` (only big names, chosen with the arrow keys) or `island`.
+	 */
+	homeStyle?: string,
+	/**
 	 *  What the home screen's scene shows: `both` (the player on the island; the default),
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
@@ -2414,6 +2421,11 @@ export type LayoutPrefs_Serialize = {
 	 *  menu, the others the bar; the default), `classic` (side panel or slots) or `bar` (tabs).
 	 */
 	navArrangement: string,
+	/**
+	 *  How the home screen looks: `view` (the last world's picture over the whole window; the
+	 *  default), `names` (only big names, chosen with the arrow keys) or `island`.
+	 */
+	homeStyle: string,
 	/**
 	 *  What the home screen's scene shows: `both` (the player on the island; the default),
 	 *  `player` (the player alone) or `island` (the island alone).
@@ -2710,6 +2722,34 @@ export type Person_Serialize = {
 	uuid: string,
 	/**  `None` for an invite to someone who hasn't used the chat yet. */
 	name: string | null,
+};
+
+export type Place = Place_Serialize | Place_Deserialize;
+
+export type PlaceKind = "world" | "server";
+
+export type Place_Deserialize = {
+	instanceId: string,
+	kind: PlaceKind,
+	/**  A world's folder or a server's address. */
+	key: string,
+	name: string,
+	/**  Unix seconds. */
+	lastPlayed: number,
+	/**  How it looked last, taken by the Aerion mod. */
+	view?: View | null,
+};
+
+export type Place_Serialize = {
+	instanceId: string,
+	kind: PlaceKind,
+	/**  A world's folder or a server's address. */
+	key: string,
+	name: string,
+	/**  Unix seconds. */
+	lastPlayed: number,
+	/**  How it looked last, taken by the Aerion mod. */
+	view: View | null,
 };
 
 export type PlannedFile = PlannedFile_Serialize | PlannedFile_Deserialize;
@@ -3392,6 +3432,25 @@ export type Skin_Serialize = {
 
 export type SortOrder = "relevance" | "downloads" | "updated" | "newest";
 
+/**  What the Start page shows. */
+export type StartPage = StartPage_Serialize | StartPage_Deserialize;
+
+/**  What the Start page shows. */
+export type StartPage_Deserialize = {
+	/**  The newest first. */
+	places: Place_Deserialize[],
+	/**  By instance: a picture for places without their own. */
+	views: { [key in string]: View },
+};
+
+/**  What the Start page shows. */
+export type StartPage_Serialize = {
+	/**  The newest first. */
+	places: Place_Serialize[],
+	/**  By instance: a picture for places without their own. */
+	views: { [key in string]: View },
+};
+
 /**  A damaged file found at startup. */
 export type StartupIssue = StartupIssue_Serialize | StartupIssue_Deserialize;
 
@@ -3663,6 +3722,14 @@ export type VideoChange_Serialize = {
 	simulationDistance: number | null,
 	/**  No frame limit and no VSync. */
 	uncap: boolean,
+};
+
+/**  A picture of a place or an instance; [`view_file`] says where it is. */
+export type View = {
+	/**  `seen:`, `picture:`, `panorama:` or `shot:` and a file's name. */
+	name: string,
+	/**  When it was made (Unix seconds): the same name may get another picture. */
+	made: number,
 };
 
 /**  One widget on a dashboard: a 12-column grid, `x`/`w` in columns, `y`/`h` in rows. */

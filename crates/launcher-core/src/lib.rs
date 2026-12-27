@@ -25,6 +25,7 @@ pub mod mojang;
 pub mod net;
 pub mod paths;
 pub mod perf;
+pub mod places;
 pub mod progress;
 pub mod rescue;
 pub mod sessions;

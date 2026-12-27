@@ -199,6 +199,22 @@ const de: Dict = {
     running: "Läuft",
     signInHint: "Melde dich mit einem Microsoft-Konto an, um zu spielen",
     noPlayYet: "Noch nicht gespielt",
+    continue: "Weiterspielen",
+    otherInstance: "Andere Instanz",
+    worldIn: "Welt in {name}",
+    serverIn: "Server in {name}",
+    news: {
+      updates: { one: "{n} Mod-Update", other: "{n} Mod-Updates" },
+      messages: { one: "{n} neue Nachricht", other: "{n} neue Nachrichten" },
+      invites: { one: "Freundschaftsanfrage", other: "{n} Freundschaftsanfragen" },
+    },
+    names: {
+      recent: "Zuletzt gespielt",
+      instances: "Instanzen",
+      choose: "wählen",
+      play: "spielen",
+      switch: "Liste wechseln",
+    },
     actions: {
       newInstance: "Neue Instanz",
       mods: "Mods durchsuchen",
@@ -2535,6 +2551,13 @@ const de: Dict = {
   },
   layout: {
     navTitle: "Menü anpassen",
+    style: "Aussehen",
+    styles: { view: "Blick in die Welt", names: "Große Namen", island: "Insel" },
+    styleHints: {
+      view: "Ein Bild der letzten Welt im ganzen Fenster, darunter Karten der nächsten.",
+      names: "Nur die Namen deiner Welten. Auswahl mit Pfeiltasten, Mausrad oder Klick.",
+      island: "Deine Figur auf der Insel, daneben die letzten Instanzen.",
+    },
     homeTitle: "Startbildschirm anpassen",
     hint: "Ordne Einträge mit den Pfeilen und zeige oder verstecke sie mit dem Auge. Änderungen gelten sofort.",
     up: "{name} nach oben",
@@ -2570,6 +2593,7 @@ const de: Dict = {
       play: "Spielen-Knopf",
       actions: "Schnellaktionen",
       summary: "Übersicht",
+      news: "Neuigkeiten und Nachrichten",
       recent: "Favoriten & zuletzt",
     },
   },
@@ -2623,7 +2647,10 @@ const de: Dict = {
       title: "Ein kurzer Rundgang",
       text: "In einer Minute zeigen wir, wo was ist. Du kannst ihn überspringen.",
     },
-    play: { title: "Spielen", text: "Startet deine letzte Instanz. Der Pfeil daneben wählt eine andere." },
+    play: {
+      title: "Spielen",
+      text: "Startet, was du zuletzt gespielt hast. Daneben wählst du etwas anderes.",
+    },
     instances: {
       title: "Instanzen",
       text: "Eigene Spiel-Setups mit eigenen Mods und Welten. In einer Instanz kopierst du Einstellungen aus einer anderen und findest den Mod, der das Spiel kaputt macht.",

@@ -184,6 +184,22 @@ const en = {
     running: "Running",
     signInHint: "Sign in with a Microsoft account to play",
     noPlayYet: "Not played yet",
+    continue: "Continue",
+    otherInstance: "Another instance",
+    worldIn: "World in {name}",
+    serverIn: "Server in {name}",
+    news: {
+      updates: { one: "{n} mod update", other: "{n} mod updates" },
+      messages: { one: "{n} new message", other: "{n} new messages" },
+      invites: { one: "Friend invitation", other: "{n} friend invitations" },
+    },
+    names: {
+      recent: "Last played",
+      instances: "Instances",
+      choose: "choose",
+      play: "play",
+      switch: "switch lists",
+    },
     actions: {
       newInstance: "New instance",
       mods: "Browse mods",
@@ -2393,6 +2409,13 @@ const en = {
   },
   layout: {
     navTitle: "Customize menu",
+    style: "Look",
+    styles: { view: "World view", names: "Big names", island: "Island" },
+    styleHints: {
+      view: "A picture of the last world over the whole window, with cards of the next ones below.",
+      names: "Only the names of your worlds. Choose with the arrow keys, the wheel or a click.",
+      island: "Your player on the island, beside the last instances.",
+    },
     homeTitle: "Customize home screen",
     hint: "Arrange items with the arrows and show or hide them with the eye. Changes apply right away.",
     up: "Move {name} up",
@@ -2420,6 +2443,7 @@ const en = {
       play: "Play button",
       actions: "Quick actions",
       summary: "Summary",
+      news: "News and messages",
       recent: "Favourites & recent",
     },
   },
@@ -2470,7 +2494,7 @@ const en = {
     start: "Show me",
     finish: "Done",
     welcome: { title: "A short tour", text: "A minute to show where things are. You can skip it." },
-    play: { title: "Play", text: "Starts your last instance. The arrow next to it picks another one." },
+    play: { title: "Play", text: "Starts what you played last. Pick something else right beside it." },
     instances: {
       title: "Instances",
       text: "Separate game setups with their own mods and worlds. Inside one you can copy settings from another and find the mod that breaks the game.",

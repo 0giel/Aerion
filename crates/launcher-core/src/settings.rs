@@ -97,6 +97,9 @@ pub struct LayoutPrefs {
     /// How the menu is laid out, apart from its look: `look` (the classic look gives the classic
     /// menu, the others the bar; the default), `classic` (side panel or slots) or `bar` (tabs).
     pub nav_arrangement: String,
+    /// How the home screen looks: `view` (the last world's picture over the whole window; the
+    /// default), `names` (only big names, chosen with the arrow keys) or `island`.
+    pub home_style: String,
     /// What the home screen's scene shows: `both` (the player on the island; the default),
     /// `player` (the player alone) or `island` (the island alone).
     pub home_scene: String,
@@ -131,6 +134,7 @@ impl Default for LayoutPrefs {
             card_style: "soft".into(),
             button_shape: "look".into(),
             nav_arrangement: "look".into(),
+            home_style: "view".into(),
             home_scene: "both".into(),
             bg_parallax: true,
             system_title_bar: false,

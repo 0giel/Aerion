@@ -706,12 +706,7 @@ async fn record_history(
     if secs < 60 {
         return;
     }
-    let mut dirs = Vec::new();
-    for i in state.instances.list().await {
-        if let Ok(g) = state.instances.game_dir_of(&i) {
-            dirs.push((i.id.clone(), g));
-        }
-    }
+    let dirs = state.instances.game_dirs().await;
     let entry = launcher_core::history::PlayEntry {
         instance_id: id.to_owned(),
         start,

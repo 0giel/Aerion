@@ -345,6 +345,14 @@ impl InstanceManager {
         out
     }
 
+    /// Every instance's id and game folder.
+    pub async fn game_dirs(&self) -> Vec<(String, PathBuf)> {
+        let list = self.list().await;
+        list.into_iter()
+            .filter_map(|i| Some((i.id.clone(), self.game_dir_of(&i).ok()?)))
+            .collect()
+    }
+
     pub async fn get(&self, id: &str) -> Result<Instance> {
         let dir = self.dir(id)?;
         let mut inst: Instance = read_json(dir.join(FILE))

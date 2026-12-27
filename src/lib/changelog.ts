@@ -13,6 +13,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.23.0",
     notes: {
       pl: [
+        "Nowa strona Start: zdjęcie z Twojego ostatniego świata na całe okno, a „Graj dalej” wchodzi od razu na ten świat lub serwer.",
+        "Start ma trzy wyglądy: „Widok ze świata”, „Duże nazwy” (obsłużysz go strzałkami i Enterem) i „Wyspa”. Zmienisz je suwakami w prawym górnym rogu.",
+        "Zdjęcia świata robi mod Aerion, gdy otwierasz menu pauzy. Są teraz dwa razy większe.",
         "Minecraft 26.4.1: mod Aerion działa na nim od razu.",
         "Jeden wygląd stron: „Wyspy”. Układy „Klasyczny” i „Lista” zniknęły.",
         "Ikonę instancji zmienisz teraz w jej menu „⋯” → „Zmień ikonę”.",
@@ -31,6 +34,9 @@ export const CHANGELOG: ChangelogEntry[] = [
         "Poprawka: nieudaną aktualizację launchera można spróbować zainstalować jeszcze raz.",
       ],
       en: [
+        "A new Start page: a picture from your last world over the whole window, and Continue takes you right into that world or server.",
+        "Start has three looks: World view, Big names (made for the arrow keys and Enter) and Island. Switch them with the sliders in the top right corner.",
+        "The Aerion mod takes the world's picture when you open the pause menu. It is twice as big now.",
         "Minecraft 26.4.1: the Aerion mod runs on it right away.",
         "One look for the pages: Islands. The Classic and List layouts are gone.",
         "An instance's icon is now changed in its “⋯” menu → Change icon.",

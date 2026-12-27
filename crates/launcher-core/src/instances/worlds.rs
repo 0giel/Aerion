@@ -139,38 +139,14 @@ pub fn count(game_dir: &Path) -> u32 {
 }
 
 pub fn list_worlds(game_dir: &Path) -> Vec<WorldInfo> {
-    let mut out: Vec<WorldInfo> = std::fs::read_dir(game_dir.join("saves"))
+    let mut out: Vec<WorldInfo> = folders(game_dir)
         .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| {
-            let path = e.path();
-            let folder = e.file_name().to_string_lossy().into_owned();
-            // A restore still being unpacked (see `restore`).
-            if folder.starts_with('.') {
-                return None;
-            }
-            let level = path.join("level.dat");
-            let meta = level.metadata().ok()?;
-            let data = std::fs::read(&level).ok();
-            let tag = data.as_deref().and_then(|d| nbt::read_gzip(d).ok());
-            let data_tag = tag.as_ref().and_then(|t| t.get("Data"));
-            let name = data_tag
-                .and_then(|d| d.get("LevelName"))
-                .and_then(nbt::Tag::as_str)
-                .filter(|s| !s.trim().is_empty())
-                .map(str::to_owned)
-                .unwrap_or_else(|| folder.clone());
-            let last_played = data_tag
-                .and_then(|d| d.get("LastPlayed"))
-                .and_then(nbt::Tag::as_i64)
-                .map(|ms| ms / 1000)
-                .or_else(|| meta.modified().ok().map(crate::util::unix_secs))
-                .unwrap_or(0);
+        .filter_map(|path| {
+            let Level { name, last_played } = level(&path)?;
             Some(WorldInfo {
                 has_icon: path.join("icon.png").is_file(),
                 size_bytes: crate::util::fs::dir_size_sync(&path),
-                folder,
+                folder: path.file_name()?.to_string_lossy().into_owned(),
                 name,
                 last_played,
             })
@@ -178,6 +154,48 @@ pub fn list_worlds(game_dir: &Path) -> Vec<WorldInfo> {
         .collect();
     out.sort_by_key(|w| std::cmp::Reverse(w.last_played));
     out
+}
+
+/// The folders in `saves/`, without a restore still being unpacked (see `restore`).
+pub(crate) fn folders(game_dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(game_dir.join("saves"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
+        .map(|e| e.path())
+        .collect()
+}
+
+/// What a world's `level.dat` says about it.
+pub(crate) struct Level {
+    /// `LevelName`, or the folder's name.
+    pub name: String,
+    /// Unix seconds.
+    pub last_played: i64,
+}
+
+/// `None`: no world in this folder. A damaged `level.dat` still counts, by its file.
+pub(crate) fn level(world: &Path) -> Option<Level> {
+    let file = world.join("level.dat");
+    let meta = file.metadata().ok()?;
+    let tag = std::fs::read(&file)
+        .ok()
+        .and_then(|d| nbt::read_gzip(&d).ok());
+    let data = tag.as_ref().and_then(|t| t.get("Data"));
+    let name = data
+        .and_then(|d| d.get("LevelName"))
+        .and_then(nbt::Tag::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_owned)
+        .or_else(|| Some(world.file_name()?.to_string_lossy().into_owned()))?;
+    let last_played = data
+        .and_then(|d| d.get("LastPlayed"))
+        .and_then(nbt::Tag::as_i64)
+        .map(|ms| ms / 1000)
+        .or_else(|| meta.modified().ok().map(crate::util::unix_secs))
+        .unwrap_or(0);
+    Some(Level { name, last_played })
 }
 
 fn parse_backup(path: &Path) -> Option<WorldBackup> {

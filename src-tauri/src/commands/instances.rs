@@ -438,12 +438,7 @@ pub async fn clean_instance(state: State<'_, AppState>, id: String) -> CmdResult
     }
     let game = state.instances.game_dir(&id)?;
     // Old logs hold the games played before the play history existed: keep them there first.
-    let mut dirs = Vec::new();
-    for i in state.instances.list().await {
-        if let Ok(g) = state.instances.game_dir_of(&i) {
-            dirs.push((i.id.clone(), g));
-        }
-    }
+    let dirs = state.instances.game_dirs().await;
     launcher_core::history::load(&state.paths, &dirs).await;
     Ok(launcher_core::util::blocking(move || {
         let junk = launcher_core::storage::instance_junk(&game);
