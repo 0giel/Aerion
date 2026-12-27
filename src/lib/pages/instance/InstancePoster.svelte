@@ -110,7 +110,7 @@
 
 <style>
   .poster {
-    --pad: clamp(0.9rem, 3.2vh, 1.8rem);
+    --edge: clamp(0.9rem, 3.2vh, 1.8rem);
     --play-h: clamp(2.8rem, 6.4vh, 4.4rem);
     --play-fs: clamp(1.05rem, 2.2vh, 1.5rem);
     --island-top: 6%;
@@ -181,7 +181,7 @@
   }
   .foot {
     position: absolute;
-    inset: auto var(--pad) var(--pad);
+    inset: auto var(--edge) var(--edge);
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
