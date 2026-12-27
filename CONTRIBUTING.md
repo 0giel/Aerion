@@ -10,8 +10,8 @@ Features (start here): `docs/FEATURES.md` · plan: `docs/PLAN.md` · decisions: 
 |------|---------|
 | Install JS deps | `pnpm install` |
 | Run the app (dev, hot reload) | `pnpm tauri dev` |
-| Release (usual way) | push a tag `v<version>` (= `src-tauri/tauri.conf.json` version): `.github/workflows/release.yml` builds Linux + Windows, signs, opens a DRAFT release with `latest.json`; publish it by hand. Needs repo secrets `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `LAUNCHER_MSA_CLIENT_ID` |
-| Mod update (usual way) | raise `version=` in `mod/gradle.properties`, commit, push a tag `mod-v<version>`: `.github/workflows/release-mod.yml` builds, signs, publishes a non-latest release and commits `data/mod-latest.json` to main |
+| Release (usual way) | push a tag `v<version>` (= `src-tauri/tauri.conf.json` version): `.github/workflows/release.yml` builds Linux + Windows, signs, opens a DRAFT release with `latest.json`; publish it by hand. The build waits until the owner approves it (see "Who can release"). Needs the repo secret `LAUNCHER_MSA_CLIENT_ID` |
+| Mod update (usual way) | raise `version=` in `mod/gradle.properties`, commit, push a tag `mod-v<version>`: `.github/workflows/release-mod.yml` builds, signs, publishes a non-latest release and commits `data/mod-latest.json` to main. Waits for the owner's approval too |
 | Release build + installers | `scripts/release.sh "notes"` → `release/v<version>/` (signed .deb, AppImage, Windows setup, latest.json for GitHub Releases). Bundling needs the updater key (`~/.config/aerion-signing/updater.key`, never in the repo) and the Azure client ID (`$LAUNCHER_MSA_CLIENT_ID` or `msa-client-id` next to the key) |
 | Rust tests | `cargo test --workspace` |
 | Rust lint | `cargo clippy --workspace --all-targets -- -D warnings` and `cargo fmt --all --check` |
@@ -42,6 +42,16 @@ Features (start here): `docs/FEATURES.md` · plan: `docs/PLAN.md` · decisions: 
 - `AERION_HOME=/some/dir` relocates all launcher data (useful for clean-state tests; the old `LUNCHER_HOME` still works).
 
 Adding a HUD module, a game feature, a setting or a page: see `docs/DEVELOPING.md`.
+
+## Who can release
+A release reaches every player on its own, so it takes the owner twice:
+- **Tags** `v*` and `mod-v*` can be added, moved or deleted only by an administrator (the GitHub
+  ruleset "Release tags: owner only").
+- **The signing key** (`TAURI_SIGNING_PRIVATE_KEY`, and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it
+  has one) is a secret of the `release` environment, not of the repository. A job gets it only
+  after the owner presses Approve on the workflow run's page, and only for those tags.
+
+Never put the key back among the repository's secrets: any workflow on any branch could read it.
 
 ## Architecture
 - `crates/launcher-core` — the whole engine, **no Tauri dependency**: `net` (HTTP client, disk

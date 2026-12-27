@@ -95,11 +95,11 @@ mod tests {
     #[test]
     fn removes_tokens_and_user_names() {
         let t = prepare(
-            "[main/INFO] Loading /home/piotr/.local/share/aerion/x\n\
+            "[main/INFO] Loading /home/steve/.local/share/aerion/x\n\
              --accessToken eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop\n\
-             C:\\Users\\Piotr\\AppData\\x",
+             C:\\Users\\Steve\\AppData\\x",
         );
-        assert!(!t.contains("piotr") && !t.contains("Piotr"));
+        assert!(!t.contains("steve") && !t.contains("Steve"));
         assert!(!t.contains("eyJ"));
         assert!(t.contains("/home/•••/.local") && t.contains("--accessToken •••"));
     }
