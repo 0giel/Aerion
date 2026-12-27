@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use super::chat::Stamp;
 use crate::error::{Error, Result};
+use crate::util::fs::read_json_or_keep_sync;
 
 /// Messages kept per friend.
 pub const KEEP: usize = 1000;
@@ -63,19 +64,13 @@ impl History {
     }
 
     pub fn load(data: &Path, account_id: &str) -> Self {
-        fn read<T: serde::de::DeserializeOwned + Default>(path: &Path) -> T {
-            std::fs::read(path)
-                .ok()
-                .and_then(|b| serde_json::from_slice(&b).ok())
-                .unwrap_or_default()
-        }
         let path = Self::file(data, account_id);
         let mut h = Self {
-            by_friend: read(&path),
+            by_friend: read_json_or_keep_sync(&path),
             path,
             unread: BTreeMap::new(),
         };
-        h.unread = read(&h.unread_file());
+        h.unread = read_json_or_keep_sync(&h.unread_file());
         h
     }
 

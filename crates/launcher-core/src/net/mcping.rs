@@ -45,10 +45,17 @@ struct RawVersion {
 }
 #[derive(Deserialize)]
 struct RawPlayers {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "count")]
     online: u32,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "count")]
     max: u32,
+}
+
+/// Some servers answer with `-1` or silly numbers on purpose; the rest of the answer is fine.
+fn count<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<u32, D::Error> {
+    let n = serde_json::Value::deserialize(d)?;
+    let n = n.as_f64().unwrap_or(0.0);
+    Ok(n as u32)
 }
 
 /// `host`, `host:port` or `[ipv6]:port`; default port 25565.

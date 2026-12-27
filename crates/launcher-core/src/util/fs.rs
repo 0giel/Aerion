@@ -74,15 +74,34 @@ pub async fn read_json_or_keep<T: DeserializeOwned + Default>(path: impl AsRef<P
         Ok(Some(v)) => v,
         Ok(None) => T::default(),
         Err(e) => {
-            tracing::warn!(file = %path.display(), error = %e, "damaged file kept aside; using defaults");
-            let mut broken = path.as_os_str().to_owned();
-            broken.push(".broken");
-            let broken = PathBuf::from(broken);
-            if !broken.exists() {
-                let _ = tokio::fs::copy(path, &broken).await;
-            }
+            keep_aside(path, &e);
             T::default()
         }
+    }
+}
+
+/// [`read_json_or_keep`] for code that isn't async.
+pub fn read_json_or_keep_sync<T: DeserializeOwned + Default>(path: &Path) -> T {
+    let read = match std::fs::read(path) {
+        Ok(bytes) => {
+            serde_json::from_slice(&bytes).map_err(|e| Error::parse(path.display().to_string(), e))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return T::default(),
+        Err(e) => Err(Error::io(path, e)),
+    };
+    read.unwrap_or_else(|e| {
+        keep_aside(path, &e);
+        T::default()
+    })
+}
+
+fn keep_aside(path: &Path, why: &Error) {
+    tracing::warn!(file = %path.display(), error = %why, "damaged file kept aside; using defaults");
+    let mut broken = path.as_os_str().to_owned();
+    broken.push(".broken");
+    let broken = PathBuf::from(broken);
+    if !broken.exists() {
+        let _ = std::fs::copy(path, &broken);
     }
 }
 
@@ -200,6 +219,7 @@ mod tests {
         tokio::fs::write(&f, b"{ broken").await.unwrap();
         let v: std::collections::BTreeMap<String, u32> = read_json_or_keep(&f).await;
         assert!(v.is_empty());
+        assert!(read_json_or_keep_sync::<Vec<u32>>(&f).is_empty());
         assert_eq!(
             std::fs::read(dir.path().join("hud.json.broken")).unwrap(),
             b"{ broken"

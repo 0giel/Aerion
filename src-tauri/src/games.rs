@@ -686,9 +686,7 @@ pub fn start(app: AppHandle, plan: LaunchPlan, after_launch: AfterLaunch, enters
         // Mods switched off, removed or updated from the game's menu, now that nothing holds them.
         crate::game_mods::apply_waiting(&app, &id, &launcher_core::TaskCtx::new()).await;
         if quit_after && crash.is_none() && state.games.running().is_empty() {
-            // Closing now would cut a world's upload short.
-            crate::commands::cloud::wait_idle(&state).await;
-            app.exit(0);
+            crate::quit::when_idle(&app).await;
             return;
         }
         if crash.is_some() || after_launch != AfterLaunch::Keep {

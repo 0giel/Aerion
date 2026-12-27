@@ -172,20 +172,17 @@ pub async fn install_app_update(app: AppHandle, state: State<'_, AppState>) -> C
     if !state.games.running().is_empty() {
         return Err(launcher_core::Error::Invalid("close the game before updating".into()).into());
     }
+    // Both stay in place: after a failed try (the password window closed, say) the player can
+    // press the button again.
     let update = state
         .pending_update
         .lock()
         .await
-        .take()
+        .clone()
         .ok_or_else(|| launcher_core::Error::Invalid("no update to install".into()))?;
     tracing::info!(version = %update.version, "installing launcher update");
-    let ready = state
-        .downloaded_update
-        .lock()
-        .await
-        .take()
-        .filter(|(v, _)| *v == update.version);
-    match ready {
+    let ready = state.downloaded_update.lock().await;
+    match ready.as_ref().filter(|(v, _)| *v == update.version) {
         Some((_, bytes)) => update.install(bytes),
         None => update.download_and_install(|_, _| {}, || {}).await,
     }

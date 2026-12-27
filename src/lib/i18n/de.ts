@@ -2877,6 +2877,12 @@ const de: Dict = {
   watchdog: {
     recovered: "Das Launcher-Fenster reagierte nicht mehr und wurde neu geladen.",
   },
+  // Closing the launcher while something runs.
+  quit: {
+    title: "Launcher schließen?",
+    text: "Beim Schließen wird abgebrochen, was noch läuft:",
+    confirm: "Abbrechen und schließen",
+  },
   tray: {
     play: "Spielen: {name}",
     stop: "Beenden: {name}",

@@ -2802,6 +2802,12 @@ const pl: Dict = {
   watchdog: {
     recovered: "Okno launchera przestało odpowiadać, więc zostało odświeżone.",
   },
+  // Closing the launcher while something runs.
+  quit: {
+    title: "Zamknąć launcher?",
+    text: "Zamknięcie przerwie to, co jeszcze trwa:",
+    confirm: "Przerwij i zamknij",
+  },
   tray: {
     play: "Graj: {name}",
     stop: "Zatrzymaj: {name}",

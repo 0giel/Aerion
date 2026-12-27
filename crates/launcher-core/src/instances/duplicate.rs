@@ -8,7 +8,8 @@
 use std::path::Path;
 
 use super::{FILE, GAME_DIR_MARKER, Instance, InstanceManager, regenerated_by_game};
-use crate::error::{Error, IoContext, Result};
+use crate::cloud::upload_zip_time;
+use crate::error::{IoContext, Result};
 use crate::util::fs::copy_dir_sync;
 use crate::util::names::validate_display_name;
 use crate::util::now_secs;
@@ -56,10 +57,28 @@ impl InstanceManager {
         Ok(copy)
     }
 
-    /// Remove copies cut off half-way in an earlier run (called when the launcher starts).
-    pub async fn remove_unfinished_copies(&self) {
-        let _g = self.lock.lock().await;
-        self.remove_unfinished().await;
+    /// Remove what a launcher closed half-way left (called when the launcher starts): copies of
+    /// instances cut off, and worlds packed for Google Drive.
+    pub async fn remove_leftovers(&self) {
+        let started = crate::util::now_millis();
+        {
+            let _g = self.lock.lock().await;
+            self.remove_unfinished().await;
+        }
+        for inst in self.list().await {
+            let Ok(dir) = self.dir(&inst.id) else {
+                continue;
+            };
+            let Ok(mut rd) = tokio::fs::read_dir(&dir).await else {
+                continue;
+            };
+            while let Ok(Some(e)) = rd.next_entry().await {
+                let made = upload_zip_time(&e.file_name().to_string_lossy());
+                if made.is_some_and(|at| at < started) {
+                    let _ = tokio::fs::remove_file(e.path()).await;
+                }
+            }
+        }
     }
 
     async fn remove_unfinished(&self) {
@@ -90,7 +109,10 @@ fn copy_files(from: &Path, from_game: &Path, to: &Path) -> Result<()> {
     copy_dir_sync(from, to, &|p| {
         is_in(from, p)
             && p.file_name().is_some_and(|n| {
-                n == FILE || n == GAME || n == UNFINISHED || n == crate::paths::INSTANCE_BACKUPS
+                [FILE, GAME, UNFINISHED, crate::paths::INSTANCE_BACKUPS]
+                    .iter()
+                    .any(|own| n == *own)
+                    || upload_zip_time(&n.to_string_lossy()).is_some()
             })
     })?;
     if from_game.is_dir() {
@@ -101,7 +123,7 @@ fn copy_files(from: &Path, from_game: &Path, to: &Path) -> Result<()> {
                 })
         })?;
     }
-    Ok::<(), Error>(())
+    Ok(())
 }
 
 #[cfg(test)]
@@ -164,13 +186,18 @@ mod tests {
         let cut_off = m.dir("Cut off").unwrap();
         std::fs::create_dir_all(cut_off.join(GAME)).unwrap();
         std::fs::write(cut_off.join(UNFINISHED), b"").unwrap();
-        m.remove_unfinished_copies().await;
-        assert!(!cut_off.exists());
-
+        let packed = crate::cloud::upload_zip(&m.dir(&original.id).unwrap(), 1);
+        std::fs::write(&packed, b"").unwrap();
         let copy = m.clone_instance(&original.id, "Copy").await.unwrap();
-        assert!(!m.dir(&copy.id).unwrap().join(UNFINISHED).exists());
-        m.remove_unfinished_copies().await;
-        assert!(m.get(&copy.id).await.is_ok());
+        let copy_dir = m.dir(&copy.id).unwrap();
+        assert!(!crate::cloud::upload_zip(&copy_dir, 1).exists());
+        assert!(!copy_dir.join(UNFINISHED).exists());
+
+        std::fs::create_dir_all(&cut_off).unwrap();
+        std::fs::write(cut_off.join(UNFINISHED), b"").unwrap();
+        m.remove_leftovers().await;
+        assert!(!cut_off.exists() && !packed.exists());
+        assert!(m.get(&copy.id).await.is_ok() && m.get(&original.id).await.is_ok());
     }
 
     #[tokio::test]

@@ -274,8 +274,7 @@ impl ContentManager {
             });
             s.verify = false;
             s.off.clear();
-            self.bisect_apply(&s.start_on, &s.off).await?;
-            return write_json(self.bisect_path(), &s).await;
+            return self.bisect_apply(&s).await;
         }
         s.fixed_once |= !still_broken;
         let off: HashSet<&String> = s.off.iter().collect();
@@ -306,12 +305,18 @@ impl ContentManager {
                 s.found = Some(s.suspects.clone());
             }
         }
-        self.bisect_apply(&s.start_on, &s.off).await?;
-        write_json(self.bisect_path(), &s).await
+        self.bisect_apply(&s).await
+    }
+
+    /// Records the round, then switches the mods. In that order: cut off in between, the search
+    /// is still there to put every mod back.
+    async fn bisect_apply(&self, s: &BisectState) -> Result<()> {
+        write_json(self.bisect_path(), s).await?;
+        self.bisect_switch(&s.start_on, &s.off).await
     }
 
     /// Every mod from the start on, except `off`.
-    async fn bisect_apply(&self, start_on: &[String], off: &[String]) -> Result<()> {
+    async fn bisect_switch(&self, start_on: &[String], off: &[String]) -> Result<()> {
         for f in start_on.iter().filter(|f| *f != AERION) {
             let want = !off.contains(f);
             let dir = self.folder(ContentKind::Mod);
@@ -334,7 +339,7 @@ impl ContentManager {
         let all = nodes(&self.folder(ContentKind::Mod), &s.start_on);
         let mut off: Vec<String> = switched_off(keep_off, &all).into_iter().collect();
         off.sort();
-        self.bisect_apply(&s.start_on, &off).await?;
+        self.bisect_switch(&s.start_on, &off).await?;
         let path = self.bisect_path();
         tokio::fs::remove_file(&path).await.ok();
         Ok(off)

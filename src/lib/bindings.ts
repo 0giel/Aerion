@@ -443,6 +443,8 @@ export const commands = {
 	uiHeartbeat: (page: string, visible: boolean, trail: string[]) => __TAURI_INVOKE<null>("ui_heartbeat", { page, visible, trail }),
 	/**  After a reload: what the page was doing when it stopped answering (once). */
 	uiRecovered: () => __TAURI_INVOKE<string | null>("ui_recovered"),
+	/**  The player's answer to [`QuitAskedEvent`]: close (what runs is cancelled) or stay. */
+	answerQuit: (close: boolean) => __TAURI_INVOKE<void>("answer_quit", { close }),
 };
 
 /** Events */
@@ -454,6 +456,7 @@ export const events = {
 	gameStateEvent: makeEvent<GameStateEvent_Serialize, GameStateEvent_Deserialize>("game-state-event"),
 	gameThemeCodeEvent: makeEvent<GameThemeCodeEvent, GameThemeCodeEvent>("game-theme-code-event"),
 	gameThemeRequestEvent: makeEvent<GameThemeRequestEvent, GameThemeRequestEvent>("game-theme-request-event"),
+	quitAskedEvent: makeEvent<QuitAskedEvent, QuitAskedEvent>("quit-asked-event"),
 	settingsEvent: makeEvent<SettingsEvent_Serialize, SettingsEvent_Deserialize>("settings-event"),
 	taskEvent: makeEvent<TaskEvent_Serialize, TaskEvent_Deserialize>("task-event"),
 	themesChangedEvent: makeEvent<ThemesChangedEvent, ThemesChangedEvent>("themes-changed-event"),
@@ -635,6 +638,7 @@ export type AutoPlan = {
 export type BackupInfo = {
 	id: string,
 	created: number,
+	/**  The replaced files, as `mods/name.jar`. */
 	files: string[],
 };
 
@@ -2926,6 +2930,14 @@ export type ProjectVersion_Serialize = {
 };
 
 export type Provider = "modrinth" | "curseforge";
+
+/**
+ *  Closing was asked for while tasks run: the window asks the player and answers with
+ *  [`answer_quit`].
+ */
+export type QuitAskedEvent = {
+	tasks: number,
+};
 
 export type ReleaseKind = "release" | "beta" | "alpha";
 

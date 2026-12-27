@@ -36,6 +36,7 @@
   import { t } from "./lib/i18n/index.svelte";
   import { note, startHeartbeat } from "./lib/watchdog";
   import { confirmPack } from "./lib/packCheck";
+  import { listenForQuit } from "./lib/quitQuestion";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { themes } from "./lib/theme/engine.svelte";
   import { initFx } from "./lib/fx";
@@ -127,6 +128,8 @@
         toasts.error(key ? t(key) : errorMessage(err));
       }
     });
+    // Closing while something runs asks first.
+    const stopQuit = listenForQuit();
     void (async () => {
       await app.init();
       void commands.frontendLog("info", `UI ready (${app.fatal ? `failed: ${app.fatal}` : "ok"})`);
@@ -153,6 +156,7 @@
       void unlisten.then((f) => f());
       void stopRequests.then((f) => f());
       void stopCodes.then((f) => f());
+      void stopQuit.then((f) => f());
       void stopTray.then((f) => f());
       stopHeartbeat();
     };

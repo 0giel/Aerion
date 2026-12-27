@@ -43,7 +43,7 @@ OUT="release/v$VERSION"
 rm -rf "$OUT" && mkdir -p "$OUT"
 LIN=target/release/bundle
 WIN=target/x86_64-pc-windows-msvc/release/bundle/nsis
-cp "$LIN/deb/Aerion_${VERSION}_amd64.deb" "$OUT/"
+cp "$LIN/deb/Aerion_${VERSION}_amd64.deb" "$LIN/deb/Aerion_${VERSION}_amd64.deb.sig" "$OUT/"
 cp "$LIN/appimage/Aerion_${VERSION}_amd64.AppImage" "$LIN/appimage/Aerion_${VERSION}_amd64.AppImage.sig" "$OUT/"
 cp "$WIN/Aerion_${VERSION}_x64-setup.exe" "$WIN/Aerion_${VERSION}_x64-setup.exe.sig" "$OUT/"
 
@@ -54,7 +54,9 @@ base = f"https://github.com/0giel/Aerion/releases/download/v{version}/"
 def entry(name):
     return {"signature": (out / f"{name}.sig").read_text().strip(), "url": base + name}
 appimage = entry(f"Aerion_{version}_amd64.AppImage")
+deb = entry(f"Aerion_{version}_amd64.deb")
 nsis = entry(f"Aerion_{version}_x64-setup.exe")
+# The same platforms as in scripts/updater-json.py, which writes this file for CI releases.
 latest = {
     "version": version,
     "notes": notes,
@@ -62,6 +64,7 @@ latest = {
     "platforms": {
         "linux-x86_64": appimage,
         "linux-x86_64-appimage": appimage,
+        "linux-x86_64-deb": deb,
         "windows-x86_64": nsis,
         "windows-x86_64-nsis": nsis,
     },

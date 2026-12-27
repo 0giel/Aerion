@@ -12,7 +12,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::loaders::LoaderKind;
 use crate::paths::Paths;
-use crate::util::fs::{read_json, write_json};
+use crate::util::fs::{read_json_or_keep, write_json};
 
 /// How often a running game is sampled.
 const EVERY: Duration = Duration::from_secs(2);
@@ -423,11 +423,7 @@ fn render_distance(game_dir: &Path) -> Option<u32> {
 
 /// Newest first.
 pub async fn load(paths: &Paths) -> Vec<SessionSummary> {
-    read_json(paths.sessions_file())
-        .await
-        .ok()
-        .flatten()
-        .unwrap_or_default()
+    read_json_or_keep(paths.sessions_file()).await
 }
 
 async fn add(paths: &Paths, s: SessionSummary) -> crate::Result<()> {

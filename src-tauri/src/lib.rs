@@ -12,6 +12,7 @@ mod media_server;
 pub mod platform;
 mod presence;
 mod protocols;
+mod quit;
 mod settings;
 mod state;
 mod tasks;
@@ -229,6 +230,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             crate::tray::set_tray_labels,
             crate::watchdog::ui_heartbeat,
             crate::watchdog::ui_recovered,
+            crate::quit::answer_quit,
         ])
         .events(collect_events![
             crate::tasks::TaskEvent,
@@ -242,6 +244,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             crate::tray::TrayOpenEvent,
             crate::chat::ChatEvent,
             crate::settings::SettingsEvent,
+            crate::quit::QuitAskedEvent,
         ])
         .error_handling(ErrorHandlingMode::Throw)
         .dangerously_cast_bigints_to_number()
@@ -420,7 +423,7 @@ pub fn run(platform_notes: Vec<String>) {
             {
                 let handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
-                    handle.state::<AppState>().instances.remove_unfinished_copies().await;
+                    handle.state::<AppState>().instances.remove_leftovers().await;
                 });
             }
             tauri::async_runtime::spawn(content_watch::run(app.handle().clone()));
@@ -474,8 +477,10 @@ pub fn run(platform_notes: Vec<String>) {
                 if to_tray {
                     api.prevent_close();
                     let _ = window.hide();
-                } else {
+                } else if quit::may_close(window.app_handle()) {
                     crate::commands::updates::install_on_exit(window.app_handle());
+                } else {
+                    api.prevent_close();
                 }
             }
         })

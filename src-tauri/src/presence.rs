@@ -6,7 +6,7 @@
 use std::io::{Read, Write};
 #[cfg(unix)]
 use std::path::PathBuf;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
@@ -17,6 +17,7 @@ use crate::state::AppState;
 const APP_ID: &str = "1568736477309837332";
 const SITE: &str = "https://0giel.github.io/Aerion/";
 const ICON: &str = "https://0giel.github.io/Aerion/assets/icon.png";
+const REPEAT: Duration = Duration::from_secs(60);
 
 #[cfg(unix)]
 type Socket = std::os::unix::net::UnixStream;
@@ -111,17 +112,23 @@ pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
         let mut socket: Option<Socket> = None;
         let mut shown: Option<String> = None;
+        let mut sent = Instant::now();
         loop {
             std::thread::sleep(Duration::from_secs(10));
             let state = app.state::<AppState>();
             let enabled = state.settings.blocking_read().discord_presence;
             let game = enabled
-                .then(|| state.games.running().into_iter().next())
+                .then(|| {
+                    // The game started last, always the same one while several run.
+                    let games = state.games.running().into_iter();
+                    games.max_by(|a, b| a.started_at.total_cmp(&b.started_at))
+                })
                 .flatten();
             let key = game
                 .as_ref()
                 .map(|g| format!("{}|{}", g.instance_id, g.started_at));
-            if key == shown {
+            // Sent again now and then: a Discord restarted meanwhile has forgotten it.
+            if key == shown && (key.is_none() || sent.elapsed() < REPEAT) {
                 continue;
             }
             if socket.is_none() {
@@ -146,7 +153,10 @@ pub fn start(app: AppHandle) {
                 None => Value::Null,
             };
             match set_activity(s, activity) {
-                Ok(()) => shown = key,
+                Ok(()) => {
+                    shown = key;
+                    sent = Instant::now();
+                }
                 // Discord closed or restarted: connect again next time.
                 Err(e) => {
                     tracing::debug!(error = %e, "Discord status not updated");

@@ -14,7 +14,7 @@ use tokio::sync::Mutex;
 use crate::auth::{Endpoints, Profile};
 use crate::error::{Error, IoContext, Result};
 use crate::net::client::{Http, json};
-use crate::util::fs::{read_json, write_json};
+use crate::util::fs::{read_json_or_keep, write_json};
 use crate::util::image::png_size;
 use crate::util::names::validate_display_name;
 use crate::util::now_secs;
@@ -94,11 +94,7 @@ impl SkinLibrary {
 
     /// Newest first; entries whose image is missing are skipped.
     pub async fn list(&self) -> Vec<SavedSkin> {
-        let mut skins: Vec<SavedSkin> = read_json(self.dir.join(INDEX))
-            .await
-            .ok()
-            .flatten()
-            .unwrap_or_default();
+        let mut skins: Vec<SavedSkin> = read_json_or_keep(self.dir.join(INDEX)).await;
         skins.retain(|s| valid_id(&s.id) && self.dir.join(format!("{}.png", s.id)).is_file());
         skins.sort_by_key(|s| std::cmp::Reverse(s.added_at));
         skins

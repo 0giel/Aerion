@@ -61,7 +61,7 @@ impl CloudRuntime {
         }
     }
 
-    fn busy(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
+    pub fn busy(&self) -> std::sync::MutexGuard<'_, HashSet<String>> {
         self.busy.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
@@ -583,7 +583,7 @@ async fn upload(
     ctx.stage("stage.cloudZip", Some(name.to_owned()));
     let changed = worlds::last_change(game, folder).unwrap_or(0);
     let created = launcher_core::util::now_millis();
-    let zip = dir.join(format!(".cloud-{created}.zip"));
+    let zip = cloud::upload_zip(dir, created);
     let (g, f, z) = (game.to_owned(), folder.to_owned(), zip.clone());
     launcher_core::util::blocking(move || worlds::zip_world(&g, &f, &z)).await?;
     let sent = async {
@@ -917,12 +917,4 @@ pub async fn restore_in_game(
     state.cloud.busy().remove(&key);
     let world = done?;
     Ok(serde_json::json!({ "world": world }))
-}
-
-/// Wait (up to half an hour) for uploads to finish, e.g. before the launcher closes itself.
-pub async fn wait_idle(state: &AppState) {
-    let until = Instant::now() + Duration::from_secs(30 * 60);
-    while !state.cloud.busy().is_empty() && Instant::now() < until {
-        tokio::time::sleep(Duration::from_millis(500)).await;
-    }
 }

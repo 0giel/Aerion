@@ -13,7 +13,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::paths::Paths;
-use crate::util::fs::{read_json, write_json};
+use crate::util::fs::{read_json_or_keep, write_json};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -168,11 +168,7 @@ fn file(paths: &Paths) -> PathBuf {
 }
 
 async fn load_raw(paths: &Paths) -> History {
-    read_json(file(paths))
-        .await
-        .ok()
-        .flatten()
-        .unwrap_or_default()
+    read_json_or_keep(file(paths)).await
 }
 
 /// Read old logs once (before anything is added, so no game is counted twice).

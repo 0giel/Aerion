@@ -159,7 +159,7 @@ pub async fn instance_groups(state: State<'_, AppState>) -> CmdResult<Vec<String
 #[specta::specta]
 pub async fn create_shortcut(state: State<'_, AppState>, id: String) -> CmdResult<String> {
     let inst = state.instances.get(&id).await?;
-    let exe = std::env::current_exe().map_err(|e| ErrorInfo::msg("generic", e.to_string()))?;
+    let exe = shortcut::own_program().map_err(|e| ErrorInfo::msg("generic", e.to_string()))?;
     let path = shortcut::create(&exe, &inst, None)?;
     Ok(path.display().to_string())
 }

@@ -28,6 +28,20 @@ fn desktop_quote(arg: &str) -> String {
     s
 }
 
+/// The program a shortcut starts: this launcher. An AppImage runs from a folder that is there
+/// only while it is open, so for one it is the AppImage file itself.
+pub fn own_program() -> std::io::Result<PathBuf> {
+    let exe = std::env::current_exe()?;
+    let var = |name| std::env::var_os(name).map(PathBuf::from);
+    Ok(appimage_of(&exe, var("APPIMAGE"), var("APPDIR")).unwrap_or(exe))
+}
+
+/// The AppImage `exe` runs from. The variables alone don't prove it: a launcher started by
+/// another AppImage inherits that one's.
+fn appimage_of(exe: &Path, image: Option<PathBuf>, mounted: Option<PathBuf>) -> Option<PathBuf> {
+    image.filter(|i| i.is_file() && mounted.is_some_and(|m| exe.starts_with(m)))
+}
+
 pub fn create(exe: &Path, inst: &Instance, icon: Option<&Path>) -> Result<PathBuf> {
     let dir = desktop_dir()?;
     let base = folder_name(&inst.name);
@@ -107,6 +121,22 @@ fn create_in(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shortcut_from_an_appimage_starts_the_appimage() {
+        let dir = tempfile::tempdir().unwrap();
+        let image = dir.path().join("Aerion.AppImage");
+        std::fs::write(&image, b"").unwrap();
+        let of = |exe: &str, image: &Path| {
+            let mounted = Some("/tmp/.mount_AerionX".into());
+            appimage_of(Path::new(exe), Some(image.to_path_buf()), mounted)
+        };
+        let inside = "/tmp/.mount_AerionX/usr/bin/aerion";
+        assert_eq!(of(inside, &image), Some(image.clone()));
+        assert_eq!(of("/usr/bin/aerion", &image), None);
+        assert_eq!(of(inside, &dir.path().join("moved.AppImage")), None);
+        assert_eq!(appimage_of(Path::new(inside), None, None), None);
+    }
 
     #[test]
     fn quotes_desktop_exec_arguments() {

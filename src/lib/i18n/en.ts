@@ -2705,6 +2705,12 @@ const en = {
   watchdog: {
     recovered: "The launcher window stopped responding, so it was reloaded.",
   },
+  // Closing the launcher while something runs.
+  quit: {
+    title: "Close the launcher?",
+    text: "Closing will stop what is still running:",
+    confirm: "Stop and close",
+  },
   tray: {
     play: "Play: {name}",
     stop: "Stop: {name}",

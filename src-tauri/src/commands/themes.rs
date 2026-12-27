@@ -1,7 +1,8 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
 use launcher_core::ErrorInfo;
+use launcher_core::paths::Paths;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::State;
@@ -67,11 +68,12 @@ pub async fn save_user_theme(state: State<'_, AppState>, theme: ThemeFile) -> Cm
     serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&theme.json)
         .map_err(|e| bad(&e.to_string()))?;
     let dir = state.paths.themes_dir();
-    launcher_core::util::fs::atomic_write(
-        dir.join(format!("{}.json", theme.id)),
-        theme.json.as_bytes(),
-    )
-    .await?;
+    let file = dir.join(format!("{}.json", theme.id));
+    let before = background_of(&file).await;
+    launcher_core::util::fs::atomic_write(&file, theme.json.as_bytes()).await?;
+    if let Some(asset) = before {
+        remove_unused_asset(&state.paths, &asset).await;
+    }
     let css_path = dir.join(format!("{}.css", theme.id));
     match theme.css.filter(|c| !c.trim().is_empty()) {
         Some(css) => launcher_core::util::fs::atomic_write(&css_path, css.as_bytes()).await?,
@@ -89,10 +91,46 @@ pub async fn delete_user_theme(state: State<'_, AppState>, id: String) -> CmdRes
         return Err(bad("invalid id"));
     }
     let dir = state.paths.themes_dir();
+    let background = background_of(&dir.join(format!("{id}.json"))).await;
     for ext in ["json", "css"] {
         let _ = tokio::fs::remove_file(dir.join(format!("{id}.{ext}"))).await;
     }
+    if let Some(asset) = background {
+        remove_unused_asset(&state.paths, &asset).await;
+    }
     Ok(())
+}
+
+/// The picture or video a theme file has in its background.
+async fn background_of(theme: &Path) -> Option<String> {
+    let json = tokio::fs::read(theme).await.ok()?;
+    let map: serde_json::Value = serde_json::from_slice(&json).ok()?;
+    let asset = map.pointer("/background/asset")?.as_str()?;
+    valid_asset(asset).then(|| asset.to_owned())
+}
+
+/// Removes a background no theme has any more (videos take up to 200 MB), with the frames made
+/// from it for the game.
+async fn remove_unused_asset(paths: &Paths, asset: &str) {
+    let dir = paths.themes_dir();
+    let Ok(mut rd) = tokio::fs::read_dir(&dir).await else {
+        return;
+    };
+    while let Ok(Some(e)) = rd.next_entry().await {
+        let theme = e.path();
+        if theme.extension().is_none_or(|x| x != "json") {
+            continue;
+        }
+        // Looked for in the text, so a theme with a mistake in it keeps its picture too.
+        match tokio::fs::read_to_string(&theme).await {
+            Ok(text) if !text.contains(asset) => {}
+            _ => return,
+        }
+    }
+    let _ = tokio::fs::remove_file(paths.theme_assets_dir().join(asset)).await;
+    if let Some(frames) = launcher_core::aerion_mod::video_frames_dir(paths, asset) {
+        let _ = tokio::fs::remove_dir_all(frames).await;
+    }
 }
 
 /// Copy an image/video into the themes asset folder; returns the asset name.
@@ -442,4 +480,33 @@ pub fn switch_hud_profile(
 ) -> CmdResult<launcher_core::aerion_mod::hud::HudConfig> {
     config.switch_profile(&name, &current_name)?;
     Ok(config)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_background_goes_with_the_last_theme_that_has_it() {
+        let root = tempfile::tempdir().unwrap();
+        let paths = Paths::at(root.path().to_path_buf(), false);
+        let dir = paths.themes_dir();
+        std::fs::create_dir_all(paths.theme_assets_dir()).unwrap();
+        let picture = paths.theme_assets_dir().join("bg-1.png");
+        std::fs::write(&picture, b"").unwrap();
+        for id in ["one", "copy"] {
+            let json = r#"{"background":{"type":"image","asset":"bg-1.png"}}"#;
+            std::fs::write(dir.join(format!("{id}.json")), json).unwrap();
+        }
+        let asset = background_of(&dir.join("one.json")).await.unwrap();
+        assert_eq!(asset, "bg-1.png");
+
+        std::fs::remove_file(dir.join("one.json")).unwrap();
+        remove_unused_asset(&paths, &asset).await;
+        assert!(picture.is_file());
+
+        std::fs::remove_file(dir.join("copy.json")).unwrap();
+        remove_unused_asset(&paths, &asset).await;
+        assert!(!picture.exists());
+    }
 }

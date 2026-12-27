@@ -14,13 +14,15 @@
   <main class="wrap doc">
     <article data-only="pl">
       <h1>Polityka prywatności</h1>
-      <p class="fine">Ostatnia aktualizacja: 25 grudnia 2026</p>
+      <p class="fine">Ostatnia aktualizacja: 27 grudnia 2026</p>
       <p>Aerion nie ma kont użytkowników. Własny serwer służy tylko dobrowolnemu czatowi i odznakom (niżej); dopóki go nie włączysz, launcher się z nim nie łączy. Launcher i mod nie zawierają analityki ani śledzenia.</p>
       <h2>Launcher i mod</h2>
       <ul>
         <li>Ustawienia, instancje i światy zostają na Twoim komputerze. Wyjątek: światy, które sam wyślesz na swój Dysk Google (niżej).</li>
         <li>Tokeny logowania przechowuje systemowy magazyn haseł. Trafiają tylko do usług logowania Microsoft, Xbox i Mojang.</li>
         <li>Launcher łączy się z usługami potrzebnymi do działania: Microsoft i Xbox (logowanie), Mojang (gra, skiny, profile), Modrinth i CurseForge (mody), Fabric, Quilt, Forge i NeoForge (loadery), Adoptium (Java) oraz GitHub (aktualizacje, lista odznak, galeria motywów). Każda z tych usług widzi adres IP i ma własne zasady prywatności.</li>
+        <li>Opisy modów i paczek mogą zawierać obrazki z innych stron. Launcher pobiera je, gdy otworzysz taki opis, więc strona z obrazkiem widzi Twój adres IP.</li>
+        <li>Gdy udostępnisz log lub raport awarii jako link, trafia on na mclo.gs i zobaczy go każdy, kto ma link. Launcher najpierw usuwa z niego tokeny logowania i nazwę użytkownika komputera. Bez Twojego kliknięcia nic tam nie wysyła.</li>
         <li>Gdy hostujesz świat, dołączony mod e4mc łączy się ze swoim serwerem, żeby udostępnić adres znajomym.</li>
         <li>Sam Minecraft wysyła dane telemetryczne do Mojang na zasadach Mojang. Aerion ich nie odbiera.</li>
       </ul>
@@ -29,6 +31,7 @@
       <ul>
         <li><strong>Logowanie.</strong> Launcher potwierdza u Mojang, że konto jest Twoje, tak jak przy wchodzeniu na serwer. Serwer Aeriona nie dostaje tokenów Microsoft ani Minecraft.</li>
         <li><strong>Co serwer zapisuje.</strong> Nick i UUID, datę pierwszego i ostatniego logowania, sesję (ważną 30 dni), wybraną odznakę, listę znajomych, zaproszeń i zablokowanych oraz wiadomości, które jeszcze nie dotarły (najwyżej 30 dni; po dostarczeniu są usuwane). Wybór odznaki widzą inni gracze. Historia rozmów jest tylko na Twoim komputerze.</li>
+        <li><strong>Jak długo.</strong> Konto na serwerze zostaje, dopóki go nie usuniesz, także gdy przestaniesz z niego korzystać.</li>
         <li><strong>Wiadomości nie są szyfrowane end-to-end.</strong> Osoba prowadząca serwer mogłaby je odczytać, dopóki czekają.</li>
         <li><strong>Zgłoszenia.</strong> Gdy kogoś zgłosisz, powód i dołączone wiadomości trafiają do twórcy Aeriona i są przechowywane do 180 dni. Za łamanie zasad konto może zostać zablokowane na serwerze.</li>
         <li><strong>Adres IP.</strong> Serwer używa go do ograniczania liczby zapytań i nie zapisuje go w bazie. Ruch przechodzi przez usługę Tailscale Funnel, która też go widzi.</li>
@@ -58,13 +61,15 @@
     </article>
     <article data-only="en" hidden>
       <h1>Privacy policy</h1>
-      <p class="fine">Last updated: December 25, 2026</p>
+      <p class="fine">Last updated: December 27, 2026</p>
       <p>Aerion has no user accounts of its own. It has one server, used only by the optional chat and badges (below); until you turn it on, the launcher does not connect to it. The launcher and the mod contain no analytics or tracking.</p>
       <h2>Launcher and mod</h2>
       <ul>
         <li>Settings, instances and worlds stay on your computer. The exception: worlds you choose to back up to your own Google Drive (below).</li>
         <li>Sign-in tokens are kept in the system's password store. They go only to Microsoft, Xbox and Mojang sign-in services.</li>
         <li>The launcher connects to the services it needs to work: Microsoft and Xbox (sign-in), Mojang (the game, skins, profiles), Modrinth and CurseForge (mods), Fabric, Quilt, Forge and NeoForge (loaders), Adoptium (Java) and GitHub (updates, the badge list, the theme gallery). Each of them sees your IP address and has its own privacy rules.</li>
+        <li>Descriptions of mods and packs can contain pictures from other sites. The launcher fetches them when you open such a description, so the site with the picture sees your IP address.</li>
+        <li>When you share a log or a crash report as a link, it goes to mclo.gs and anyone with the link can read it. The launcher first removes sign-in tokens and your computer's user name from it. Nothing is sent there unless you click.</li>
         <li>When you host a world, the included e4mc mod connects to its server to give your friends an address.</li>
         <li>Minecraft itself sends telemetry to Mojang under Mojang's rules. Aerion does not receive it.</li>
       </ul>
@@ -73,6 +78,7 @@
       <ul>
         <li><strong>Sign-in.</strong> The launcher confirms with Mojang that the account is yours, as when joining a server. The Aerion server never receives Microsoft or Minecraft tokens.</li>
         <li><strong>What the server stores.</strong> Your name and UUID, the dates of your first and last sign-in, the session (valid 30 days), the badge you chose, your friends, invites and blocks, and messages not yet delivered (30 days at most; deleted once delivered). Other players see your badge choice. The history of your conversations is only on your computer.</li>
+        <li><strong>How long.</strong> An account on the server stays until you delete it, also when you stop using it.</li>
         <li><strong>Messages are not end-to-end encrypted.</strong> Whoever runs the server could read them while they wait.</li>
         <li><strong>Reports.</strong> When you report someone, the reason and the attached messages go to Aerion's developer and are kept up to 180 days. An account that breaks the rules can be banned from the server.</li>
         <li><strong>IP address.</strong> The server uses it to limit how often requests are made and does not store it in its database. Traffic passes through Tailscale Funnel, which sees it too.</li>

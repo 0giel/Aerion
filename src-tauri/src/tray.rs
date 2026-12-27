@@ -108,7 +108,7 @@ fn on_menu(app: &AppHandle, id: &str) {
             .emit(app);
         }
         _ if id == "show" => crate::show_main(app),
-        _ if id == "quit" => app.exit(0),
+        _ if id == "quit" => crate::quit::from_tray(app),
         _ => {}
     }
 }

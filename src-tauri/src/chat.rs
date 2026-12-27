@@ -50,6 +50,23 @@ struct Inner {
     online: bool,
 }
 
+impl Inner {
+    /// Whether the chat still runs for this account.
+    fn runs_for(&self, account: &Account) -> bool {
+        self.account.as_ref().is_some_and(|a| a.id == account.id)
+    }
+
+    /// This account's history (loaded on first use); an error when the chat went elsewhere.
+    fn history_of(&mut self, data: &std::path::Path, account: &Account) -> Result<&mut History> {
+        if !self.runs_for(account) {
+            return Err(launcher_core::Error::Cancelled);
+        }
+        Ok(self
+            .history
+            .get_or_insert_with(|| History::load(data, &account.id)))
+    }
+}
+
 /// The running chat; one for the app.
 #[derive(Default)]
 pub struct ChatService {
@@ -92,6 +109,31 @@ impl ChatService {
         Some(out)
     }
 
+    /// Runs `f` on `account`'s history and saves it. An error when that didn't happen: the chat
+    /// went over to another account or was switched off meanwhile, or the disk is full. The
+    /// server must then keep what was to be saved.
+    fn keep<T>(
+        &self,
+        data: &std::path::Path,
+        account: &Account,
+        f: impl FnOnce(&mut History) -> T,
+    ) -> Result<T> {
+        let mut inner = self.lock();
+        let h = inner.history_of(data, account)?;
+        let out = f(h);
+        h.save()?;
+        Ok(out)
+    }
+
+    /// My messages that the server hasn't taken yet, by friend.
+    fn pending(
+        &self,
+        data: &std::path::Path,
+        account: &Account,
+    ) -> Result<Vec<(String, ChatMessage)>> {
+        Ok(self.lock().history_of(data, account)?.pending())
+    }
+
     /// Asks the running loop to look now (after sending, inviting…).
     pub fn poke(&self, hint: Hint) {
         if let Some(tx) = self.wake.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
@@ -99,8 +141,11 @@ impl ChatService {
         }
     }
 
-    pub fn set_lists(&self, lists: FriendLists) {
-        self.lock().lists = lists;
+    fn set_lists(&self, account: &Account, lists: FriendLists) {
+        let mut inner = self.lock();
+        if inner.runs_for(account) {
+            inner.lists = lists;
+        }
     }
 }
 
@@ -120,7 +165,8 @@ fn emit(app: &AppHandle, kind: &str, friend: Option<String>, text: Option<String
     .emit(app);
 }
 
-/// Starts (or restarts, for another account) the chat when it is on and the selected account
+/// Called whenever the accounts or the choice between them changes. Starts (or restarts, for
+/// another account) the chat when it is on and the selected account
 /// can use it; stops it otherwise.
 pub async fn follow(app: &AppHandle) {
     let state = app.state::<AppState>();
@@ -279,7 +325,7 @@ async fn refresh_lists(app: &AppHandle, state: &AppState, account: &Account) -> 
         chat::friends(&http, &server, &s).await
     })
     .await?;
-    state.chat.set_lists(lists);
+    state.chat.set_lists(account, lists);
     emit(app, "friends", None, None);
     Ok(())
 }
@@ -295,27 +341,24 @@ async fn fetch(app: &AppHandle, state: &AppState, account: &Account) -> Result<(
             return Ok(());
         }
         let ids: Vec<String> = waiting.iter().map(|m| m.id.clone()).collect();
-        let new: Vec<(String, String)> = state
-            .chat
-            .with_history(&state.paths.data, |h| {
-                let mut new = Vec::new();
-                for m in &waiting {
-                    let msg = ChatMessage {
-                        id: m.id.clone(),
-                        mine: false,
-                        text: m.text.clone(),
-                        sent: m.sent,
-                        seq: m.seq,
-                        pending: false,
-                        failed: false,
-                    };
-                    if h.add(&m.from, msg) {
-                        new.push((m.from.clone(), m.text.clone()));
-                    }
+        let new = state.chat.keep(&state.paths.data, account, |h| {
+            let mut new: Vec<(String, String)> = Vec::new();
+            for m in &waiting {
+                let msg = ChatMessage {
+                    id: m.id.clone(),
+                    mine: false,
+                    text: m.text.clone(),
+                    sent: m.sent,
+                    seq: m.seq,
+                    pending: false,
+                    failed: false,
+                };
+                if h.add(&m.from, msg) {
+                    new.push((m.from.clone(), m.text.clone()));
                 }
-                (new, true)
-            })
-            .unwrap_or_default();
+            }
+            new
+        })?;
         let ids = &ids;
         call(state, account, |http, server, s| async move {
             chat::ack(&http, &server, &s, ids).await
@@ -339,10 +382,7 @@ fn refused_for_good(e: &launcher_core::Error) -> bool {
 /// Sends what was written while the server was away. One the server refuses for good is marked
 /// as not sent and the rest still go.
 async fn flush(app: &AppHandle, state: &AppState, account: &Account) -> Result<()> {
-    let pending = state
-        .chat
-        .with_history(&state.paths.data, |h| (h.pending(), false))
-        .unwrap_or_default();
+    let pending = state.chat.pending(&state.paths.data, account)?;
     for (friend, msg) in pending {
         let (to, id, text) = (&friend, &msg.id, &msg.text);
         let sent = call(state, account, |http, server, s| async move {
@@ -351,17 +391,15 @@ async fn flush(app: &AppHandle, state: &AppState, account: &Account) -> Result<(
         .await;
         match sent {
             Ok(stamp) => {
-                state.chat.with_history(&state.paths.data, |h| {
+                state.chat.keep(&state.paths.data, account, |h| {
                     h.delivered(&friend, &msg.id, stamp);
-                    ((), true)
-                });
+                })?;
             }
             Err(e) if refused_for_good(&e) => {
                 tracing::debug!(error = %e, "chat: a message was refused, not sending it again");
-                state.chat.with_history(&state.paths.data, |h| {
+                state.chat.keep(&state.paths.data, account, |h| {
                     h.refused(&friend, &msg.id);
-                    ((), true)
-                });
+                })?;
             }
             Err(e) => return Err(e),
         }

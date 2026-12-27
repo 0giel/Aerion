@@ -130,6 +130,8 @@ pub(crate) struct CfFile {
     #[serde(default)]
     file_length: u64,
     #[serde(default)]
+    file_fingerprint: Option<u32>,
+    #[serde(default)]
     download_count: u64,
     #[serde(default)]
     download_url: Option<String>,
@@ -577,22 +579,25 @@ impl ModProvider for CurseForge {
             .collect();
         let mut out = HashMap::new();
         for m in result.exact_matches {
+            let fingerprint = m.file.file_fingerprint;
             let file_name = m.file.file_name.clone();
             let Some(cfmod) = mods.get(&m.file.mod_id) else {
                 continue;
             };
             let page = page_of(cfmod);
             let version = to_version(m.file, Some(&page));
-            // Match back by file name (the fingerprint response doesn't echo our keys).
-            if let Some(local) = files.iter().find(|f| {
-                f.key.ends_with(&file_name)
-                    || f.key.trim_end_matches(".disabled").ends_with(&file_name)
-            }) {
+            // Which of the files it is: by the fingerprint asked for, or by name in an answer
+            // without one.
+            let same = |f: &&LocalFile| match fingerprint {
+                Some(print) => f.fingerprint == print,
+                None => f.key.rsplit('/').next() == Some(file_name.as_str()),
+            };
+            for local in files.iter().filter(same) {
                 out.insert(
                     local.key.clone(),
                     Identified {
                         project: summary(cfmod),
-                        version,
+                        version: version.clone(),
                     },
                 );
             }
@@ -629,6 +634,43 @@ mod tests {
         let cf = CurseForge::new(Http::new(&NetConfig::default()).unwrap(), None);
         let err = cf.project("1").await.unwrap_err();
         assert_eq!(err.info().code, "curseforge.noKey");
+    }
+
+    #[tokio::test]
+    async fn files_are_recognised_by_their_fingerprints() {
+        let server = MockServer::start().await;
+        // "my-jei…jar" ends like the file found, but it is another mod; two files are the same.
+        let mut found = file_json(None);
+        found["fileFingerprint"] = json!(77);
+        Mock::given(method("POST"))
+            .and(path("/fingerprints/432"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(json!({"data": {"exactMatches": [{"file": found}]}})),
+            )
+            .mount(&server)
+            .await;
+        Mock::given(method("POST"))
+            .and(path("/mods"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data": [mod_json()]})))
+            .mount(&server)
+            .await;
+        let mut cf = CurseForge::new(Http::new(&NetConfig::default()).unwrap(), Some("k".into()));
+        cf.base = server.uri();
+        let file = |name: &str, fingerprint| LocalFile {
+            key: format!("mods/{name}"),
+            sha1: String::new(),
+            fingerprint,
+        };
+        let files = [
+            file("my-jei-1.20.1-forge-15.2.0.27.jar", 5),
+            file("renamed.jar", 77),
+            file("again.jar", 77),
+        ];
+        let known = cf.identify(&files).await.unwrap();
+        let mut keys: Vec<_> = known.keys().map(String::as_str).collect();
+        keys.sort();
+        assert_eq!(keys, ["mods/again.jar", "mods/renamed.jar"]);
     }
 
     #[tokio::test]

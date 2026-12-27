@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{Error, IoContext, Result};
+use crate::error::Result;
 
 /// Settings of the cloud backups (`cloud.json`); nothing secret.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -77,6 +77,20 @@ pub fn copy_label(created_millis: i64) -> String {
         .unwrap_or_else(|| created_millis.to_string())
 }
 
+/// The packed world while it is on its way to the Drive, in the instance's folder. The name says
+/// when it was made: one left by a launcher that was closed meanwhile is of no use.
+pub fn upload_zip(instance_dir: &Path, created_millis: i64) -> PathBuf {
+    instance_dir.join(format!("{UPLOAD_ZIP}{created_millis}.zip"))
+}
+
+/// When this file was packed for an upload; `None` for any other file.
+pub fn upload_zip_time(name: &str) -> Option<i64> {
+    let made = name.strip_prefix(UPLOAD_ZIP)?.strip_suffix(".zip")?;
+    made.parse().ok()
+}
+
+const UPLOAD_ZIP: &str = ".cloud-";
+
 pub fn world_key(instance_id: &str, folder: &str) -> String {
     format!("{instance_id}/{folder}")
 }
@@ -87,18 +101,11 @@ impl CloudConfig {
     }
 
     pub async fn load(root: &Path) -> Self {
-        match tokio::fs::read(Self::file(root)).await {
-            Ok(b) => serde_json::from_slice(&b).unwrap_or_default(),
-            Err(_) => Self::default(),
-        }
+        crate::util::fs::read_json_or_keep(Self::file(root)).await
     }
 
     pub async fn save(&self, root: &Path) -> Result<()> {
-        let path = Self::file(root);
-        let tmp = root.join("cloud.json.tmp");
-        let bytes = serde_json::to_vec_pretty(self).map_err(|e| Error::parse("cloud.json", e))?;
-        tokio::fs::write(&tmp, bytes).await.at(&tmp)?;
-        tokio::fs::rename(&tmp, &path).await.at(&path)
+        crate::util::fs::write_json(Self::file(root), self).await
     }
 
     /// `changed` is the world's [`crate::instances::worlds::last_change`] (`None`: no such world).

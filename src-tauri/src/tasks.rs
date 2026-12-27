@@ -75,6 +75,18 @@ impl TaskRegistry {
         }
     }
 
+    /// How many tasks run now.
+    pub fn running(&self) -> u32 {
+        let running = |i: &TaskInfo| i.status == TaskStatus::Running;
+        self.lock().values().filter(|(i, _)| running(i)).count() as u32
+    }
+
+    pub fn cancel_all(&self) {
+        for (_, ctx) in self.lock().values() {
+            ctx.cancel.cancel();
+        }
+    }
+
     pub fn dismiss(&self, id: &str) {
         let mut map = self.lock();
         if map

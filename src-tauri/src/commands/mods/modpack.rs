@@ -275,6 +275,8 @@ pub async fn upgrade_instance(
             ctx.stage("stage.worldBackup", None);
             state.instances.backup_worlds(&id).await?;
             let content = state.instances.content(&id)?;
+            // The last moment to cancel: new mods with the old game version wouldn't start.
+            ctx.check()?;
             if !updates.is_empty() {
                 let engine = state.engine().await;
                 content
@@ -284,7 +286,6 @@ pub async fn upgrade_instance(
             for c in &disable {
                 content.set_enabled(c.kind, &c.file_name, false).await?;
             }
-            ctx.check()?;
             let t = target.clone();
             state
                 .instances

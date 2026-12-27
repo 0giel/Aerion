@@ -67,7 +67,9 @@ pub async fn login_microsoft(app: AppHandle, state: State<'_, AppState>) -> CmdR
         .finish(&engine.http, &state.endpoints, &client_id, &cancel)
         .await?;
     let session = minecraft_session(&engine.http, &state.endpoints, &tokens).await?;
-    Ok(state.accounts.add_microsoft(&session).await?)
+    let account = state.accounts.add_microsoft(&session).await?;
+    crate::chat::follow(&app).await;
+    Ok(account)
 }
 
 #[tauri::command]
@@ -111,7 +113,10 @@ pub async fn device_code_begin(state: State<'_, AppState>) -> CmdResult<DeviceCo
 
 #[tauri::command]
 #[specta::specta]
-pub async fn device_code_complete(state: State<'_, AppState>) -> CmdResult<Account> {
+pub async fn device_code_complete(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> CmdResult<Account> {
     let client_id = state
         .settings
         .read()
@@ -129,19 +134,33 @@ pub async fn device_code_complete(state: State<'_, AppState>) -> CmdResult<Accou
     let engine = state.engine().await;
     let tokens = device_code_poll(&engine.http, &state.endpoints, &client_id, &dc, &cancel).await?;
     let session = minecraft_session(&engine.http, &state.endpoints, &tokens).await?;
-    Ok(state.accounts.add_microsoft(&session).await?)
+    let account = state.accounts.add_microsoft(&session).await?;
+    crate::chat::follow(&app).await;
+    Ok(account)
 }
 
 #[tauri::command]
 #[specta::specta]
-pub async fn add_offline_account(state: State<'_, AppState>, name: String) -> CmdResult<Account> {
-    Ok(state.accounts.add_offline(name.trim()).await?)
+pub async fn add_offline_account(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    name: String,
+) -> CmdResult<Account> {
+    let account = state.accounts.add_offline(name.trim()).await?;
+    crate::chat::follow(&app).await;
+    Ok(account)
 }
 
 #[tauri::command]
 #[specta::specta]
-pub async fn remove_account(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(state.accounts.remove(&id).await?)
+pub async fn remove_account(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CmdResult<()> {
+    state.accounts.remove(&id).await?;
+    crate::chat::follow(&app).await;
+    Ok(())
 }
 
 #[tauri::command]
@@ -152,7 +171,6 @@ pub async fn select_account(
     id: String,
 ) -> CmdResult<()> {
     state.accounts.select(&id).await?;
-    // The chat runs for the selected account.
     crate::chat::follow(&app).await;
     Ok(())
 }
