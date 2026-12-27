@@ -44,7 +44,7 @@
     <span class="name"
       >{person.name}{#if unread}<span class="badge accent">{unread}</span>{/if}</span
     >
-    <span class="line truncate {line.tone}" title={line.text}>{line.text}</span>
+    {#if line}<span class="line truncate {line.tone}" title={line.text}>{line.text}</span>{/if}
   </div>
   {#if !chosen}<span class="join"><JoinNow {person} /></span>{/if}
 </div>

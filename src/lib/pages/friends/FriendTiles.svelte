@@ -32,7 +32,7 @@
         <SkinFace skinUrl={people.skin(p)} size={40} />
         <span class="text">
           <span class="name truncate">{p.name}</span>
-          <span class="line truncate {line.tone}" title={line.text}>{line.text}</span>
+          {#if line}<span class="line truncate {line.tone}" title={line.text}>{line.text}</span>{/if}
         </span>
         {#if unread}<span class="badge accent">{unread}</span>{/if}
       </button>

@@ -28,14 +28,9 @@ export function tie(p: Person): Line | null {
   return null;
 }
 
-export function about(p: Person): Line {
-  const own = tie(p);
-  if (own) return own;
-  if (people.hosts(p) || p.chat !== "friend") return world(p);
-  const last = people.last(p);
-  if (!last) return muted(t("chat.sayHi"));
-  return {
-    text: last.mine ? t("friends.you", { text: last.text }) : last.text,
-    tone: people.unread(p) ? "plain" : "muted",
-  };
+/** Under a name: an invitation, a world, or that they aren't a friend yet. Nothing for a friend with
+ *  no world: their new messages are counted beside the name, and the talk is a click away. */
+export function about(p: Person): Line | null {
+  if (!tie(p) && p.chat === "friend" && !people.hosts(p)) return null;
+  return tie(p) ?? world(p);
 }
