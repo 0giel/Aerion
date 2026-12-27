@@ -9,23 +9,33 @@ describe("stageSize", () => {
 
 describe("onStage", () => {
   const all = ["a", "b", "c", "d", "e", "f", "g"];
+  const before = ["d", "b", "a", "c", "e"];
 
-  it("puts the chosen one in the middle and the most important nearest", () => {
-    expect(onStage(all, "a", 5)).toEqual(["d", "b", "a", "c", "e"]);
+  it("starts with the most important in the middle", () => {
+    expect(onStage(all, "a", 5)).toEqual(before);
   });
-  it("trades places when someone on the stage is chosen", () => {
-    expect(onStage(all, "e", 5, ["d", "b", "a", "c", "e"])).toEqual(["d", "b", "e", "c", "a"]);
+  it("moves nobody when someone on the stage is chosen", () => {
+    expect(onStage(all, "e", 5, ["a"], before)).toEqual(before);
   });
-  it("brings someone from below and keeps the others where they stand", () => {
-    expect(onStage(all, "g", 5, ["d", "b", "a", "c", "e"])).toEqual(["d", "b", "g", "c", "a"]);
+  it("gives someone from below the place of the one who leaves", () => {
+    const next = onStage(all, "g", 5, ["a", "b"], before);
+    expect(next).toEqual(["d", "b", "a", "c", "g"]);
+    // And they stay when another is chosen.
+    expect(onStage(all, "b", 5, ["a"], next)).toEqual(next);
   });
-  it("keeps places when only the order of importance changes", () => {
-    const before = ["d", "b", "a", "c", "e"];
-    expect(onStage(["e", "d", "c", "b", "a", "f"], "a", 5, before)).toEqual(before);
+  it("brings in who matters now, never in place of the chosen one", () => {
+    expect(onStage(["f", ...all.filter((k) => k !== "f")], "e", 5, ["f"], before)).toEqual([
+      "d",
+      "b",
+      "a",
+      "f",
+      "e",
+    ]);
   });
-  it("works with few people and one place", () => {
+  it("works with few people, one place, and someone gone", () => {
     expect(onStage(["a"], "a", 5)).toEqual(["a"]);
     expect(onStage(["a", "b"], "a", 5)).toEqual(["b", "a"]);
-    expect(onStage(all, "c", 1, ["d", "b", "a", "c", "e"])).toEqual(["c"]);
+    expect(onStage(all, "c", 1, ["a"], before)).toEqual(["c"]);
+    expect(onStage(all.slice(1), "b", 5, [], before)).toEqual(["d", "b", "f", "c", "e"]);
   });
 });

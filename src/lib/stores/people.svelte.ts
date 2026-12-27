@@ -37,6 +37,10 @@ class People {
   unread(p: Person) {
     return p.uuid ? (chat.unread[p.uuid] ?? 0) : 0;
   }
+  /** Something is waiting: their invitation, a new message, a world to join. */
+  matters(p: Person) {
+    return p.chat === "incoming" || this.unread(p) > 0 || (p.chat !== "blocked" && !!this.hosts(p));
+  }
   /** The newest message with them. */
   last(p: Person) {
     return this.chatOn && p.uuid ? chat.state?.last[p.uuid] : undefined;

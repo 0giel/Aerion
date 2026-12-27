@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Friends standing together: the chosen one in the middle with what can be done, those who matter
-  // most right now beside them (stage.ts says who and where).
+  // Friends standing together: the chosen one bigger, with what can be done; the others are
+  // those who matter most right now (stage.ts says who and where).
   import { flip } from "svelte/animate";
   import { enter, moving } from "../../motion";
   import FriendActions from "./FriendActions.svelte";
@@ -17,17 +17,29 @@
     chosen: Person;
     onchoose: (key: string) => void;
   } = $props();
+
+  const edge = (i: number) =>
+    standing.length === 1 ? "" : i === 0 ? "left" : i === standing.length - 1 ? "right" : "";
 </script>
 
 <section class="stage" aria-label={chosen.name}>
   <ul>
     {#each standing as p, i (p.key)}
       <li class:chosen={p.key === chosen.key} animate:flip={{ duration: moving }} {@attach enter({ at: i })}>
-        <Standing person={p} chosen={p.key === chosen.key} onchoose={() => onchoose(p.key)} />
+        <Standing person={p} chosen={p.key === chosen.key} edge={edge(i)} onchoose={() => onchoose(p.key)} />
       </li>
     {/each}
   </ul>
-  <div class="actions"><FriendActions person={chosen} /></div>
+  <!-- Its own layer in the same columns: a menu may reach out of the stage. -->
+  <div class="layer">
+    {#each standing as p, i (p.key)}
+      <div class="column {edge(i)}">
+        {#if p.key === chosen.key}
+          <div class="actions" {@attach enter()}><FriendActions person={chosen} /></div>
+        {/if}
+      </div>
+    {/each}
+  </div>
 </section>
 
 <style>
@@ -37,14 +49,17 @@
     flex: 1;
     min-height: 0;
   }
-  ul {
+  ul,
+  .layer {
     position: absolute;
     inset: 0;
     display: flex;
-    align-items: flex-end;
     justify-content: center;
     margin: 0;
-    padding: 0 var(--sp-3);
+    /* Room for whoever grows at one of the ends. */
+    padding: 0 max(var(--sp-3), 4.5%);
+  }
+  ul {
     border-radius: var(--r-lg);
     background:
       radial-gradient(60% 75% at 50% 60%, color-mix(in srgb, var(--c-accent) 40%, transparent), transparent),
@@ -62,27 +77,38 @@
     background: linear-gradient(transparent, color-mix(in srgb, var(--c-bg) 92%, transparent) 90%);
     pointer-events: none;
   }
-  li {
+  /* All as wide: whoever is chosen grows over the neighbours, and nobody moves. */
+  li,
+  .column {
     flex: 1 1 0;
     min-width: 0;
-    max-width: 24rem;
-    height: 78%;
+    max-width: 36rem;
   }
   li.chosen {
     z-index: 1;
-    flex-grow: 1.35;
-    max-width: 34rem;
-    height: calc(100% - var(--sp-4));
   }
-  .actions {
-    position: absolute;
+  .layer {
     z-index: 2;
-    right: 0;
-    bottom: var(--sp-4);
-    left: 0;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .column {
     display: flex;
     justify-content: center;
-    pointer-events: none;
+    padding-bottom: var(--sp-4);
+  }
+  /* Wide buttons at an end of the stage reach the other way. */
+  .column.left {
+    justify-content: flex-start;
+  }
+  .column.right {
+    justify-content: flex-end;
+  }
+  .actions {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    min-width: 100%;
   }
   .actions > :global(*) {
     pointer-events: auto;

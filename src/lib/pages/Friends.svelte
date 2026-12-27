@@ -35,13 +35,9 @@
   let places = $state.raw<string[]>([]);
   $effect.pre(() => {
     const keys = people.all.map((p) => p.key);
-    if (person)
-      places = onStage(
-        keys,
-        person.key,
-        size,
-        untrack(() => places),
-      );
+    const urgent = people.all.filter((p) => people.matters(p)).map((p) => p.key);
+    const before = untrack(() => places);
+    if (person) places = onStage(keys, person.key, size, urgent, before);
   });
   const standing = $derived(places.flatMap((key) => people.all.find((p) => p.key === key) ?? []));
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Everyone who isn't on the stage, as small tiles in rows. A click brings them to the middle.
+  // Everyone who isn't on the stage, as small tiles in rows. A click brings them there.
   import { flip } from "svelte/animate";
   import SkinFace from "../../components/SkinFace.svelte";
   import { people } from "../../stores/people.svelte";
