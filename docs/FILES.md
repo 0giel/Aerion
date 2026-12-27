@@ -89,7 +89,8 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/gaze.ts` | Where the player model looks when it follows the cursor: how far the head and the shoulders turn |
 | `lib/motion.ts` | How things come in (`enter`) and move in a list: one place for the speed and the order |
 | `lib/pages/instances/InstanceMenu.svelte`, `ImportMenu.svelte`, `order.ts` | The right-click / "⋯" menu, the Import menu, order, groups and search |
-| `lib/pages/InstanceDetail.svelte`, `lib/pages/instance/` | The page of one instance: `InstancePoster` (picture, name, Play), `InstanceTabs`, and a file for each tab. The Content tab: `ContentTab`, its rows `ContentRow`, `Notice`, `ModIssues`; data and actions in `content.svelte.ts` |
+| `lib/pages/InstanceDetail.svelte`, `lib/pages/instance/` | The page of one instance: `InstancePoster` (picture, name, Play), `InstanceTabs`, and a file for each tab. The Content tab: `ContentTab`, its rows `ContentRow`, `Notice`, `ModIssues`; data and actions in `content.svelte.ts` . Worlds: `WorldsTab`, `WorldRow`, `CopyList`; data and actions in `worlds.svelte.ts`. Every row is a `RowCard`; the frame of a tab (`.tab-top`, `.tab-scroll`, `.row-grid`) is in `pages.css` |
+| `lib/components/LogPanel.svelte` | A game's lines with a search and levels: the Console page and the Logs tab |
 | `lib/components/BigName.svelte`, `lib/nameSize.ts` | A name in the biggest letters that fit (the posters of Skins and of an instance) |
 | `lib/components/PageHost.svelte` | Loads the open page; says so and offers a retry when it breaks |
 | `lib/quitQuestion.ts` | "Close the launcher?" while something still runs |

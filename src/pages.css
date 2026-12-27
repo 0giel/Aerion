@@ -106,3 +106,53 @@
 :root:is([data-look="glass"], [data-look="neon"]) :is(.cover, .sheet) {
   box-shadow: inset 0 0 0 1px var(--c-border);
 }
+
+/* ---------- A tab of an instance's page ----------
+   What to look for and to do on top, and below what scrolls. */
+.tab-top {
+  /* Its menu opens over the rows. */
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+.tab-top > .tab-find {
+  flex: 1 1 9rem;
+}
+.tab-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+.tab-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: 0;
+  /* The scrollbar beside the content, not over it. */
+  margin-right: calc(-1 * var(--sp-4));
+  padding: 1px var(--sp-4) var(--sp-5) 1px;
+  overflow: hidden auto;
+  mask-image: linear-gradient(#000 calc(100% - var(--sp-5)), transparent);
+}
+.tab-scroll > * {
+  flex: none;
+}
+.tab-scroll > p {
+  margin: 0;
+}
+/* Rows (RowCard) in as many columns as fit; one that is open doesn't stretch its neighbour. */
+.row-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr));
+  align-items: start;
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

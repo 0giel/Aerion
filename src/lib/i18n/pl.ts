@@ -444,6 +444,9 @@ const pl: Dict = {
         "Paczki danych działają w światach. Kliknij „Światy” przy paczce i zaznacz, w których ma być.",
     },
     worlds: {
+      copies: { one: "{n} kopia", few: "{n} kopie", many: "{n} kopii", other: "{n} kopii" },
+      noCopies: "Ten świat nie ma jeszcze kopii.",
+      search: "Szukaj świata…",
       hint: "Zrób kopię świata przed dużymi zmianami. Automatyczne kopie (ostatnie 3 na świat) powstają przed aktualizacją modów i zmianą wersji.",
       empty: "Nie ma jeszcze światów — pojawią się tu, gdy utworzysz świat w grze.",
       backup: "Kopia zapasowa",
@@ -469,6 +472,8 @@ const pl: Dict = {
       restoreHere: "Przywróć tutaj",
     },
     screenshots: {
+      asPicture: "Ustaw jako obrazek instancji",
+      isPicture: "Obrazek instancji zmieniony",
       count: {
         one: "{n} zrzut ekranu",
         few: "{n} zrzuty ekranu",
@@ -506,12 +511,13 @@ const pl: Dict = {
       howTo: "W grze: M otwiera menu Litematiki → Load Schematics.",
     },
     servers: {
+      search: "Szukaj serwera…",
       name: "Nazwa",
       address: "Adres (np. play.example.pl)",
       add: "Dodaj serwer",
       hint: "Ta sama lista co „Gra wieloosobowa” w grze. „Dołącz” uruchamia grę od razu na serwerze.",
       refresh: "Odśwież",
-      empty: "Brak serwerów — dodaj pierwszy powyżej.",
+      empty: "Brak serwerów. Dodaj pierwszy na górze.",
       checking: "Sprawdzanie…",
       offline: "Nie można połączyć się z serwerem",
       offlineBadge: "Offline",

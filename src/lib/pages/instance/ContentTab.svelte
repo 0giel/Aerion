@@ -160,124 +160,122 @@
   });
 </script>
 
-<div class="content">
-  <div class="top">
-    <div class="segmented" role="tablist">
-      {#each kinds as k (k.kind)}
-        <button role="tab" aria-selected={kind === k.kind} onclick={() => (kind = k.kind)}>
-          {t(k.key)} <span class="faint">{c.count(k.kind)}</span>
-        </button>
-      {/each}
-    </div>
-    <input
-      class="input filter"
-      bind:value={filter}
-      data-page-search
-      placeholder={t("instance.content.search")}
-      aria-label={t("instance.content.search")}
+<div class="tab-top">
+  <div class="segmented" role="tablist">
+    {#each kinds as k (k.kind)}
+      <button role="tab" aria-selected={kind === k.kind} onclick={() => (kind = k.kind)}>
+        {t(k.key)} <span class="faint">{c.count(k.kind)}</span>
+      </button>
+    {/each}
+  </div>
+  <input
+    class="input tab-find"
+    bind:value={filter}
+    data-page-search
+    placeholder={t("instance.content.search")}
+    aria-label={t("instance.content.search")}
+  />
+  <div class="tab-acts">
+    <!-- One update button: check, or update everything once something is found. -->
+    {#if c.updates?.length && !searching}
+      <button class="btn strong" onclick={() => c.update(c.updates ?? [])}
+        ><Icon name="download" size={16} />{t("instance.content.updateAll", {
+          n: c.updates.length,
+        })}</button
+      >
+    {:else if c.entries.length}
+      <button class="btn" onclick={c.checkUpdates} disabled={c.checking}
+        ><Icon name="refresh" size={16} />{t(
+          c.checking ? "instance.content.checking" : "instance.content.checkUpdates",
+        )}</button
+      >
+    {/if}
+    <button class="btn" onclick={addFiles}
+      ><Icon name="upload" size={16} />{t("instance.content.addFiles")}</button
+    >
+    <button class="btn strong" onclick={() => router.go("mods", { instance: instance.id, kind })}
+      ><Icon name="plus" size={16} />{t("instance.content.add")}</button
+    >
+    <MoreMenu items={more} down />
+  </div>
+</div>
+
+<div class="tab-scroll">
+  {#if horizon}<p class="small muted">{t("instance.content.horizonNote")}</p>{/if}
+  {#if kind === "dataPack"}<p class="small muted">{t("instance.content.dataPacksHint")}</p>{/if}
+  {#if c.changed}
+    <Notice
+      icon="refresh"
+      title={t("instance.content.restartTitle")}
+      text={t("instance.content.restartHint")}
+      action={t("instance.content.restart")}
+      actionIcon="play"
+      busy={c.restarting}
+      onaction={() => c.restart()}
     />
-    <div class="acts">
-      <!-- One update button: check, or update everything once something is found. -->
-      {#if c.updates?.length && !searching}
-        <button class="btn strong" onclick={() => c.update(c.updates ?? [])}
-          ><Icon name="download" size={16} />{t("instance.content.updateAll", {
-            n: c.updates.length,
-          })}</button
-        >
-      {:else if c.entries.length}
-        <button class="btn" onclick={c.checkUpdates} disabled={c.checking}
-          ><Icon name="refresh" size={16} />{t(
-            c.checking ? "instance.content.checking" : "instance.content.checkUpdates",
-          )}</button
-        >
+  {/if}
+  {#if kind === "mod" && instance.loader === "vanilla"}
+    <Notice
+      icon="alert"
+      title={t("mods.needsLoader.title")}
+      text={t("mods.needsLoader.banner")}
+      action={t("mods.needsLoader.switch")}
+      onaction={() => switchToFabric(instance.id)}
+    />
+  {/if}
+  {#if kind === "mod" && boostMissing.length}
+    <Notice
+      icon="cpu"
+      title={t("boost.title")}
+      text={t("boost.missing", { mods: boostMissing.map((b) => b.title).join(", ") })}
+      action={t("boost.add")}
+      actionIcon="plus"
+      busy={boostRunning}
+      onaction={() => app.installBoost(instance.id)}
+    />
+  {/if}
+  {#if c.issues.length}
+    <ModIssues
+      issues={c.issues}
+      oninstall={installDependency}
+      onupdates={c.checkUpdates}
+      onreplace={findReplacement}
+      ondisable={c.disableFile}
+    />
+  {/if}
+
+  {#if c.loading}
+    {#each [1, 2, 3] as n (n)}<div class="skeleton"></div>{/each}
+  {:else if !visible.length}
+    <div class="empty card">
+      <Icon name="layers" size={34} />
+      {#if filter.trim()}
+        <strong>{t("mods.noResults")}</strong>
+      {:else}
+        <strong>{t("instance.content.empty")}</strong>
+        <span class="small">{t("instance.content.emptyHint")}</span>
       {/if}
-      <button class="btn" onclick={addFiles}
-        ><Icon name="upload" size={16} />{t("instance.content.addFiles")}</button
-      >
-      <button class="btn strong" onclick={() => router.go("mods", { instance: instance.id, kind })}
-        ><Icon name="plus" size={16} />{t("instance.content.add")}</button
-      >
-      <MoreMenu items={more} down />
     </div>
-  </div>
-
-  <div class="scroll">
-    {#if horizon}<p class="small muted">{t("instance.content.horizonNote")}</p>{/if}
-    {#if kind === "dataPack"}<p class="small muted">{t("instance.content.dataPacksHint")}</p>{/if}
-    {#if c.changed}
-      <Notice
-        icon="refresh"
-        title={t("instance.content.restartTitle")}
-        text={t("instance.content.restartHint")}
-        action={t("instance.content.restart")}
-        actionIcon="play"
-        busy={c.restarting}
-        onaction={() => c.restart()}
-      />
-    {/if}
-    {#if kind === "mod" && instance.loader === "vanilla"}
-      <Notice
-        icon="alert"
-        title={t("mods.needsLoader.title")}
-        text={t("mods.needsLoader.banner")}
-        action={t("mods.needsLoader.switch")}
-        onaction={() => switchToFabric(instance.id)}
-      />
-    {/if}
-    {#if kind === "mod" && boostMissing.length}
-      <Notice
-        icon="cpu"
-        title={t("boost.title")}
-        text={t("boost.missing", { mods: boostMissing.map((b) => b.title).join(", ") })}
-        action={t("boost.add")}
-        actionIcon="plus"
-        busy={boostRunning}
-        onaction={() => app.installBoost(instance.id)}
-      />
-    {/if}
-    {#if c.issues.length}
-      <ModIssues
-        issues={c.issues}
-        oninstall={installDependency}
-        onupdates={c.checkUpdates}
-        onreplace={findReplacement}
-        ondisable={c.disableFile}
-      />
-    {/if}
-
-    {#if c.loading}
-      {#each [1, 2, 3] as n (n)}<div class="skeleton"></div>{/each}
-    {:else if !visible.length}
-      <div class="empty card">
-        <Icon name="layers" size={34} />
-        {#if filter.trim()}
-          <strong>{t("mods.noResults")}</strong>
-        {:else}
-          <strong>{t("instance.content.empty")}</strong>
-          <span class="small">{t("instance.content.emptyHint")}</span>
-        {/if}
-      </div>
-    {:else}
-      <ul>
-        {#each visible as e (keyOf(e))}
-          <ContentRow
-            entry={e}
-            icon={shown.icon}
-            about={c.describe(e)}
-            update={c.updateFor(e)}
-            gameVersion={instance.gameVersion}
-            open={opened === keyOf(e)}
-            onopen={() => (opened = opened === keyOf(e) ? null : keyOf(e))}
-            ontoggle={() => c.toggle(e)}
-            onupdate={(u) => c.update([u])}
-            onversions={() => ((versionsFor = e), (versionsOpen = true))}
-            onworlds={() => ((packWorlds = e), (packWorldsOpen = true))}
-            onremove={() => c.remove(e)}
-          />
-        {/each}
-      </ul>
-    {/if}
-  </div>
+  {:else}
+    <ul class="row-grid">
+      {#each visible as e (keyOf(e))}
+        <ContentRow
+          entry={e}
+          icon={shown.icon}
+          about={c.describe(e)}
+          update={c.updateFor(e)}
+          gameVersion={instance.gameVersion}
+          open={opened === keyOf(e)}
+          onopen={() => (opened = opened === keyOf(e) ? null : keyOf(e))}
+          ontoggle={() => c.toggle(e)}
+          onupdate={(u) => c.update([u])}
+          onversions={() => ((versionsFor = e), (versionsOpen = true))}
+          onworlds={() => ((packWorlds = e), (packWorldsOpen = true))}
+          onremove={() => c.remove(e)}
+        />
+      {/each}
+    </ul>
+  {/if}
 </div>
 
 {#if packWorlds}
@@ -317,62 +315,10 @@
 {/if}
 
 <style>
-  .content {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-3);
-    height: 100%;
-  }
-  .top {
-    /* Its menu opens over the rows. */
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--sp-2) var(--sp-3);
-  }
-  .filter {
-    flex: 1 1 9rem;
-  }
-  .acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    margin-left: auto;
-  }
-  /* The page's one loud button is Play, so the main ones here are a step quieter. */
   .strong {
     background: var(--c-accent-soft);
   }
-  .scroll {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--sp-3);
-    min-height: 0;
-    /* The scrollbar beside the rows, not over them. */
-    margin-right: calc(-1 * var(--sp-4));
-    padding: 1px var(--sp-4) var(--sp-5) 1px;
-    overflow: hidden auto;
-    mask-image: linear-gradient(#000 calc(100% - var(--sp-5)), transparent);
-  }
-  .scroll > :global(*) {
-    flex: none;
-  }
-  .scroll p {
-    margin: 0;
-  }
   .skeleton {
     height: 4.7rem;
-  }
-  ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr));
-    gap: var(--sp-2) var(--sp-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 </style>

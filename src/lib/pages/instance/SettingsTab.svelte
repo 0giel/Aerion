@@ -259,7 +259,7 @@
   <div class="cards">
     <div class="col gap-4">
       <section class="card col gap-3">
-        <h3>{t("instance.settings.general")}</h3>
+        <h3 class="part"><Icon name="pencil" size={18} />{t("instance.settings.general")}</h3>
         <div class="grid2">
           <div class="field">
             <label for="s-name">{t("instance.settings.name")}</label><input
@@ -303,7 +303,7 @@
       </section>
 
       <section class="card col gap-3">
-        <h3>{t("instance.settings.versionLoader")}</h3>
+        <h3 class="part"><Icon name="layers" size={18} />{t("instance.settings.versionLoader")}</h3>
         {#if instance.loader === "horizon"}
           <!-- Horizon is one version of the game; it changes with its builds, below. -->
           <p class="small muted">{instance.gameVersion} · {loaderLabel("horizon")}</p>
@@ -351,7 +351,7 @@
       </section>
 
       <section class="card col gap-3">
-        <h3>{t("instance.settings.memoryAndJava")}</h3>
+        <h3 class="part"><Icon name="cpu" size={18} />{t("instance.settings.memoryAndJava")}</h3>
         <span class="label">{t("instance.settings.maxMemory")}</span>
         <div class="segmented" role="group" aria-label={t("instance.settings.maxMemory")}>
           <button type="button" aria-pressed={memoryAuto} onclick={() => (memoryAuto = true)}
@@ -455,7 +455,7 @@
     </div>
     <div class="col gap-4">
       <section class="card col gap-3">
-        <h3>{t("instance.settings.launching")}</h3>
+        <h3 class="part"><Icon name="play" size={18} />{t("instance.settings.launching")}</h3>
         <div class="grid2">
           <div class="field">
             <label for="s-full">{t("instance.settings.fullscreen")}</label>
@@ -526,7 +526,7 @@
       </section>
 
       <section class="card col gap-3">
-        <h3>{t("instance.settings.gameOptions")}</h3>
+        <h3 class="part"><Icon name="sliders" size={18} />{t("instance.settings.gameOptions")}</h3>
         <span class="hint">{t("instance.settings.gameOptionsHint")}</span>
         <Switch
           label={t("instance.settings.sharedOptions")}
@@ -559,7 +559,7 @@
       </section>
 
       <section class="card col gap-3">
-        <h3>{t("instance.settings.gameDir")}</h3>
+        <h3 class="part"><Icon name="folder" size={18} />{t("instance.settings.gameDir")}</h3>
         <code class="path selectable">{instance.gameDir ?? t("instance.settings.gameDirDefault")}</code>
         <div class="row wrap gap-2">
           <button class="btn" disabled={moving} onclick={() => moveGameDir("pick")}
@@ -685,7 +685,7 @@
       </details>
 
       <section class="card col gap-2 danger-zone">
-        <h3>{t("instance.settings.danger")}</h3>
+        <h3 class="part"><Icon name="alert" size={18} />{t("instance.settings.danger")}</h3>
         <div class="row">
           <span class="grow small muted">{t("instances.deleteText")}</span><button
             class="btn danger"
@@ -706,8 +706,13 @@
 />
 
 <style>
-  .settings {
-    padding-bottom: 4rem;
+  .part {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .part :global(.icon) {
+    color: var(--c-accent);
   }
   /* Two columns where there is room. */
   .cards {

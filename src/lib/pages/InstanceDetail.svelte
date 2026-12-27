@@ -4,7 +4,7 @@
   import ProgressBar from "../components/ProgressBar.svelte";
   import CrashCard from "../components/CrashCard.svelte";
   import BisectCard from "../components/BisectCard.svelte";
-  import LogView from "../components/LogView.svelte";
+  import LogPanel from "../components/LogPanel.svelte";
   import type { MenuItem } from "../components/MoreMenu.svelte";
   import InstancePoster from "./instance/InstancePoster.svelte";
   import InstanceTabs, { type Tab } from "./instance/InstanceTabs.svelte";
@@ -74,12 +74,9 @@
     app.tasks.find((x) => x.instanceId === id && x.kind === "launch" && x.status === "running"),
   );
   const crash = $derived(app.crashes[id]);
-  const logs = $derived(app.logsFor(id));
-  const levels = new Set(["info", "warn", "error", "raw", "debug"]);
 
   $effect(() => {
     void app.refreshInstances();
-    void app.loadLogs(id);
   });
 
   async function act(fn: () => Promise<unknown>, success?: string) {
@@ -183,7 +180,7 @@
           <BisectCard instanceId={id} />
         </div>
 
-        <section class="tab-body" class:own={tab === "content"}>
+        <section class="tab-body">
           {#if tab === "content"}
             <ContentTab instance={inst} />
           {:else if tab === "worlds"}
@@ -195,11 +192,9 @@
           {:else if tab === "servers"}
             <ServersTab instance={inst} />
           {:else if tab === "settings"}
-            <SettingsTab instance={inst} onremove={remove} />
+            <div class="tab-scroll"><SettingsTab instance={inst} onremove={remove} /></div>
           {:else}
-            <div class="logs">
-              <LogView lines={logs} {levels} />
-            </div>
+            <LogPanel {id} />
           {/if}
         </section>
       </div>
@@ -271,20 +266,10 @@
     padding: var(--sp-3) var(--sp-4);
   }
   .tab-body {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: var(--sp-3);
     min-height: 0;
-    /* The scrollbar beside the content, not over it. */
-    margin-right: calc(-1 * var(--sp-4));
-    padding: 1px var(--sp-4) var(--sp-4) 1px;
-    overflow: auto;
-  }
-  /* A tab with a scroll of its own. */
-  .own {
-    padding-bottom: 0;
-    overflow: visible;
-  }
-  .logs {
-    min-height: 18rem;
-    height: 100%;
   }
 </style>

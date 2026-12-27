@@ -429,6 +429,9 @@ const de: Dict = {
         "Datenpakete gelten pro Welt. Klicke bei einem Paket auf „Welten“ und wähle, in welchen es sein soll.",
     },
     worlds: {
+      copies: { one: "{n} Kopie", other: "{n} Kopien" },
+      noCopies: "Diese Welt hat noch keine Kopien.",
+      search: "Welt suchen…",
       hint: "Sichere eine Welt vor großen Änderungen. Automatische Sicherungen (die letzten 3 pro Welt) entstehen vor Mod-Updates und Versionswechseln.",
       empty: "Noch keine Welten – sie erscheinen hier, sobald du im Spiel eine erstellst.",
       backup: "Sichern",
@@ -454,6 +457,8 @@ const de: Dict = {
       restoreHere: "Hier wiederherstellen",
     },
     screenshots: {
+      asPicture: "Als Bild der Instanz festlegen",
+      isPicture: "Bild der Instanz geändert",
       count: {
         one: "{n} Screenshot",
         other: "{n} Screenshots",
@@ -485,6 +490,7 @@ const de: Dict = {
       howTo: "Im Spiel: M öffnet das Litematica-Menü → Load Schematics.",
     },
     servers: {
+      search: "Server suchen…",
       name: "Name",
       address: "Adresse (z. B. play.example.com)",
       add: "Server hinzufügen",

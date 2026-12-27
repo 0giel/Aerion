@@ -2,6 +2,8 @@
   // Litematica schematics in `<game>/schematics`: list, add from a file (or drop), show, delete.
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import Icon from "../../components/Icon.svelte";
+  import Notice from "./Notice.svelte";
+  import RowCard from "./RowCard.svelte";
   import { dialogs } from "../../stores/dialogs.svelte";
   import { router } from "../../stores/router.svelte";
   import { toasts } from "../../stores/toasts.svelte";
@@ -101,113 +103,74 @@
   }
 </script>
 
-<div class="col gap-3">
-  <div class="row wrap">
-    {#if items?.length}
-      <input
-        class="input filter"
-        bind:value={filter}
-        data-page-search
-        placeholder={t("instance.schematics.search")}
-        aria-label={t("instance.schematics.search")}
-      />
-    {/if}
-    <span class="hint grow">{items?.length ? t("instance.schematics.count", { n: items.length }) : ""}</span>
-    <button class="btn sm" onclick={pick}
-      ><Icon name="upload" size={15} />{t("instance.schematics.add")}</button
-    >
-    <button class="btn sm ghost" onclick={() => commands.openFolder({ kind: "schematics", id: instance.id })}
-      ><Icon name="folder" size={14} />{t("common.openFolder")}</button
+<div class="tab-top">
+  <input
+    class="input tab-find"
+    bind:value={filter}
+    disabled={!items?.length}
+    data-page-search
+    placeholder={t("instance.schematics.search")}
+    aria-label={t("instance.schematics.search")}
+  />
+  {#if items?.length}<span class="small muted">{t("instance.schematics.count", { n: items.length })}</span
+    >{/if}
+  <div class="tab-acts">
+    <button class="btn" onclick={pick}><Icon name="upload" size={16} />{t("instance.schematics.add")}</button>
+    <button class="btn" onclick={() => commands.openFolder({ kind: "schematics", id: instance.id })}
+      ><Icon name="folder" size={16} />{t("common.openFolder")}</button
     >
   </div>
+</div>
 
+<div class="tab-scroll">
   {#if hasLitematica === false}
-    <div class="need row gap-2">
-      <Icon name="info" size={18} />
-      <span class="small grow">{t("instance.schematics.needMod")}</span>
-      <button
-        class="btn sm primary"
-        onclick={() => router.go("mods", { instance: instance.id, kind: "mod", q: "Litematica" })}
-        >{t("instance.schematics.findMod")}</button
-      >
-    </div>
+    <Notice
+      icon="info"
+      title="Litematica"
+      text={t("instance.schematics.needMod")}
+      action={t("instance.schematics.findMod")}
+      actionIcon="search"
+      onaction={() => router.go("mods", { instance: instance.id, kind: "mod", q: "Litematica" })}
+    />
   {/if}
 
   {#if items === null}
     <div class="empty"><span class="spinner"></span></div>
   {:else if !items.length}
     <div class="empty card">
-      <Icon name="grid" size={32} />
-      <p class="muted">{t("instance.schematics.empty")}</p>
+      <Icon name="grid" size={34} />
+      <p>{t("instance.schematics.empty")}</p>
     </div>
   {:else}
-    <ul class="list card">
+    <ul class="row-grid">
       {#each shown as s (s.path)}
-        <li class="row gap-2">
-          <span class="ficon"><Icon name="grid" size={18} /></span>
-          <div class="col grow" style="min-width:0">
+        <RowCard>
+          {#snippet picture()}<span><Icon name="grid" size={24} /></span>{/snippet}
+          {#snippet title()}
             <strong class="truncate" title={s.path}>{name(s)}</strong>
-            <span class="tiny faint truncate">{meta(s)}</span>
-          </div>
-          <span class="badge">.{ext(s)}</span>
-          <button
-            class="icon-btn sm"
-            title={t("instance.schematics.reveal")}
-            aria-label={t("instance.schematics.reveal")}
-            onclick={() => reveal(s)}><Icon name="folder" size={16} /></button
-          >
-          <button
-            class="icon-btn sm"
-            title={t("common.delete")}
-            aria-label={t("common.delete")}
-            onclick={() => remove(s)}><Icon name="trash" size={16} /></button
-          >
-        </li>
-      {:else}
-        <li class="muted small">{t("instance.schematics.noMatch")}</li>
+            <span class="badge">.{ext(s)}</span>
+          {/snippet}
+          {#snippet line()}<span class="truncate">{meta(s)}</span>{/snippet}
+          {#snippet end()}
+            <div class="row gap-2">
+              <button
+                class="icon-btn"
+                title={t("instance.schematics.reveal")}
+                aria-label={`${name(s)}: ${t("instance.schematics.reveal")}`}
+                onclick={() => reveal(s)}><Icon name="folder" size={17} /></button
+              >
+              <button
+                class="icon-btn"
+                title={t("common.delete")}
+                aria-label={`${name(s)}: ${t("common.delete")}`}
+                onclick={() => remove(s)}><Icon name="trash" size={17} /></button
+              >
+            </div>
+          {/snippet}
+        </RowCard>
       {/each}
     </ul>
-    <span class="hint">{t("instance.schematics.howTo")}</span>
+    {#if !shown.length}<p class="muted">{t("instance.schematics.noMatch")}</p>{/if}
+    <p class="small muted">{t("instance.schematics.howTo")}</p>
   {/if}
 </div>
-
-<style>
-  .filter {
-    width: min(18rem, 100%);
-  }
-  .list {
-    list-style: none;
-    margin: 0;
-    padding: var(--sp-1) 0;
-    display: grid;
-  }
-  .list li {
-    padding: 0.45rem var(--sp-3);
-  }
-  .list li + li {
-    border-top: 1px solid var(--c-border);
-  }
-  .ficon {
-    width: 32px;
-    height: 32px;
-    flex: none;
-    border-radius: var(--r-sm);
-    display: grid;
-    place-items: center;
-    background: var(--c-surface-2);
-    color: var(--c-text-faint);
-  }
-  .need {
-    padding: 0.55rem 0.8rem;
-    border-radius: var(--r-md);
-    border: 1px dashed var(--c-border);
-    color: var(--c-text-muted);
-  }
-  .empty {
-    display: grid;
-    justify-items: center;
-    gap: var(--sp-2);
-    padding: var(--sp-5);
-    color: var(--c-text-faint);
-  }
-</style>

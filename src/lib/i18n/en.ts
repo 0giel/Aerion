@@ -400,6 +400,9 @@ const en = {
         "Data packs work per world. Click “Worlds” next to a pack and tick the worlds it should be in.",
     },
     worlds: {
+      copies: { one: "{n} copy", other: "{n} copies" },
+      noCopies: "This world has no copies yet.",
+      search: "Search worlds…",
       hint: "Back up a world before big changes. Automatic backups (last 3 per world) are made before mod updates and version changes.",
       empty: "No worlds yet — they appear here after you create one in game.",
       backup: "Back up",
@@ -425,6 +428,8 @@ const en = {
       restoreHere: "Restore here",
     },
     screenshots: {
+      asPicture: "Set as the instance's picture",
+      isPicture: "The instance's picture is changed",
       count: { one: "{n} screenshot", other: "{n} screenshots" },
       empty: "No screenshots yet — press F2 in game.",
       deleteTitle: "Delete this screenshot?",
@@ -453,6 +458,7 @@ const en = {
       howTo: "In game: M opens the Litematica menu → Load Schematics.",
     },
     servers: {
+      search: "Search servers…",
       name: "Name",
       address: "Address (e.g. play.example.com)",
       add: "Add server",
