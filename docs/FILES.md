@@ -100,6 +100,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/hud/modules.ts`, `StyleFields.svelte` | HUD module data (fields, samples, presets) and the style editor |
 | `lib/pages/Settings.svelte` | Settings page: the list of sections, the open one, the search results and the live preview |
 | `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts`; `ComputerCard.svelte` is the "Your computer" card under About, `LinuxLaunch.svelte` the Linux extras under Game. Shared parts: `sections.ts` (the list), `SectionList` (left side, with what is set now), `SetPage` / `SetGroup` / `SetRow` / `SetSwitch` / `SetChoice` (a section, a group, one setting and its two usual kinds), `search.ts`, `AppearancePreview` + `LayoutPreview` (the live preview) |
+| `lib/pages/ThemeEditor.svelte`, `lib/pages/theme/` | The theme editor: `draft.svelte.ts` (the theme being edited: save, undo, export, code, delete), `ColorBars` (the colours), `ThemeOptions` (the tabs under them), `ThemePreview` (the small launcher); the picker is `lib/components/ColorPicker.svelte`, its sums `lib/theme/color.ts` |
 | `lib/dashboard/` | Experimental widgets |
 
 ## `mod`
