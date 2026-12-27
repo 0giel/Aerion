@@ -27,7 +27,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `auth/` | Microsoft → Xbox → XSTS → Minecraft sign-in |
 | `accounts.rs` | Accounts; tokens only in the OS keyring |
 | `instances/` | Instances, launch planning, worlds and backups, screenshots, schematics |
-| `places.rs` | What the Start page offers: the worlds and servers played last in all instances, and which picture stands for each |
+| `places.rs` | The worlds and servers played last in every instance, and the view that stands for each (Start and Instances) |
 | `loaders/` | Fabric, Quilt, Forge, NeoForge |
 | `mods/` | Modrinth, CurseForge, resolver, health check, replacements |
 | `modpacks/` | mrpack, CurseForge zip, native archive |
@@ -69,7 +69,12 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/Home.svelte` | The Start page: only picks one of its looks |
 | `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`Backdrop`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
 | `lib/pages/home/start.svelte.ts`, `targets.ts` | What Start can start (places, instances), what is chosen and its picture |
-| `lib/pages/instance/InstanceBrowser.svelte`, `InstancePanel.svelte`, `InstanceRail.svelte` | The instances list, the chosen instance beside it, the left column of an instance's page |
+| `lib/stores/places.svelte.ts`, `lib/places.ts` | The places played last, kept for every page that shows them; which picture an instance or a place gets |
+| `lib/components/PictureCard.svelte`, `FadePicture.svelte` | The picture card with Play on it; a picture that fades over to the next one |
+| `lib/pages/Instances.svelte` | The Instances page: what is chosen; its parts are in `instances/` |
+| `lib/pages/instances/InstanceHero.svelte`, `InstanceShelf.svelte`, `InstanceTools.svelte` | The big card of the chosen instance, the row of the others, search and order between them |
+| `lib/pages/instances/InstanceMenu.svelte`, `ImportMenu.svelte`, `order.ts` | The right-click / "⋯" menu, the Import menu, order, groups and search |
+| `lib/pages/instance/InstanceRail.svelte` | The left column of an instance's page |
 | `lib/components/PageHost.svelte` | Loads the open page; says so and offers a retry when it breaks |
 | `lib/quitQuestion.ts` | "Close the launcher?" while something still runs |
 | `lib/aerionMod.ts` | Which game versions the Aerion mod runs on, as the UI says it |

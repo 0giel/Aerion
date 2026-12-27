@@ -134,6 +134,8 @@ body {
 
 #app {
   height: 100%;
+  /* Keeps the shell's top margin inside: outside it, the document would be taller than the window. */
+  display: flow-root;
 }
 
 input,

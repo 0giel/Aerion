@@ -8,14 +8,19 @@ const RESERVED: &[&str] = &[
     "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 ];
 
+/// In characters.
+const MAX_NAME: usize = 64;
+
 /// Validate a display name (instances, themes). Unicode (e.g. Polish letters) is fine.
 pub fn validate_display_name(name: &str) -> Result<String> {
     let name = name.trim();
     if name.is_empty() {
         return Err(Error::InvalidName("empty".into()));
     }
-    if name.chars().count() > 64 {
-        return Err(Error::InvalidName("too long (max 64 characters)".into()));
+    if name.chars().count() > MAX_NAME {
+        return Err(Error::InvalidName(format!(
+            "too long (max {MAX_NAME} characters)"
+        )));
     }
     if name.chars().any(char::is_control) {
         return Err(Error::InvalidName(
@@ -23,6 +28,19 @@ pub fn validate_display_name(name: &str) -> Result<String> {
         ));
     }
     Ok(name.to_owned())
+}
+
+/// The name itself, or with a number behind it when it is `taken`: "Aerion 26.4 (2)".
+pub fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
+    let mut free = name.to_owned();
+    let mut n = 2;
+    while taken(&free) {
+        let number = format!(" ({n})");
+        let room = MAX_NAME - number.len();
+        free = name.chars().take(room).collect::<String>() + &number;
+        n += 1;
+    }
+    free
 }
 
 /// Turn a display name into a safe folder name on every OS.
@@ -52,6 +70,16 @@ pub fn folder_name(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_taken_name_gets_a_number_and_stays_valid() {
+        let taken = ["Aerion", "Aerion (2)"];
+        assert_eq!(free_name("Las", |n| taken.contains(&n)), "Las");
+        assert_eq!(free_name("Aerion", |n| taken.contains(&n)), "Aerion (3)");
+        let long = "ż".repeat(MAX_NAME);
+        let other = free_name(&long, |n| n == long);
+        assert!(other.ends_with(" (2)") && validate_display_name(&other).is_ok());
+    }
 
     #[test]
     fn folder_names_are_safe() {

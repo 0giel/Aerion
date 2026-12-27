@@ -1,11 +1,8 @@
 <script lang="ts">
-  // The picture of the chosen place over the whole window, under the menu and the page. The next
-  // one fades in once it is loaded, so the window never flashes empty. It stands still: a big
-  // moving picture would repaint the whole window on computers that draw without a graphics card.
-  import { untrack } from "svelte";
-  import { fade } from "svelte/transition";
+  // The picture of the chosen place over the whole window, under the menu and the page, darkened
+  // where text stands on it.
+  import FadePicture from "../../components/FadePicture.svelte";
   import { layout } from "../../stores/layout.svelte";
-  import { themes } from "../../theme/engine.svelte";
 
   let {
     src,
@@ -19,52 +16,17 @@
     onshown?: (shown: boolean) => void;
   } = $props();
 
-  const FADE_MS = 450;
-  const still = $derived(!themes.active.motion.enabled || themes.reducedMotion || themes.lite);
-  /** At most two: the picture before, and the one fading in over it. */
-  let layers = $state.raw<string[]>([]);
-
-  $effect(() => {
-    const url = src;
-    let stale = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const show = (next: string[]) => {
-      layers = next;
-      onshown?.(next.length > 0);
-    };
-    untrack(() => {
-      if (!url) return show([]);
-      if (layers.at(-1) === url) return;
-      const img = new Image();
-      img.src = url;
-      img
-        .decode()
-        .then(() => {
-          if (stale) return;
-          show([...layers.slice(-1), url]);
-          timer = setTimeout(() => (layers = [url]), FADE_MS + 50);
-        })
-        .catch(() => !stale && show([]));
-    });
-    return () => {
-      stale = true;
-      if (!timer) return;
-      clearTimeout(timer);
-      layers = layers.slice(-1);
-    };
-  });
+  let shown = $state(false);
 </script>
 
-{#if layers.length}
-  <div class="backdrop" aria-hidden="true">
-    {#each layers as url (url)}
-      <img src={url} alt="" in:fade={{ duration: still ? 0 : FADE_MS }} />
-    {/each}
+<div class="backdrop" class:shown aria-hidden="true">
+  <FadePicture {src} onshown={(on) => ((shown = on), onshown?.(on))} />
+  {#if shown}
     <span class="shade {shade}"></span>
     <!-- A menu without a panel of its own has to read on the picture too. -->
     {#if layout.side === "top" || layout.side === "right"}<span class="shade menu-{layout.side}"></span>{/if}
-  </div>
-{/if}
+  {/if}
+</div>
 
 <style>
   .backdrop {
@@ -73,15 +35,10 @@
     /* Over the launcher's own background, under the menu and the page. */
     z-index: -1;
     overflow: hidden;
-    background: var(--c-bg);
     pointer-events: none;
   }
-  img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .shown {
+    background: var(--c-bg);
   }
   /* In the theme's background colour, so its text colour reads on any picture. */
   .shade {

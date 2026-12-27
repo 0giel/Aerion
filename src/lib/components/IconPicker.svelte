@@ -45,7 +45,7 @@
     role="radio"
     aria-checked={!icon && !file}
     title={t("iconPicker.default")}
-    onclick={() => choose(null)}><InstanceIcon {name} {loader} size={38} /></button
+    onclick={() => choose(null)}><InstanceIcon {name} {loader} {id} size={38} /></button
   >
   {#each MC_ICONS as key (key)}
     <button

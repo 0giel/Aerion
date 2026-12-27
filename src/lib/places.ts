@@ -1,0 +1,15 @@
+// Which picture stands for a place (a world or a server) or an instance.
+import type { Instance } from "./api";
+import type { Place, RecentPlaces, View } from "./bindings";
+
+export type Picture = { banner: string } | { view: View };
+
+/** A place: how it looked last. Else the player's own choice for the instance, how its newest place
+ *  looked, or the best picture there is of the instance. */
+export function pictureOf(inst: Instance, place: Place | null, found: RecentPlaces): Picture | null {
+  if (place?.view) return { view: place.view };
+  if (inst.banner) return { banner: inst.banner };
+  const newest = place ? null : found.places.find((p) => p.instanceId === inst.id && p.view)?.view;
+  const view = newest ?? found.views[inst.id];
+  return view ? { view } : null;
+}

@@ -89,6 +89,6 @@ export function iconLabelKey(icon: string): string {
   return `iconPicker.icons.${icon.slice(icon.lastIndexOf("/") + 1)}`;
 }
 
-/** An instance's own colour: a stable hue from its name (its icon and its patch of sky use it). */
-export const instanceHue = (name: string): number =>
-  [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+/** An instance's own colour: a stable hue from its id (its icon and its patch of sky use it). */
+export const instanceHue = (id: string): number =>
+  [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);

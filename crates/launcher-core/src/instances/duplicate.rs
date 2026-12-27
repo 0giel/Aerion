@@ -27,6 +27,7 @@ impl InstanceManager {
         let src = self.get(id).await?;
         let _g = self.lock.lock().await;
         self.remove_unfinished().await;
+        let name = self.free_name(&name).await;
         let new_id = self.unique_id(&name);
         let from = self.dir(id)?;
         let from_game = self.game_dir_of(&src)?;

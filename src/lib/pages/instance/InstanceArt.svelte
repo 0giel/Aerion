@@ -27,7 +27,7 @@
   });
 </script>
 
-<div class="art" class:tinted style:--h={instanceHue(inst.name)} aria-hidden="true">
+<div class="art" class:tinted style:--h={instanceHue(inst.id)} aria-hidden="true">
   {#if picture}
     <img src={picture} alt="" loading="lazy" onerror={() => (broken = picture)} />
   {:else}

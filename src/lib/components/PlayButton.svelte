@@ -36,7 +36,7 @@
     height: var(--play-h, 3rem);
     padding: 0 1.4rem;
     border: 0;
-    border-radius: var(--r-md);
+    border-radius: var(--play-r, var(--r-md));
     /* The launcher's block: a solid accent with a darker lower edge. */
     background: var(--c-accent);
     color: var(--c-accent-text);

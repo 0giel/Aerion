@@ -175,7 +175,6 @@ const pl: Dict = {
     hours: "{n} godz.",
   },
   instancePanel: {
-    all: "Wszystkie",
     inGame: "W grze",
     playHere: "Graj od razu tutaj: {name}",
   },
@@ -203,12 +202,6 @@ const pl: Dict = {
     worldIn: "Świat w {name}",
     serverIn: "Serwer w {name}",
     news: {
-      updates: {
-        one: "{n} aktualizacja modów",
-        few: "{n} aktualizacje modów",
-        many: "{n} aktualizacji modów",
-        other: "{n} aktualizacji modów",
-      },
       messages: {
         one: "{n} nowa wiadomość",
         few: "{n} nowe wiadomości",
@@ -301,7 +294,12 @@ const pl: Dict = {
       "too-long": "Ten kod jest za długi.",
       damaged: "Kod jest uszkodzony albo niepełny.",
     },
-    modUpdates: "{n} aktualizacji modów",
+    modUpdates: {
+      one: "{n} aktualizacja modów",
+      few: "{n} aktualizacje modów",
+      many: "{n} aktualizacji modów",
+      other: "{n} aktualizacji modów",
+    },
     title: "Instancje",
     new: "Nowa instancja",
     import: "Importuj paczkę",
@@ -336,6 +334,13 @@ const pl: Dict = {
       "Ich autorzy wyłączyli pobieranie w innych aplikacjach. Pobierz je ze strony CurseForge i umieść we wskazanym folderze.",
     verify: "Sprawdź pliki",
     verifyDone: "Wszystkie pliki są poprawne",
+    rename: "Zmień nazwę",
+    renameTitle: "Nowa nazwa instancji",
+    showAll: "Pokaż wszystkie",
+    inRow: "W jednym rzędzie",
+    world: "Świat",
+    server: "Serwer",
+    mods: { one: "{n} mod", few: "{n} mody", many: "{n} modów", other: "{n} moda" },
     clone: "Klonuj",
     shortcut: "Skrót na pulpicie",
     modpack: "Modpack: {name}",

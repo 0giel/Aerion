@@ -1,7 +1,7 @@
 // What the Start page can start: a place (a world or a server) or an instance by itself. The
 // functions here only arrange lists; reading and choosing is in start.svelte.ts.
 import type { Instance } from "../../api";
-import type { Place, View } from "../../bindings";
+import type { Place } from "../../bindings";
 
 export interface Target {
   /** Tells targets apart; the same after the list is read again. */
@@ -33,13 +33,24 @@ export const ofInstance = (instance: Instance): Target => ({
 
 const newestFirst = (a: Target, b: Target) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0);
 
+/** A server is the same place in every instance: only where it was played last counts. */
+function onceEach(places: Place[]): Place[] {
+  const servers = new Set<string>();
+  return [...places]
+    .sort((a, b) => b.lastPlayed - a.lastPlayed)
+    .filter((p) => {
+      const address = p.key.toLowerCase();
+      return p.kind === "world" || (!servers.has(address) && !!servers.add(address));
+    });
+}
+
 /** Places played lately, and instances that were played but have no place (a pack only looked at). */
 export function recentTargets(instances: Instance[], places: Place[], max: number): Target[] {
   const byId = new Map(instances.map((i) => [i.id, i]));
   const withPlace = new Set(places.map((p) => p.instanceId));
   const played = instances.filter((i) => i.lastPlayed && !withPlace.has(i.id));
   return [
-    ...places.flatMap((p) => {
+    ...onceEach(places).flatMap((p) => {
       const instance = byId.get(p.instanceId);
       return instance ? [ofPlace(p, instance)] : [];
     }),
@@ -63,19 +74,6 @@ export const hasTwin = (list: Target[], x: Target) =>
 export function firstTarget(recent: Target[], last: Instance | null): Target | null {
   if (!last) return recent[0] ?? null;
   return recent.find((x) => x.instance.id === last.id) ?? ofInstance(last);
-}
-
-/** The picture behind a target: the player's own choice for the instance, how the place looked
- *  last, else the instance's best picture. */
-export function pictureOf(
-  target: Target | null,
-  views: Partial<Record<string, View>>,
-): { banner: string } | { view: View } | null {
-  if (!target) return null;
-  if (target.place?.view) return { view: target.place.view };
-  if (target.instance.banner) return { banner: target.instance.banner };
-  const view = views[target.instance.id];
-  return view ? { view } : null;
 }
 
 /** The part of a long list that is shown: `size` entries with the chosen one near the middle. */

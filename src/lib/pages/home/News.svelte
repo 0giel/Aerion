@@ -17,7 +17,7 @@
   <div class="news">
     {#if updates}
       <button onclick={() => (ui.updateAllOpen = true)}
-        ><span class="mark"><Icon name="arrowUp" size={14} /></span>{t("home.news.updates", {
+        ><span class="mark"><Icon name="arrowUp" size={14} /></span>{t("instances.modUpdates", {
           n: updates,
         })}</button
       >

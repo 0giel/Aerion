@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Instance } from "../../api";
-import type { Place, View } from "../../bindings";
-import { around, firstTarget, hasTwin, instanceTargets, pictureOf, recentTargets } from "./targets";
+import type { Place } from "../../bindings";
+import { around, firstTarget, hasTwin, instanceTargets, recentTargets } from "./targets";
 
 const instance = (id: string, lastPlayed: number | null = null, more: Partial<Instance> = {}) =>
   ({ id, name: id, lastPlayed, favorite: false, banner: null, ...more }) as Instance;
-const place = (instanceId: string, name: string, lastPlayed: number, view: View | null = null): Place => ({
+const place = (instanceId: string, name: string, lastPlayed: number): Place => ({
   instanceId,
   kind: "world",
   key: name,
   name,
   lastPlayed,
-  view,
+  view: null,
 });
 
 describe("start page targets", () => {
@@ -42,15 +42,17 @@ describe("start page targets", () => {
     expect(list.map((x) => x.name)).toEqual(["Fav", "A"]);
   });
 
-  it("prefers the place's own picture, then the player's choice, then the instance's", () => {
-    const seen = { name: "seen:1.jpg", made: 1 };
-    const views = { A: { name: "shot:1.png", made: 1 } };
-    const withBanner = instance("A", 1, { banner: "file:x.png" });
-    const of = (i: Instance, view: View | null) => recentTargets([i], [place("A", "Las", 9, view)], 1)[0];
-    expect(pictureOf(of(withBanner, seen), views)).toEqual({ view: seen });
-    expect(pictureOf(of(withBanner, null), views)).toEqual({ banner: "file:x.png" });
-    expect(pictureOf(of(a, null), views)).toEqual({ view: views.A });
-    expect(pictureOf(of(a, null), {})).toBeNull();
+  it("shows a server once, where it was played last", () => {
+    const server = (id: string, at: number): Place => ({
+      ...place(id, "Serwer", at),
+      kind: "server",
+      key: id === "A" ? "MC.example.org" : "mc.example.org",
+    });
+    const list = recentTargets([a, b], [server("A", 5), server("B", 7), place("A", "Las", 6)], 5);
+    expect(list.map((x) => [x.name, x.instance.id])).toEqual([
+      ["Serwer", "B"],
+      ["Las", "A"],
+    ]);
   });
 
   it("tells apart places of the same name", () => {

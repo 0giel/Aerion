@@ -50,7 +50,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             app::resolve_startup_issues,
             app::play_stats,
             app::play_history,
-            app::start_page,
+            app::recent_places,
             app::perf_snapshot,
             versions::list_game_versions,
             versions::list_loader_versions,

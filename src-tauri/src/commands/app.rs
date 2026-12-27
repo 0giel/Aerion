@@ -304,16 +304,18 @@ pub async fn play_history(
     Ok(launcher_core::history::load(&state.paths, &dirs).await)
 }
 
-/// The last worlds and servers of all instances, with pictures, for the Start page.
+/// The last worlds and servers of every instance, with pictures (Start and Instances pages).
 #[tauri::command]
 #[specta::specta]
-pub async fn start_page(state: State<'_, AppState>) -> CmdResult<launcher_core::places::StartPage> {
-    /// As many as the page shows.
-    const PLACES: usize = 8;
+pub async fn recent_places(
+    state: State<'_, AppState>,
+) -> CmdResult<launcher_core::places::RecentPlaces> {
+    /// As many of one instance as are shown.
+    const EACH: usize = 4;
     let dirs = state.instances.game_dirs().await;
     let plays = launcher_core::history::load(&state.paths, &dirs).await;
     Ok(launcher_core::util::blocking(move || {
-        Ok(launcher_core::places::start_page(&dirs, &plays, PLACES))
+        Ok(launcher_core::places::recent(&dirs, &plays, EACH))
     })
     .await?)
 }

@@ -5,7 +5,17 @@
   import { instanceVersionLabel } from "../../api";
   import type { Target } from "./targets";
 
-  let { target }: { target: Target | null } = $props();
+  let {
+    target,
+    level = "h1",
+    more = [],
+  }: {
+    target: Target | null;
+    /** The heading's level on the page. */
+    level?: "h1" | "h2";
+    /** Other facts for the end of the line. */
+    more?: string[];
+  } = $props();
 
   const about = $derived.by(() => {
     if (!target) return t("home.noInstance");
@@ -18,13 +28,13 @@
     ];
     if (!place && instance.playTimeSecs)
       parts.push(t("home.playTime", { time: formatPlayTime(instance.playTimeSecs) }));
-    return parts.join(" · ");
+    return [...parts, ...more].join(" · ");
   });
   const name = $derived(target?.name ?? "Aerion");
 </script>
 
 <!-- A long name gets smaller letters, so that it stays whole for as long as it can be read. -->
-<h1 style:--letters={Math.max(8, name.length)}>{name}</h1>
+<svelte:element this={level} class="big" style:--letters={Math.max(8, name.length)}>{name}</svelte:element>
 <p>
   {#if target}<Icon
       name={!target.place ? "navInstances" : target.place.kind === "world" ? "globe" : "monitor"}
@@ -33,7 +43,7 @@
 </p>
 
 <style>
-  h1 {
+  .big {
     margin: 0;
     font-family: var(--font-display);
     /* A letter is about 0.72 of its height wide; the box is a container (`100cqw`). */

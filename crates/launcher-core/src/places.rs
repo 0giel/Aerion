@@ -1,10 +1,11 @@
-//! Where the player was lately, over all instances: the newest worlds and the servers played on,
-//! each with a picture of how it looked. The Start page is made of these.
+//! Where the player was lately in every instance: the newest worlds and the servers played on,
+//! each with a picture of how it looked. The Start page and the Instances page are made of these.
 //!
-//! Only small files are read, so it stays quick with many instances: the newest worlds'
-//! `level.dat`, the servers the Aerion mod noted (`aerion-recent.json`), the game's own server
-//! list and the names in the picture folders.
+//! Only small files are read, so it stays quick with many instances: a few worlds' `level.dat`,
+//! the servers the Aerion mod noted (`aerion-recent.json`), the game's own server list and the
+//! names in the picture folders.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -51,55 +52,50 @@ pub struct Place {
     pub view: Option<View>,
 }
 
-/// What the Start page shows.
+/// The last places of all instances.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "camelCase")]
-pub struct StartPage {
+pub struct RecentPlaces {
     /// The newest first.
     pub places: Vec<Place>,
     /// By instance: a picture for places without their own.
     pub views: BTreeMap<String, View>,
 }
 
-/// `instances`: (id, game folder).
-pub fn start_page(instances: &[(String, PathBuf)], plays: &[PlayEntry], max: usize) -> StartPage {
-    let mut places = recent_worlds(instances, max);
-    places.extend(recent_servers(instances, plays));
-    places.sort_by_key(|p| std::cmp::Reverse(p.last_played));
-    places.truncate(max);
-    let dirs: HashMap<&str, &Path> = instances
-        .iter()
-        .map(|(id, dir)| (id.as_str(), dir.as_path()))
-        .collect();
-    for p in &mut places {
-        p.view = dirs
-            .get(p.instance_id.as_str())
-            .and_then(|game| seen(game, p.kind, &p.key));
+/// The `each` newest places of every instance. `instances`: (id, game folder).
+pub fn recent(instances: &[(String, PathBuf)], plays: &[PlayEntry], each: usize) -> RecentPlaces {
+    let mut found = RecentPlaces::default();
+    for (id, game) in instances {
+        let mut own = recent_worlds(id, game, each);
+        own.extend(recent_servers(id, game, plays));
+        own.sort_by_key(|p| Reverse(p.last_played));
+        own.truncate(each);
+        for p in &mut own {
+            p.view = seen(game, p.kind, &p.key);
+        }
+        found.places.extend(own);
+        if let Some(view) = instance_view(game) {
+            found.views.insert(id.clone(), view);
+        }
     }
-    let views = instances
-        .iter()
-        .filter_map(|(id, game)| Some((id.clone(), instance_view(game)?)))
-        .collect();
-    StartPage { places, views }
+    found.places.sort_by_key(|p| Reverse(p.last_played));
+    found
 }
 
-/// The newest worlds of all instances. The files' times choose which few are opened.
-fn recent_worlds(instances: &[(String, PathBuf)], max: usize) -> Vec<Place> {
-    let mut found: Vec<(std::time::SystemTime, &str, PathBuf)> = instances
-        .iter()
-        .flat_map(|(id, game)| {
-            worlds::folders(game)
-                .into_iter()
-                .filter_map(|w| Some((modified(&w.join("level.dat"))?, id.as_str(), w)))
-        })
+/// An instance's newest worlds. The files' times choose which few are opened.
+fn recent_worlds(id: &str, game: &Path, max: usize) -> Vec<Place> {
+    /// A copied world is newer by its file than by the game: some spare ones are read too.
+    const SPARE: usize = 3;
+    let mut found: Vec<(std::time::SystemTime, PathBuf)> = worlds::folders(game)
+        .into_iter()
+        .filter_map(|w| Some((modified(&w.join("level.dat"))?, w)))
         .collect();
-    found.sort_by_key(|(at, ..)| std::cmp::Reverse(*at));
-    // A copied world is newer by its file than by the game: some spare ones are read too.
-    found.truncate(max * 2);
+    found.sort_by_key(|(at, _)| Reverse(*at));
+    found.truncate(max + SPARE);
     found
         .into_iter()
-        .filter_map(|(_, id, path)| {
+        .filter_map(|(_, path)| {
             let level = worlds::level(&path)?;
             Some(Place {
                 instance_id: id.to_owned(),
@@ -128,52 +124,46 @@ struct NotedServer {
     at: i64,
 }
 
-/// Every server played on, once, in the instance it was last played with. The mod notes them with
-/// their address; for games without it, the play history knows the host, and the address comes
-/// from the game's list (a server that isn't there is left out: its port isn't known).
-fn recent_servers(instances: &[(String, PathBuf)], plays: &[PlayEntry]) -> Vec<Place> {
+/// The servers an instance was played on, each once. The mod notes them with their address; for
+/// games without it, the play history knows the host, and the address comes from the game's list
+/// (a server that isn't there is left out: its port isn't known).
+fn recent_servers(id: &str, game: &Path, plays: &[PlayEntry]) -> Vec<Place> {
     let mut newest: HashMap<String, Place> = HashMap::new();
-    let mut add = |id: &str, name: &str, address: &str, at: i64| {
+    let mut add = |name: &str, address: &str, at: i64| {
         let known = newest.get(&address.to_lowercase());
         if known.is_none_or(|k| k.last_played < at) {
+            let name = if name.trim().is_empty() {
+                address
+            } else {
+                name
+            };
             let place = Place {
                 instance_id: id.to_owned(),
                 kind: PlaceKind::Server,
                 key: address.to_owned(),
-                name: if name.trim().is_empty() {
-                    address
-                } else {
-                    name
-                }
-                .to_owned(),
+                name: name.to_owned(),
                 last_played: at,
                 view: None,
             };
             newest.insert(address.to_lowercase(), place);
         }
     };
-    for (id, game) in instances {
-        let saved = servers::list(game).unwrap_or_default();
-        let saved_name = |address: &str| {
-            saved
-                .iter()
-                .find(|s| s.address.eq_ignore_ascii_case(address))
-                .map(|s| s.name.clone())
-        };
-        for s in noted(game) {
-            let name = saved_name(&s.ip).unwrap_or(s.name);
-            add(id, &name, &s.ip, s.at / 1000);
-        }
-        for play in plays.iter().filter(|p| &p.instance_id == id) {
-            for host in &play.servers {
-                if let Some(s) = saved.iter().find(|s| same_host(&s.address, &host.host)) {
-                    add(
-                        id,
-                        &s.name,
-                        &s.address,
-                        play.start + play.secs.cast_signed(),
-                    );
-                }
+    let saved = servers::list(game).unwrap_or_default();
+    let saved_name = |address: &str| {
+        saved
+            .iter()
+            .find(|s| s.address.eq_ignore_ascii_case(address))
+            .map(|s| s.name.clone())
+    };
+    for s in noted(game) {
+        let name = saved_name(&s.ip).unwrap_or(s.name);
+        add(&name, &s.ip, s.at / 1000);
+    }
+    for play in plays.iter().filter(|p| p.instance_id == id) {
+        let end = play.start + play.secs.cast_signed();
+        for host in &play.servers {
+            if let Some(s) = saved.iter().find(|s| same_host(&s.address, &host.host)) {
+                add(&s.name, &s.address, end);
             }
         }
     }
@@ -320,7 +310,7 @@ mod tests {
             played("b", 200, 50, "play.example.org"),
             played("b", 900, 50, "gone.example.org"),
         ];
-        let page = start_page(&instances, &plays, 5);
+        let page = recent(&instances, &plays, 5);
         let got: Vec<_> = page
             .places
             .iter()
@@ -334,11 +324,16 @@ mod tests {
                 ("Kopalnia", "Kopalnia", 100)
             ]
         );
-        assert_eq!(start_page(&instances, &plays, 1).places.len(), 1);
+        // One of each instance: the second one's server is newer than its world.
+        let one = recent(&instances, &plays, 1).places;
+        assert_eq!(
+            one.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
+            ["Jesienny las", "Moi"]
+        );
     }
 
     #[test]
-    fn a_server_noted_by_the_mod_shows_once_with_its_newest_time() {
+    fn a_server_noted_by_the_mod_shows_once_in_each_instance() {
         let dir = tempfile::tempdir().unwrap();
         let (a, b) = (dir.path().join("a"), dir.path().join("b"));
         let note = |at: i64| {
@@ -347,13 +342,13 @@ mod tests {
         put(&a.join("aerion-recent.json"), note(100_000).as_bytes());
         put(&b.join("aerion-recent.json"), note(300_000).as_bytes());
         servers::add(&b, "Nowy", "MC.example.org").unwrap();
-        let page = start_page(&[("a".into(), a), ("b".into(), b)], &[], 5);
-        assert_eq!(page.places.len(), 1);
-        let p = &page.places[0];
-        assert_eq!(
-            (p.instance_id.as_str(), p.name.as_str(), p.last_played),
-            ("b", "Nowy", 300)
-        );
+        let plays = [played("b", 100, 50, "mc.example.org")];
+        let found = recent(&[("a".into(), a), ("b".into(), b)], &plays, 5).places;
+        let got: Vec<_> = found
+            .iter()
+            .map(|p| (p.instance_id.as_str(), p.name.as_str(), p.last_played))
+            .collect();
+        assert_eq!(got, [("b", "Nowy", 300), ("a", "Stary", 100)]);
     }
 
     #[test]
@@ -367,7 +362,7 @@ mod tests {
         put(&pictures.join("last").join(&seen), b"x");
         put(&game.join("screenshots/2026-01-01.png"), b"x");
         let instances = [("g".to_owned(), game.clone())];
-        let page = start_page(&instances, &[], 5);
+        let page = recent(&instances, &[], 5);
         assert_eq!(
             page.places[0].view.as_ref().unwrap().name,
             format!("seen:{seen}")

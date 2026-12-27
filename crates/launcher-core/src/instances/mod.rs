@@ -377,6 +377,17 @@ impl InstanceManager {
         id
     }
 
+    /// Two instances of one name can't be told apart: the later one gets a number.
+    async fn free_name(&self, name: &str) -> String {
+        let names: std::collections::HashSet<String> = self
+            .list()
+            .await
+            .into_iter()
+            .map(|i| i.name.to_lowercase())
+            .collect();
+        crate::util::names::free_name(name, |n| names.contains(&n.to_lowercase()))
+    }
+
     pub async fn create(&self, spec: NewInstance) -> Result<Instance> {
         let name = validate_display_name(&spec.name)?;
         if let Some(icon) = &spec.icon {
@@ -399,6 +410,7 @@ impl InstanceManager {
             )));
         }
         let _g = self.lock.lock().await;
+        let name = self.free_name(&name).await;
         let id = self.unique_id(&name);
         let dir = self.root.join(&id);
         let game_dir = spec.game_dir.clone().filter(|p| !p.as_os_str().is_empty());
@@ -755,6 +767,7 @@ mod tests {
         assert_eq!(a.id, "Mój świat");
         let b = m.create(spec("Mój świat")).await.unwrap();
         assert_eq!(b.id, "Mój świat (2)");
+        assert_eq!(b.name, "Mój świat (2)");
         assert!(m.game_dir(&a.id).unwrap().is_dir());
 
         std::fs::create_dir_all(m.game_dir(&a.id).unwrap().join("saves/World 1")).unwrap();

@@ -61,8 +61,8 @@ export const commands = {
 	playStats: () => __TAURI_INVOKE<Stats_Serialize>("play_stats"),
 	/**  Every game played (start, length, servers), for the statistics' badges and charts. */
 	playHistory: () => __TAURI_INVOKE<PlayEntry[]>("play_history"),
-	/**  The last worlds and servers of all instances, with pictures, for the Start page. */
-	startPage: () => __TAURI_INVOKE<StartPage_Serialize>("start_page"),
+	/**  The last worlds and servers of every instance, with pictures (Start and Instances pages). */
+	recentPlaces: () => __TAURI_INVOKE<RecentPlaces_Serialize>("recent_places"),
 	/**  Live resource use of the computer, Aerion and running games (performance page). */
 	perfSnapshot: () => __TAURI_INVOKE<PerfSnapshot_Serialize>("perf_snapshot"),
 	listGameVersions: () => __TAURI_INVOKE<GameVersions>("list_game_versions"),
@@ -2979,6 +2979,25 @@ export type QuitAskedEvent = {
 	tasks: number,
 };
 
+/**  The last places of all instances. */
+export type RecentPlaces = RecentPlaces_Serialize | RecentPlaces_Deserialize;
+
+/**  The last places of all instances. */
+export type RecentPlaces_Deserialize = {
+	/**  The newest first. */
+	places: Place_Deserialize[],
+	/**  By instance: a picture for places without their own. */
+	views: { [key in string]: View },
+};
+
+/**  The last places of all instances. */
+export type RecentPlaces_Serialize = {
+	/**  The newest first. */
+	places: Place_Serialize[],
+	/**  By instance: a picture for places without their own. */
+	views: { [key in string]: View },
+};
+
 export type ReleaseKind = "release" | "beta" | "alpha";
 
 export type Replacement = Replacement_Serialize | Replacement_Deserialize;
@@ -3431,25 +3450,6 @@ export type Skin_Serialize = {
 };
 
 export type SortOrder = "relevance" | "downloads" | "updated" | "newest";
-
-/**  What the Start page shows. */
-export type StartPage = StartPage_Serialize | StartPage_Deserialize;
-
-/**  What the Start page shows. */
-export type StartPage_Deserialize = {
-	/**  The newest first. */
-	places: Place_Deserialize[],
-	/**  By instance: a picture for places without their own. */
-	views: { [key in string]: View },
-};
-
-/**  What the Start page shows. */
-export type StartPage_Serialize = {
-	/**  The newest first. */
-	places: Place_Serialize[],
-	/**  By instance: a picture for places without their own. */
-	views: { [key in string]: View },
-};
 
 /**  A damaged file found at startup. */
 export type StartupIssue = StartupIssue_Serialize | StartupIssue_Deserialize;

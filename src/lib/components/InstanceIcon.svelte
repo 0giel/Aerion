@@ -20,8 +20,9 @@
     id?: string;
   } = $props();
 
-  // A stable hue per instance name, tinted towards the theme accent.
-  const hue = $derived(instanceHue(name));
+  // A stable hue per instance, tinted towards the theme accent. From its id: two instances may
+  // have the same name, and one keeps its colour when it is renamed.
+  const hue = $derived(instanceHue(id || name));
   const file = $derived(id ? instanceIconUrl(id, icon) : undefined);
   const texture = $derived(iconTexture(icon));
   // A missing image (no client jar yet, offline) falls back to the logo.
