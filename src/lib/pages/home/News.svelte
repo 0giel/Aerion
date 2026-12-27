@@ -1,6 +1,6 @@
 <script lang="ts">
   // What waits for the player: mod updates, messages and invitations. Nothing waiting, nothing shown.
-  // `big`: buttons that stand in one row with the page's biggest ones.
+  // `beside`: they stand in one row with the page's big Play button.
   import Icon from "../../components/Icon.svelte";
   import { app } from "../../stores/app.svelte";
   import { chat } from "../../stores/chat.svelte";
@@ -8,7 +8,7 @@
   import { ui } from "../../stores/ui.svelte";
   import { t } from "../../i18n/index.svelte";
 
-  let { big = false }: { big?: boolean } = $props();
+  let { beside = false }: { beside?: boolean } = $props();
 
   const sum = (counts: (number | undefined)[]) => counts.reduce<number>((n, c) => n + (c ?? 0), 0);
   const updates = $derived(sum(app.instances.map((i) => app.contentUpdates[i.id])));
@@ -17,9 +17,9 @@
 </script>
 
 {#if updates || unread.length || invites.length}
-  <div class="news" class:big>
+  <div class="news" class:beside>
     {#if updates}
-      <button class="btn solid" class:xl={big} onclick={() => (ui.updateAllOpen = true)}
+      <button class="btn solid" class:beside onclick={() => (ui.updateAllOpen = true)}
         ><Icon name="arrowUp" size={16} />{t("instances.modUpdates", {
           n: updates,
         })}</button
@@ -28,7 +28,7 @@
     {#if unread.length}
       <button
         class="btn solid"
-        class:xl={big}
+        class:beside
         onclick={() => (unread.length === 1 ? chat.show(unread[0][0]) : router.go("friends"))}
         ><Icon name="navFriends" size={16} />{unread.length === 1
           ? t("chat.from", { name: chat.name(unread[0][0]) })
@@ -36,7 +36,7 @@
       >
     {/if}
     {#if invites.length}
-      <button class="btn solid" class:xl={big} onclick={() => router.go("friends")}
+      <button class="btn solid" class:beside onclick={() => router.go("friends")}
         ><Icon name="navFriends" size={16} />{t("home.news.invites", {
           n: invites.length,
         })}</button
@@ -51,7 +51,7 @@
     flex-wrap: wrap;
     gap: var(--sp-2);
   }
-  .news.big {
+  .news.beside {
     display: contents;
   }
   .btn > :global(.icon) {

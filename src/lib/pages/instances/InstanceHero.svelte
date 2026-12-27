@@ -70,7 +70,7 @@
     <TargetName target={ofInstance(inst)} level="h2" more={facts} />
     <div class="actions">
       <PlayButton id={inst.id} />
-      <button class="btn xl solid" onclick={() => open()}
+      <button class="btn solid beside" onclick={() => open()}
         >{t("common.open")}<Icon name="arrowRight" size={16} /></button
       >
       <button

@@ -41,7 +41,7 @@
       <GoButton />
       {#if app.instances.length}
         <button
-          class="btn xl solid"
+          class="btn solid beside"
           bind:this={picker}
           aria-haspopup="listbox"
           aria-expanded={picking}
@@ -53,7 +53,7 @@
         >
         <InstancePicker anchor={picker} bind:open={picking} />
       {/if}
-      {#if shows("news")}<News big />{/if}
+      {#if shows("news")}<News beside />{/if}
     </div>
   </section>
   {#if layout.player !== "hidden"}
@@ -103,7 +103,7 @@
     padding-bottom: var(--sp-4);
   }
   .hero :global(p) {
-    font-size: var(--xl);
+    font-size: max(1rem, calc(var(--xl) * 0.84));
   }
   .hero :global(p > .icon) {
     width: 1.15em;
