@@ -1,4 +1,4 @@
-// What happened lately in an instance, for its open row: the newest worlds and the saved servers (the
+// What happened lately in an instance, shown under the covers: the newest worlds and the saved servers (the
 // game can be started straight into both), and how many mods it has.
 import { commands, worldIconUrl } from "../../api";
 import type { SavedServer_Serialize, WorldInfo } from "../../bindings";

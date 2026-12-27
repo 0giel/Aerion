@@ -27,7 +27,7 @@
 </script>
 
 {#if rows.length}
-  <ul>
+  <ul style:--across={Math.min(2, rows.length)}>
     {#each rows as row (row.key)}
       {@const src = picture(row)}
       <li>
@@ -60,17 +60,26 @@
 {/if}
 
 <style>
-  /* One line: what would start a second one isn't shown, but "All" stays. */
+  /* Two by two beside the name; in a line under it where there is less room (see
+     InstanceDetails). What doesn't fit isn't shown, but "All" stays. */
   ul {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(var(--across), minmax(0, 24rem)) auto;
+    justify-content: end;
     gap: var(--sp-2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  li:not(.more) {
-    flex: 0 1 19rem;
+  li {
     min-width: 0;
+  }
+  li:nth-child(n + 5):not(.more) {
+    display: none;
+  }
+  .more {
+    grid-row: 1 / span 2;
+    grid-column: calc(var(--across) + 1);
   }
   .place {
     display: flex;
@@ -99,6 +108,8 @@
     flex: none;
   }
   .more .place {
+    height: 100%;
+    min-height: 3.5rem;
     padding: 0 1rem;
     white-space: nowrap;
   }
@@ -132,24 +143,17 @@
     margin: 0;
     color: var(--c-text-muted);
   }
-  /* Only as many as can still be read. */
-  @container (max-width: 100rem) {
-    li:nth-child(n + 6):not(.more) {
-      display: none;
+  @media (max-width: 1240px), (max-height: 760px) {
+    ul {
+      display: flex;
+      justify-content: start;
+    }
+    li:not(.more) {
+      flex: 0 1 19rem;
     }
   }
-  @container (max-width: 80rem) {
-    li:nth-child(n + 5):not(.more) {
-      display: none;
-    }
-  }
-  @container (max-width: 62rem) {
+  @media (max-width: 1240px) {
     li:nth-child(n + 4):not(.more) {
-      display: none;
-    }
-  }
-  @container (max-width: 46rem) {
-    li:nth-child(n + 3):not(.more) {
       display: none;
     }
   }

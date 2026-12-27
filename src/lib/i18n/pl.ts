@@ -324,6 +324,8 @@ const pl: Dict = {
     emptyHint: "Utwórz nową albo upuść tu plik .mrpack / paczkę CurseForge.",
     noResults: "Żadna instancja nie pasuje do wyszukiwania",
     count: { one: "{n} instancja", few: "{n} instancje", many: "{n} instancji", other: "{n} instancji" },
+    grid: "Siatka",
+    showAll: "Pokaż wszystkie naraz",
     allGroups: "Wszystkie",
     favorites: "Ulubione",
     favorite: "Dodaj do ulubionych",

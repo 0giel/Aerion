@@ -289,6 +289,8 @@ const en = {
     emptyHint: "Create one or drop a .mrpack / CurseForge zip here.",
     noResults: "No instances match your search",
     count: { one: "{n} instance", other: "{n} instances" },
+    grid: "Grid",
+    showAll: "Show all at once",
     allGroups: "All",
     favorites: "Favourites",
     favorite: "Add to favourites",

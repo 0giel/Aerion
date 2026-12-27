@@ -1,11 +1,16 @@
 <script lang="ts">
-  // Beside the page's title: search, order, how many instances there are, favourites and groups.
+  // Beside the page's title: search, order, all of them in rows or not, favourites and
+  // groups.
   import Icon from "../../components/Icon.svelte";
   import { app } from "../../stores/app.svelte";
   import { t } from "../../i18n/index.svelte";
   import { groupsOf, SORTS, type Filter } from "./order";
 
-  let { filter = $bindable(), count }: { filter: Filter; count: number } = $props();
+  let {
+    filter = $bindable(),
+    rows = $bindable(),
+    count,
+  }: { filter: Filter; /** The covers stand in rows. */ rows: boolean; count: number } = $props();
 
   const groups = $derived(groupsOf(app.instances));
   const LABELS = {
@@ -30,6 +35,9 @@
   <select class="select sort" bind:value={filter.sort} aria-label={t("mods.sort")}>
     {#each SORTS as s (s)}<option value={s}>{t(LABELS[s])}</option>{/each}
   </select>
+  <button class="chip rows" aria-pressed={rows} title={t("instances.showAll")} onclick={() => (rows = !rows)}
+    ><Icon name="grid" size={14} />{t("instances.grid")}</button
+  >
   <span class="count">{t("instances.count", { n: count })}</span>
   {#if groups.length || app.instances.some((i) => i.favorite)}
     <div class="groups">
@@ -95,15 +103,16 @@
     font-size: 0.85rem;
     color: var(--c-text-muted);
   }
-  .count {
-    font-size: 0.85rem;
-    color: var(--c-text-faint);
-  }
   .groups {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-2);
   }
+  .count {
+    font-size: 0.85rem;
+    color: var(--c-text-faint);
+  }
+  .rows,
   .fav {
     display: inline-flex;
     align-items: center;

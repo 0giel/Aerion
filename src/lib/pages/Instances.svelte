@@ -1,10 +1,12 @@
 <script lang="ts">
-  // The Instances page: all of them in one list, the chosen one open with its picture, buttons and
-  // worlds. Looking around here doesn't change what the Start page plays.
+  // The Instances page: all of them as covers on a shelf, and under it the chosen one with its
+  // buttons and worlds. Looking around here doesn't change what the Start page plays.
   import Icon from "../components/Icon.svelte";
   import ImportMenu from "./instances/ImportMenu.svelte";
   import InstanceMenu, { menuAt, type OpenMenu } from "./instances/InstanceMenu.svelte";
-  import InstanceRows from "./instances/InstanceRows.svelte";
+  import InstanceCovers from "./instances/InstanceCovers.svelte";
+  import InstanceDetails from "./instances/InstanceDetails.svelte";
+  import { MANY } from "./instances/covers";
   import InstanceTools from "./instances/InstanceTools.svelte";
   import { arrange, type Filter } from "./instances/order";
   import { app } from "../stores/app.svelte";
@@ -32,6 +34,15 @@
       app.instances[0],
   );
 
+  // One row of covers, or smaller ones in rows. Many stand in rows unless the player said otherwise.
+  const ROWS = "aerion.instances.rows";
+  let said = $state(localStorage.getItem(ROWS));
+  const rows = $derived(said === null ? app.instances.length > MANY : said === "1");
+  function setRows(on: boolean) {
+    said = on ? "1" : "0";
+    localStorage.setItem(ROWS, said);
+  }
+
   let menu = $state<OpenMenu | null>(null);
   const openMenu = (e: MouseEvent, of: Instance) => (menu = menuAt(e, of));
 
@@ -44,7 +55,7 @@
 <div class="page enters" class:panes={app.instances.length > 0}>
   <header class="page-header">
     <h1>{t("instances.title")}</h1>
-    {#if inst}<InstanceTools bind:filter count={list.length} />{/if}
+    {#if inst}<InstanceTools bind:filter bind:rows={() => rows, setRows} count={list.length} />{/if}
     {#if updatable}
       <button class="btn" onclick={() => (ui.updateAllOpen = true)}
         ><Icon name="arrowUp" size={16} />{t("updateAll.button", { n: updatable })}</button
@@ -66,14 +77,15 @@
       >
     </div>
   {:else}
-    <InstanceRows {list} chosen={inst.id} onchoose={(id) => (chosen = id)} onmenu={openMenu} />
+    <InstanceCovers {list} chosen={inst.id} {rows} onchoose={(id) => (chosen = id)} onmenu={openMenu} />
+    <InstanceDetails {inst} onmenu={openMenu} />
   {/if}
 </div>
 
 <InstanceMenu bind:menu />
 
 <style>
-  /* The list scrolls, not the page, and has use for all of a wide window. */
+  /* The covers scroll, not the page, and have use for all of a wide window. */
   .panes {
     --page-w: 240rem;
   }

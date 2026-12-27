@@ -311,6 +311,8 @@ const de: Dict = {
       one: "{n} Instanz",
       other: "{n} Instanzen",
     },
+    grid: "Raster",
+    showAll: "Alle auf einmal zeigen",
     allGroups: "Alle",
     favorites: "Favoriten",
     favorite: "Zu Favoriten hinzufügen",

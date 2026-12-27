@@ -2,7 +2,7 @@
 // shows something else (another instance, another world). Only opacity and transform change, so
 // nothing is laid out again, and nothing keeps moving afterwards: that is why the lite mode keeps
 // it. A theme without animations and a system that asks for less motion turn it off.
-import { flushSync, untrack } from "svelte";
+import { untrack } from "svelte";
 import type { Attachment } from "svelte/attachments";
 import { themes } from "./theme/engine.svelte";
 
@@ -48,20 +48,3 @@ export function enter({ of, at = 0, x = 0, y = 12 }: Entrance = {}): Attachment<
 
 /** How long things take to move to a new place in a list, in milliseconds. */
 export const moving = () => (themes.moves ? 240 / themes.active.motion.speed : 0);
-
-/** Makes a change that gives the children of `list` other sizes (one opens, another closes), and
- *  lets them glide from where they were. `settle` runs before their new places are measured, e.g.
- *  to scroll. */
-export function glide(list: HTMLElement, change: () => void, settle?: () => void) {
-  const tops = new Map([...list.children].map((c) => [c, c.getBoundingClientRect().top]));
-  change();
-  flushSync();
-  settle?.();
-  const duration = moving();
-  if (!duration) return;
-  for (const child of list.children) {
-    const moved = (tops.get(child) ?? 0) - child.getBoundingClientRect().top;
-    if (tops.has(child) && moved)
-      child.animate([{ transform: `translateY(${moved}px)` }, {}], { duration, easing: EASE });
-  }
-}

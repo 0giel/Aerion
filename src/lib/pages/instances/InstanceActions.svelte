@@ -61,7 +61,6 @@
 <style>
   .actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-2);
     --play-r: var(--r-lg);
@@ -69,8 +68,8 @@
   }
   /* Gives way in a narrow window, so that the small buttons stay in its row. */
   .actions > :global(.play) {
-    flex: 1 1 9rem;
-    max-width: 14rem;
+    flex: 0 1 13rem;
+    min-width: 9rem;
   }
   /* The picture behind them may be anything. */
   .actions > :is(.icon-btn, .beside) {
