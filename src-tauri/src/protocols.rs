@@ -39,10 +39,16 @@ pub fn img<R: Runtime>(
 ) {
     let app = ctx.app_handle().clone();
     tauri::async_runtime::spawn(async move {
-        let resp = match proxy(&app, &request).await {
+        let mut resp = match proxy(&app, &request).await {
             Ok(r) => r,
             Err(status) => empty(status),
         };
+        // The page may read a picture's pixels, not only show it: whether a skin has thin arms is
+        // told by them (`hasThinArms` in skinTexture.ts). Only public pictures come through here.
+        resp.headers_mut().insert(
+            header::ACCESS_CONTROL_ALLOW_ORIGIN,
+            header::HeaderValue::from_static("*"),
+        );
         responder.respond(resp);
     });
 }
