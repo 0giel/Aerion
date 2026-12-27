@@ -95,7 +95,8 @@ has no field for a feature; the registry dump's `problems` lists missing texts a
    one).
 2. `cargo test -p launcher-core export_bindings -- --ignored` (regenerates `src/lib/bindings.ts`).
 3. A row on its page in `src/lib/pages/settings/*Section.svelte`, e.g.
-   `<Switch label=… checked={s.key} {...dflt("key")} onchange={(v) => save({ key: v })} />`.
+   `<SetSwitch icon=… label=… checked={s.key} {...dflt("key")} onchange={(v) => save({ key: v })} />`
+   (`SetChoice` for a few values, `SetRow` for any other control), inside a `SetGroup`.
    `dflt` gives the reset-to-default button from the launcher's own defaults.
 4. Texts in `src/lib/i18n/{en,pl,de}.ts` (TypeScript fails when `pl`/`de` miss a key of `en`).
 
@@ -104,12 +105,12 @@ has no field for a feature; the registry dump's `problems` lists missing texts a
 1. The field in `LayoutPrefs` (`settings.rs`) and bindings as above.
 2. One line in `CHOICES` (or `FLAGS` for on/off) in `src/lib/stores/layout.svelte.ts`, plus a
    getter if pages read it by name.
-3. `{@render choice("key", label, hint, items)}` in `AppearanceSection.svelte`: value, saving and
+3. `{@render choice("key", icon, label, hint, items)}` in `AppearanceSection.svelte`: value, saving and
    the reset button come from the key.
 4. Texts in the i18n files.
 
-The settings search finds a new row by itself. A block holding several settings marks each one
-`data-search-row` so the search can show them one by one.
+The settings search finds a new row by itself (`SetRow` is marked `data-search-row`; mark anything else
+that should be found, such as a button beside a heading). A new section: see `settings/sections.ts`.
 
 ## A launcher command (Rust called from the interface)
 

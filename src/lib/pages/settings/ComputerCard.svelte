@@ -1,6 +1,8 @@
 <script lang="ts">
   // "Your computer" at the bottom of Settings: system, processor, memory and graphics card, with
   // one button that copies it all (with the launcher's version) for a bug report.
+  import SetGroup from "./SetGroup.svelte";
+  import SetRow from "./SetRow.svelte";
   import { commands, type ComputerInfo } from "../../bindings";
   import Icon from "../../components/Icon.svelte";
   import { app } from "../../stores/app.svelte";
@@ -40,51 +42,15 @@
   }
 </script>
 
-<section id="set-computer" class="card col gap-3">
-  <h2>{t("settings.computer.title")}</h2>
-  <p class="small muted">{t("settings.computer.hint")}</p>
-  <!-- One block, so the settings search shows the copy button with the rows it finds. -->
-  <div class="col gap-3">
-    {#if info}
-      <dl class="rows">
-        {#each rows as [icon, key, value] (key)}
-          <div class="line">
-            <dt class="small muted"><Icon name={icon} size={15} />{t(`settings.computer.${key}`)}</dt>
-            <dd class="small selectable">{value}</dd>
-          </div>
-        {/each}
-      </dl>
-    {:else}
-      <p class="small faint">{t("common.loading")}</p>
-    {/if}
-    <div class="row">
-      <button class="btn small" onclick={copy} disabled={!info}
-        ><Icon name="copy" size={15} />{t("common.copy")}</button
-      >
-    </div>
-  </div>
-</section>
-
-<style>
-  .rows {
-    display: grid;
-    gap: var(--sp-1);
-    margin: 0;
-  }
-  .line {
-    display: grid;
-    grid-template-columns: 9rem 1fr;
-    gap: var(--sp-2);
-    align-items: center;
-  }
-  dt {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-  dd {
-    margin: 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-</style>
+<SetGroup title={t("settings.computer.title")} hint={t("settings.computer.hint")}>
+  {#snippet acts()}
+    <button data-search-row class="btn sm" onclick={copy} disabled={!info}
+      ><Icon name="copy" size={15} />{t("common.copy")}</button
+    >
+  {/snippet}
+  {#each rows as [icon, key, value] (key)}
+    <SetRow {icon} label={t(`settings.computer.${key}`)} hint={value} />
+  {:else}
+    <p class="small faint">{t("common.loading")}</p>
+  {/each}
+</SetGroup>

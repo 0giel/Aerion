@@ -98,8 +98,8 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/HudEditor.svelte` | HUD and game features page: presets, the preview with dragging, the module list |
 | `lib/hud/ProfileBar.svelte`, `ModulePanel.svelte`, `FeaturePanel.svelte` | The HUD page's profile bar, the picked module's settings, the game features |
 | `lib/hud/modules.ts`, `StyleFields.svelte` | HUD module data (fields, samples, presets) and the style editor |
-| `lib/pages/Settings.svelte` | Settings page: the jump list and its sections |
-| `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts`; `ComputerCard.svelte` is the "Your computer" card under About, `LinuxLaunch.svelte` the Linux extras under Game |
+| `lib/pages/Settings.svelte` | Settings page: the list of sections, the open one, the search results and the live preview |
+| `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts`; `ComputerCard.svelte` is the "Your computer" card under About, `LinuxLaunch.svelte` the Linux extras under Game. Shared parts: `sections.ts` (the list), `SectionList` (left side, with what is set now), `SetPage` / `SetGroup` / `SetRow` / `SetSwitch` / `SetChoice` (a section, a group, one setting and its two usual kinds), `search.ts`, `AppearancePreview` + `LayoutPreview` (the live preview) |
 | `lib/dashboard/` | Experimental widgets |
 
 ## `mod`

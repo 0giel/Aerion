@@ -1,5 +1,8 @@
 <script lang="ts">
   // Data: export and import everything, the data folder, disk use, Google Drive. One page of Settings.
+  import SetPage from "./SetPage.svelte";
+  import SetGroup from "./SetGroup.svelte";
+  import SetRow from "./SetRow.svelte";
   import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
   import StorageCard from "../../components/StorageCard.svelte";
   import { cloud } from "../../stores/cloud.svelte";
@@ -66,75 +69,68 @@
   let { proxy = $bindable(), clientId = $bindable() }: { proxy: string; clientId: string } = $props();
 </script>
 
-<section id="set-data" class="card col gap-3">
-  <h2>{t("settings.sections.data")}</h2>
-  <h3 class="set-sub">{t("settings.sub.folders")}</h3>
-  <div class="field">
-    <span class="label">{t("settings.dataDir")}</span>
-    <div class="row">
-      <code class="path grow selectable">{app.info?.dataDir}</code><button class="btn" onclick={chooseDataDir}
-        >{t("common.browse")}</button
-      ><button
-        class="icon-btn"
-        aria-label={t("common.openFolder")}
-        onclick={() => commands.openFolder({ kind: "data" })}><Icon name="folder" /></button
+<SetPage id="data">
+  <SetGroup title={t("settings.sub.folders")}>
+    {#snippet acts()}
+      <button data-search-row class="btn sm" onclick={() => commands.openFolder({ kind: "logs" })}
+        ><Icon name="terminal" size={15} />{t("settings.openLogs")}</button
       >
-    </div>
-    <span class="hint">{t("settings.dataDirHint")}</span>
-    {#if app.info?.syncedBy}
-      <p class="synced row gap-2">
-        <Icon name="alert" size={16} /><span>{t("settings.synced", { service: app.info.syncedBy })}</span>
-      </p>
-    {/if}
-  </div>
-  <div class="field">
-    <span class="label">{t("settings.rootDir")}</span>
-    <div class="row">
-      <code class="path grow selectable">{app.info?.rootDir}</code><button
-        class="icon-btn"
-        aria-label={t("common.openFolder")}
-        onclick={() => commands.openFolder({ kind: "root" })}><Icon name="folder" /></button
-      >
-    </div>
-    {#if app.info?.portable}<span class="badge accent">{t("settings.portable")}</span>{/if}
-  </div>
-  <div class="row">
-    <button class="btn sm" onclick={() => commands.openFolder({ kind: "logs" })}
-      ><Icon name="terminal" size={15} />{t("settings.openLogs")}</button
-    >
-  </div>
-  <h3 class="set-sub">{t("settings.sub.transfer")}</h3>
-  <div class="field">
-    <span class="label">{t("settings.transfer.label")}</span>
-    <div class="row">
+    {/snippet}
+    <SetRow icon="folder" label={t("settings.dataDir")} hint={t("settings.dataDirHint")}>
+      <button class="btn" onclick={chooseDataDir}>{t("common.browse")}</button>
+      {@render openFolder("data")}
+      {#snippet below()}
+        <code class="path selectable">{app.info?.dataDir}</code>
+        {#if app.info?.syncedBy}
+          <p class="synced row gap-2">
+            <Icon name="alert" size={16} /><span>{t("settings.synced", { service: app.info.syncedBy })}</span>
+          </p>
+        {/if}
+      {/snippet}
+    </SetRow>
+    <SetRow icon="hardDrive" label={t("settings.rootDir")}>
+      {#if app.info?.portable}<span class="badge accent">{t("settings.portable")}</span>{/if}
+      {@render openFolder("root")}
+      {#snippet below()}<code class="path selectable">{app.info?.rootDir}</code>{/snippet}
+    </SetRow>
+  </SetGroup>
+  <SetGroup title={t("settings.sub.transfer")}>
+    <SetRow icon="package" label={t("settings.transfer.label")} hint={t("settings.transfer.hint")}>
       <button class="btn sm" onclick={exportAll}
         ><Icon name="upload" size={15} />{t("settings.transfer.export")}</button
       ><button class="btn sm" onclick={importAll}
         ><Icon name="download" size={15} />{t("settings.transfer.import")}</button
       >
-    </div>
-    <span class="hint">{t("settings.transfer.hint")}</span>
-  </div>
-  {#if cloud.status?.available}
-    <div class="field">
-      <span class="label row gap-2"><Icon name="cloud" size={16} />{t("cloud.title")}</span>
-      <div class="row gap-2">
-        <span class="grow small muted truncate"
-          >{cloud.status.connected
-            ? cloud.status.email
-              ? t("cloud.connectedAs", { email: cloud.status.email })
-              : t("cloud.connected")
-            : t("cloud.notConnected")}</span
-        >
+    </SetRow>
+    {#if cloud.status?.available}
+      <SetRow
+        icon="cloud"
+        label={t("cloud.title")}
+        hint={cloud.status.connected
+          ? cloud.status.email
+            ? t("cloud.connectedAs", { email: cloud.status.email })
+            : t("cloud.connected")
+          : t("cloud.notConnected")}
+      >
         <button class="btn sm" onclick={() => router.go("cloud")}
           ><Icon name="cloud" size={15} />{t("cloud.manage")}</button
         >
-      </div>
-    </div>
-  {/if}
-  <hr class="set-line" />
-  <StorageCard />
-</section>
+      </SetRow>
+    {/if}
+  </SetGroup>
+  <SetGroup>
+    <StorageCard />
+  </SetGroup>
+</SetPage>
+
+{#snippet openFolder(kind: "data" | "root")}
+  <button
+    class="icon-btn"
+    aria-label={t("common.openFolder")}
+    title={t("common.openFolder")}
+    onclick={() => commands.openFolder({ kind })}><Icon name="folder" /></button
+  >
+{/snippet}
 
 <style>
   .path {
