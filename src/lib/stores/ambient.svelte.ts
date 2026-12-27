@@ -6,8 +6,6 @@ const IDLE_MS = 30_000;
 
 class Ambient {
   active = $state(false);
-  /** A picture lies over the whole window: what moves in the launcher's background can't be seen. */
-  covered = $state(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private lastInput = 0;
 

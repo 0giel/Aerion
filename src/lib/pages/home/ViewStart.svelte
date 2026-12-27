@@ -118,7 +118,7 @@
     width: 1.15em;
     height: 1.15em;
   }
-  /* The panel under the text is see-through: a soft shadow in the theme's background colour keeps
+  /* The picture shows through a little under the text: a soft shadow in the theme's background colour keeps
      the letters readable on anything. */
   .pictured .hero :global(p) {
     text-shadow:
@@ -128,7 +128,7 @@
   .pictured .hero :global(h1) {
     text-shadow: 0 0.03em 0.3em color-mix(in srgb, var(--c-bg) 50%, transparent);
   }
-  /* The panel is cut off at a slant: a long name gets smaller letters in time. */
+  /* The text ends at a slanted cut: a long name gets smaller letters in time. */
   .pictured .hero {
     padding-inline-end: 12%;
   }

@@ -11,7 +11,7 @@
   const bg = $derived(themes.active.background);
   const motion = $derived(themes.moves);
   // Animate only while someone is using the launcher and can see it (see stores/ambient).
-  const animate = $derived(motion && ambient.active && !ambient.covered && !themes.lite && !painting.tooBig);
+  const animate = $derived(motion && ambient.active && !themes.lite && !painting.tooBig);
   const assetUrl = $derived(bg.asset ? themeAssetUrl(bg.asset) : null);
 
   // Linux and macOS play videos only from a local address the launcher opens on demand.
@@ -25,9 +25,7 @@
   });
 
   // It answers the mouse, so it doesn't wait for `ambient.active`: stopping there would make it jump.
-  const drifts = $derived(
-    motion && layout.bgParallax && !ambient.covered && !themes.lite && !painting.tooBig,
-  );
+  const drifts = $derived(motion && layout.bgParallax && !themes.lite && !painting.tooBig);
 
   let video: HTMLVideoElement | undefined = $state();
   // Don't decode video while nobody is looking (or when motion is off).
