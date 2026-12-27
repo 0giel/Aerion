@@ -2,6 +2,7 @@
   // Instances as a row of cards: the favourites first (the star on a card marks one), then the last
   // played, as many as fit whole; the others are behind the "another instance" button. A click
   // shows one in the page's preview, its small button starts it. A free spot offers a new instance.
+  import { remPx } from "../../rem";
   import CardShelf from "../../components/CardShelf.svelte";
   import Icon from "../../components/Icon.svelte";
   import PictureCard from "../../components/PictureCard.svelte";
@@ -14,9 +15,7 @@
   const chosen = $derived(start.chosen?.instance.id);
   let width = $state(0);
   let height = $state(0);
-  const fits = $derived(
-    cardsInRow({ width, height }, parseFloat(getComputedStyle(document.documentElement).fontSize)),
-  );
+  const fits = $derived(cardsInRow({ width, height }, remPx()));
   const cards = $derived(withChosen(start.instances, fits, chosen));
 </script>
 

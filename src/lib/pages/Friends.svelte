@@ -9,6 +9,7 @@
   import { app } from "../stores/app.svelte";
   import { chat } from "../stores/chat.svelte";
   import { people } from "../stores/people.svelte";
+  import { remPx } from "../rem";
   import { t } from "../i18n/index.svelte";
   import AddFriend from "./friends/AddFriend.svelte";
   import ChatBar from "./friends/ChatBar.svelte";
@@ -30,7 +31,7 @@
   const talks = $derived(person?.chat === "friend");
 
   let width = $state(0);
-  const size = $derived(stageSize(width, parseFloat(getComputedStyle(document.documentElement).fontSize)));
+  const size = $derived(stageSize(width, remPx()));
   /** Who is on the stage, from left to right. Kept, so that they don't change places on their own. */
   let places = $state.raw<string[]>([]);
   $effect.pre(() => {

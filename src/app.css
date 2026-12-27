@@ -486,6 +486,19 @@ textarea {
   background-repeat: no-repeat;
   cursor: pointer;
 }
+/* Quiet: words with an arrow, not another field, in every look (so many classes to win over them). */
+:root .select.quiet.quiet {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding-block: 0.25rem;
+  padding-left: 0.4rem;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  font-size: 0.85rem;
+  color: var(--c-text-muted);
+}
 .select option {
   background: var(--c-surface);
   color: var(--c-text);

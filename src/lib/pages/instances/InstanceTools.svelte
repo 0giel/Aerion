@@ -32,7 +32,7 @@
       aria-label={t("instances.search")}
     />
   </label>
-  <select class="select sort" bind:value={filter.sort} aria-label={t("mods.sort")}>
+  <select class="select quiet" bind:value={filter.sort} aria-label={t("mods.sort")}>
     {#each SORTS as s (s)}<option value={s}>{t(LABELS[s])}</option>{/each}
   </select>
   <button class="chip rows" aria-pressed={rows} title={t("instances.showAll")} onclick={() => (rows = !rows)}
@@ -89,19 +89,6 @@
       order: 1;
       flex-basis: 100%;
     }
-  }
-  /* Quiet: words with an arrow, not another field. */
-  .sort {
-    width: auto;
-    height: auto;
-    min-height: 0;
-    padding-block: 0.25rem;
-    padding-left: 0.4rem;
-    border-color: transparent;
-    background-color: transparent;
-    box-shadow: none;
-    font-size: 0.85rem;
-    color: var(--c-text-muted);
   }
   .groups {
     display: flex;

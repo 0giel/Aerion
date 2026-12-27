@@ -5,8 +5,9 @@
   import Icon from "../../components/Icon.svelte";
   import Markdown from "../../components/Markdown.svelte";
   import InstallPlanModal from "./InstallPlanModal.svelte";
+  import { detailsOf } from "./details";
+  import { pointToWorlds } from "./installs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
-  import { router } from "../../stores/router.svelte";
   import {
     commands,
     errorMessage,
@@ -48,8 +49,7 @@
   const providerName = $derived(summary.provider === "modrinth" ? "Modrinth" : "CurseForge");
 
   $effect(() => {
-    commands
-      .getProject(summary.provider, summary.id)
+    detailsOf(summary)
       .then((d) => (details = d))
       .catch((e) => (error = errorMessage(e)));
   });
@@ -295,18 +295,7 @@
     ondone={() => {
       planFor = null;
       oninstalled(`${summary.provider}:${summary.id}`);
-      // A data pack only works inside a world: point the player to where they pick the worlds.
-      if (kind === "dataPack") {
-        const id = target.id;
-        toasts.info(
-          t("dataPackWorlds.added"),
-          {
-            label: t("dataPackWorlds.choose"),
-            run: () => router.go("instance", { id, tab: "content", kind: "dataPack" }),
-          },
-          12000,
-        );
-      }
+      if (kind === "dataPack") pointToWorlds(target);
     }}
   />
 {/if}

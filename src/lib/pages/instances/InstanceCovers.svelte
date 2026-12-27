@@ -1,6 +1,7 @@
 <script lang="ts">
   // The instances like boxes of games on a shelf: one row that goes on past its edge, or, when
   // there are many, smaller ones in rows. A click chooses, a click on the chosen one opens it.
+  import { remPx } from "../../rem";
   import CardShelf from "../../components/CardShelf.svelte";
   import Cover from "./Cover.svelte";
   import { coverSize } from "./covers";
@@ -26,13 +27,7 @@
 
   let width = $state(0);
   let height = $state(0);
-  const size = $derived(
-    coverSize(
-      list.length,
-      { width, height, window: window.innerHeight },
-      parseFloat(getComputedStyle(document.documentElement).fontSize),
-    ),
-  );
+  const size = $derived(coverSize(list.length, { width, height, window: window.innerHeight }, remPx()));
 
   let shelf = $state<HTMLElement>();
   $effect(() => {

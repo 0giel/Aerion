@@ -1,6 +1,7 @@
 <script lang="ts">
   // The worlds played last in an instance and its servers, as small pictures side by side: a click
   // starts the game right there. Only as many as fit whole; "All" leads to the others.
+  import { remPx } from "../../rem";
   import Icon from "../../components/Icon.svelte";
   import type { Lately, Row } from "./lately";
   import { app } from "../../stores/app.svelte";
@@ -16,7 +17,7 @@
   const ALL = 7;
   let width = $state(0);
   const fits = $derived.by(() => {
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rem = remPx();
     return Math.max(1, Math.floor((width / rem - ALL) / LEAST));
   });
 
