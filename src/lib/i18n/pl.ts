@@ -1039,7 +1039,7 @@ const pl: Dict = {
     clearTemplate: "Usuń szablon",
     followCursor: "Postać śledzi kursor",
     followCursorHint:
-      "Głowa postaci na ekranie głównym obraca się w stronę myszy (także przy ograniczonym ruchu — wtedy bez płynnego przejścia).",
+      "Postać na stronie Start patrzy tam, gdzie mysz. Działa też w trybie lekkim, a przy ograniczonym ruchu bez płynnego przejścia.",
     themeLabel: "Motyw",
     layoutLabel: "Układ",
     layoutHint: "Kolejność i widoczność pozycji w menu bocznym oraz bloków na ekranie głównym.",

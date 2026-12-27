@@ -1031,7 +1031,7 @@ const de: Dict = {
     clearTemplate: "Vorlage entfernen",
     followCursor: "Spielermodell folgt dem Mauszeiger",
     followCursorHint:
-      "Der Kopf auf dem Startbildschirm dreht sich zur Maus (auch mit reduzierter Bewegung, dann ohne Glättung).",
+      "Deine Figur auf der Startseite schaut zur Maus. Auch im leichten Modus; bei reduzierter Bewegung ohne Glättung.",
     themeLabel: "Thema",
     layoutLabel: "Anordnung",
     layoutHint:

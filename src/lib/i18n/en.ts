@@ -961,7 +961,7 @@ const en = {
     clearTemplate: "Remove template",
     followCursor: "Player model follows the cursor",
     followCursorHint:
-      "The head on the home screen turns towards the mouse (also with reduced motion, then without easing).",
+      "Your player on Start looks at the mouse. Also in the lite mode; with reduced motion it turns without easing.",
     themeLabel: "Theme",
     layoutLabel: "Layout",
     layoutHint: "Order and visibility of sidebar items and home screen blocks.",

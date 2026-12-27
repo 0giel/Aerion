@@ -5,6 +5,7 @@
   // the rest painted far-to-near. Faces are shaded by darkened cut-outs of their part of the texture,
   // made once and reused, so a frame costs the same as unshaded drawing.
   import { imgUrl } from "../api";
+  import { aimAt, gaze, type Aim } from "../gaze";
   import { themes } from "../theme/engine.svelte";
   import { ambient, onAmbientFrame } from "../stores/ambient.svelte";
 
@@ -22,8 +23,8 @@
     capeUrl?: string | null;
     slim?: boolean;
     scale?: number;
-    /** Turn the head towards the cursor (a response to the user's own input, so it also works
-     *  with reduced motion — then without easing). */
+    /** Look at the cursor. It answers the user's own input, so it also works in the lite mode
+     *  and with reduced motion (then without easing). */
     follow?: boolean;
     /** View tilt in degrees (negative looks down on the player). */
     pitch?: number;
@@ -417,7 +418,10 @@
   let dragging = false;
   let lastX = 0;
   const motion = $derived(themes.moves);
-  const animate = $derived(motion && ambient.active && !themes.lite);
+  /** The head may turn smoothly. */
+  const tracks = $derived(motion && ambient.active);
+  /** The player also sways all the time: not in the lite mode. */
+  const animate = $derived(tracks && !themes.lite);
   // Sway clock in ms; it only advances while animating, so pausing and resuming doesn't jump.
   let clock = 0;
   const PITCH = $derived(pitch);
@@ -427,46 +431,36 @@
   };
   const body = () => (manual ? ([yaw, PITCH] as const) : sway());
 
-  // Head tracking: where the head should look (null = straight ahead) and its current turn.
-  // The target is computed on pointer moves, not per frame, so frames never force a layout.
-  let aim: { x: number; y: number } | null = null;
-  let head = { yaw: 0, pitch: 0 };
-  /** Distance (CSS px) of the virtual eye plane: smaller = the head turns sooner. */
-  const DEPTH = 420;
-  /** How far the head tilts back and forward at most (degrees). */
-  const HEAD_UP = 15;
-  const HEAD_DOWN = 22;
-  /** Easing time constant: the head covers ~95 % of a turn in 3× this. */
-  const EASE_MS = 45;
+  // Following the cursor: where it is as seen from the head (null = nothing to look at), and how
+  // the model looks there now. The aim is computed on pointer moves, not per frame, so frames never
+  // force a layout.
+  let aim: Aim | null = null;
+  let look = gaze(null, 0, 0, false);
+  /** Easing time constants: ~95 % of a turn is done in 3× this. The shoulders come after the head. */
+  const HEAD_MS = 45;
+  const BODY_MS = 130;
   /** While the head turns, the model redraws on every display frame (measured ~41 fps here,
    *  +6 % CPU) instead of the 20 fps ambient clock; it falls back once the head has settled. */
   const TRACK_MS = 15;
-  const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v));
 
-  function headTarget(bodyYaw: number, bodyPitch: number) {
-    if (!aim) return { yaw: 0, pitch: 0 };
-    // Facing the cursor means undoing the body's own yaw and the view pitch. A model turned away
-    // (dragged round) can't look at the viewer; its head stays straight instead of twisting.
-    const yaw = ((((aim.x - bodyYaw) % 360) + 540) % 360) - 180;
-    if (Math.abs(yaw) > 90) return { yaw: 0, pitch: 0 };
-    // The view looks down on the player, so a head tilted far shows mostly its top and seems to
-    // come off the neck: the tilt stays small both ways.
-    const pitch = Math.max(-HEAD_DOWN, Math.min(HEAD_UP, aim.y - bodyPitch));
-    return { yaw: clamp(yaw, 45), pitch };
-  }
+  const paint = ([by, bp]: readonly [number, number]) =>
+    draw(by + look.lean, bp, look.yaw, look.pitch, clock);
 
-  /** Advance sway and head easing by `dt` ms and draw. Returns whether the head still moves. */
+  /** Advance sway and the look by `dt` ms and draw. Returns whether the head still moves. */
   function step(dt: number): boolean {
-    if (!manual) clock += dt;
-    const [by, bp] = body();
-    const target = headTarget(by, bp);
-    const k = 1 - Math.exp(-dt / EASE_MS);
-    head = {
-      yaw: head.yaw + (target.yaw - head.yaw) * k,
-      pitch: head.pitch + (target.pitch - head.pitch) * k,
+    if (animate && !manual) clock += dt;
+    const stands = body();
+    const goal = gaze(aim, ...stands, manual);
+    const head = 1 - Math.exp(-dt / HEAD_MS);
+    const lean = 1 - Math.exp(-dt / BODY_MS);
+    look = {
+      yaw: look.yaw + (goal.yaw - look.yaw) * head,
+      pitch: look.pitch + (goal.pitch - look.pitch) * head,
+      lean: look.lean + (goal.lean - look.lean) * lean,
     };
-    draw(by, bp, head.yaw, head.pitch, clock);
-    return Math.abs(target.yaw - head.yaw) + Math.abs(target.pitch - head.pitch) > 0.3;
+    paint(stands);
+    const left = (["yaw", "pitch", "lean"] as const).map((k) => Math.abs(goal[k] - look[k]));
+    return left[0] + left[1] + left[2] > 0.3;
   }
 
   // Fast loop while the head is turning; the ambient clock covers the slow sway otherwise.
@@ -474,7 +468,7 @@
   let lastStep = 0;
   function track(now: number) {
     trackRaf = 0;
-    if (!animate) return;
+    if (!tracks) return;
     let moving = true;
     if (now - lastStep >= TRACK_MS) {
       moving = step(Math.min(100, now - lastStep));
@@ -483,13 +477,13 @@
     if (moving) trackRaf = requestAnimationFrame(track);
   }
 
-  /** Reduced motion: no easing, just redraw once per frame with the head on target. */
+  /** Reduced motion: no easing, just redraw once per frame looking there. */
   let snapRaf = 0;
   function snap() {
     snapRaf = 0;
-    const [by, bp] = body();
-    head = headTarget(by, bp);
-    draw(by, bp, head.yaw, head.pitch, clock);
+    const stands = body();
+    look = gaze(aim, ...stands, manual);
+    paint(stands);
   }
 
   $effect(() => {
@@ -499,12 +493,8 @@
       if (!c) return;
       const r = c.getBoundingClientRect();
       // The head's centre is 12 model units above the whole model's centre.
-      const hx = r.left + r.width / 2;
-      const hy = r.top + (HEIGHT / 2 - 12) * scale;
-      aim = {
-        x: (Math.atan2(e.clientX - hx, DEPTH) * 180) / Math.PI,
-        y: (Math.atan2(hy - e.clientY, DEPTH) * 180) / Math.PI,
-      };
+      const head = { x: r.left + r.width / 2, y: r.top + (HEIGHT / 2 - 12) * scale };
+      aim = aimAt({ x: e.clientX, y: e.clientY }, head);
       kick();
     };
     const out = (e: PointerEvent) => {
@@ -515,7 +505,7 @@
     function kick() {
       if (!motion) {
         if (!snapRaf) snapRaf = requestAnimationFrame(snap);
-      } else if (!trackRaf && animate) {
+      } else if (!trackRaf && tracks) {
         lastStep = performance.now();
         trackRaf = requestAnimationFrame(track);
       }
@@ -530,7 +520,7 @@
       trackRaf = 0;
       snapRaf = 0;
       aim = null;
-      head = { yaw: 0, pitch: 0 };
+      look = gaze(null, 0, 0, false);
     };
   });
 
@@ -539,7 +529,7 @@
     void [geometry, skin, cape, scale, canvas, pitch, show];
     if (!animate) {
       // Reads `manual` and `yaw`, so dragging redraws a static model too.
-      draw(...body(), head.yaw, head.pitch, clock);
+      paint(body());
       return;
     }
     // Sway between -32° and 28° (9 s each way) on the shared ambient clock, unless the fast
@@ -553,7 +543,11 @@
 
   function down(e: PointerEvent) {
     dragging = true;
-    if (!manual) yaw = sway()[0];
+    if (!manual) {
+      // From how it stands now, with the shoulders turned.
+      yaw = sway()[0] + look.lean;
+      look = { ...look, lean: 0 };
+    }
     manual = true;
     lastX = e.clientX;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
