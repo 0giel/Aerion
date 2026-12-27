@@ -101,6 +101,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/Settings.svelte` | Settings page: the list of sections, the open one, the search results and the live preview |
 | `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts`; `ComputerCard.svelte` is the "Your computer" card under About, `LinuxLaunch.svelte` the Linux extras under Game. Shared parts: `sections.ts` (the list), `SectionList` (left side, with what is set now), `SetPage` / `SetGroup` / `SetRow` / `SetSwitch` / `SetChoice` (a section, a group, one setting and its two usual kinds), `search.ts`, `AppearancePreview` + `LayoutPreview` (the live preview) |
 | `lib/pages/ThemeEditor.svelte`, `lib/pages/theme/` | The theme editor: `draft.svelte.ts` (the theme being edited: save, undo, export, code, delete), `ColorBars` (the colours), `ThemeOptions` (the tabs under them), `ThemePreview` (the small launcher); the picker is `lib/components/ColorPicker.svelte`, its sums `lib/theme/color.ts` |
+| `lib/pages/Stats.svelte`, `lib/pages/stats/` | Statistics: `rankings.ts` (what the podium can rank: a new ranking is one entry there), `Podium`, `RankList` (from the fourth place), `PlayChart` and its `Columns`, `Records`, `Numbers`; `Badges` is hidden for now |
 | `lib/dashboard/` | Experimental widgets |
 
 ## `mod`

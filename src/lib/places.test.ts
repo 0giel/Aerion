@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Instance } from "./api";
 import type { Place, View } from "./bindings";
-import { fillSize, pictureOf } from "./places";
+import { fillSize, isServer, pictureOf } from "./places";
 
 const instance = (id: string, banner: string | null = null) => ({ id, banner }) as Instance;
 const view = (name: string): View => ({ name, made: 1 });
@@ -32,6 +32,15 @@ describe("the picture of a place or an instance", () => {
     expect(pictureOf(instance("A"), null, found)).toEqual({ view: seen });
     expect(pictureOf(instance("B"), null, found)).toEqual({ view: shot });
     expect(pictureOf(instance("C"), null, found)).toBeNull();
+  });
+});
+
+describe("the server a place is", () => {
+  it("goes by the host, with or without a port, and never by a world's name", () => {
+    const server = { ...place("A", "Mc.Example.net:25566", null), kind: "server" as const };
+    expect(isServer(server, "mc.example.net")).toBe(true);
+    expect(isServer(server, "example.net")).toBe(false);
+    expect(isServer(place("A", "mc.example.net", null), "mc.example.net")).toBe(false);
   });
 });
 

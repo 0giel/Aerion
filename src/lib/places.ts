@@ -13,6 +13,10 @@ export function fillSize(width: number, height: number): string {
 
 export type Picture = { banner: string } | { view: View };
 
+/** Whether a place is the server with this host; its address may have a port. */
+export const isServer = (place: Place, host: string) =>
+  place.kind === "server" && place.key.replace(/:\d+$/, "").toLowerCase() === host.toLowerCase();
+
 /** A place: how it looked last. Else the player's own choice for the instance, how its newest place
  *  looked, or the best picture there is of the instance. */
 export function pictureOf(inst: Instance, place: Place | null, found: RecentPlaces): Picture | null {

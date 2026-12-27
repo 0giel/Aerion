@@ -10,6 +10,7 @@
     width,
     height,
     level = 2,
+    least = 1.7,
   }: {
     name: string;
     /** The room for it, in pixels: the letters are a share of the height. */
@@ -17,11 +18,12 @@
     height: number;
     /** Which heading of the page it is. */
     level?: 1 | 2;
+    /** The smallest letters, in `rem`. */
+    least?: number;
   } = $props();
 
   /** The letters are drawn this much closer together (`letter-spacing`), in their size. */
   const CLOSER = 0.045;
-  const LEAST_REM = 1.7;
   const pen = document.createElement("canvas").getContext("2d")!;
   let heading = $state<HTMLElement>();
   /** Counts the fonts that came after the first drawing: the name is measured again then. */
@@ -33,7 +35,7 @@
     pen.font = `800 100px ${getComputedStyle(heading).fontFamily}`;
     const measure = (text: string) => pen.measureText(text).width / 100 - text.length * CLOSER;
     // A little less than there is, for what the measuring gets wrong.
-    return nameSize(name, width * 0.97, height, LEAST_REM * remPx(), measure);
+    return nameSize(name, width * 0.97, height, least * remPx(), measure);
   });
 </script>
 

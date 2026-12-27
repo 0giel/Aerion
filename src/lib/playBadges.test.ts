@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badges, months, records, servers, weekdays, type Play } from "./playBadges";
+import { badges, dayHours, months, records, servers, weekdays, type Play } from "./playBadges";
 
 const at = (y: number, mo: number, d: number, h: number) => new Date(y, mo, d, h).getTime() / 1000;
 const play = (start: number, hours: number, srv: [string, number][] = []): Play => ({
@@ -35,6 +35,15 @@ describe("play badges", () => {
     expect(loyal.earned).toBe(true);
     expect(loyal.params.host).toBe("home.net");
     expect(servers(one)[0]).toEqual({ host: "home.net", secs: 36000 });
+  });
+  it("chart by the hour a game started", () => {
+    const h = dayHours([
+      play(at(2026, 11, 1, 21), 3),
+      play(at(2026, 11, 2, 21), 1),
+      play(at(2026, 11, 2, 0), 2),
+    ]);
+    expect(h).toHaveLength(24);
+    expect([h[0], h[21], h[22]]).toEqual([2 * 3600, 4 * 3600, 0]);
   });
   it("charts by weekday and month", () => {
     const w = weekdays([play(at(2026, 11, 14, 12), 1), play(at(2026, 11, 20, 12), 2)]); // Mon, Sun

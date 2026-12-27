@@ -104,6 +104,13 @@ export function weekdays(plays: Play[]): number[] {
   return out;
 }
 
+/** Play time by the hour (0–23) in which each game started. */
+export function dayHours(plays: Play[]): number[] {
+  const out = new Array<number>(24).fill(0);
+  for (const p of plays) out[hourOf(p)] += p.secs;
+  return out;
+}
+
 /** Play time in each of the last 12 months, oldest first: [year, month (0–11), secs]. */
 export function months(plays: Play[], now = new Date()): [number, number, number][] {
   const out: [number, number, number][] = [];
@@ -137,15 +144,13 @@ export function records(plays: Play[]): Records {
   const real = plays.filter((p) => p.secs > 0);
   if (!real.length) return { longest: null, average: 0, streak: 0, hour: null };
   let longest = real[0];
-  const hours = new Array<number>(24).fill(0);
+  const hours = dayHours(real);
   const days = new Set<number>();
   let total = 0;
   for (const p of real) {
     if (p.secs > longest.secs) longest = p;
     total += p.secs;
-    const d = new Date(p.start * 1000);
-    hours[d.getHours()] += p.secs;
-    days.add(dayNumber(d));
+    days.add(dayNumber(new Date(p.start * 1000)));
   }
   const sorted = [...days].sort((a, b) => a - b);
   let streak = 1;
