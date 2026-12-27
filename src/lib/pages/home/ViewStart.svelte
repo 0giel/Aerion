@@ -94,9 +94,17 @@
     padding-bottom: var(--sp-4);
     container-type: inline-size;
   }
-  /* The panel under the text is cut off at a slant: a long name gets smaller letters in time. */
+  /* The panel under the text is see-through: a glow of the theme's background keeps small letters
+     readable on anything. */
+  .pictured .hero :global(p) {
+    text-shadow:
+      0 0 0.25rem var(--c-bg),
+      0 0 0.6rem var(--c-bg),
+      0 0 1.2rem var(--c-bg);
+  }
+  /* The panel is cut off at a slant: a long name gets smaller letters in time. */
   .pictured .hero {
-    padding-inline-end: 8%;
+    padding-inline-end: 12%;
   }
   .pictured[data-player="left"] .hero {
     padding-inline: 14% 0;

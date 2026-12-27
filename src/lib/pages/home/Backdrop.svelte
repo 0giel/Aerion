@@ -87,10 +87,11 @@
   .panel {
     --a: -100%;
     --b: 0%;
+    /* Thin enough to see the world through it; small text on it has a glow (ViewStart). */
     background: linear-gradient(
       90deg,
-      var(--c-bg) 8%,
-      color-mix(in srgb, color-mix(in srgb, var(--c-accent) 16%, var(--c-bg)) 92%, transparent)
+      color-mix(in srgb, var(--c-bg) 60%, transparent),
+      color-mix(in srgb, color-mix(in srgb, var(--c-accent) 16%, var(--c-bg)) 38%, transparent) 61%
     );
   }
   .stripe {
