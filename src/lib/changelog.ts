@@ -13,7 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.23.0",
     notes: {
       pl: [
-        "Nowa strona Start: zdjęcie z Twojego ostatniego świata na całe okno, a „Graj dalej” wchodzi od razu na ten świat lub serwer.",
+        "Nowa strona Start: zdjęcie z Twojego ostatniego świata za skośnym cięciem w kolorze motywu, a „Graj dalej” wchodzi od razu na ten świat lub serwer.",
         "Na stronie Start Twoja postać stoi duża na pierwszym planie, jak na okładce gry. Ukryjesz ją albo przestawisz na lewo suwakami w prawym górnym rogu.",
         "W rogu strony Start widać Twoich znajomych. Gdy ktoś hostuje świat, dołączysz do niego jednym kliknięciem.",
         "Start ma trzy wyglądy: „Widok ze świata”, „Duże nazwy” (obsłużysz go strzałkami i Enterem) i „Wyspa”. Zmienisz je suwakami w prawym górnym rogu.",
@@ -39,7 +39,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         "Poprawka: nieudaną aktualizację launchera można spróbować zainstalować jeszcze raz.",
       ],
       en: [
-        "A new Start page: a picture from your last world over the whole window, and Continue takes you right into that world or server.",
+        "A new Start page: a picture from your last world behind a slanted cut in your theme's colour, and Continue takes you right into that world or server.",
         "Your player stands big in front of the picture on Start, like on a game's cover. Hide it or move it to the left with the sliders in the top right corner.",
         "Your friends are in the corner of Start. When one hosts a world, you join it with one click.",
         "Start has three looks: World view, Big names (made for the arrow keys and Enter) and Island. Switch them with the sliders in the top right corner.",

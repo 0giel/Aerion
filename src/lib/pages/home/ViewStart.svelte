@@ -27,7 +27,7 @@
 
 <Backdrop
   src={start.picture(start.chosen)}
-  shade={layout.player === "left" ? "right-corner" : "corner"}
+  shade={layout.player === "left" ? "cut-right" : "cut-left"}
   onshown={(on) => (pictured = on)}
 />
 
@@ -94,13 +94,15 @@
     padding-bottom: var(--sp-4);
     container-type: inline-size;
   }
-  /* The picture is darkened little: a glow of the theme's background keeps small letters readable
-     on anything. */
-  .pictured .hero :global(p) {
-    text-shadow:
-      0 0 0.25rem var(--c-bg),
-      0 0 0.6rem var(--c-bg),
-      0 0 1.2rem var(--c-bg);
+  /* The panel under the text is cut off at a slant: a long name gets smaller letters in time. */
+  .pictured .hero {
+    padding-inline-end: 8%;
+  }
+  .pictured[data-player="left"] .hero {
+    padding-inline: 14% 0;
+  }
+  .pictured[data-player="hidden"] .hero {
+    padding-inline-end: 43%;
   }
   .hello {
     margin: 0;
@@ -155,6 +157,9 @@
     }
     aside {
       display: none;
+    }
+    .pictured .hero.hero {
+      padding-inline: 0;
     }
   }
 </style>
