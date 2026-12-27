@@ -1,12 +1,10 @@
 <script lang="ts">
-  // The Instances page: every instance in a list on the left, the chosen one beside it. Built like
-  // an instance's own page, so opening one feels like going one step further in. Looking around
-  // here doesn't change what the Start page plays.
+  // The Instances page: all of them in one list, the chosen one open with its picture, buttons and
+  // worlds. Looking around here doesn't change what the Start page plays.
   import Icon from "../components/Icon.svelte";
   import ImportMenu from "./instances/ImportMenu.svelte";
-  import InstanceList from "./instances/InstanceList.svelte";
   import InstanceMenu, { menuAt, type OpenMenu } from "./instances/InstanceMenu.svelte";
-  import InstancePanel from "./instances/InstancePanel.svelte";
+  import InstanceRows from "./instances/InstanceRows.svelte";
   import InstanceTools from "./instances/InstanceTools.svelte";
   import { arrange, type Filter } from "./instances/order";
   import { app } from "../stores/app.svelte";
@@ -45,7 +43,8 @@
 
 <div class="page enters" class:panes={app.instances.length > 0}>
   <header class="page-header">
-    <h1 class="grow">{t("instances.title")}</h1>
+    <h1>{t("instances.title")}</h1>
+    {#if inst}<InstanceTools bind:filter count={list.length} />{/if}
     {#if updatable}
       <button class="btn" onclick={() => (ui.updateAllOpen = true)}
         ><Icon name="arrowUp" size={16} />{t("updateAll.button", { n: updatable })}</button
@@ -67,42 +66,18 @@
       >
     </div>
   {:else}
-    <div class="cols">
-      <div class="side">
-        <InstanceTools bind:filter count={list.length} />
-        <InstanceList {list} chosen={inst.id} onchoose={(id) => (chosen = id)} onmenu={openMenu} />
-      </div>
-      <div class="main"><InstancePanel {inst} onmenu={openMenu} /></div>
-    </div>
+    <InstanceRows {list} chosen={inst.id} onchoose={(id) => (chosen = id)} onmenu={openMenu} />
   {/if}
 </div>
 
 <InstanceMenu bind:menu />
 
 <style>
-  /* Two panes have use for all of a wide window. */
+  /* The list scrolls, not the page, and has use for all of a wide window. */
   .panes {
     --page-w: 240rem;
-    --side-w: clamp(17rem, 13vw, 26rem);
   }
-  .cols {
-    display: grid;
-    flex: 1;
-    grid-template-columns: var(--side-w) minmax(0, 1fr);
-    gap: var(--sp-5);
-    min-height: 0;
-  }
-  .side {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  /* The scrollbar beside the panel, not over it. */
-  .main {
-    min-width: 0;
-    min-height: 0;
-    margin-right: calc(-1 * var(--sp-4));
-    padding: 0 var(--sp-4) var(--sp-4) 0;
-    overflow: auto;
+  h1 {
+    margin-right: auto;
   }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Over the list of instances: search, order, how many there are, favourites and groups.
+  // Beside the page's title: search, order, how many instances there are, favourites and groups.
   import Icon from "../../components/Icon.svelte";
   import { app } from "../../stores/app.svelte";
   import { t } from "../../i18n/index.svelte";
@@ -27,12 +27,10 @@
       aria-label={t("instances.search")}
     />
   </label>
-  <div class="line">
-    <select class="select sort" bind:value={filter.sort} aria-label={t("mods.sort")}>
-      {#each SORTS as s (s)}<option value={s}>{t(LABELS[s])}</option>{/each}
-    </select>
-    <span class="count">{t("instances.count", { n: count })}</span>
-  </div>
+  <select class="select sort" bind:value={filter.sort} aria-label={t("mods.sort")}>
+    {#each SORTS as s (s)}<option value={s}>{t(LABELS[s])}</option>{/each}
+  </select>
+  <span class="count">{t("instances.count", { n: count })}</span>
   {#if groups.length || app.instances.some((i) => i.favorite)}
     <div class="groups">
       <button
@@ -56,13 +54,16 @@
 
 <style>
   .tools {
-    display: grid;
-    gap: var(--sp-2);
-    margin-bottom: var(--sp-3);
+    display: flex;
+    flex: 1 1 30rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
   }
   .search {
     position: relative;
     display: flex;
+    flex: 0 1 20rem;
     align-items: center;
     color: var(--c-text-faint);
   }
@@ -74,11 +75,12 @@
     width: 100%;
     padding-left: 2.2rem;
   }
-  .line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-2);
+  /* No room beside the title and the page's buttons: a line of their own under them. */
+  @media (max-width: 1320px) {
+    .tools {
+      order: 1;
+      flex-basis: 100%;
+    }
   }
   /* Quiet: words with an arrow, not another field. */
   .sort {

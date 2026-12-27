@@ -162,8 +162,7 @@ const en = {
   },
   instancePanel: {
     all: "All",
-    nothing:
-      "Worlds, servers and screenshots of this instance will show up here. Press Play and make your first world.",
+    nothing: "Worlds and servers of this instance will show up here. Press Play and make your first world.",
     inGame: "In game",
     playHere: "Play right here: {name}",
   },

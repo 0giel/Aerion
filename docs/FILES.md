@@ -76,9 +76,9 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/stores/windowFill.svelte.ts` | How big a picture that fills the window has to be, for the copy the launcher makes of it |
 | `lib/components/PictureCard.svelte`, `CardShelf.svelte`, `FadePicture.svelte` | The picture card with Play on it; a row of cards that goes on past its edge (wheel, arrows); a picture that fades over to the next one |
 | `lib/pages/Instances.svelte` | The Instances page: what is chosen; its parts are in `instances/` |
-| `lib/pages/instances/InstanceTools.svelte`, `InstanceList.svelte` | The left column: search, order and groups; the list |
-| `lib/pages/instances/InstancePanel.svelte`, `InstanceBanner.svelte`, `InstanceActions.svelte` | The chosen instance: its banner with the name and numbers, the buttons on it |
-| `lib/pages/instances/LatelyCards.svelte`, `ServerRows.svelte`, `lately.ts` | What was lately in it: cards of worlds and screenshots, the servers; what is read and how many cards fit |
+| `lib/pages/instances/InstanceTools.svelte`, `InstanceRows.svelte` | Search, order and groups beside the title; the list, one row open |
+| `lib/pages/instances/OpenRow.svelte`, `InstanceActions.svelte` | The open row: picture, name, numbers; its buttons |
+| `lib/pages/instances/LatelyPlaces.svelte`, `lately.ts` | Its last worlds and servers, started with a click; what is read about it |
 | `lib/pages/Friends.svelte`, `lib/pages/friends/` | The Friends page: `FriendList`, `FriendBanner`, `FriendActions`, `ChatTalk`; what is said about a person in `about.ts`, the list on this computer in `local.ts`, the chat's side in `ties.ts` |
 | `lib/components/Figure.svelte` | A player like on a game's cover, on Start and on a friend's banner |
 | `lib/drift.ts` | A background that drifts against the mouse (`drift`) |

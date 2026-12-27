@@ -176,8 +176,7 @@ const pl: Dict = {
   },
   instancePanel: {
     all: "Wszystkie",
-    nothing:
-      "Tu pojawią się światy, serwery i zrzuty ekranu z tej instancji. Kliknij „Graj” i utwórz pierwszy świat.",
+    nothing: "Tu pojawią się światy i serwery z tej instancji. Kliknij „Graj” i utwórz pierwszy świat.",
     inGame: "W grze",
     playHere: "Graj od razu tutaj: {name}",
   },

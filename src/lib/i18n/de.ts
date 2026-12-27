@@ -178,7 +178,7 @@ const de: Dict = {
   instancePanel: {
     all: "Alle",
     nothing:
-      "Hier erscheinen Welten, Server und Screenshots dieser Instanz. Klicke auf „Spielen“ und erstelle deine erste Welt.",
+      "Hier erscheinen Welten und Server dieser Instanz. Klicke auf „Spielen“ und erstelle deine erste Welt.",
     inGame: "Im Spiel",
     playHere: "Direkt hier spielen: {name}",
   },
