@@ -1,5 +1,5 @@
 // "Close the launcher?" while something still runs. The launcher side is src-tauri/src/quit.rs: it
-// holds the window open, asks here and waits for the answer.
+// holds the window open, asks here and waits for the answer, or for the tasks to finish.
 import { commands, events } from "./api";
 import { t } from "./i18n/index.svelte";
 import { app } from "./stores/app.svelte";
@@ -14,12 +14,13 @@ export function listenForQuit(): Promise<() => void> {
         const title = t(`tasks.titles.${task.kind}`);
         return `• ${task.subject ? `${title}: ${task.subject}` : title}`;
       });
-    const close = await dialogs.confirm({
+    const answer = await dialogs.choose({
       title: t("quit.title"),
-      text: [t("quit.text"), ...running].join("\n"),
-      confirmLabel: t("quit.confirm"),
+      text: [t("quit.running"), ...running, "", t("quit.waits")].join("\n"),
+      confirmLabel: t("quit.now"),
+      cancelLabel: t("quit.stay"),
       danger: true,
     });
-    await commands.answerQuit(close);
+    await commands.answerQuit(answer === "confirm");
   });
 }

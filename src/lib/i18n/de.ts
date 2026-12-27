@@ -2880,8 +2880,10 @@ const de: Dict = {
   // Closing the launcher while something runs.
   quit: {
     title: "Launcher schließen?",
-    text: "Beim Schließen wird abgebrochen, was noch läuft:",
-    confirm: "Abbrechen und schließen",
+    running: "Läuft noch:",
+    waits: "Der Launcher schließt sich von selbst, sobald das fertig ist.",
+    now: "Abbrechen und schließen",
+    stay: "Offen lassen",
   },
   tray: {
     play: "Spielen: {name}",

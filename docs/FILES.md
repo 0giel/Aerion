@@ -41,6 +41,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 |---|---|
 | `src/commands/*.rs` | Commands the interface calls, by area |
 | `src/tasks.rs` | Background tasks and their progress |
+| `src/quit.rs` | Closing the launcher: asks while something runs, puts a downloaded update in place |
 | `src/games.rs` | Running games: supervision, logs, crash analysis |
 | `src/protocols.rs` | `img://` image proxy and `themeasset://` |
 | `src/themes.rs` | User theme files and their watcher |
@@ -59,13 +60,14 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/bindings.ts` | Generated from Rust; don't edit by hand |
 | `lib/api.ts` | Type aliases and small helpers over the bindings |
 | `lib/changelog.ts` | "What's new" entries |
-| `lib/i18n/` | `en.ts`, `pl.ts` |
+| `lib/i18n/` | `en.ts`, `pl.ts`, `de.ts` |
 | `lib/theme/` | Theme engine, in-game theme export |
 | `lib/stores/` | Global state, router, toasts, dashboards |
 | `lib/components/` | Shared components |
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
 | `lib/pages/instance/InstanceBrowser.svelte`, `InstancePanel.svelte`, `InstanceRail.svelte` | The instances list, the chosen instance beside it, the left column of an instance's page |
 | `lib/components/PageHost.svelte` | Loads the open page; says so and offers a retry when it breaks |
+| `lib/quitQuestion.ts` | "Close the launcher?" while something still runs |
 | `lib/aerionMod.ts` | Which game versions the Aerion mod runs on, as the UI says it |
 | `lib/pages/HudEditor.svelte` | HUD and game features page: presets, the preview with dragging, the module list |
 | `lib/hud/ProfileBar.svelte`, `ModulePanel.svelte`, `FeaturePanel.svelte` | The HUD page's profile bar, the picked module's settings, the game features |
@@ -108,6 +110,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../mirror/ScreensBridge.java`, `MirrorsPage.java`, `TypePage.java` | Aerion's settings, menus and cost meter for Aerion Screens |
 | `screens/.../net/Proto.java`, `screens/.../screens/Relay.java` | Aerion Screens: the messages of shared windows and the relay that passes them on (servers and hosted worlds) |
 | `screens/.../screens/client/` | Aerion Screens in the game: windows (`Mirrors`, `X11Source`, `Win32Source`, `PortalSource`), sharing and sound, its own menus (`ui/`), keys and settings (`config/aerion-screens-client.json`) |
+| `screens/.../client/WorldKey.java`, `WorldFile.java`, `JsonFile.java` | Which world the player is in; a file with a list for each world; safe writing of small files |
 | `screens_v26_4/`, `screens_v26_3/`, `screens_v1_21_11/` | What differs per game version in Aerion Screens |
 | `v26_4/`, `v26_3/`, `v1_21_11/` | What differs per version: `platform/` and `mixin/version/` |
 | `v26_shared/`, `screens_v26_shared/` | Version code that is the same for 26.3 and 26.4, compiled into both |

@@ -28,6 +28,7 @@ class Dialogs {
     text?: string;
     confirmLabel: string;
     cancelLabel: string;
+    danger?: boolean;
   }): Promise<"confirm" | "cancel" | null> {
     return new Promise((resolve) => {
       this.current = {

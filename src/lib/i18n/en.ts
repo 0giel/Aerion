@@ -2708,8 +2708,10 @@ const en = {
   // Closing the launcher while something runs.
   quit: {
     title: "Close the launcher?",
-    text: "Closing will stop what is still running:",
-    confirm: "Stop and close",
+    running: "Still running:",
+    waits: "The launcher will close by itself once this is done.",
+    now: "Stop and close",
+    stay: "Keep open",
   },
   tray: {
     play: "Play: {name}",

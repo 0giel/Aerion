@@ -47,7 +47,18 @@ pub fn may_close(app: &AppHandle) -> bool {
     drop(asked);
     crate::show_main(app);
     let _ = QuitAskedEvent { tasks }.emit(app);
+    tauri::async_runtime::spawn(close_when_done(app.clone()));
     false
+}
+
+/// While the question is open: once the tasks are through, nothing stands in the way of closing.
+async fn close_when_done(app: AppHandle) {
+    while asked().is_some() {
+        if app.state::<AppState>().tasks.running() == 0 {
+            return now(&app);
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+    }
 }
 
 /// "Quit" in the tray menu.
