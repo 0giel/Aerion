@@ -84,6 +84,9 @@ pub async fn apply_waiting(app: &AppHandle, instance_id: &str, ctx: &TaskCtx) {
 }
 
 async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
+    if request == Request::Ping {
+        return Ok(json!({}));
+    }
     // The chat needs nothing of the instance, and never waits behind a mod install.
     if crate::game_chat::handles(&request) {
         return crate::game_chat::handle(app, request).await;
@@ -196,6 +199,7 @@ async fn handle(app: &AppHandle, id: &str, request: Request) -> Result<Value> {
             Ok(json!({}))
         }
         // Answered above, before the instance is looked at.
+        Request::Ping => Ok(json!({})),
         Request::ChatState { .. }
         | Request::ChatTalk { .. }
         | Request::ChatSend { .. }

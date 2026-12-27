@@ -3,7 +3,6 @@ package pl.aerion.mod.features;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import com.google.gson.JsonArray;
@@ -17,6 +16,7 @@ import net.minecraft.server.packs.repository.PackRepository;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Lang;
 import pl.aerion.mod.platform.Game;
+import pl.aerion.screens.client.JsonFile;
 
 /**
  * Pack sets (Game → Tools): the resource packs in use saved under a name and put back with one
@@ -65,6 +65,7 @@ public final class PackSets {
 					}
 				}
 			} catch (Exception e) {
+				JsonFile.keepAside(file());
 				AerionClient.warnOnce("pack-sets", e);
 			}
 		}
@@ -96,9 +97,7 @@ public final class PackSets {
 		}
 		o.add("sets", a);
 		try {
-			Path f = file(), tmp = f.resolveSibling("aerion-pack-sets.json.tmp");
-			Files.writeString(tmp, o.toString(), StandardCharsets.UTF_8);
-			Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			JsonFile.write(file(), o.toString());
 		} catch (Exception e) {
 			AerionClient.warnOnce("pack-sets-save", e);
 		}

@@ -1,12 +1,6 @@
 package pl.aerion.mod.features;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -17,6 +11,8 @@ import net.minecraft.world.phys.Vec3;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Chroma;
 import pl.aerion.mod.hud.HudConfig;
+import pl.aerion.screens.client.WorldFile;
+import pl.aerion.screens.client.WorldKey;
 
 /**
  * The player's own waypoints, per world or server, kept in the game folder (aerion-waypoints.json).
@@ -83,54 +79,21 @@ public final class Waypoints {
 		p.connection.sendChat(w.name + ": " + w.x + ", " + w.y + ", " + w.z + where);
 	}
 
-	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final double LABEL_DISTANCE = 32;
 	/** Closer than this, or looked at within about 8 degrees, a point shows its name. */
 	private static final double NEAR = 24, AIMED = Math.cos(Math.toRadians(8));
-	private static JsonObject file;
-	private static String loadedKey;
+	private static final WorldFile FILE = new WorldFile("aerion-waypoints.json");
 	private static List<Point> points = new ArrayList<>();
-
-	private static Path path() {
-		return Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-waypoints.json");
-	}
-
-	private static String key() {
-		Minecraft mc = Minecraft.getInstance();
-		var server = mc.getCurrentServer();
-		if (server != null && !mc.isLocalServer()) return "server:" + server.ip;
-		var local = mc.getSingleplayerServer();
-		return local != null ? "world:" + local.getWorldData().getLevelName() : null;
-	}
 
 	/** This world's points; loaded when the world changes. */
 	public static List<Point> all() {
-		String key = key();
-		if (key == null) return List.of();
-		if (!key.equals(loadedKey)) {
-			loadedKey = key;
-			points = new ArrayList<>();
-			try {
-				file = Files.exists(path()) ? JsonParser.parseString(Files.readString(path(), StandardCharsets.UTF_8)).getAsJsonObject() : new JsonObject();
-				if (file.get(key) != null) {
-					for (var e : file.getAsJsonArray(key)) points.add(GSON.fromJson(e, Point.class));
-				}
-			} catch (Exception e) {
-				AerionClient.warnOnce("waypoints", e);
-				file = new JsonObject();
-			}
-		}
+		if (WorldKey.current() == null) return List.of();
+		if (FILE.entered()) points = FILE.list(Point.class);
 		return points;
 	}
 
 	public static void save() {
-		if (loadedKey == null || file == null) return;
-		try {
-			file.add(loadedKey, GSON.toJsonTree(points));
-			Files.writeString(path(), GSON.toJson(file), StandardCharsets.UTF_8);
-		} catch (Exception e) {
-			AerionClient.warnOnce("waypoints", e);
-		}
+		FILE.save(points);
 	}
 
 	/** A new point where the player stands. */
@@ -156,7 +119,7 @@ public final class Waypoints {
 
 	/** A point someone shared, under its own name (nothing when this world has none loaded). */
 	public static Point addNamed(String name, int x, int y, int z, String dimension) {
-		if (key() == null) return null;
+		if (WorldKey.current() == null) return null;
 		all();
 		Point w = new Point();
 		w.name = name.length() > 32 ? name.substring(0, 32) : name;

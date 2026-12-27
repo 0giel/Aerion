@@ -21,6 +21,8 @@ const MAX_REQUEST: u64 = 16 * 1024;
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Request {
+    /// Whether the launcher is still there, asked when something else takes long.
+    Ping,
     /// What the instance has, and what waits for a restart.
     List,
     /// Recognise files added by hand and look for updates, then as `List`.
@@ -278,6 +280,7 @@ mod tests {
     #[test]
     fn cloud_requests_read_as_the_mod_writes_them() {
         let read = |t: &str| serde_json::from_str::<Request>(t).unwrap();
+        assert_eq!(read(r#"{"op":"ping"}"#), Request::Ping);
         assert_eq!(read(r#"{"op":"cloudWorlds"}"#), Request::CloudWorlds);
         assert_eq!(read(r#"{"op":"cloudConnect"}"#), Request::CloudConnect);
         assert_eq!(read(r#"{"op":"cloudBackups"}"#), Request::CloudBackups);

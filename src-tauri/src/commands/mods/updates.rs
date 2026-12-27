@@ -1,7 +1,8 @@
 //! Content updates: checking, pinning, replacements, applying (one or every instance), undo and the backups behind it.
 
-use launcher_core::mods::content::{BackupInfo, UpdateInfo};
+use launcher_core::mods::content::UpdateInfo;
 use launcher_core::mods::model::*;
+use launcher_core::mods::updates::BackupInfo;
 use tauri::{AppHandle, Manager, State};
 
 use crate::commands::CmdResult;

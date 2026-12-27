@@ -35,6 +35,15 @@ public final class Streamer {
 		return PLACE.contains(module) && hidesPlace() || module.equals("server") && hidesServer();
 	}
 
+	/** The same for the text module's placeholders, `{x}` and the like. */
+	public static boolean hidesText(String placeholder) {
+		return switch (placeholder) {
+			case "x", "y", "z" -> hidesPlace();
+			case "server" -> hidesServer();
+			default -> false;
+		};
+	}
+
 	/** One of the things the mode hides, each on unless the player switched it off. */
 	private static boolean part(String key) {
 		return active() && HudConfig.flag(AerionClient.feature("streamer"), key, true);

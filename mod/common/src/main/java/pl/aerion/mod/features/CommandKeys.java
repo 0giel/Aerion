@@ -9,7 +9,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +18,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.util.StringUtil;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.platform.Game;
+import pl.aerion.screens.client.JsonFile;
 
 /**
  * Commands and chat messages on keys and mouse buttons: one press sends one message (or puts it
@@ -82,6 +82,7 @@ public final class CommandKeys {
 					}
 				}
 			} catch (Exception e) {
+				JsonFile.keepAside(file());
 				AerionClient.warnOnce("commands", e);
 			}
 		}
@@ -117,11 +118,7 @@ public final class CommandKeys {
 			JsonObject o = new JsonObject();
 			o.addProperty("enabled", enabled);
 			o.add("binds", GSON.toJsonTree(binds()));
-			Path f = file();
-			Files.createDirectories(f.getParent());
-			Path tmp = f.resolveSibling("commands.json.tmp");
-			Files.writeString(tmp, GSON.toJson(o), StandardCharsets.UTF_8);
-			Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			JsonFile.write(file(), GSON.toJson(o));
 		} catch (Exception e) {
 			AerionClient.warnOnce("commands", e);
 		}

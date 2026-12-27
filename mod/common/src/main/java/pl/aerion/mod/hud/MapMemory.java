@@ -18,11 +18,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import pl.aerion.mod.AerionClient;
 import pl.aerion.mod.Cost;
 import pl.aerion.mod.features.Waypoints;
+import pl.aerion.screens.client.WorldKey;
 
 /**
  * The map remembers what the player has seen: the terrain's colours of the chunks around them,
  * one pixel per block, kept in tiles of 256 × 256 blocks per world and dimension
- * (`<game>/aerion-map/<world>/<dimension>/<x>.<z>.png`; a server is a hash of its address). Only
+ * (`<game>/aerion-map/<world>/<dimension>/<x>.<z>.png`; `<world>` is a hash of the world's folder or
+ * the server's address). Only
  * a few chunks are looked at each tick, files are read and written on a thread of their own and
  * only some tiles stay in memory.
  */
@@ -77,36 +79,100 @@ public final class MapMemory {
 		return cfg == null || HudConfig.bool(cfg.feature("mapMemory"), "enabled", true);
 	}
 
-	private static String worldKey(Minecraft mc) {
-		String raw;
-		var server = mc.getCurrentServer();
-		var local = mc.getSingleplayerServer();
-		if (server != null && !mc.isLocalServer()) raw = "server:" + server.ip.toLowerCase(java.util.Locale.ROOT);
-		else if (local != null) raw = "world:" + local.getWorldData().getLevelName();
-		else return null;
+	private static String worldKey() {
+		String raw = WorldKey.current();
+		if (raw == null) return null;
 		// Asked every tick: the hash is made once per world.
-		if (raw.equals(lastRaw)) return lastKey;
-		try {
-			byte[] d = MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8));
-			StringBuilder s = new StringBuilder();
-			for (int i = 0; i < 8; i++) s.append(String.format("%02x", d[i]));
+		if (!raw.equals(lastRaw)) {
 			lastRaw = raw;
-			lastKey = s.toString();
-			return lastKey;
-		} catch (Exception e) {
-			return null;
+			lastKey = folderOf(raw);
+		}
+		return lastKey;
+	}
+
+	/** The folder of a world's map: a hash, so any address or name can be a folder. */
+	private static String folderOf(String place) {
+		if (place.startsWith("server:")) place = place.toLowerCase(java.util.Locale.ROOT);
+		try {
+			byte[] d = MessageDigest.getInstance("SHA-256").digest(place.getBytes(StandardCharsets.UTF_8));
+			return java.util.HexFormat.of().formatHex(d, 0, 8);
+		} catch (java.security.NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e); // every Java has it
 		}
 	}
 
 	private static String lastRaw, lastKey;
 
+	private static Path root() {
+		return Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-map");
+	}
+
 	private static Path dir(String world, String dimension) {
-		return Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-map").resolve(world).resolve(dimension.replace(':', '_').replaceAll("[^a-z0-9_.-]", "_"));
+		return root().resolve(world).resolve(dimension.replace(':', '_').replaceAll("[^a-z0-9_.-]", "_"));
+	}
+
+	/** Whether the maps are where they should be; the first time it only starts the work for it. */
+	private static boolean prepared() {
+		if (!started) {
+			started = true;
+			IO.execute(() -> {
+				try {
+					moveToFolders(root());
+				} catch (Exception e) {
+					AerionClient.warnOnce("map-memory-move", e);
+				}
+				prepared = true;
+			});
+			// The last half a minute of the map would be lost with the game closed from a world.
+			Runtime.getRuntime().addShutdownHook(new Thread(MapMemory::finish, "Aerion map memory, last tiles"));
+		}
+		return prepared;
+	}
+
+	private static boolean started;
+	private static volatile boolean prepared;
+
+	private static void finish() {
+		flush(false);
+		IO.shutdown();
+		try {
+			IO.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	/**
+	 * Maps used to be kept by the world's name, so worlds of one name drew into the same map. Once
+	 * per game folder: each such world gets that map as its own.
+	 */
+	private static void moveToFolders(Path root) throws java.io.IOException {
+		Path done = root.resolve("by-folder");
+		if (!Files.isDirectory(root) || Files.exists(done)) return;
+		for (var worlds : WorldKey.savesByName().entrySet()) {
+			Path old = root.resolve(folderOf(WorldKey.oldOf(worlds.getKey())));
+			if (!Files.isDirectory(old)) continue;
+			var folders = worlds.getValue();
+			for (int i = folders.size() - 1; i >= 0; i--) {
+				Path now = root.resolve(folderOf(WorldKey.ofSave(folders.get(i))));
+				if (Files.exists(now)) continue;
+				if (i > 0) copy(old, now);
+				else Files.move(old, now);
+			}
+		}
+		Files.writeString(done, "Maps are kept by the worlds' folders.\n");
+	}
+
+	private static void copy(Path from, Path to) throws java.io.IOException {
+		try (var all = Files.walk(from)) {
+			for (Path p : (Iterable<Path>) all::iterator) Files.copy(p, to.resolve(from.relativize(p).toString()));
+		}
 	}
 
 	/** Every tick: follows world and dimension changes and looks at a few chunks around the player. */
 	public static void tick(Minecraft mc) {
-		String w = mc.level == null ? null : worldKey(mc);
+		if (!prepared()) return;
+		String w = mc.level == null ? null : worldKey();
 		String d = mc.player == null ? null : Waypoints.dimension(mc.player);
 		if (w == null || d == null || !on()) {
 			if (world != null) flush(true);
@@ -241,7 +307,7 @@ public final class MapMemory {
 	}
 
 	private static void write(String key, int[] px) {
-		Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-map").resolve(fileOf(key));
+		Path file = root().resolve(fileOf(key));
 		WRITING.put(key, px);
 		IO.execute(() -> {
 			try {

@@ -1,14 +1,8 @@
 package pl.aerion.screens.client;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -80,7 +74,6 @@ public final class Mirrors {
 		}
 	}
 
-	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static String opt(String key, String fallback) {
 		return Screens.settings.opt(key, fallback);
 	}
@@ -131,8 +124,6 @@ public final class Mirrors {
 	private static WindowSource source;
 	private static boolean sourceTried;
 	private static List<Panel> panels = new ArrayList<>();
-	private static String loadedKey;
-	private static JsonObject file;
 	private static ScheduledExecutorService worker;
 	private static int serial;
 	private static long lastResolve, lastCapture;
@@ -147,33 +138,13 @@ public final class Mirrors {
 
 	// --- Storage ------------------------------------------------------------------------------
 
-	private static Path path() {
-		return Minecraft.getInstance().gameDirectory.toPath().resolve("aerion-mirrors.json");
-	}
-
-	private static String key() {
-		Minecraft mc = Minecraft.getInstance();
-		var server = mc.getCurrentServer();
-		if (server != null && !mc.isLocalServer()) return "server:" + server.ip;
-		var local = mc.getSingleplayerServer();
-		return local != null ? "world:" + local.getWorldData().getLevelName() : null;
-	}
+	/** Each world's panels, and who may see the shared ones there. */
+	private static final WorldFile FILE = new WorldFile("aerion-mirrors.json");
 
 	/** This world's panels; loaded when the world changes. */
 	public static synchronized List<Panel> all() {
-		String key = key();
-		if (key == null) return List.of();
-		if (!key.equals(loadedKey)) {
-			loadedKey = key;
-			panels = new ArrayList<>();
-			try {
-				file = Files.exists(path()) ? JsonParser.parseString(Files.readString(path(), StandardCharsets.UTF_8)).getAsJsonObject() : new JsonObject();
-				if (file.get(key) != null) for (var e : file.getAsJsonArray(key)) panels.add(GSON.fromJson(e, Panel.class));
-			} catch (Exception e) {
-				Screens.warnOnce("mirrors", e);
-				file = new JsonObject();
-			}
-		}
+		if (WorldKey.current() == null) return List.of();
+		if (FILE.entered()) panels = FILE.list(Panel.class);
 		return panels;
 	}
 
@@ -182,7 +153,7 @@ public final class Mirrors {
 
 	public static synchronized Allow allow() {
 		all();
-		JsonObject a = file != null && loadedKey != null && file.get("share:" + loadedKey) instanceof JsonObject o ? o : null;
+		JsonObject a = FILE.beside(WorldFile.SHARE);
 		if (a == null) return new Allow(true, List.of());
 		List<String> names = new ArrayList<>();
 		if (a.get("names") instanceof com.google.gson.JsonArray arr) for (var e : arr) names.add(e.getAsString());
@@ -191,24 +162,17 @@ public final class Mirrors {
 
 	public static synchronized void setAllow(boolean everyone, List<String> names) {
 		all();
-		if (file == null || loadedKey == null) return;
 		JsonObject a = new JsonObject();
 		a.addProperty("everyone", everyone);
 		com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
 		for (String n : names) arr.add(n);
 		a.add("names", arr);
-		file.add("share:" + loadedKey, a);
+		FILE.putBeside(WorldFile.SHARE, a);
 		save();
 	}
 
 	public static synchronized void save() {
-		if (loadedKey == null || file == null) return;
-		try {
-			file.add(loadedKey, GSON.toJsonTree(panels));
-			Files.writeString(path(), GSON.toJson(file), StandardCharsets.UTF_8);
-		} catch (Exception e) {
-			Screens.warnOnce("mirrors", e);
-		}
+		FILE.save(panels);
 	}
 
 	// --- Placing ------------------------------------------------------------------------------
@@ -305,7 +269,7 @@ public final class Mirrors {
 			Minecraft mc = Minecraft.getInstance();
 			List<Panel> list;
 			synchronized (Mirrors.class) {
-				list = loadedKey != null && mc.level != null ? new ArrayList<>(panels) : List.of();
+				list = FILE.loaded() && mc.level != null ? new ArrayList<>(panels) : List.of();
 			}
 			if (list.isEmpty() || mc.isPaused() || hidden) return;
 			long due = 1000L / fps();
@@ -404,7 +368,7 @@ public final class Mirrors {
 	private static void draw(PoseStack pose, SubmitNodeCollector out) {
 		List<Panel> list;
 		synchronized (Mirrors.class) {
-			list = panels.isEmpty() || loadedKey == null ? new ArrayList<>() : new ArrayList<>(all());
+			list = panels.isEmpty() || !FILE.loaded() ? new ArrayList<>() : new ArrayList<>(all());
 		}
 		List<Panel> theirs = ScreenShare.remote();
 		if (hidden || (list.isEmpty() && theirs.isEmpty())) return;
@@ -761,7 +725,7 @@ public final class Mirrors {
 		if (pl == null) return null;
 		List<Panel> list;
 		synchronized (Mirrors.class) {
-			if (panels.isEmpty() || loadedKey == null) return null;
+			if (panels.isEmpty() || !FILE.loaded()) return null;
 			list = new ArrayList<>(panels);
 		}
 		if (hidden) return null;

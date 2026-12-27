@@ -85,19 +85,22 @@ public final class GameMods {
 		public boolean versionsLoading;
 		public String versionsFor = "";
 		String project;
+		/** When the page or its versions couldn't be loaded, to ask again later (0: they could). */
+		long failedAt, versionsFailedAt;
 	}
 
 	private static final Map<String, Info> INFO = new java.util.HashMap<>();
 
 	/**
-	 * What is known about a Modrinth project (asked once, kept while the game runs); `project` null
+	 * What is known about a Modrinth project (asked once, kept while the game runs; again after a
+	 * while when it couldn't be loaded); `project` null
 	 * gives an empty one. Its own description and authors come from the mod itself when the game
 	 * has it loaded, so a mod from elsewhere, or a launcher too old to ask, still shows them.
 	 */
 	public static Info info(String project, Item item) {
 		String key = project != null ? project : item != null ? "file:" + item.file : "";
 		Info known = INFO.get(key);
-		if (known != null) return known;
+		if (known != null && !askAgain(known.failedAt)) return known;
 		Info i = new Info();
 		i.project = project;
 		INFO.put(key, i);
@@ -108,7 +111,10 @@ public final class GameMods {
 		r.addProperty("project", project);
 		ask(r, a -> {
 			i.loading = false;
-			if (text(a, "error") != null) return;
+			if (text(a, "error") != null) {
+				i.failedAt = System.currentTimeMillis();
+				return;
+			}
 			i.title = plain(text(a, "title"));
 			if (text(a, "description") != null) i.description = plain(text(a, "description"));
 			if (text(a, "author") != null) i.author = text(a, "author");
@@ -143,14 +149,22 @@ public final class GameMods {
 		return i;
 	}
 
-	/** The project's versions for this game, asked once. */
+	/** How long a page that couldn't be loaded stays as it is before it is asked for again. */
+	private static final long ASK_AGAIN = 15_000;
+
+	private static boolean askAgain(long failedAt) {
+		return failedAt != 0 && System.currentTimeMillis() - failedAt > ASK_AGAIN;
+	}
+
+	/** The project's versions for this game, asked once (again when they couldn't be loaded). */
 	public static void versions(Info i) {
-		if (i.versions != null || i.versionsLoading || i.project == null || !available()) return;
+		if (i.versions != null && !askAgain(i.versionsFailedAt) || i.versionsLoading || i.project == null || !available()) return;
 		i.versionsLoading = true;
 		JsonObject r = op("versions");
 		r.addProperty("project", i.project);
 		ask(r, a -> {
 			i.versionsLoading = false;
+			i.versionsFailedAt = text(a, "error") != null ? System.currentTimeMillis() : 0;
 			List<Version> out = new ArrayList<>();
 			for (JsonObject v : objects(a, "versions")) {
 				out.add(new Version(plain(text(v, "name")), text(v, "number"), text(v, "kind"), text(v, "published"),
@@ -242,6 +256,9 @@ public final class GameMods {
 	private static final Path DIR = dir();
 	/** No launcher takes a request: it was closed while the game runs. */
 	private static final long UNANSWERED = 6_000;
+	/** A request it took but didn't answer in this time: is the launcher still there? */
+	private static final long LONG = 20_000;
+	private static long pingedAt;
 
 	private record Waiting(long since, Path request, Path reply, Consumer<JsonObject> done) {}
 
@@ -333,6 +350,7 @@ public final class GameMods {
 			LOOKED.clear();
 		}
 		if (WAITING.isEmpty()) return;
+		ping();
 		List<Runnable> ready = new ArrayList<>();
 		for (Iterator<Waiting> it = WAITING.values().iterator(); it.hasNext();) {
 			Waiting w = it.next();
@@ -361,6 +379,22 @@ public final class GameMods {
 			ready.add(() -> w.done.accept(a));
 		}
 		ready.forEach(Runnable::run);
+	}
+
+	/**
+	 * Some requests take long (a world from the Drive), so waiting alone says nothing. Only a
+	 * launcher that is gone leaves an easy question untaken; then nothing it took gets an answer.
+	 */
+	private static void ping() {
+		long now = System.currentTimeMillis();
+		if (now - pingedAt < LONG || WAITING.values().stream().noneMatch(w -> now - w.since > LONG)) return;
+		pingedAt = now;
+		ask(op("ping"), a -> {
+			if (!"launcher".equals(text(a, "error"))) return;
+			List<Waiting> lost = List.copyOf(WAITING.values());
+			WAITING.clear();
+			for (Waiting w : lost) w.done.accept(failed("launcher"));
+		});
 	}
 
 	/** Notes what failed; true when the answer is good. */

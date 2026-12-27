@@ -338,6 +338,7 @@ public final class Hud {
 	}
 
 	private static String placeholder(String key, Ctx c, Minecraft mc, LocalPlayer p) {
+		if (pl.aerion.mod.features.Streamer.hidesText(key)) return "•••";
 		return switch (key) {
 			case "fps" -> String.valueOf(mc.getFps());
 			case "low" -> lowText();
