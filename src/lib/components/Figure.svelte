@@ -1,11 +1,15 @@
 <script lang="ts">
-  // The player like on a game's cover: big, in front of the picture, cut off at the knees by the
+  // A player like on a game's cover: big, in front of the picture, cut off at the knees by the
   // window's edge. It fills the height of the box it is put in, which reaches that edge.
-  import SkinViewer from "../../components/SkinViewer.svelte";
-  import { DEFAULT_SKIN } from "../../api";
-  import { app } from "../../stores/app.svelte";
+  import SkinViewer from "./SkinViewer.svelte";
+  import { app } from "../stores/app.svelte";
 
-  const account = $derived(app.selectedAccount);
+  let {
+    skinUrl,
+    capeUrl,
+    slim = false,
+  }: { skinUrl: string; capeUrl?: string | null; slim?: boolean } = $props();
+
   const PITCH = -8;
   /** The model's drawing in units: its height, and the width the body and arms take of it. */
   const [TALL, WIDE] = [36, 18];
@@ -23,10 +27,10 @@
   {#if room.h}
     <div class="figure">
       <SkinViewer
-        skinUrl={account?.skinUrl ?? DEFAULT_SKIN}
-        capeUrl={account?.capeUrl}
+        {skinUrl}
+        {capeUrl}
         follow={app.settings?.followCursor ?? true}
-        slim={account?.skinVariant === "slim"}
+        {slim}
         {scale}
         pitch={PITCH}
         ground={false}

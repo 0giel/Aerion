@@ -44,7 +44,7 @@
 {:else}
   <div class="status row small">
     <span class="light" class:on={s.online}></span>
-    <span class="muted">{t("chat.title")}: {s.online ? t("chat.online") : t("chat.connecting")}</span>
+    <span class="muted">{t(s.online ? "chat.online" : "chat.connecting")}</span>
     {#if blocked.length}
       <details class="blocked muted">
         <summary>{t("chat.blocked", { n: blocked.length })}</summary>

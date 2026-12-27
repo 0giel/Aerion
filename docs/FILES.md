@@ -68,7 +68,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/components/` | Shared components |
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
 | `lib/pages/Home.svelte` | The Start page: only picks one of its looks |
-| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`Backdrop`, `Figure`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
+| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`Backdrop`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
 | `lib/pages/home/FriendsCorner.svelte` | Friends in the corner of Start: faces, who hosts a world, Join |
 | `lib/stores/people.svelte.ts` | Friends as every page shows them: the local list merged with the chat's, faces, who hosts right now |
 | `lib/pages/home/start.svelte.ts`, `targets.ts` | What Start can start (places, instances), what is chosen and its picture |
@@ -79,6 +79,8 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/instances/InstanceTools.svelte`, `InstanceList.svelte` | The left column: search, order and groups; the list |
 | `lib/pages/instances/InstancePanel.svelte`, `InstanceBanner.svelte`, `InstanceActions.svelte` | The chosen instance: its banner with the name and numbers, the buttons on it |
 | `lib/pages/instances/LatelyCards.svelte`, `ServerRows.svelte`, `lately.ts` | What was lately in it: cards of worlds and screenshots, the servers; what is read and how many cards fit |
+| `lib/pages/Friends.svelte`, `lib/pages/friends/` | The Friends page: `FriendList`, `FriendBanner`, `FriendActions`, `ChatTalk`; what is said about a person in `about.ts`, the list on this computer in `local.ts`, the chat's side in `ties.ts` |
+| `lib/components/Figure.svelte` | A player like on a game's cover, on Start and on a friend's banner |
 | `lib/drift.ts` | A background that drifts against the mouse (`drift`) |
 | `lib/stores/painting.svelte.ts` | Whether a moving background is too much for this computer |
 | `lib/gaze.ts` | Where the player model looks when it follows the cursor: how far the head and the shoulders turn |

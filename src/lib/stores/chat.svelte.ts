@@ -10,7 +10,7 @@ import { toasts } from "./toasts.svelte";
 
 class Chat {
   state = $state.raw<ChatState | null>(null);
-  /** The friend (UUID) whose talk is open on the Friends page. */
+  /** The person chosen on the Friends page (their `key`: the UUID, if they have one). */
   open = $state<string | null>(null);
   /** Unread messages per friend (read here or in the game). */
   get unread(): Partial<Record<string, number>> {

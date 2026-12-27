@@ -131,6 +131,12 @@ export async function setAddress(f: Friend, fromClipboard: boolean): Promise<str
 export const instanceFor = (f: Friend) =>
   app.instances.find((i) => i.id === f.instanceId) ?? app.lastInstance ?? app.instances[0] ?? null;
 
+/** There is an address and an instance that isn't busy. */
+export function canJoin(f: Friend): boolean {
+  const inst = instanceFor(f);
+  return !!f.address && !!inst && !app.isBusy(inst.id);
+}
+
 export async function join(f: Friend) {
   const inst = instanceFor(f);
   if (!inst || !f.address) return;

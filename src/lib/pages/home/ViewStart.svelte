@@ -4,13 +4,14 @@
   // cards. Without a picture: the island.
   import Icon from "../../components/Icon.svelte";
   import Backdrop from "./Backdrop.svelte";
-  import Figure from "./Figure.svelte";
+  import Figure from "../../components/Figure.svelte";
   import GoButton from "./GoButton.svelte";
   import InstancePicker from "./InstancePicker.svelte";
   import News from "./News.svelte";
   import PlaceCards from "./PlaceCards.svelte";
   import Scene from "./Scene.svelte";
   import TargetName from "./TargetName.svelte";
+  import { DEFAULT_SKIN } from "../../api";
   import { app } from "../../stores/app.svelte";
   import { layout } from "../../stores/layout.svelte";
   import { enter } from "../../motion";
@@ -67,7 +68,11 @@
           style:width="{side}px"
           {@attach enter({ at: 1, x: layout.player === "left" ? -40 : 40, y: 0 })}
         >
-          <Figure />
+          <Figure
+            skinUrl={account?.skinUrl ?? DEFAULT_SKIN}
+            capeUrl={account?.capeUrl}
+            slim={account?.skinVariant === "slim"}
+          />
         </div>
       {:else}<Scene />{/if}
     </aside>

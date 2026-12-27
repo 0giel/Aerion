@@ -22,6 +22,29 @@ export function hatShown(img: HTMLImageElement): boolean {
   }
 }
 
+/** Whether a skin is made for thin arms: the outer column of the wide arm's back is empty then. */
+export function hasThinArms(url: string | undefined): Promise<boolean> {
+  return new Promise((tell) => {
+    if (!url) return tell(false);
+    const img = new Image();
+    // Without this the canvas can't be read.
+    img.crossOrigin = "anonymous";
+    img.onerror = () => tell(false);
+    img.onload = () => {
+      if (isOldSkin(img)) return tell(false);
+      const x = document.createElement("canvas").getContext("2d");
+      const k = img.naturalWidth / 64;
+      try {
+        x!.drawImage(img, 54 * k, 24 * k, 1, 1, 0, 0, 1, 1);
+        tell(x!.getImageData(0, 0, 1, 1).data[3] === 0);
+      } catch {
+        tell(false);
+      }
+    };
+    img.src = url;
+  });
+}
+
 /** A piece of the skin seen from the front: where it is in the texture, its size, where it goes. */
 export interface SkinPart {
   from: [x: number, y: number];

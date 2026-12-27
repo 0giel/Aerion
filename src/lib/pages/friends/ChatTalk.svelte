@@ -1,18 +1,24 @@
+<script lang="ts" module>
+  /** What was typed and not sent, per friend: looking at someone else doesn't lose it. */
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- read only when a talk opens
+  const drafts = new Map<string, string>();
+</script>
+
 <script lang="ts">
-  // The talk with one friend: the history kept on this computer, a box to write, and report and
-  // block (removing is in the friend's row). Messages are plain text, never HTML.
+  // The talk with one friend: the history kept on this computer and a box to write. Messages are
+  // plain text, never HTML.
+  import { untrack } from "svelte";
   import Icon from "../../components/Icon.svelte";
-  import SkinFace from "../../components/SkinFace.svelte";
   import { chat } from "../../stores/chat.svelte";
-  import { dialogs } from "../../stores/dialogs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage, type ChatMessage } from "../../api";
   import { formatRelative, t } from "../../i18n/index.svelte";
+  import { endsRun } from "./talk";
 
-  let { uuid, name, skinUrl }: { uuid: string; name: string; skinUrl: string } = $props();
+  let { uuid, name }: { uuid: string; name: string } = $props();
 
   let messages = $state.raw<ChatMessage[]>([]);
-  let text = $state("");
+  let text = $state(untrack(() => drafts.get(uuid)) ?? "");
   let list = $state<HTMLElement | null>(null);
   const MAX = 2000;
 
@@ -24,6 +30,13 @@
     void uuid;
     void chat.tick;
     void load();
+  });
+  // The talk is on screen: nothing in it is unread.
+  $effect(() => {
+    if (chat.unread[uuid]) void commands.chatRead(uuid);
+  });
+  $effect(() => {
+    drafts.set(uuid, text);
   });
 
   async function send(e?: Event) {
@@ -42,65 +55,16 @@
   function keydown(e: KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) void send(e);
   }
-
-  async function report() {
-    const reason = await dialogs.prompt({
-      title: t("chat.reportTitle", { name }),
-      text: t("chat.reportText"),
-      value: "",
-      placeholder: t("chat.reportPlaceholder"),
-    });
-    if (reason === null) return;
-    // The last 20 of the friend's messages go with it: the server keeps none.
-    const ids = messages
-      .filter((m) => !m.mine)
-      .slice(-20)
-      .map((m) => m.id);
-    try {
-      await commands.chatReport(uuid, reason, ids);
-      toasts.success(t("chat.reported"));
-    } catch (err) {
-      toasts.error(errorMessage(err));
-    }
-  }
-
-  async function block() {
-    const ok = await dialogs.confirm({
-      title: t("chat.blockTitle", { name }),
-      text: t("chat.blockText"),
-      confirmLabel: t("chat.block"),
-      danger: true,
-    });
-    if (!ok) return;
-    await commands.chatBlock(uuid, true).catch((err) => toasts.error(errorMessage(err)));
-    chat.open = null;
-  }
 </script>
 
-<div class="talk card col">
-  <div class="head row">
-    <SkinFace {skinUrl} size={30} />
-    <strong class="grow truncate">{name}</strong>
-    <button class="icon-btn" title={t("chat.report")} aria-label={t("chat.report")} onclick={report}
-      ><Icon name="flag" size={16} /></button
-    >
-    <button class="icon-btn" title={t("chat.block")} aria-label={t("chat.block")} onclick={block}
-      ><Icon name="block" size={16} /></button
-    >
-    <button
-      class="icon-btn"
-      title={t("common.close")}
-      aria-label={t("common.close")}
-      onclick={() => (chat.open = null)}><Icon name="x" size={16} /></button
-    >
-  </div>
+<div class="talk card">
   <div class="messages" bind:this={list}>
-    {#each messages as m (m.id)}
+    {#each messages as m, i (m.id)}
       <div class="msg" class:mine={m.mine}>
         <span class="bubble selectable">{m.text}</span>
-        <span class="tiny faint"
-          >{m.failed ? t("chat.notSent") : m.pending ? t("chat.waiting") : formatRelative(m.sent)}</span
-        >
+        {#if endsRun(m, messages[i + 1])}<span class="tiny faint"
+            >{m.failed ? t("chat.notSent") : m.pending ? t("chat.waiting") : formatRelative(m.sent)}</span
+          >{/if}
       </div>
     {:else}
       <p class="small muted none">{t("chat.noMessages", { name })}</p>
@@ -122,23 +86,26 @@
 
 <style>
   .talk {
-    gap: var(--sp-2);
-    min-width: 0;
-  }
-  .head {
-    gap: var(--sp-2);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-3);
+    min-height: 13rem;
   }
   .messages {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: var(--sp-2);
-    /* What is left under the page's title and over a bottom menu: the field stays in view. */
+    gap: 5px;
+    min-height: 0;
+    /* The scrollbar beside the messages, not over them. */
+    margin-right: calc(-1 * var(--sp-2));
+    padding-right: var(--sp-3);
     overflow-y: auto;
-    height: clamp(10rem, calc(100vh - 21.5rem), 60rem);
-    padding: var(--sp-3) 0;
-    border-block: 1px solid var(--c-border);
-    border-radius: 0;
-    background: none;
+  }
+  /* A short talk stands at the bottom, over the field. */
+  .messages > :global(:first-child) {
+    margin-top: auto;
   }
   .msg {
     display: flex;
@@ -164,6 +131,7 @@
   }
   .none {
     margin: auto;
+    text-align: center;
   }
   .write {
     gap: var(--sp-2);
@@ -172,8 +140,7 @@
   textarea {
     resize: vertical;
     min-height: 2.4rem;
+    padding-block: 0.55rem;
     max-height: 8rem;
   }
-
-  /* The messages on the card itself, between two lines, instead of a box in a box. */
 </style>

@@ -1,394 +1,111 @@
 <script lang="ts">
-  // Friends: one list of people, and beside it the talk with the chosen one. The local list
-  // (nicknames, hosting addresses; friends/local.ts) stays on this computer; the chat through the
-  // Aerion server (friends/ChatBar.svelte, ChatTalk.svelte) is off until switched on. The two
-  // are merged into one row per person (stores/people.svelte.ts).
+  // Friends, built like the Instances page: everyone in a list on the left, the chosen person on
+  // the right with their player, the world they host, and the talk. The local list (nicknames,
+  // hosting addresses; friends/local.ts) stays on this computer; the chat through the Aerion
+  // server (friends/ChatBar.svelte, ties.ts) is off until switched on. The two are merged into
+  // one row per person (stores/people.svelte.ts).
   import Icon from "../components/Icon.svelte";
-  import { chat } from "../stores/chat.svelte";
   import { app } from "../stores/app.svelte";
-  import { dialogs } from "../stores/dialogs.svelte";
+  import { chat } from "../stores/chat.svelte";
   import { people } from "../stores/people.svelte";
-  import { toasts } from "../stores/toasts.svelte";
-  import { commands, DEFAULT_SKIN, errorMessage } from "../api";
-  import { formatRelative, t } from "../i18n/index.svelte";
+  import { t } from "../i18n/index.svelte";
+  import AddFriend from "./friends/AddFriend.svelte";
   import ChatBar from "./friends/ChatBar.svelte";
   import ChatTalk from "./friends/ChatTalk.svelte";
-  import FriendRow from "./friends/FriendRow.svelte";
-  import * as local from "./friends/local";
-  import { SECTIONS, sectionOf, type Person } from "./friends/people";
+  import FriendBanner from "./friends/FriendBanner.svelte";
+  import FriendList from "./friends/FriendList.svelte";
+  import HowTo from "./friends/HowTo.svelte";
 
   const server = $derived(!!app.settings?.aerionServer);
-  const chatOn = $derived(people.chatOn);
-  const talking = $derived(chatOn && !!chat.open);
-  let name = $state("");
-  let adding = $state(false);
   people.follow();
 
-  const run = (p: Promise<unknown>) => p.catch((e) => toasts.error(errorMessage(e)));
-
-  const invite = (n: string) => local.inviteByName(n);
-
-  /** One field. With the chat off it saves a nickname here; with it on it sends an invitation. */
-  async function add(e?: Event) {
-    e?.preventDefault();
-    const n = name.trim();
-    if (!n || adding) return;
-    if (!local.validName(n)) {
-      toasts.error(t("friends.badName"));
-      return;
-    }
-    const known = people.all.find((p) => p.name.toLowerCase() === n.toLowerCase());
-    // They asked first: adding them is the yes.
-    if (known?.chat === "incoming") {
-      name = "";
-      await run(commands.chatAccept(known.uuid!));
-      return;
-    }
-    if (known && (!chatOn || known.chat)) {
-      toasts.info(t("friends.already", { name: n }));
-      return;
-    }
-    adding = true;
-    try {
-      if (chatOn ? await invite(n) : await local.addByName(n)) name = "";
-    } finally {
-      adding = false;
-    }
-  }
-
-  async function removeFromChat(p: Person) {
-    const ok = await dialogs.confirm({
-      title: t("chat.removeTitle", { name: p.name }),
-      confirmLabel: t("chat.remove"),
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await commands.chatRemove(p.uuid!);
-    } catch (e) {
-      toasts.error(errorMessage(e));
-      return;
-    }
-    if (p.local) await local.forget(p.local);
-    if (chat.open === p.uuid) chat.open = null;
-  }
-
-  async function address(p: Person, fromClipboard: boolean) {
-    const set = await local.setAddress(p.local ?? local.entry(p.name, p.uuid), fromClipboard);
-    if (set) void people.ping(set);
-  }
-
-  const openPerson = $derived(people.all.find((p) => p.uuid === chat.open));
-
-  /** The one line under a name: what matters most about this person right now. */
-  function about(p: Person): { line: string; tone: "muted" | "ok" | "plain" } {
-    if (p.chat === "incoming") return { line: t("chat.wantsFriend"), tone: "plain" };
-    const st = people.hosts(p);
-    if (st)
-      return { line: t("friends.hosting", { online: st.online, max: st.max, ping: st.pingMs }), tone: "ok" };
-    const last = people.last(p);
-    if (p.chat === "friend")
-      return last
-        ? { line: last.text, tone: people.unread(p) ? "plain" : "muted" }
-        : { line: t("chat.sayHi"), tone: "muted" };
-    if (p.chat === "outgoing") return { line: t("chat.invitedShort"), tone: "muted" };
-    if (p.chat === "blocked") return { line: t("chat.isBlocked"), tone: "muted" };
-    if (!p.local?.address) return { line: t("friends.noAddressShort"), tone: "muted" };
-    return { line: st === false ? t("friends.notHosting") : p.local.address, tone: "muted" };
-  }
-
-  /** The "more" menu closes on a click anywhere but its own button (and after choosing an item). */
-  function closeMenus(e: MouseEvent) {
-    const target = e.target as Element | null;
-    for (const d of document.querySelectorAll<HTMLDetailsElement>("details.more[open]")) {
-      const onItsButton = !!target?.closest("summary") && d.contains(target);
-      if (!onItsButton) d.open = false;
-    }
-  }
+  const person = $derived(people.all.find((p) => p.key === chat.open) ?? people.all[0]);
+  // The order changes with every message; the one on screen stays.
+  $effect(() => {
+    if (person) chat.open = person.key;
+  });
+  const talks = $derived(person?.chat === "friend");
 </script>
 
-<svelte:window onclick={closeMenus} />
-
-<div class="page friends">
-  <div class="inner" class:talking>
-    <header class="page-header">
+<div class="page enters">
+  <div class="cols" class:alone={!person}>
+    <div class="side">
       <h1>{t("friends.title")}</h1>
-      <span class="small muted">{chatOn ? t("friends.subtitleChat") : t("friends.subtitle")}</span>
-    </header>
-
-    <div class="columns">
-      <div class="side col">
-        <form class="add card row gap-2" onsubmit={add}>
-          <input
-            class="input grow"
-            bind:value={name}
-            maxlength="16"
-            placeholder={t("friends.namePlaceholder")}
-            aria-label={t("friends.namePlaceholder")}
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button class="btn" class:primary={!talking} disabled={!name.trim() || adding}>
-            {#if adding}<span class="spinner sm"></span>{:else}<Icon name="plus" size={15} />{/if}
-            {chatOn ? t("chat.invite") : t("friends.add")}
-          </button>
-        </form>
-
-        {#if chatOn}<ChatBar />{/if}
-
-        {#snippet row(p: Person)}
-          {@const f = p.local}
-          {@const st = people.hosts(p)}
-          {@const inst = f ? local.instanceFor(f) : null}
-          {@const info = about(p)}
-          <FriendRow
-            name={p.name}
-            skinUrl={people.skin(p)}
-            line={info.line}
-            tone={info.tone}
-            dot={f?.address ? (st ? "on" : st === false ? "off" : "unknown") : null}
-            unread={people.unread(p)}
-            active={talking && chat.open === p.uuid}
-            compact={talking}
-            onopen={p.chat === "friend" ? () => chat.show(p.uuid!) : undefined}
-          >
-            {#snippet actions()}
-              {#if p.chat === "incoming" && !talking}
-                <button class="btn sm" onclick={() => run(commands.chatAccept(p.uuid!))}
-                  >{t("chat.accept")}</button
-                >
-                <button class="btn sm ghost" onclick={() => run(commands.chatRemove(p.uuid!))}
-                  >{t("chat.decline")}</button
-                >
-              {:else if p.chat === "incoming"}
-                <button
-                  class="icon-btn"
-                  title={t("chat.accept")}
-                  aria-label={t("chat.accept")}
-                  onclick={() => run(commands.chatAccept(p.uuid!))}><Icon name="check" size={14} /></button
-                >
-                <button
-                  class="icon-btn"
-                  title={t("chat.decline")}
-                  aria-label={t("chat.decline")}
-                  onclick={() => run(commands.chatRemove(p.uuid!))}><Icon name="x" size={14} /></button
-                >
-              {:else if !talking}
-                {#if p.chat === "friend"}
-                  <button class="btn sm" onclick={() => chat.show(p.uuid!)}
-                    ><Icon name="chat" size={14} />{t("chat.write")}</button
-                  >
-                {/if}
-                {#if p.chat === "outgoing"}
-                  <button class="btn sm ghost" onclick={() => run(commands.chatRemove(p.uuid!))}
-                    >{t("chat.cancelInvite")}</button
-                  >
-                {:else if chatOn && !p.chat && f?.uuid}
-                  <button class="btn sm" onclick={() => invite(p.name)}
-                    ><Icon name="plus" size={14} />{t("chat.invite")}</button
-                  >
-                {/if}
-                {#if f?.address}
-                  <button
-                    class="btn sm"
-                    disabled={!inst || app.isBusy(inst.id)}
-                    onclick={() => local.join(f)}
-                    title={f.address}><Icon name="play" size={14} />{t("friends.join")}</button
-                  >
-                {:else if !chatOn || p.chat === "friend"}
-                  <button class="btn sm ghost" onclick={() => address(p, true)} title={t("friends.pasteHint")}
-                    ><Icon name="link" size={14} />{t("friends.paste")}</button
-                  >
-                {/if}
-              {:else if f?.address}
-                <button
-                  class="icon-btn"
-                  disabled={!inst || app.isBusy(inst.id)}
-                  onclick={() => local.join(f)}
-                  title={t("friends.join")}
-                  aria-label={t("friends.join")}><Icon name="play" size={14} /></button
-                >
-              {/if}
-            {/snippet}
-            {#snippet menu()}
-              <!-- Without an address the row itself offers to paste one (unless compact). -->
-              {#if talking || f?.address}
-                <button class="btn sm ghost" onclick={() => address(p, true)} title={t("friends.pasteHint")}
-                  ><Icon name="link" size={14} />{t("friends.paste")}</button
-                >
-              {/if}
-              <button class="btn sm ghost" onclick={() => address(p, false)}
-                ><Icon name="pencil" size={14} />{t("friends.editAddress")}</button
-              >
-              {#if f?.address}
-                <button class="btn sm ghost" onclick={() => local.update(f, { address: null })}
-                  ><Icon name="x" size={14} />{t("friends.clearAddress")}</button
-                >
-                {#if app.instances.length > 1}
-                  <select
-                    class="input sm"
-                    aria-label={t("friends.instance")}
-                    value={inst?.id ?? ""}
-                    onclick={(e) => e.stopPropagation()}
-                    onchange={(e) => local.update(f, { instanceId: e.currentTarget.value })}
-                  >
-                    {#each app.instances as i (i.id)}<option value={i.id}>{i.name}</option>{/each}
-                  </select>
-                {/if}
-              {/if}
-              {#if f?.uuid}
-                <button class="btn sm ghost" onclick={() => local.refreshSkin(f)}
-                  ><Icon name="refresh" size={14} />{t("friends.refreshSkin")}</button
-                >
-              {/if}
-              {#if p.chat === "friend"}
-                <button class="btn sm ghost danger" onclick={() => removeFromChat(p)}
-                  ><Icon name="x" size={14} />{t("chat.remove")}</button
-                >
-              {:else if p.chat === "blocked"}
-                <button class="btn sm ghost" onclick={() => run(commands.chatBlock(p.uuid!, false))}
-                  ><Icon name="block" size={14} />{t("chat.unblock")}</button
-                >
-              {/if}
-              <!-- A friend or a waiting invitation is ended on the server, above or in the row. -->
-              {#if f && p.chat !== "friend" && p.chat !== "outgoing"}
-                <button class="btn sm ghost danger" onclick={() => local.remove(f)}
-                  ><Icon name="trash" size={14} />{t("friends.removeLocal")}</button
-                >
-                <span class="tiny faint">{t("friends.added", { when: formatRelative(f.added) })}</span>
-              {/if}
-            {/snippet}
-          </FriendRow>
-        {/snippet}
-
-        <div class="people">
-          {#if !people.all.length}
-            <div class="empty card">
-              <Icon name="user" size={32} />
-              <p class="muted">{t("friends.empty")}</p>
-            </div>
-          {:else if !chatOn}
-            <div class="rows sheet">
-              {#each people.all as p (p.key)}{@render row(p)}{/each}
-            </div>
-          {:else}
-            {#each SECTIONS as section (section)}
-              {@const here = people.all.filter((p) => sectionOf(p) === section)}
-              {#if here.length}
-                <h2 class="section-title">{t(`friends.section.${section}`)} · {here.length}</h2>
-                <div class="rows sheet">
-                  {#each here as p (p.key)}{@render row(p)}{/each}
-                </div>
-              {/if}
-            {/each}
-          {/if}
+      <AddFriend />
+      {#if person}
+        <FriendList chosen={person.key} onchoose={(key) => (chat.open = key)} />
+        <div class="foot">
+          {#if people.chatOn}<ChatBar />{/if}
+          {#if talks}<HowTo />{/if}
         </div>
-
-        {#if server && !chatOn}<ChatBar />{/if}
-
-        <details class="how card" open={!people.all.length}>
-          <summary class="section-title">{t("friends.howTitle")}</summary>
-          <ol class="small muted">
-            <li>{t("friends.how1")}</li>
-            <li>{t("friends.how2")}</li>
-            <li>{t("friends.how3")}</li>
-          </ol>
-        </details>
-      </div>
-
-      {#if talking}
-        {#key chat.open}
-          <ChatTalk
-            uuid={chat.open!}
-            name={openPerson?.name ?? chat.name(chat.open!)}
-            skinUrl={openPerson ? people.skin(openPerson) : DEFAULT_SKIN}
-          />
-        {/key}
+      {/if}
+    </div>
+    <div class="main">
+      {#if person}
+        <FriendBanner {person} />
+      {:else}
+        <div class="empty card">
+          <Icon name="user" size={32} />
+          <p class="muted">{t("friends.empty")}</p>
+        </div>
+      {/if}
+      {#if person && talks}
+        {#key person.key}<ChatTalk uuid={person.uuid!} name={person.name} />{/key}
+      {:else}
+        {#if server && !people.chatOn}<ChatBar />{/if}
+        <div class="card notes">
+          {#if person && people.chatOn}<p class="muted">{t("friends.talkLater")}</p>{/if}
+          <HowTo open />
+        </div>
       {/if}
     </div>
   </div>
 </div>
 
 <style>
-  .inner {
-    container-type: inline-size;
+  /* Two panes have use for all of a wide window. */
+  .page {
+    --page-w: 240rem;
+    display: flex;
+    flex-direction: column;
+    --side-w: clamp(17rem, 13vw, 26rem);
   }
-  .page-header {
-    flex-wrap: wrap;
-    align-items: baseline;
-  }
-  .columns {
+  .cols {
     display: grid;
-    gap: var(--sp-4);
-    align-items: start;
-  }
-  .talking .columns {
-    grid-template-columns: 20rem minmax(0, 1fr);
-  }
-  /* Too narrow for both: the talk takes the list's place (closing it brings the list back). */
-  @container (max-width: 44rem) {
-    .talking .columns {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .talking .side {
-      display: none;
-    }
+    flex: 1;
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+    gap: var(--sp-5);
+    min-height: 0;
   }
   .side {
-    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
-  .add {
-    padding: var(--sp-2);
+  h1 {
+    margin-bottom: var(--sp-4);
   }
-  .add input {
+  .foot {
+    display: grid;
+    gap: var(--sp-2);
+    padding-left: 0.7rem;
+  }
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
     min-width: 0;
+    min-height: 0;
+    overflow: auto;
   }
   .empty {
     display: grid;
     justify-items: center;
     gap: var(--sp-2);
-    padding: var(--sp-5);
+    padding: var(--sp-6);
     color: var(--c-text-faint);
   }
-  .how summary {
-    cursor: pointer;
-  }
-  .how ol {
-    margin: var(--sp-2) 0 0;
-    padding-left: 1.2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-  }
-
-  /* The friends on one sheet, and adding, the chat and the how-to in a column beside
-     them. With a talk open the list becomes that column. */
-  .people {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-    min-width: 0;
-  }
-  .talking .people {
-    order: -1;
-  }
-  .people .section-title:not(:first-child) {
-    margin-top: var(--sp-3);
-  }
-  @container (min-width: 56rem) {
-    .inner:not(.talking) .side {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 26rem;
-      grid-template-rows: auto auto auto 1fr;
-      gap: var(--sp-3) var(--sp-4);
-      align-items: start;
-    }
-    .inner:not(.talking) .side > :global(*) {
-      grid-column: 2;
-    }
-    .inner:not(.talking) .side > .people {
-      grid-column: 1;
-      grid-row: 1 / span 4;
-    }
+  .notes p {
+    margin: 0 0 var(--sp-3);
   }
 </style>
