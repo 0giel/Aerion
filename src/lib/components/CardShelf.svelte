@@ -1,7 +1,7 @@
 <script lang="ts" generics="T">
-  // A row of cards that goes on past its edge: the wheel, the arrow keys and (when asked for) two
-  // round buttons move along it, and it fades out where there is more. `spread` lays all the cards
-  // out in rows instead. The size of a card comes from outside: `--card-w` and `--card-h`.
+  // A row of cards that goes on past its edge: the wheel, the arrow keys and two round buttons move
+  // along it, and it fades out where there is more. The size of a card comes from outside:
+  // `--card-w` and `--card-h`.
   import { tick, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import { t } from "../i18n/index.svelte";
@@ -10,9 +10,6 @@
     items,
     keyOf,
     chosen,
-    spread = false,
-    arrows = false,
-    moves = $bindable({ back: false, on: false }),
     onchoose,
     card,
     end,
@@ -21,11 +18,6 @@
     keyOf: (item: T) => string;
     /** The key of the chosen one; its card has the class `chosen`. */
     chosen: string | undefined;
-    spread?: boolean;
-    /** Shows a round button at each end that goes on. */
-    arrows?: boolean;
-    /** Whether there is more of the row to the left and to the right. */
-    moves?: { back: boolean; on: boolean };
     /** The arrow keys went to another card. */
     onchoose: (item: T) => void;
     card: Snippet<[T]>;
@@ -35,6 +27,8 @@
 
   let row = $state<HTMLElement>();
   let width = $state(0);
+  /** Whether there is more of the row to the left and to the right. */
+  let moves = $state({ back: false, on: false });
 
   function look() {
     if (!row) return;
@@ -42,7 +36,7 @@
     moves = { back: row.scrollLeft > 4, on: row.scrollLeft < last - 4 };
   }
   $effect(() => {
-    void [width, spread];
+    void width;
     void [chosen, ...items];
     // The chosen card stays in sight, also after a search or another order.
     void tick().then(() => {
@@ -52,11 +46,11 @@
   });
 
   /** Moves by almost a whole view, so the last card seen stays as a hold for the eye. */
-  export function move(way: 1 | -1) {
+  function move(way: 1 | -1) {
     row?.scrollBy({ left: way * row.clientWidth * 0.8, behavior: "smooth" });
   }
   function onwheel(e: WheelEvent) {
-    if (!row || spread || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (!row || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     row.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * 40;
   }
   async function onkeydown(e: KeyboardEvent) {
@@ -73,9 +67,8 @@
 <div class="shelf">
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <ul
-    class:spread
-    class:back={moves.back && !spread}
-    class:on={moves.on && !spread}
+    class:back={moves.back}
+    class:on={moves.on}
     bind:this={row}
     bind:clientWidth={width}
     onscroll={look}
@@ -87,17 +80,15 @@
     {/each}
     {#if end}<li>{@render end()}</li>{/if}
   </ul>
-  {#if arrows && !spread}
-    {#if moves.back}
-      <button class="arrow left" aria-label={t("common.back")} onclick={() => move(-1)}
-        ><Icon name="chevronLeft" size={18} /></button
-      >
-    {/if}
-    {#if moves.on}
-      <button class="arrow right" aria-label={t("common.next")} onclick={() => move(1)}
-        ><Icon name="chevronRight" size={18} /></button
-      >
-    {/if}
+  {#if moves.back}
+    <button class="arrow left" aria-label={t("common.back")} onclick={() => move(-1)}
+      ><Icon name="chevronLeft" size={18} /></button
+    >
+  {/if}
+  {#if moves.on}
+    <button class="arrow right" aria-label={t("common.next")} onclick={() => move(1)}
+      ><Icon name="chevronRight" size={18} /></button
+    >
   {/if}
 </div>
 
@@ -133,13 +124,6 @@
   }
   .back.on {
     mask-image: linear-gradient(90deg, transparent, #000 4rem calc(100% - 4rem), transparent);
-  }
-  .spread {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr));
-    grid-template-rows: none;
-    grid-auto-rows: var(--card-h);
-    overflow: visible;
   }
   .arrow {
     position: absolute;

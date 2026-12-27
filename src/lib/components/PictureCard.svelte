@@ -1,7 +1,6 @@
 <script lang="ts">
-  // A card that is a picture with a name on it: a world, a server or an instance. A click chooses
-  // it, its small button starts the game. It fills the box it is put in.
-  import type { Snippet } from "svelte";
+  // A card that is a picture with a name on it: a world or a server. A click chooses it, its small
+  // button starts the game. It fills the box it is put in.
   import Icon from "./Icon.svelte";
   import InstanceArt from "../pages/instance/InstanceArt.svelte";
   import type { Instance } from "../api";
@@ -13,13 +12,10 @@
     name,
     about,
     chosen = false,
-    running = false,
     busy = false,
-    mark,
     onpick,
     onopen,
     onplay,
-    oncontextmenu,
   }: {
     /** Whose island is shown when there is no picture. */
     inst: Instance;
@@ -28,34 +24,28 @@
     /** One quiet line under the name. */
     about: string;
     chosen?: boolean;
-    /** Its game runs: the small button stops it. */
-    running?: boolean;
     /** It can't be started now. */
     busy?: boolean;
-    /** Something small in the upper left corner. */
-    mark?: Snippet;
     onpick: () => void;
     /** A double click. */
     onopen?: () => void;
     onplay: () => void;
-    oncontextmenu?: (e: MouseEvent) => void;
   } = $props();
 
-  const play = $derived(running ? `${t("common.stop")} · ${name}` : t("instancePanel.playHere", { name }));
+  const play = $derived(t("instancePanel.playHere", { name }));
 </script>
 
 <div class="picture-card" class:chosen>
-  <button class="pick" aria-pressed={chosen} onclick={onpick} ondblclick={onopen} {oncontextmenu}>
+  <button class="pick" aria-pressed={chosen} onclick={onpick} ondblclick={onopen}>
     {#if picture}<img src={picture} alt="" loading="lazy" decoding="async" />
     {:else}<InstanceArt {inst} scale={1.75} tinted />{/if}
-    {#if mark}<span class="mark">{@render mark()}</span>{/if}
     <span class="names">
       <span class="name truncate">{name}</span>
       <span class="about truncate">{about}</span>
     </span>
   </button>
-  <button class="go" class:running title={play} aria-label={play} disabled={busy} onclick={onplay}
-    ><Icon name={running ? "stop" : "play"} size={15} /></button
+  <button class="go" title={play} aria-label={play} disabled={busy} onclick={onplay}
+    ><Icon name="play" size={15} /></button
   >
 </div>
 
@@ -113,11 +103,6 @@
   .about {
     font-size: 0.78rem;
   }
-  .mark {
-    position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
-  }
   .go {
     position: absolute;
     top: 0.5rem;
@@ -134,9 +119,6 @@
     transition:
       background var(--dur) var(--ease),
       color var(--dur) var(--ease);
-  }
-  .go.running {
-    color: var(--c-danger);
   }
   .go:hover:not(:disabled),
   .go:focus-visible {

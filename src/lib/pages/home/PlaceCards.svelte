@@ -40,7 +40,6 @@
     items={start.recent}
     keyOf={(x) => x.key}
     chosen={start.chosen?.key}
-    arrows
     onchoose={(x) => start.choose(x)}
     end={start.recent.length < fits ? fresh : undefined}
   >

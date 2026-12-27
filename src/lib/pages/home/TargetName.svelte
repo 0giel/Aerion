@@ -5,17 +5,7 @@
   import { instanceVersionLabel } from "../../api";
   import type { Target } from "./targets";
 
-  let {
-    target,
-    level = "h1",
-    more = [],
-  }: {
-    target: Target | null;
-    /** The heading's level on the page. */
-    level?: "h1" | "h2";
-    /** Other facts for the end of the line. */
-    more?: string[];
-  } = $props();
+  let { target }: { target: Target | null } = $props();
 
   const about = $derived.by(() => {
     if (!target) return t("home.noInstance");
@@ -28,7 +18,7 @@
     ];
     if (!place && instance.playTimeSecs)
       parts.push(t("home.playTime", { time: formatPlayTime(instance.playTimeSecs) }));
-    return [...parts, ...more].join(" · ");
+    return parts.join(" · ");
   });
   const name = $derived(target?.name ?? "Aerion");
   /** How wide the name is in letters of 100 px, and the room there is for it. Both are measured: an
@@ -41,7 +31,7 @@
 
 <!-- A long name gets smaller letters, so that it stays in one line for as long as it can be read. -->
 <div class="fitted" bind:clientWidth={room}>
-  <svelte:element this={level} class="big" style:--fill="{fill}px">{name}</svelte:element>
+  <h1 class="big" style:--fill="{fill}px">{name}</h1>
   <span class="ruler" aria-hidden="true"><span bind:clientWidth={wide}>{name}</span></span>
 </div>
 <p>

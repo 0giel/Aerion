@@ -161,6 +161,9 @@ const en = {
     hours: "{n} h",
   },
   instancePanel: {
+    all: "All",
+    nothing:
+      "Worlds, servers and screenshots of this instance will show up here. Press Play and make your first world.",
     inGame: "In game",
     playHere: "Play right here: {name}",
   },
@@ -311,11 +314,6 @@ const en = {
     verifyDone: "All files verified",
     rename: "Rename",
     renameTitle: "New name of the instance",
-    showAll: "Show all",
-    inRow: "In one row",
-    world: "World",
-    server: "Server",
-    mods: { one: "{n} mod", other: "{n} mods" },
     clone: "Clone",
     shortcut: "Desktop shortcut",
     modpack: "Modpack: {name}",

@@ -1,11 +1,12 @@
 <script lang="ts">
-  // The Instances page: the chosen instance on a big card, all of them as a row of picture cards
-  // under it. Looking around here doesn't change what the Start page plays.
+  // The Instances page: every instance in a list on the left, the chosen one beside it. Built like
+  // an instance's own page, so opening one feels like going one step further in. Looking around
+  // here doesn't change what the Start page plays.
   import Icon from "../components/Icon.svelte";
   import ImportMenu from "./instances/ImportMenu.svelte";
-  import InstanceHero from "./instances/InstanceHero.svelte";
+  import InstanceList from "./instances/InstanceList.svelte";
   import InstanceMenu, { menuAt, type OpenMenu } from "./instances/InstanceMenu.svelte";
-  import InstanceShelf from "./instances/InstanceShelf.svelte";
+  import InstancePanel from "./instances/InstancePanel.svelte";
   import InstanceTools from "./instances/InstanceTools.svelte";
   import { arrange, type Filter } from "./instances/order";
   import { app } from "../stores/app.svelte";
@@ -35,11 +36,6 @@
 
   let menu = $state<OpenMenu | null>(null);
   const openMenu = (e: MouseEvent, of: Instance) => (menu = menuAt(e, of));
-
-  /** All cards in rows; the page scrolls then. */
-  let spread = $state(false);
-  let moves = $state({ back: false, on: false });
-  let shelf = $state<InstanceShelf>();
 
   /** Mod updates waiting in instances that aren't running. */
   const updatable = $derived(
@@ -71,40 +67,12 @@
       >
     </div>
   {:else}
-    <div class="body" class:spread>
-      <InstanceHero {inst} onmenu={openMenu} />
-      <InstanceTools bind:filter count={list.length}>
-        {#if !spread && (moves.back || moves.on)}
-          <button
-            class="icon-btn sm"
-            disabled={!moves.back}
-            title={t("common.back")}
-            aria-label={t("common.back")}
-            onclick={() => shelf?.move(-1)}><Icon name="chevronLeft" size={18} /></button
-          >
-          <button
-            class="icon-btn sm"
-            disabled={!moves.on}
-            title={t("common.next")}
-            aria-label={t("common.next")}
-            onclick={() => shelf?.move(1)}><Icon name="chevronRight" size={18} /></button
-          >
-        {/if}
-        {#if spread || moves.back || moves.on}
-          <button class="btn sm" aria-pressed={spread} onclick={() => (spread = !spread)}
-            ><Icon name="grid" size={15} />{t(spread ? "instances.inRow" : "instances.showAll")}</button
-          >
-        {/if}
-      </InstanceTools>
-      <InstanceShelf
-        bind:this={shelf}
-        bind:moves
-        {list}
-        {spread}
-        chosen={inst.id}
-        onchoose={(id) => (chosen = id)}
-        onmenu={openMenu}
-      />
+    <div class="cols">
+      <div class="side">
+        <InstanceTools bind:filter count={list.length} />
+        <InstanceList {list} chosen={inst.id} onchoose={(id) => (chosen = id)} onmenu={openMenu} />
+      </div>
+      <div class="main"><InstancePanel {inst} onmenu={openMenu} /></div>
     </div>
   {/if}
 </div>
@@ -112,21 +80,29 @@
 <InstanceMenu bind:menu />
 
 <style>
-  /* The card takes what the row of instances leaves; in a low window it keeps a height it can be
-     read at, and the page scrolls. */
-  .body {
+  /* Two panes have use for all of a wide window. */
+  .panes {
+    --page-w: 240rem;
+    --side-w: clamp(17rem, 13vw, 26rem);
+  }
+  .cols {
     display: grid;
     flex: 1;
-    grid-template-rows: minmax(15rem, 1fr) auto auto;
-    gap: var(--sp-3);
+    grid-template-columns: var(--side-w) minmax(0, 1fr);
+    gap: var(--sp-5);
     min-height: 0;
-    margin-inline: -3px;
-    padding: 0 3px var(--sp-4);
-    overflow: hidden auto;
-    scrollbar-width: none;
   }
-  .spread {
-    grid-template-rows: clamp(15rem, 36vh, 24rem) auto auto;
-    align-content: start;
+  .side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  /* The scrollbar beside the panel, not over it. */
+  .main {
+    min-width: 0;
+    min-height: 0;
+    margin-right: calc(-1 * var(--sp-4));
+    padding: 0 var(--sp-4) var(--sp-4) 0;
+    overflow: auto;
   }
 </style>

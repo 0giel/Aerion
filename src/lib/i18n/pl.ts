@@ -175,6 +175,9 @@ const pl: Dict = {
     hours: "{n} godz.",
   },
   instancePanel: {
+    all: "Wszystkie",
+    nothing:
+      "Tu pojawią się światy, serwery i zrzuty ekranu z tej instancji. Kliknij „Graj” i utwórz pierwszy świat.",
     inGame: "W grze",
     playHere: "Graj od razu tutaj: {name}",
   },
@@ -346,11 +349,6 @@ const pl: Dict = {
     verifyDone: "Wszystkie pliki są poprawne",
     rename: "Zmień nazwę",
     renameTitle: "Nowa nazwa instancji",
-    showAll: "Pokaż wszystkie",
-    inRow: "W jednym rzędzie",
-    world: "Świat",
-    server: "Serwer",
-    mods: { one: "{n} mod", few: "{n} mody", many: "{n} modów", other: "{n} moda" },
     clone: "Klonuj",
     shortcut: "Skrót na pulpicie",
     modpack: "Modpack: {name}",
