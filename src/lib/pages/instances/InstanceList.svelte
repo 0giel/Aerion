@@ -21,6 +21,9 @@
     onmenu: (e: MouseEvent, inst: Instance) => void;
   } = $props();
 
+  /** There are rows above the ones in sight. */
+  let scrolled = $state(false);
+
   /** What tells instances of the same name apart: where the player was last in each, and when.
    *  The version only where the name doesn't say it: the column is narrow. */
   function about(inst: Instance): string {
@@ -33,7 +36,7 @@
 </script>
 
 {#if !list.length}<p class="none">{t("instances.noResults")}</p>{/if}
-<ul>
+<ul class:scrolled onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 4)}>
   {#each list as i (i.id)}
     {@const running = !!app.running[i.id]}
     {@const updates = app.contentUpdates[i.id]}
@@ -78,17 +81,25 @@
     font-size: 0.86rem;
     color: var(--c-text-muted);
   }
+  /* The list fades out at its edges instead of cutting a row in half. The room under the last row
+     is as tall as the fade, so at the end of the list every row is clear. */
   ul {
+    --fade: 3rem;
+    --fade-top: 0rem;
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     min-height: 0;
     margin: 0;
-    padding: 0 0 var(--sp-4);
+    padding: 0 0 var(--fade);
+    mask-image: linear-gradient(transparent, #000 var(--fade-top) calc(100% - var(--fade)), transparent);
     overflow: auto;
     list-style: none;
     scrollbar-width: none;
+  }
+  .scrolled {
+    --fade-top: 2rem;
   }
   li {
     position: relative;
@@ -99,14 +110,22 @@
     background: var(--c-hover);
   }
   li.chosen {
-    background: color-mix(in srgb, var(--c-text) 10%, transparent);
+    background: color-mix(in srgb, var(--c-accent) 20%, transparent);
+  }
+  li.chosen::before {
+    content: "";
+    position: absolute;
+    inset: 22% auto 22% 0;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--c-accent);
   }
   .entry {
     display: flex;
     align-items: center;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+    padding: 0.55rem 0.75rem 0.55rem 0.7rem;
     border: 0;
     border-radius: inherit;
     background: none;
@@ -125,10 +144,11 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
+    font-size: 1.02rem;
     font-weight: 620;
   }
   .line {
-    font-size: 0.8rem;
+    font-size: 0.84rem;
     color: var(--c-text-muted);
   }
   .live,
