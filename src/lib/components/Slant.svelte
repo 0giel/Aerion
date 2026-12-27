@@ -2,18 +2,10 @@
   // A slanted cut across a picture, with stripes in the accent colour along it, and a see-through
   // panel for text on one side of it. It fills the box it is put in. The box says where the cut meets
   // its upper edge (`--slant-top`) and how far it leans on the way down (`--slant-lean`).
-  let {
-    side = "left",
-    panel = true,
-  }: {
-    /** Where the text is. */
-    side?: "left" | "right";
-    /** Without it only the stripes are drawn. */
-    panel?: boolean;
-  } = $props();
+  let { side = "left" }: { /** Where the text is. */ side?: "left" | "right" } = $props();
 </script>
 
-{#if panel}<span class="slant {side} panel" aria-hidden="true"></span>{/if}
+<span class="slant {side} panel" aria-hidden="true"></span>
 <span class="slant {side} shine" aria-hidden="true"></span>
 <span class="slant {side} stripe" aria-hidden="true"></span>
 

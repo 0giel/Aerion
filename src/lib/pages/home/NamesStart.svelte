@@ -86,7 +86,7 @@
 </script>
 
 <svelte:window {onkeydown} />
-<Backdrop src={start.picture(start.chosen)} shade="side" onshown={(on) => (pictured = on)} />
+<Backdrop src={start.picture(start.chosen)} onshown={(on) => (pictured = on)} />
 {#if !pictured}<aside class="fade-up"><Scene /></aside>{/if}
 
 <div class="page-names" class:pictured bind:clientHeight={height} {onwheel}>

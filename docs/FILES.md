@@ -68,7 +68,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/components/` | Shared components |
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
 | `lib/pages/Home.svelte` | The Start page: only picks one of its looks |
-| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`Backdrop`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
+| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`WorldFrame`, `Backdrop`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
 | `lib/pages/home/FriendsCorner.svelte` | Friends in the corner of Start: faces, who hosts a world, Join |
 | `lib/stores/people.svelte.ts` | Friends as every page shows them: the local list merged with the chat's, faces, who hosts right now |
 | `lib/pages/home/start.svelte.ts`, `targets.ts` | What Start can start (places, instances), what is chosen and its picture |
@@ -85,7 +85,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/stores/painting.svelte.ts` | Whether a moving background is too much for this computer |
 | `lib/gaze.ts` | Where the player model looks when it follows the cursor: how far the head and the shoulders turn |
 | `lib/motion.ts` | How things come in (`enter`) and move in a list: one place for the speed and the order |
-| `lib/components/Slant.svelte` | The slanted cut with the stripe, on Start and on an instance's banner |
+| `lib/components/Slant.svelte` | The slanted cut with the stripe, on the banners of an instance and a friend |
 | `lib/pages/instances/InstanceMenu.svelte`, `ImportMenu.svelte`, `order.ts` | The right-click / "⋯" menu, the Import menu, order, groups and search |
 | `lib/pages/instance/InstanceRail.svelte` | The left column of an instance's page |
 | `lib/components/PageHost.svelte` | Loads the open page; says so and offers a retry when it breaks |
