@@ -1,48 +1,23 @@
-// How the cards of the instances share the room they have on Start.
+// Which instances stand as cards on Start: only as many as fit whole in one row.
 
-/** The gap between two cards and the room around them (as in CardShelf), in rem and px. */
+/** The gap between two cards (as in CardShelf), and the least a card needs for its text, in rem. */
 const GAP = 0.75;
-const AROUND = 6;
-/** About how many times wider than tall a card is, and the least it needs for its text, in rem. */
-const WIDER = 1.45;
-const LEAST = 14;
-/** From this height a card shows its picture well enough for two rows; and the tallest, in rem. */
-const LOW = 8.5;
-const TALL = 24;
-/** How much of the next card shows that a row goes on. */
-const PEEK = 0.25;
+const LEAST = 12;
+/** A card is at least so many times wider than tall. */
+const WIDER = 1.04;
 
-export interface Cards {
-  /** A card's width in CSS and its height in px. */
-  width: string;
-  height: number;
-  /** Cards in one row, those out of sight too. */
-  perRow: number;
-  /** How many are seen whole. */
-  seen: number;
+/** How many cards of this height fit whole in a row; sizes in px, `rem` is the page's. */
+export function cardsInRow(room: { width: number; height: number }, rem: number): number {
+  const least = Math.max(LEAST * rem, room.height * WIDER);
+  return Math.max(1, Math.floor((room.width + GAP * rem) / (least + GAP * rem)));
 }
 
-/** For `count` cards in this room (px); `rem` is the page's in px. */
-export function arrangeCards(count: number, room: { width: number; height: number }, rem: number): Cards {
-  const gap = GAP * rem;
-  const inside = room.height - AROUND;
-  const tall = (rows: number) => Math.min(TALL * rem, Math.max(0, (inside - (rows - 1) * gap) / rows));
-  const across = (rows: number) => {
-    const nice = Math.round((room.width + gap) / (tall(rows) * WIDER + gap));
-    const most = Math.floor((room.width - PEEK * LEAST * rem) / (LEAST * rem + gap));
-    return Math.max(1, Math.min(nice, most));
-  };
-  // Two rows only when one can't show them all.
-  const rows = tall(2) >= LOW * rem && count > across(1) ? 2 : 1;
-  const fits = across(rows);
-  const seen = fits * rows;
-  const more = count > seen;
-  return {
-    width: more
-      ? `calc((100% - ${fits * GAP}rem) / ${fits + PEEK})`
-      : `calc((100% - ${(fits - 1) * GAP}rem) / ${fits})`,
-    height: tall(rows),
-    perRow: more ? Math.ceil(count / rows) : fits,
-    seen,
-  };
+/** The width in CSS with which `count` cards fill the row. */
+export const cardWidth = (count: number) => `calc((100% - ${(count - 1) * GAP}rem) / ${count})`;
+
+/** The first `count` of the list. The chosen one is always there: when it stands further on, it
+ *  takes the last spot. */
+export function withChosen<T extends { key: string }>(list: T[], count: number, chosen?: string): T[] {
+  const at = list.findIndex((x) => x.key === chosen);
+  return at < count ? list.slice(0, count) : [...list.slice(0, count - 1), list[at]];
 }

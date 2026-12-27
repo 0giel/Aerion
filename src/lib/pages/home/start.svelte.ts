@@ -4,7 +4,7 @@ import { app } from "../../stores/app.svelte";
 import { places } from "../../stores/places.svelte";
 import { firstTarget, instanceTargets, recentTargets, type Target } from "./targets";
 
-/** As many places or cards as the biggest of the looks shows. */
+/** As many places as the biggest of the looks shows. */
 const MAX = 8;
 
 class Start {
@@ -12,10 +12,6 @@ class Start {
 
   readonly recent = $derived(recentTargets(app.instances, places.all, MAX));
   readonly instances = $derived(instanceTargets(app.instances));
-  /** The instances shown as cards: every favourite, and the last played ones in the room left. */
-  readonly cards = $derived(
-    this.instances.slice(0, Math.max(MAX, app.instances.filter((i) => i.favorite).length)),
-  );
   /** What Play starts; null without any instance. */
   readonly chosen = $derived<Target | null>(
     [...this.recent, ...this.instances].find((x) => x.key === this.chosenKey) ??

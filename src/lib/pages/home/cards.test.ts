@@ -1,23 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { arrangeCards } from "./cards";
+import { cardsInRow, withChosen } from "./cards";
 
-describe("arrangeCards", () => {
-  const room = { width: 840, height: 430 };
-
-  it("puts many cards in two rows", () => {
-    const g = arrangeCards(6, room, 16);
-    expect(g).toMatchObject({ perRow: 3, seen: 6 });
-    expect(g.height).toBeCloseTo((430 - 6 - 12) / 2);
+describe("cardsInRow", () => {
+  it("fits as many whole cards as there is room for", () => {
+    expect(cardsInRow({ width: 840, height: 177 }, 16)).toBe(4);
+    expect(cardsInRow({ width: 450, height: 126 }, 16)).toBe(2);
   });
 
-  it("lets both rows go on when there are more", () => {
-    const g = arrangeCards(8, room, 16);
-    expect(g.perRow).toBe(4);
-    expect(g.width).toContain("3.25");
+  it("always has one", () => {
+    expect(cardsInRow({ width: 0, height: 0 }, 16)).toBe(1);
+  });
+});
+
+describe("withChosen", () => {
+  const list = ["a", "b", "c", "d"].map((key) => ({ key }));
+  const keys = (count: number, chosen?: string) => withChosen(list, count, chosen).map((x) => x.key);
+
+  it("takes the first ones", () => {
+    expect(keys(3, "b")).toEqual(["a", "b", "c"]);
+    expect(keys(3)).toEqual(["a", "b", "c"]);
   });
 
-  it("keeps one row for a few cards and in a low window", () => {
-    expect(arrangeCards(1, room, 16).perRow).toBe(1);
-    expect(arrangeCards(8, { width: 500, height: 150 }, 16).perRow).toBe(8);
+  it("gives the last spot to a chosen one from further on", () => {
+    expect(keys(2, "d")).toEqual(["a", "d"]);
+  });
+
+  it("shows all when they fit", () => {
+    expect(keys(9, "d")).toEqual(["a", "b", "c", "d"]);
   });
 });

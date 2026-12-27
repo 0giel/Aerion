@@ -3,18 +3,26 @@
   import Icon from "../../components/Icon.svelte";
   import { enter } from "../../motion";
   import { formatPlayTime, formatRelative, t } from "../../i18n/index.svelte";
-  import { instanceVersionLabel } from "../../api";
+  import { instanceVersionLabel, type Instance } from "../../api";
   import type { Target } from "./targets";
 
   let { target }: { target: Target | null } = $props();
 
+  /** The version and loader; the version is left out when the big name says it already. */
+  function versionBeside(instance: Instance): string {
+    const label = instanceVersionLabel(instance);
+    const start = `${instance.gameVersion} · `;
+    return instance.name.includes(instance.gameVersion) && label.startsWith(start)
+      ? label.slice(start.length)
+      : label;
+  }
   const about = $derived.by(() => {
     if (!target) return t("home.noInstance");
     const { instance, place, lastPlayed } = target;
     const parts = [
       place
         ? t(place.kind === "world" ? "home.worldIn" : "home.serverIn", { name: instance.name })
-        : instanceVersionLabel(instance),
+        : versionBeside(instance),
       lastPlayed ? formatRelative(lastPlayed) : t("home.noPlayYet"),
     ];
     if (!place && instance.playTimeSecs)

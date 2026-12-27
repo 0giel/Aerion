@@ -1,44 +1,32 @@
 <script lang="ts">
-  // Instances as big cards in the room they are given, in two rows when it is tall enough: the
-  // favourites first (the star on a card marks one), then the last played. A click shows one in the
-  // page's preview, its small button starts it. As many as fit are seen whole; the rest is reached
-  // with the wheel or the arrows. A free spot offers a new instance.
+  // Instances as a row of cards: the favourites first (the star on a card marks one), then the last
+  // played, as many as fit whole; the others are behind the "another instance" button. A click
+  // shows one in the page's preview, its small button starts it. A free spot offers a new instance.
   import CardShelf from "../../components/CardShelf.svelte";
   import Icon from "../../components/Icon.svelte";
   import PictureCard from "../../components/PictureCard.svelte";
-  import { instanceVersionLabel } from "../../api";
   import { app } from "../../stores/app.svelte";
   import { ui } from "../../stores/ui.svelte";
   import { formatRelative, t } from "../../i18n/index.svelte";
-  import { arrangeCards } from "./cards";
+  import { cardsInRow, cardWidth, withChosen } from "./cards";
   import { start } from "./start.svelte";
 
   const chosen = $derived(start.chosen?.instance.id);
   let width = $state(0);
   let height = $state(0);
-  const grid = $derived(
-    arrangeCards(
-      start.cards.length,
-      { width, height },
-      parseFloat(getComputedStyle(document.documentElement).fontSize),
-    ),
+  const fits = $derived(
+    cardsInRow({ width, height }, parseFloat(getComputedStyle(document.documentElement).fontSize)),
   );
+  const cards = $derived(withChosen(start.instances, fits, chosen));
 </script>
 
-<div
-  class="cards"
-  bind:clientWidth={width}
-  bind:clientHeight={height}
-  style:--card-w={grid.width}
-  style:--card-h="{grid.height}px"
->
+<div class="cards" bind:clientWidth={width} bind:clientHeight={height} style:--card-w={cardWidth(fits)}>
   <CardShelf
-    items={start.cards}
-    perRow={grid.perRow}
+    items={cards}
     keyOf={(x) => x.key}
     {chosen}
     onchoose={(x) => start.choose(x)}
-    end={start.cards.length < grid.seen ? fresh : undefined}
+    end={cards.length < fits ? fresh : undefined}
   >
     {#snippet card(x)}
       <PictureCard
@@ -46,9 +34,11 @@
         picture={start.picture(x, true)}
         name={x.name}
         about={[
-          instanceVersionLabel(x.instance),
+          !x.name.includes(x.instance.gameVersion) && x.instance.gameVersion,
           x.lastPlayed ? formatRelative(x.lastPlayed) : t("home.noPlayYet"),
-        ].join(" · ")}
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         hint={`${t("common.play")}: ${x.name}`}
         chosen={x.key === chosen}
         busy={app.isBusy(x.instance.id)}
@@ -70,8 +60,7 @@
 
 <style>
   .cards {
-    flex: 1;
-    min-height: 0;
+    --card-h: clamp(6rem, 21vh, 15rem);
   }
   .new {
     display: flex;

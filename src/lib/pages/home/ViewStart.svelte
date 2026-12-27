@@ -89,28 +89,28 @@
 
 <style>
   .view {
-    --biggest: min(10rem, 13vh);
+    --biggest: min(11rem, 16vh);
     height: 100%;
     display: grid;
-    grid-template: "hero player" auto "shelf player" minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template: "hero player" minmax(0, 1fr) "shelf player" auto / minmax(0, 1.2fr) minmax(0, 1fr);
     column-gap: var(--sp-5);
     padding: var(--sp-5) var(--sp-6) var(--sp-4);
     overflow: hidden;
   }
   .view[data-side="left"] {
-    grid-template: "player hero" auto "player shelf" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template: "player hero" minmax(0, 1fr) "player shelf" auto / minmax(0, 1fr) minmax(0, 1.2fr);
   }
   .view:has(> .empty) {
-    grid-template: "hero" auto "shelf" minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: "hero" minmax(0, 1fr) "shelf" auto / minmax(0, 1fr);
   }
   .hero {
     grid-area: hero;
+    align-self: center;
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
     min-width: 0;
-    /* About where the preview beside it begins. */
-    padding: 3vh 0 var(--sp-5);
+    padding-bottom: var(--sp-3);
   }
   .hero :global(p) {
     font-size: max(1rem, calc(var(--xl) * 0.84));
@@ -162,12 +162,8 @@
     flex-direction: column;
     gap: var(--sp-2);
     min-width: 0;
-    min-height: 0;
   }
   @media (max-height: 680px) {
-    .hero {
-      padding: 0 0 var(--sp-3);
-    }
     .shelf h2 {
       display: none;
     }
@@ -175,7 +171,7 @@
   @media (max-width: 820px) {
     .view,
     .view[data-side="left"] {
-      grid-template: "hero" auto "shelf" minmax(0, 1fr) / minmax(0, 1fr);
+      grid-template: "hero" minmax(0, 1fr) "shelf" auto / minmax(0, 1fr);
     }
     aside {
       display: none;

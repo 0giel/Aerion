@@ -36,7 +36,7 @@
     /** What the button that starts it says; without it: that it goes right into this place. */
     hint?: string;
     favorite?: boolean;
-    /** With it the card has a star. */
+    /** With it the card has a star, and its buttons show only on the chosen card and under the mouse. */
     onfavorite?: () => void;
     /** Without it the whole card is one button that starts the game. */
     onpick?: () => void;
@@ -49,7 +49,7 @@
   const mark = $derived(t(favorite ? "instances.unfavorite" : "instances.favorite"));
 </script>
 
-<div class="picture-card" class:chosen>
+<div class="picture-card" class:chosen class:quiet={onfavorite}>
   <button
     class="pick"
     title={onpick ? undefined : play}
@@ -173,6 +173,9 @@
   }
   .star.on :global(svg) {
     fill: currentColor;
+  }
+  .quiet:not(.chosen, :hover, :focus-within) :is(.go, .star:not(.on)) {
+    opacity: 0;
   }
   span.go {
     pointer-events: none;
