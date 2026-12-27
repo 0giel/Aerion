@@ -8,7 +8,7 @@
   import { places } from "../../stores/places.svelte";
   import type { Instance } from "../../api";
   import { formatRelative, t } from "../../i18n/index.svelte";
-  import type { Tab } from "../instance/InstanceRail.svelte";
+  import type { Tab } from "../instance/InstanceTabs.svelte";
 
   let { inst, found, onopen }: { inst: Instance; found: Lately; onopen: (tab: Tab) => void } = $props();
 

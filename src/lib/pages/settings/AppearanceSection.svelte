@@ -272,6 +272,12 @@
 
   <h3 class="set-sub">{t("settings.sub.pages")}</h3>
   {@render choice(
+    "instanceLayout",
+    t("settings.ui.instanceLayout"),
+    t("settings.ui.instanceLayoutHint"),
+    ["top", "side"].map((v) => [v, t(`settings.ui.instanceLayouts.${v}`)]),
+  )}
+  {@render choice(
     "skinsLayout",
     t("settings.ui.skinsLayout"),
     t("settings.ui.skinsLayoutHint"),

@@ -1,10 +1,13 @@
 <script lang="ts">
-  import Icon from "../components/Icon.svelte";
+  // The page of one instance: its poster with Play at the top or at the side (Settings → Appearance),
+  // the tabs and the chosen one, which scrolls by itself.
   import ProgressBar from "../components/ProgressBar.svelte";
   import CrashCard from "../components/CrashCard.svelte";
   import BisectCard from "../components/BisectCard.svelte";
   import LogView from "../components/LogView.svelte";
-  import InstanceRail, { type Tab } from "./instance/InstanceRail.svelte";
+  import type { MenuItem } from "../components/MoreMenu.svelte";
+  import InstancePoster from "./instance/InstancePoster.svelte";
+  import InstanceTabs, { type Tab } from "./instance/InstanceTabs.svelte";
   import ContentTab from "./instance/ContentTab.svelte";
   import SettingsTab from "./instance/SettingsTab.svelte";
   import ExportModal from "./instance/ExportModal.svelte";
@@ -17,15 +20,19 @@
   import IconPicker from "../components/IconPicker.svelte";
   import { app } from "../stores/app.svelte";
   import { speeds } from "../stores/speeds.svelte";
+  import { followPlaces } from "../stores/places.svelte";
+  import { layout } from "../stores/layout.svelte";
   import { router } from "../stores/router.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { commands, errorMessage, type GameVersions } from "../api";
   import { t } from "../i18n/index.svelte";
+  import { remPx } from "../rem";
+
+  followPlaces();
 
   const id = router.params.id ?? "";
   let tab = $state<Tab>((router.params.tab as Tab) ?? "content");
-  let menuOpen = $state(false);
   let exportOpen = $state(false);
   let iconOpen = $state(false);
   let upgradeOpen = $state(false);
@@ -49,7 +56,6 @@
   let iconBusy = $state(false);
 
   function editIcon() {
-    menuOpen = false;
     iconChoice = inst?.icon ?? null;
     iconFile = null;
     iconOpen = true;
@@ -77,7 +83,6 @@
   });
 
   async function act(fn: () => Promise<unknown>, success?: string) {
-    menuOpen = false;
     try {
       await fn();
       if (success) toasts.success(success);
@@ -102,7 +107,6 @@
 
   async function remove() {
     if (!inst) return;
-    menuOpen = false;
     const ok = await dialogs.confirm({
       title: t("instances.deleteTitle", { name: inst.name }),
       text: t("instances.deleteText"),
@@ -123,44 +127,26 @@
     if (p.totalBytes > 0) return p.doneBytes / p.totalBytes;
     return p.totalItems > 0 ? p.doneItems / p.totalItems : null;
   }
-</script>
 
-{#snippet more()}
-  <div class="menu-wrap">
-    <button
-      class="icon-btn"
-      aria-label={t("common.more")}
-      aria-expanded={menuOpen}
-      onclick={() => (menuOpen = !menuOpen)}><Icon name="more" /></button
-    >
-    {#if menuOpen}
-      <div class="menu card raised" role="menu">
-        <button role="menuitem" onclick={() => ((menuOpen = false), (upgradeOpen = true))}
-          ><Icon name="upload" size={16} />{t("instance.upgrade.menu")}</button
-        >
-        <button role="menuitem" onclick={editIcon}
-          ><Icon name="pencil" size={16} />{t("instance.changeIcon")}</button
-        >
-        <button role="menuitem" onclick={clone}><Icon name="copy" size={16} />{t("instances.clone")}</button>
-        <button role="menuitem" onclick={() => ((menuOpen = false), (exportOpen = true))}
-          ><Icon name="upload" size={16} />{t("common.export")}</button
-        >
-        <button
-          role="menuitem"
-          onclick={() => act(() => commands.createShortcut(id), t("instances.shortcutCreated"))}
-          ><Icon name="link" size={16} />{t("instances.shortcut")}</button
-        >
-        <button role="menuitem" onclick={() => act(() => commands.verifyInstance(id))}
-          ><Icon name="wrench" size={16} />{t("instances.verify")}</button
-        >
-        <hr class="divider" />
-        <button role="menuitem" class="danger-text" onclick={remove}
-          ><Icon name="trash" size={16} />{t("common.delete")}</button
-        >
-      </div>
-    {/if}
-  </div>
-{/snippet}
+  const more: MenuItem[] = [
+    { icon: "upload", text: t("instance.upgrade.menu"), run: () => (upgradeOpen = true) },
+    { icon: "pencil", text: t("instance.changeIcon"), run: editIcon },
+    { icon: "copy", text: t("instances.clone"), run: clone },
+    { icon: "upload", text: t("common.export"), run: () => (exportOpen = true) },
+    {
+      icon: "link",
+      text: t("instances.shortcut"),
+      run: () => act(() => commands.createShortcut(id), t("instances.shortcutCreated")),
+    },
+    { icon: "wrench", text: t("instances.verify"), run: () => act(() => commands.verifyInstance(id)) },
+    { icon: "trash", text: t("common.delete"), run: remove, danger: true },
+  ];
+
+  /** Under so many rem of width there is no room beside the poster: it lies at the top. */
+  const BESIDE = 60;
+  let width = $state(0);
+  const side = $derived(layout.choice("instanceLayout") === "side" && width >= BESIDE * remPx());
+</script>
 
 <div class="page detail">
   {#if !inst}
@@ -169,32 +155,35 @@
       <button class="btn" onclick={() => router.go("instances")}>{t("common.back")}</button>
     </div>
   {:else}
-    <div class="cols">
-      <InstanceRail
+    <div class="cols" class:side bind:clientWidth={width}>
+      <InstancePoster
         {inst}
-        bind:tab
+        tall={side}
         newer={newerRelease}
         {more}
         onupgrade={() => (upgradeOpen = true)}
         onfolder={() => act(() => commands.openFolder({ kind: "gameDir", id }))}
       />
       <div class="main">
-        {#if launchTask}
-          <div class="launch card">
-            <span class="small muted"
-              >{t(`tasks.stages.${launchTask.progress.stage.replace(/^stage\./, "")}`, {
-                detail: launchTask.progress.detail ?? "",
-              })}{#if speeds.label(launchTask)}<span class="faint">
-                  · {speeds.label(launchTask)}</span
-                >{/if}</span
-            >
-            <ProgressBar value={progress()} />
-          </div>
-        {/if}
-        {#if crash}<CrashCard {crash} instanceId={id} ondetails={() => (tab = "logs")} />{/if}
-        <BisectCard instanceId={id} />
+        <InstanceTabs bind:tab />
+        <div class="news">
+          {#if launchTask}
+            <div class="launch card">
+              <span class="small muted"
+                >{t(`tasks.stages.${launchTask.progress.stage.replace(/^stage\./, "")}`, {
+                  detail: launchTask.progress.detail ?? "",
+                })}{#if speeds.label(launchTask)}<span class="faint">
+                    · {speeds.label(launchTask)}</span
+                  >{/if}</span
+              >
+              <ProgressBar value={progress()} />
+            </div>
+          {/if}
+          {#if crash}<CrashCard {crash} instanceId={id} ondetails={() => (tab = "logs")} />{/if}
+          <BisectCard instanceId={id} />
+        </div>
 
-        <section class="tab-body">
+        <section class="tab-body" class:own={tab === "content"}>
           {#if tab === "content"}
             <ContentTab instance={inst} />
           {:else if tab === "worlds"}
@@ -235,82 +224,67 @@
 
 <style>
   .detail {
-    container-type: inline-size;
+    /* The rows have use for all of a wide window. */
+    --page-w: 240rem;
     display: flex;
     flex-direction: column;
-    gap: var(--sp-3);
     overflow: hidden;
     padding-bottom: 0;
   }
+  .cols {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-3);
+    min-height: 0;
+  }
+  .side {
+    display: grid;
+    grid-template-columns: clamp(17rem, 27%, 34rem) minmax(0, 1fr);
+    gap: var(--sp-5);
+    padding-bottom: var(--sp-4);
+  }
+  .main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-3);
+    min-height: 0;
+  }
+  /* What happens right now: the start, a crash, the search for a broken mod. */
+  .news {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--sp-3);
+    max-height: 55%;
+    overflow: auto;
+  }
+  .news:not(:has(*)) {
+    display: none;
+  }
   .launch {
     display: flex;
+    flex: none;
     flex-direction: column;
     gap: 0.4rem;
     padding: var(--sp-3) var(--sp-4);
   }
-  .menu-wrap {
-    position: relative;
-  }
-  .menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 0.3rem);
-    z-index: 10;
-    min-width: 13rem;
-    padding: 0.35rem;
-    background: var(--c-surface);
-    display: flex;
-    flex-direction: column;
-    animation: fade-up var(--dur) var(--ease);
-  }
-  .menu button {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.5rem 0.65rem;
-    border: 0;
-    border-radius: var(--r-sm);
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-  }
-  .menu button:hover {
-    background: var(--c-hover);
-  }
-  .menu .divider {
-    margin: 0.3rem 0;
-  }
   .tab-body {
     flex: 1;
     min-height: 0;
+    /* The scrollbar beside the content, not over it. */
+    margin-right: calc(-1 * var(--sp-4));
+    padding: 1px var(--sp-4) var(--sp-4) 1px;
+    overflow: auto;
+  }
+  /* A tab with a scroll of its own. */
+  .own {
+    padding-bottom: 0;
+    overflow: visible;
   }
   .logs {
     min-height: 18rem;
     height: 100%;
-  }
-  /* A column that stays, and beside it the chosen tab with a scroll of its own. */
-  .cols {
-    display: grid;
-    flex: 1;
-    grid-template-columns: var(--side-w) minmax(0, 1fr);
-    gap: var(--sp-5);
-    min-height: 0;
-  }
-  .cols > :global(*) {
-    min-height: 0;
-    padding-bottom: var(--sp-4);
-    overflow: auto;
-  }
-  .main {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-3);
-    /* The scrollbar beside the content, not over it. */
-    margin-right: calc(-1 * var(--sp-4));
-    padding-right: var(--sp-4);
-  }
-  .menu-wrap > .icon-btn {
-    width: 1.9rem;
-    height: 1.9rem;
   }
 </style>

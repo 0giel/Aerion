@@ -1,13 +1,13 @@
 <script lang="ts">
   // The chosen outfit or skin like a poster: its name in big letters, the player and the cape, on
   // the colour of the clothes. What can be done with it (`children`) stands under the name.
-  import { onMount, type Snippet } from "svelte";
+  import type { Snippet } from "svelte";
+  import BigName from "../../components/BigName.svelte";
   import Figure from "../../components/Figure.svelte";
   import { enter } from "../../motion";
   import { remPx } from "../../rem";
   import CapeFront from "./CapeFront.svelte";
   import type { Tint } from "./look";
-  import { nameSize } from "./nameSize";
 
   let {
     id,
@@ -38,21 +38,6 @@
   /** Under so many rem there is no room for the cape and the corner beside the player. */
   const ROOMY = 62;
   let [width, height] = $state([0, 0]);
-  /** The letters are drawn this much closer together (`letter-spacing`), in their size. */
-  const CLOSER = 0.045;
-  const pen = document.createElement("canvas").getContext("2d")!;
-  let heading = $state<HTMLElement>();
-  /** Counts the fonts that came after the first drawing: the name is measured again then. */
-  let fonts = $state(0);
-  onMount(() => void document.fonts.ready.then(() => fonts++));
-  const letters = $derived.by(() => {
-    void fonts;
-    if (!heading) return 0;
-    pen.font = `800 100px ${getComputedStyle(heading).fontFamily}`;
-    const measure = (text: string) => pen.measureText(text).width / 100 - text.length * CLOSER;
-    // A little less than there is, for what the measuring gets wrong.
-    return nameSize(name, (width * WORDS - 3.2 * remPx()) * 0.97, height, 1.7 * remPx(), measure);
-  });
   const roomy = $derived(width >= ROOMY * remPx());
 </script>
 
@@ -70,14 +55,9 @@
     <div class="cape" {@attach enter({ of: capeUrl, at: 2, y: -16 })}><CapeFront url={capeUrl} /></div>
   {/if}
   <div class="words">
-    <h2
-      bind:this={heading}
-      style:letter-spacing="{-CLOSER}em"
-      style:font-size="{letters}px"
-      {@attach enter({ of: id, x: -30, y: 0 })}
-    >
-      {name}
-    </h2>
+    <div class="name" {@attach enter({ of: id, x: -30, y: 0 })}>
+      <BigName {name} width={width * WORDS - 3.2 * remPx()} {height} />
+    </div>
     <p class="line" title={line}>{line}</p>
     <div class="actions">{@render children()}</div>
   </div>
@@ -125,18 +105,8 @@
     padding: 0 0 clamp(1rem, 5%, 2rem) clamp(1.2rem, 3%, 2.8rem);
     pointer-events: none;
   }
-  h2 {
-    display: -webkit-box;
+  .name {
     margin: auto 0;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    color: inherit;
-    font-family: var(--font-display);
-    font-weight: 800;
-    line-height: 1.12;
-    overflow-wrap: anywhere;
   }
   .line::first-letter {
     text-transform: uppercase;

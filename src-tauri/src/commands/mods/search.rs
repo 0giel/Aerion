@@ -53,6 +53,20 @@ pub async fn get_project(
     })
 }
 
+/// Several projects of one platform at once, in short (what each one is). Unknown ones are left out.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_projects(
+    state: State<'_, AppState>,
+    provider: Provider,
+    ids: Vec<String>,
+) -> CmdResult<Vec<ProjectSummary>> {
+    Ok(match provider {
+        Provider::Modrinth => state.modrinth().await.projects(&ids).await?,
+        Provider::Curseforge => state.curseforge().await.projects(&ids).await?,
+    })
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn get_project_versions(

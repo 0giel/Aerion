@@ -103,6 +103,9 @@ pub struct LayoutPrefs {
     /// What the home screen's scene shows: `both` (the player on the island; the default),
     /// `player` (the player alone) or `island` (the island alone).
     pub home_scene: String,
+    /// Where an instance's page has its big picture with Play: at the `top` (the default) or at the
+    /// `side`.
+    pub instance_layout: String,
     /// Where the Skins page has the outfits and skins: `below` the big picture of the chosen one
     /// (the default) or `beside` it.
     pub skins_layout: String,
@@ -139,6 +142,7 @@ impl Default for LayoutPrefs {
             nav_arrangement: "look".into(),
             home_style: "view".into(),
             home_scene: "both".into(),
+            instance_layout: "top".into(),
             skins_layout: "below".into(),
             bg_parallax: true,
             system_title_bar: false,

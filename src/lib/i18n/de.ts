@@ -378,7 +378,7 @@ const de: Dict = {
       noShots: "Noch keine Screenshots. Mach im Spiel mit F2 einen.",
       title: "Instanz-Banner",
     },
-    tabContent: "Inhalt",
+    tabContent: "Mods und Pakete",
     tabSettings: "Einstellungen",
     tabLogs: "Logs",
     tabWorlds: "Welten",
@@ -423,6 +423,7 @@ const de: Dict = {
       restartHint:
         "Geänderte Mods wirken nach einem Neustart. Du kommst in dieselbe Welt oder auf denselben Server zurück.",
       restart: "Neu starten und zurückkehren",
+      more: "Version, Seite der Mod und Entfernen",
       dataPackWorlds: "Welten…",
       dataPacksHint:
         "Datenpakete gelten pro Welt. Klicke bei einem Paket auf „Welten“ und wähle, in welchen es sein soll.",
@@ -1063,6 +1064,9 @@ const de: Dict = {
         off: "Aus",
       },
       iconSizeTheme: "Vom Thema",
+      instanceLayout: "Instanzseite",
+      instanceLayoutHint: "Wo das große Bild mit Name und „Spielen“ ist: oben oder an der Seite.",
+      instanceLayouts: { top: "Oben", side: "An der Seite" },
       skinsLayout: "Skins-Seite",
       skinsLayoutHint: "Wo Outfits, Skins und Umhänge stehen: unter der großen Vorschau oder daneben.",
       skinsLayouts: { below: "Unter der Vorschau", beside: "Neben der Vorschau" },

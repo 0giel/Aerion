@@ -121,6 +121,7 @@ const CHOICES = {
   homeStyle: { values: HOME_STYLES, fallback: "view" },
   homeScene: { values: HOME_SCENES, fallback: "both" },
   homePlayer: { values: ["right", "left", "hidden"], fallback: "right" },
+  instanceLayout: { values: ["top", "side"], fallback: "top" },
   skinsLayout: { values: ["below", "beside"], fallback: "below" },
 } as const;
 export type ChoiceKey = keyof typeof CHOICES;

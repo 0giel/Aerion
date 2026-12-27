@@ -5,16 +5,18 @@
     run: () => unknown;
     danger?: boolean;
     disabled?: boolean;
+    /** What it does, under the mouse. */
+    hint?: string;
   }
 </script>
 
 <script lang="ts">
-  // "…" with the less used things under it. It opens upwards: it stands at the lower edge of what it
-  // belongs to. It closes on a click anywhere and on Escape.
+  // "…" with the less used things under it. It opens upwards, for a
+  // place at the lower edge of what it belongs to, or `down`. It closes on a click anywhere and on Escape.
   import Icon from "./Icon.svelte";
   import { t } from "../i18n/index.svelte";
 
-  let { items }: { items: MenuItem[] } = $props();
+  let { items, down = false, size = 18 }: { items: MenuItem[]; down?: boolean; size?: number } = $props();
   let more = $state<HTMLDetailsElement>();
 
   function close(e: MouseEvent) {
@@ -30,14 +32,18 @@
   }}
 />
 
-<details class="more" bind:this={more}>
+<details class="more" class:down bind:this={more}>
   <summary class="icon-btn" title={t("common.more")} aria-label={t("common.more")}
-    ><Icon name="more" size={18} /></summary
+    ><Icon name="more" {size} /></summary
   >
   <div class="menu">
     {#each items as i (i.text)}
-      <button class="btn sm ghost" class:danger={i.danger} disabled={i.disabled} onclick={i.run}
-        ><Icon name={i.icon} size={15} />{i.text}</button
+      <button
+        class="btn sm ghost"
+        class:danger={i.danger}
+        disabled={i.disabled}
+        title={i.hint}
+        onclick={i.run}><Icon name={i.icon} size={15} />{i.text}</button
       >
     {/each}
   </div>
@@ -68,6 +74,9 @@
     border-radius: var(--r-md);
     background: var(--c-surface-2);
     box-shadow: var(--shadow-md);
+  }
+  .down .menu {
+    inset: calc(100% + 4px) 0 auto auto;
   }
   .menu .btn {
     justify-content: flex-start;

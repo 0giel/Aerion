@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { keyOf, PLAIN, tintOf } from "./look";
-import { nameSize } from "./nameSize";
+import { nameSize } from "../../nameSize";
 
 /** A 64x64 skin painted by a function of the pixel. */
 function skin(paint: (x: number, y: number) => [number, number, number, number]) {

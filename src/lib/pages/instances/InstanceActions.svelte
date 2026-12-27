@@ -7,7 +7,7 @@
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage, type Instance } from "../../api";
   import { t } from "../../i18n/index.svelte";
-  import type { Tab } from "../instance/InstanceRail.svelte";
+  import type { Tab } from "../instance/InstanceTabs.svelte";
 
   let {
     inst,

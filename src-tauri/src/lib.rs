@@ -118,6 +118,7 @@ pub fn specta_builder() -> Builder<tauri::Wry> {
             launch::clear_game_logs,
             mods::search_projects,
             mods::get_project,
+            mods::get_projects,
             mods::get_project_versions,
             mods::get_categories,
             mods::plan_content_install,

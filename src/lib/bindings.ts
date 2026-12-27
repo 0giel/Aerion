@@ -196,6 +196,8 @@ export const commands = {
 	clearGameLogs: (id: string) => __TAURI_INVOKE<null>("clear_game_logs", { id }),
 	searchProjects: (query: SearchQuery_Deserialize, source: ModSource) => __TAURI_INVOKE<SearchPage_Serialize>("search_projects", { query, source }),
 	getProject: (provider: Provider, id: string) => __TAURI_INVOKE<ProjectDetails_Serialize>("get_project", { provider, id }),
+	/**  Several projects of one platform at once, in short (what each one is). Unknown ones are left out. */
+	getProjects: (provider: Provider, ids: string[]) => __TAURI_INVOKE<ProjectSummary_Serialize[]>("get_projects", { provider, ids }),
 	getProjectVersions: (provider: Provider, id: string, gameVersion: string | null, loader: LoaderKind | null, kind: ContentKind) => __TAURI_INVOKE<ProjectVersion_Serialize[]>("get_project_versions", { provider, id, gameVersion, loader, kind }),
 	getCategories: (provider: Provider, kind: ContentKind) => __TAURI_INVOKE<Category_Serialize[]>("get_categories", { provider, kind }),
 	/**
@@ -2353,6 +2355,11 @@ export type LayoutPrefs_Deserialize = {
 	 */
 	homeScene?: string,
 	/**
+	 *  Where an instance's page has its big picture with Play: at the `top` (the default) or at the
+	 *  `side`.
+	 */
+	instanceLayout?: string,
+	/**
 	 *  Where the Skins page has the outfits and skins: `below` the big picture of the chosen one
 	 *  (the default) or `beside` it.
 	 */
@@ -2440,6 +2447,11 @@ export type LayoutPrefs_Serialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene: string,
+	/**
+	 *  Where an instance's page has its big picture with Play: at the `top` (the default) or at the
+	 *  `side`.
+	 */
+	instanceLayout: string,
 	/**
 	 *  Where the Skins page has the outfits and skins: `below` the big picture of the chosen one
 	 *  (the default) or `beside` it.

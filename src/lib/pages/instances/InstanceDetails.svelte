@@ -9,7 +9,7 @@
   import { instanceVersionLabel, type Instance } from "../../api";
   import { enter } from "../../motion";
   import { formatPlayTime, formatRelative, t } from "../../i18n/index.svelte";
-  import type { Tab } from "../instance/InstanceRail.svelte";
+  import type { Tab } from "../instance/InstanceTabs.svelte";
 
   let { inst, onmenu }: { inst: Instance; onmenu: (e: MouseEvent, inst: Instance) => void } = $props();
 
