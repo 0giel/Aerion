@@ -68,6 +68,8 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
 | `lib/pages/Home.svelte` | The Start page: only picks one of its looks |
 | `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`Backdrop`, `Figure`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
+| `lib/pages/home/FriendsCorner.svelte` | Friends in the corner of Start: faces, who hosts a world, Join |
+| `lib/stores/people.svelte.ts` | Friends as every page shows them: the local list merged with the chat's, faces, who hosts right now |
 | `lib/pages/home/start.svelte.ts`, `targets.ts` | What Start can start (places, instances), what is chosen and its picture |
 | `lib/stores/places.svelte.ts`, `lib/places.ts` | The places played last, kept for every page that shows them; which picture an instance or a place gets |
 | `lib/components/PictureCard.svelte`, `CardShelf.svelte`, `FadePicture.svelte` | The picture card with Play on it; a row of cards that goes on past its edge (wheel, arrows); a picture that fades over to the next one |

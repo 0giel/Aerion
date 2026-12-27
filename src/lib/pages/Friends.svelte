@@ -2,42 +2,27 @@
   // Friends: one list of people, and beside it the talk with the chosen one. The local list
   // (nicknames, hosting addresses; friends/local.ts) stays on this computer; the chat through the
   // Aerion server (friends/ChatBar.svelte, ChatTalk.svelte) is off until switched on. The two
-  // are merged into one row per person (friends/people.ts).
+  // are merged into one row per person (stores/people.svelte.ts).
   import Icon from "../components/Icon.svelte";
   import { chat } from "../stores/chat.svelte";
   import { app } from "../stores/app.svelte";
   import { dialogs } from "../stores/dialogs.svelte";
+  import { people } from "../stores/people.svelte";
   import { toasts } from "../stores/toasts.svelte";
   import { commands, DEFAULT_SKIN, errorMessage } from "../api";
-  import type { ServerStatus_Serialize as ServerStatus } from "../bindings";
   import { formatRelative, t } from "../i18n/index.svelte";
   import ChatBar from "./friends/ChatBar.svelte";
   import ChatTalk from "./friends/ChatTalk.svelte";
   import FriendRow from "./friends/FriendRow.svelte";
   import * as local from "./friends/local";
-  import { mergePeople, SECTIONS, sectionOf, sortPeople, type Person } from "./friends/people";
+  import { SECTIONS, sectionOf, type Person } from "./friends/people";
 
-  const friends = $derived(app.settings?.friends ?? []);
   const server = $derived(!!app.settings?.aerionServer);
-  const chatOn = $derived(server && !!chat.state?.enabled);
-  const lists = $derived(chatOn ? chat.state!.lists : null);
+  const chatOn = $derived(people.chatOn);
   const talking = $derived(chatOn && !!chat.open);
   let name = $state("");
   let adding = $state(false);
-  /** Live status per address: a status, `false` when nobody answers, absent while unknown. */
-  let status = $state.raw<Record<string, ServerStatus | false>>({});
-
-  const statusOf = (p: Person) => (p.local?.address ? status[p.local.address] : undefined);
-  const unreadOf = (p: Person) => (p.uuid ? (chat.unread[p.uuid] ?? 0) : 0);
-  const lastOf = (p: Person) => (chatOn && p.uuid ? chat.state?.last[p.uuid] : undefined);
-  const people = $derived(
-    sortPeople(
-      mergePeople(friends, lists),
-      unreadOf,
-      (p) => !!statusOf(p),
-      (p) => lastOf(p)?.sent ?? 0,
-    ),
-  );
+  people.follow();
 
   const run = (p: Promise<unknown>) => p.catch((e) => toasts.error(errorMessage(e)));
 
@@ -52,7 +37,7 @@
       toasts.error(t("friends.badName"));
       return;
     }
-    const known = people.find((p) => p.name.toLowerCase() === n.toLowerCase());
+    const known = people.all.find((p) => p.name.toLowerCase() === n.toLowerCase());
     // They asked first: adding them is the yes.
     if (known?.chat === "incoming") {
       name = "";
@@ -88,53 +73,23 @@
     if (chat.open === p.uuid) chat.open = null;
   }
 
-  async function ping(address: string) {
-    try {
-      const s = await commands.serverStatus(address);
-      // The e4mc relay answers for addresses nobody hosts right now, with 0 slots.
-      status = { ...status, [address]: s.max > 0 ? s : false };
-    } catch {
-      status = { ...status, [address]: false };
-    }
-  }
-  $effect(() => {
-    const addresses = [...new Set(friends.map((f) => f.address).filter((a): a is string => !!a))];
-    for (const a of addresses) void ping(a);
-    const timer = setInterval(() => addresses.forEach((a) => void ping(a)), 30_000);
-    return () => clearInterval(timer);
-  });
-
   async function address(p: Person, fromClipboard: boolean) {
     const set = await local.setAddress(p.local ?? local.entry(p.name, p.uuid), fromClipboard);
-    if (set) void ping(set);
+    if (set) void people.ping(set);
   }
 
-  /** Faces of chat people not on the local list, looked up once by name. */
-  let looked = $state.raw<Record<string, string | null>>({});
-  $effect(() => {
-    for (const p of people) {
-      if (p.local || !p.uuid || p.uuid in looked) continue;
-      const uuid = p.uuid;
-      looked = { ...looked, [uuid]: null };
-      void commands
-        .lookupPlayer(p.name)
-        .then((x) => (looked = { ...looked, [uuid]: x?.skinUrl ?? null }))
-        .catch(() => {});
-    }
-  });
-  const skinOf = (p: Person) => p.local?.skinUrl ?? (p.uuid ? looked[p.uuid] : null) ?? DEFAULT_SKIN;
-  const openPerson = $derived(people.find((p) => p.uuid === chat.open));
+  const openPerson = $derived(people.all.find((p) => p.uuid === chat.open));
 
   /** The one line under a name: what matters most about this person right now. */
   function about(p: Person): { line: string; tone: "muted" | "ok" | "plain" } {
     if (p.chat === "incoming") return { line: t("chat.wantsFriend"), tone: "plain" };
-    const st = statusOf(p);
+    const st = people.hosts(p);
     if (st)
       return { line: t("friends.hosting", { online: st.online, max: st.max, ping: st.pingMs }), tone: "ok" };
-    const last = lastOf(p);
+    const last = people.last(p);
     if (p.chat === "friend")
       return last
-        ? { line: last.text, tone: unreadOf(p) ? "plain" : "muted" }
+        ? { line: last.text, tone: people.unread(p) ? "plain" : "muted" }
         : { line: t("chat.sayHi"), tone: "muted" };
     if (p.chat === "outgoing") return { line: t("chat.invitedShort"), tone: "muted" };
     if (p.chat === "blocked") return { line: t("chat.isBlocked"), tone: "muted" };
@@ -183,16 +138,16 @@
 
         {#snippet row(p: Person)}
           {@const f = p.local}
-          {@const st = statusOf(p)}
+          {@const st = people.hosts(p)}
           {@const inst = f ? local.instanceFor(f) : null}
           {@const info = about(p)}
           <FriendRow
             name={p.name}
-            skinUrl={skinOf(p)}
+            skinUrl={people.skin(p)}
             line={info.line}
             tone={info.tone}
             dot={f?.address ? (st ? "on" : st === false ? "off" : "unknown") : null}
-            unread={unreadOf(p)}
+            unread={people.unread(p)}
             active={talking && chat.open === p.uuid}
             compact={talking}
             onopen={p.chat === "friend" ? () => chat.show(p.uuid!) : undefined}
@@ -307,18 +262,18 @@
         {/snippet}
 
         <div class="people">
-          {#if !people.length}
+          {#if !people.all.length}
             <div class="empty card">
               <Icon name="user" size={32} />
               <p class="muted">{t("friends.empty")}</p>
             </div>
           {:else if !chatOn}
             <div class="rows sheet">
-              {#each people as p (p.key)}{@render row(p)}{/each}
+              {#each people.all as p (p.key)}{@render row(p)}{/each}
             </div>
           {:else}
             {#each SECTIONS as section (section)}
-              {@const here = people.filter((p) => sectionOf(p) === section)}
+              {@const here = people.all.filter((p) => sectionOf(p) === section)}
               {#if here.length}
                 <h2 class="section-title">{t(`friends.section.${section}`)} · {here.length}</h2>
                 <div class="rows sheet">
@@ -331,7 +286,7 @@
 
         {#if server && !chatOn}<ChatBar />{/if}
 
-        <details class="how card" open={!people.length}>
+        <details class="how card" open={!people.all.length}>
           <summary class="section-title">{t("friends.howTitle")}</summary>
           <ol class="small muted">
             <li>{t("friends.how1")}</li>
@@ -346,7 +301,7 @@
           <ChatTalk
             uuid={chat.open!}
             name={openPerson?.name ?? chat.name(chat.open!)}
-            skinUrl={openPerson ? skinOf(openPerson) : DEFAULT_SKIN}
+            skinUrl={openPerson ? people.skin(openPerson) : DEFAULT_SKIN}
           />
         {/key}
       {/if}

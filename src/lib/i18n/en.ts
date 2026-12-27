@@ -187,6 +187,11 @@ const en = {
     otherInstance: "Another instance",
     worldIn: "World in {name}",
     serverIn: "Server in {name}",
+    friends: {
+      count: { one: "{n} friend", other: "{n} friends" },
+      hosts: "{name} is hosting a world",
+      hosting: { one: "{n} friend is hosting", other: "{n} friends are hosting" },
+    },
     news: {
       messages: { one: "{n} new message", other: "{n} new messages" },
       invites: { one: "Friend invitation", other: "{n} friend invitations" },
@@ -2449,6 +2454,7 @@ const en = {
       actions: "Quick actions",
       summary: "Summary",
       news: "News and messages",
+      friends: "Friends in the corner",
       recent: "Favourites & recent",
     },
   },

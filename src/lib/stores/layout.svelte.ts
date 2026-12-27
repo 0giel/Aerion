@@ -63,6 +63,7 @@ export const HOME: HomeDef[] = [
   { id: "greeting", key: "layout.home.greeting", icon: "sparkles", visible: true, looks: HOME_STYLES },
   { id: "play", key: "layout.home.play", icon: "play", visible: true, locked: true, looks: HOME_STYLES },
   { id: "news", key: "layout.home.news", icon: "chat", visible: true, looks: HOME_STYLES },
+  { id: "friends", key: "layout.home.friends", icon: "navFriends", visible: true, looks: HOME_STYLES },
   { id: "actions", key: "layout.home.actions", icon: "command", visible: true, looks: ["island"] },
   { id: "summary", key: "layout.home.summary", icon: "chart", visible: false, looks: ["island"] },
   { id: "recent", key: "layout.home.recent", icon: "star", visible: true, looks: ["view", "island"] },

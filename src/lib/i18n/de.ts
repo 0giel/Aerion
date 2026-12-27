@@ -202,6 +202,11 @@ const de: Dict = {
     otherInstance: "Andere Instanz",
     worldIn: "Welt in {name}",
     serverIn: "Server in {name}",
+    friends: {
+      count: { one: "{n} Freund", other: "{n} Freunde" },
+      hosts: "{name} hostet eine Welt",
+      hosting: { one: "{n} Freund hostet", other: "{n} Freunde hosten" },
+    },
     news: {
       messages: { one: "{n} neue Nachricht", other: "{n} neue Nachrichten" },
       invites: { one: "Freundschaftsanfrage", other: "{n} Freundschaftsanfragen" },
@@ -2599,6 +2604,7 @@ const de: Dict = {
       actions: "Schnellaktionen",
       summary: "Übersicht",
       news: "Neuigkeiten und Nachrichten",
+      friends: "Freunde in der Ecke",
       recent: "Favoriten & zuletzt",
     },
   },

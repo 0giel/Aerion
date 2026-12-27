@@ -201,6 +201,16 @@ const pl: Dict = {
     otherInstance: "Inna instancja",
     worldIn: "Świat w {name}",
     serverIn: "Serwer w {name}",
+    friends: {
+      count: { one: "{n} znajomy", few: "{n} znajomych", many: "{n} znajomych", other: "{n} znajomych" },
+      hosts: "{name} hostuje świat",
+      hosting: {
+        one: "{n} znajomy hostuje świat",
+        few: "{n} znajomych hostuje świat",
+        many: "{n} znajomych hostuje świat",
+        other: "{n} znajomych hostuje świat",
+      },
+    },
     news: {
       messages: {
         one: "{n} nowa wiadomość",
@@ -2551,6 +2561,7 @@ const pl: Dict = {
       actions: "Szybkie akcje",
       summary: "Podsumowanie",
       news: "Nowości i wiadomości",
+      friends: "Znajomi w rogu",
       recent: "Ulubione i ostatnie",
     },
   },
