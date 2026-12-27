@@ -50,11 +50,21 @@
   const outfits = $derived(w.outfits.filter((o) => o.name.toLowerCase().includes(wanted)));
   const skins = $derived(w.library.filter((s) => w.nameOf(s).toLowerCase().includes(wanted)));
 
-  let width = $state(0);
+  let [width, height] = $state([0, 0]);
   const beside = $derived(layout.choice("skinsLayout") === "beside" && width >= BESIDE * remPx());
 
-  /** With the skins come the capes, as a small row: on the poster, or over the skins beside it. */
-  const pickCapes = $derived(w.tab === "skins" && w.capeChoices.length > 0);
+  /** So many capes fit in the poster's corner without covering the player. */
+  const CORNER = 5;
+  /** Under so many rem of height there is no room for them: they have their own tab. */
+  const TALL = 28;
+  /** With the skins come the capes: a few in the poster's corner, more in a row over the skins. */
+  const pickCapes = $derived(
+    w.tab !== "skins" || !w.capeChoices.length || height < TALL * remPx()
+      ? ""
+      : beside || w.capeChoices.length > CORNER
+        ? "row"
+        : "corner",
+  );
 
   let draft = $state.raw<OutfitDraft | null>(null);
   let editing = $state.raw<SavedSkin | null>(null);
@@ -189,7 +199,13 @@
     </div>
   {/if}
 
-  <div class="room" class:beside bind:clientWidth={width}>
+  <div
+    class="room"
+    class:beside
+    class:both={pickCapes === "row"}
+    bind:clientWidth={width}
+    bind:clientHeight={height}
+  >
     {#if !w.ready}
       <div class="skeleton"></div>
     {:else if w.tab === "outfits" && !outfit}
@@ -210,7 +226,7 @@
         {slim}
         capeUrl={cape?.url ?? null}
         tint={w.tint(skinUrl)}
-        corner={!beside && pickCapes ? corner : undefined}
+        corner={pickCapes === "corner" ? corner : undefined}
       >
         <button
           class="btn primary xl"
@@ -239,7 +255,7 @@
         {#if w.tab === "outfits"}
           <OutfitList wardrobe={w} list={outfits} onnew={() => makeOutfit(w.skin, w.cape)} />
         {:else if w.tab === "skins"}
-          {#if beside && pickCapes}{@render corner()}{/if}
+          {#if pickCapes === "row"}{@render corner()}{/if}
           {#if wanted && !skins.length}<p class="none muted">{t("skins.noneFound")}</p>
           {:else}<SkinList wardrobe={w} list={skins} own={!w.worn && !wanted} />{/if}
         {:else if w.capeChoices.length}
@@ -258,6 +274,7 @@
 
 {#snippet corner()}
   <CapePicker
+    wide={pickCapes === "row"}
     capes={w.capeChoices}
     chosen={w.cape}
     worn={w.account?.capeUrl ?? null}
@@ -323,6 +340,10 @@
     grid-template-rows: minmax(0, 1fr) fit-content(38%);
     gap: var(--sp-4);
     min-height: 0;
+  }
+  /* Capes and skins need more of the window than either alone. */
+  .room.both {
+    grid-template-rows: minmax(0, 1fr) fit-content(46%);
   }
   .room.beside {
     grid-template-rows: minmax(0, 1fr);

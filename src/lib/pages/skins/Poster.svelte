@@ -148,9 +148,10 @@
     white-space: nowrap;
     color: rgb(255 255 255 / 0.86);
   }
+  /* One row, over the player's arm when it has to be. */
   .actions {
     display: flex;
-    flex-wrap: wrap;
+    white-space: nowrap;
     align-items: center;
     gap: var(--sp-2);
     pointer-events: auto;
@@ -168,6 +169,6 @@
     position: absolute;
     right: var(--sp-4);
     bottom: var(--sp-4);
-    max-width: 34%;
+    max-width: 40%;
   }
 </style>

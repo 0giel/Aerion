@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The capes in a row, "none" first. `big`: cards filling a list instead of a small row.
+  // The capes, "none" first, all in sight: in as many rows as they need. `wide`: they
+  // share the whole width. `big`: cards filling a list.
   import Icon from "../../components/Icon.svelte";
   import type { OutfitCape } from "../../api";
   import { t } from "../../i18n/index.svelte";
@@ -11,6 +12,7 @@
     capes,
     chosen,
     worn,
+    wide = false,
     big = false,
     onchoose,
   }: {
@@ -18,12 +20,13 @@
     chosen: OutfitCape | null;
     /** The address of the one worn; undefined: not told. */
     worn?: string | null;
+    wide?: boolean;
     big?: boolean;
     onchoose: (cape: OutfitCape | null) => void;
   } = $props();
 </script>
 
-<div class="capes" class:big role="group" aria-label={t("skins.capes")} {@attach walk}>
+<div class="capes" class:wide class:big role="group" aria-label={t("skins.capes")} {@attach walk}>
   {#each [null, ...capes] as c (c?.id ?? "")}
     <button
       aria-pressed={sameTexture(c?.url, chosen?.url)}
@@ -42,9 +45,11 @@
 <style>
   .capes {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--sp-2);
+    max-height: 100%;
     padding: 3px;
-    overflow: auto hidden;
+    overflow: hidden auto;
     scrollbar-width: thin;
   }
   button {
@@ -85,6 +90,13 @@
   .name {
     max-width: 100%;
     font-size: 0.82rem;
+  }
+  .wide {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+  }
+  .wide button {
+    width: auto;
   }
   .big {
     display: grid;
