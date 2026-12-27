@@ -1,4 +1,4 @@
-// How the cards of the last places share the room they have on Start.
+// How the cards of the instances share the room they have on Start.
 
 /** The gap between two cards and the room around them (as in CardShelf), in rem and px. */
 const GAP = 0.75;

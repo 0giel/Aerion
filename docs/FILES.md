@@ -68,7 +68,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/components/` | Shared components |
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
 | `lib/pages/Home.svelte` | The Start page: only picks one of its looks |
-| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`WorldFrame`, `Backdrop`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
+| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`WorldFrame`, `Backdrop`, `GoButton`, `InstanceCards`, `TargetName`, …) are beside them |
 | `lib/pages/home/FriendsCorner.svelte` | Friends in the corner of Start: faces, who hosts a world, Join |
 | `lib/stores/people.svelte.ts` | Friends as every page shows them: the local list merged with the chat's, faces, who hosts right now |
 | `lib/pages/home/start.svelte.ts`, `targets.ts` | What Start can start (places, instances), what is chosen and its picture |

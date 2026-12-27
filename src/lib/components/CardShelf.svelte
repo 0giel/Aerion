@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
-  // A row of cards, or two, that goes on past its edge: the wheel, the arrow keys and two round buttons move
-  // along it, and it fades out where there is more. The size of a card comes from outside:
+  // A row of cards, or two, that goes on past its edge: the wheel, the arrow keys and two round
+  // buttons move along it, and it fades out where there is more. The size of a card comes from outside:
   // `--card-w` and `--card-h`.
   import { tick, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";

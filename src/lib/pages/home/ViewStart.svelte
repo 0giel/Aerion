@@ -1,13 +1,13 @@
 <script lang="ts">
-  // Start, "view" look: the instance's name with the loud button that starts it, under it the last
-  // places as cards (each starts right there), and beside them a preview of the chosen place with
+  // Start, "view" look: the chosen instance's name with the loud button that starts it, under it the
+  // favourite and last played instances as cards, and beside them a preview of its last world with
   // the player big in front of it. Without a picture: the island.
   import Icon from "../../components/Icon.svelte";
   import Figure from "../../components/Figure.svelte";
   import GoButton from "./GoButton.svelte";
   import InstancePicker from "./InstancePicker.svelte";
   import News from "./News.svelte";
-  import PlaceCards from "./PlaceCards.svelte";
+  import InstanceCards from "./InstanceCards.svelte";
   import Scene from "./Scene.svelte";
   import TargetName from "./TargetName.svelte";
   import WorldFrame from "./WorldFrame.svelte";
@@ -21,6 +21,9 @@
 
   const account = $derived(app.selectedAccount);
   const shows = $derived((id: string) => layout.home.some((b) => b.id === id && b.visible));
+  /** This look is about instances: the place in it is left to the others. */
+  const chosen = $derived(start.chosen && ofInstance(start.chosen.instance));
+  const title = $derived(app.instances.some((i) => i.favorite) ? "home.favoritesAndRecent" : "home.recent");
   let pictured = $state(false);
   let picking = $state(false);
   let picker = $state<HTMLElement>();
@@ -38,7 +41,7 @@
         {account ? t("home.greeting", { name: account.username }) : t("home.greetingAnon")}
       </p>
     {/if}
-    <TargetName target={start.chosen && ofInstance(start.chosen.instance)} last={start.chosen} />
+    <TargetName target={chosen} />
     <div class="buttons" {@attach enter({ at: 3 })}>
       <GoButton into={false} />
       {#if app.instances.length}
@@ -60,7 +63,7 @@
   </section>
   <aside class:empty={!pictured && !player} bind:clientWidth={width}>
     <div class="preview" {@attach enter({ at: 1, x: side === "left" ? -40 : 40, y: 0 })}>
-      <WorldFrame src={start.picture(start.chosen)} {side} onshown={(on) => (pictured = on)} />
+      <WorldFrame src={start.picture(chosen)} {side} onshown={(on) => (pictured = on)} />
     </div>
     {#if player && pictured}
       <div
@@ -78,8 +81,8 @@
   </aside>
   {#if shows("recent") && app.instances.length}
     <div class="shelf">
-      <h2 class="section-title">{t("home.names.recent")}</h2>
-      <PlaceCards />
+      <h2 class="section-title">{t(title)}</h2>
+      <InstanceCards />
     </div>
   {/if}
 </div>

@@ -13,7 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.23.0",
     notes: {
       pl: [
-        "Nowa strona Start: podgląd Twojego ostatniego świata w podświetlonej ramce, a obok ostatnie światy i serwery jako duże karty: jednym kliknięciem wchodzisz od razu na wybrany.",
+        "Nowa strona Start: podgląd Twojego ostatniego świata w podświetlonej ramce, a obok ulubione i ostatnie instancje jako duże karty. Gwiazdka na karcie dodaje ją do ulubionych.",
         "Twoja postać stoi duża przed podglądem świata, jakby z niego wychodziła. Ukryjesz ją albo przestawisz na lewo suwakami w prawym górnym rogu.",
         "W rogu strony Start widać Twoich znajomych. Gdy ktoś hostuje świat, dołączysz do niego jednym kliknięciem.",
         "Start ma trzy wyglądy: „Widok ze świata”, „Duże nazwy” (obsłużysz go strzałkami i Enterem) i „Wyspa”. Zmienisz je suwakami w prawym górnym rogu.",
@@ -44,7 +44,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         "Poprawka: nieudaną aktualizację launchera można spróbować zainstalować jeszcze raz.",
       ],
       en: [
-        "A new Start page: a preview of your last world in a lit frame, and beside it your last worlds and servers as big cards: one click takes you right into one.",
+        "A new Start page: a preview of your last world in a lit frame, and beside it your favourite and latest instances as big cards. The star on a card makes it a favourite.",
         "Your player stands big in front of the preview, as if stepping out of it. Hide it or move it to the left with the sliders in the top right corner.",
         "Your friends are in the corner of Start. When one hosts a world, you join it with one click.",
         "Start has three looks: World view, Big names (made for the arrow keys and Enter) and Island. Switch them with the sliders in the top right corner.",

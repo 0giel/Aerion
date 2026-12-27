@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A card that is a picture with a name on it: a world or a server. A click chooses it and its
+  // A card that is a picture with a name on it: a world, a server or an instance. A click chooses it and its
   // small button starts the game; where there is nothing to choose, a click starts it too. It fills
   // the box it is put in.
   import Icon from "./Icon.svelte";
@@ -15,6 +15,9 @@
     about,
     chosen = false,
     busy = false,
+    hint,
+    favorite = false,
+    onfavorite,
     onpick,
     onopen,
     onplay,
@@ -30,6 +33,11 @@
     chosen?: boolean;
     /** It can't be started now. */
     busy?: boolean;
+    /** What the button that starts it says; without it: that it goes right into this place. */
+    hint?: string;
+    favorite?: boolean;
+    /** With it the card has a star. */
+    onfavorite?: () => void;
     /** Without it the whole card is one button that starts the game. */
     onpick?: () => void;
     /** A double click. */
@@ -37,7 +45,8 @@
     onplay: () => void;
   } = $props();
 
-  const play = $derived(t("instancePanel.playHere", { name }));
+  const play = $derived(hint ?? t("instancePanel.playHere", { name }));
+  const mark = $derived(t(favorite ? "instances.unfavorite" : "instances.favorite"));
 </script>
 
 <div class="picture-card" class:chosen>
@@ -62,6 +71,16 @@
     >
   {:else}
     <span class="go" class:off={busy} aria-hidden="true"><Icon name="play" size={15} /></span>
+  {/if}
+  {#if onfavorite}
+    <button
+      class="star"
+      class:on={favorite}
+      title={mark}
+      aria-label={mark}
+      aria-pressed={favorite}
+      onclick={onfavorite}><Icon name="star" size={15} /></button
+    >
   {/if}
 </div>
 
@@ -126,10 +145,10 @@
   .about {
     font-size: 0.78rem;
   }
-  .go {
+  .go,
+  .star {
     position: absolute;
     top: 0.5rem;
-    right: 0.5rem;
     display: grid;
     place-items: center;
     width: 2rem;
@@ -142,6 +161,18 @@
     transition:
       background var(--dur) var(--ease),
       color var(--dur) var(--ease);
+  }
+  .go {
+    right: 0.5rem;
+  }
+  .star {
+    left: 0.5rem;
+  }
+  .star:is(:hover, .on) {
+    color: var(--c-warning);
+  }
+  .star.on :global(svg) {
+    fill: currentColor;
   }
   span.go {
     pointer-events: none;
