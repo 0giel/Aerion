@@ -5,25 +5,13 @@
   import Particles from "./Particles.svelte";
   import { ambient } from "../stores/ambient.svelte";
   import { layout } from "../stores/layout.svelte";
-  import { app } from "../stores/app.svelte";
+  import { painting } from "../stores/painting.svelte";
+  import { drift } from "../drift";
 
   const bg = $derived(themes.active.background);
   const motion = $derived(themes.moves);
-  // A very big window (1440p and up) where the webview paints on the CPU: moving the whole
-  // background, or particles over all of it, repaints millions of pixels a frame, and the
-  // launcher stutters (measured on a 3440×1388 window: ~90 ms a frame with either, 24 ms with
-  // neither). There the background stays still. With GPU painting it all runs at 60 fps.
-  const BIG_WINDOW = 3_200_000;
-  let windowPixels = $state(0);
-  $effect(() => {
-    const measure = () => (windowPixels = innerWidth * innerHeight * (devicePixelRatio || 1) ** 2);
-    measure();
-    addEventListener("resize", measure);
-    return () => removeEventListener("resize", measure);
-  });
-  const big = $derived(windowPixels > BIG_WINDOW && (app.info?.cpuPainting ?? false));
   // Animate only while someone is using the launcher and can see it (see stores/ambient).
-  const animate = $derived(motion && ambient.active && !ambient.covered && !themes.lite && !big);
+  const animate = $derived(motion && ambient.active && !ambient.covered && !themes.lite && !painting.tooBig);
   const assetUrl = $derived(bg.asset ? themeAssetUrl(bg.asset) : null);
 
   // Linux and macOS play videos only from a local address the launcher opens on demand.
@@ -36,50 +24,10 @@
     }
   });
 
-  // The background drifts a little against the mouse. Moves only while the mouse does and
-  // eases back to the middle when it leaves the window, so an idle launcher draws nothing.
-  const PARALLAX = 14; // px at the window's edge
-  const parallax = $derived(animate && layout.bgParallax);
-  let mover: HTMLDivElement | undefined = $state();
-  $effect(() => {
-    const el = mover;
-    if (!el || !parallax) return;
-    let tx = 0,
-      ty = 0,
-      x = 0,
-      y = 0,
-      frame = 0;
-    const step = () => {
-      x += (tx - x) * 0.08;
-      y += (ty - y) * 0.08;
-      if (Math.abs(tx - x) < 0.05 && Math.abs(ty - y) < 0.05) {
-        x = tx;
-        y = ty;
-        frame = 0;
-      } else frame = requestAnimationFrame(step);
-      el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
-    };
-    const go = () => {
-      if (!frame) frame = requestAnimationFrame(step);
-    };
-    const move = (e: PointerEvent) => {
-      tx = -(e.clientX / innerWidth - 0.5) * 2 * PARALLAX;
-      ty = -(e.clientY / innerHeight - 0.5) * 2 * PARALLAX;
-      go();
-    };
-    const leave = () => {
-      tx = ty = 0;
-      go();
-    };
-    addEventListener("pointermove", move, { passive: true });
-    document.documentElement.addEventListener("pointerleave", leave);
-    return () => {
-      removeEventListener("pointermove", move);
-      document.documentElement.removeEventListener("pointerleave", leave);
-      cancelAnimationFrame(frame);
-      el.style.transform = "";
-    };
-  });
+  // It answers the mouse, so it doesn't wait for `ambient.active`: stopping there would make it jump.
+  const drifts = $derived(
+    motion && layout.bgParallax && !ambient.covered && !themes.lite && !painting.tooBig,
+  );
 
   let video: HTMLVideoElement | undefined = $state();
   // Don't decode video while nobody is looking (or when motion is off).
@@ -92,7 +40,7 @@
 </script>
 
 <div class="background" aria-hidden="true">
-  <div class="mover" class:on={parallax} bind:this={mover}>
+  <div class="mover" class:on={drifts} {@attach drift({ on: drifts, by: "14px" })}>
     <div
       class="base"
       style:background-color={bg.color}

@@ -992,7 +992,8 @@ const en = {
       iconSizeTheme: "From theme",
       cardStyle: "Card shape",
       parallax: "Background follows the mouse",
-      parallaxHint: "Slightly, only while animations run.",
+      parallaxHint:
+        "The picture on Start and the theme's background move slightly with the mouse. In the lite mode only the picture.",
       systemTitleBar: "System title bar",
       systemTitleBarHint: "The system's usual bar instead of Aerion's.",
       scale: "Interface size",

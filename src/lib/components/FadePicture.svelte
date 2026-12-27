@@ -1,7 +1,6 @@
 <script lang="ts">
   // A picture that fills the box it is put in. The next one fades in once it is loaded, so the box
-  // never flashes empty. It stands still: a big moving picture would repaint the whole window on
-  // computers that draw without a graphics card.
+  // never flashes empty.
   import { untrack } from "svelte";
   import { fade } from "svelte/transition";
   import { themes } from "../theme/engine.svelte";

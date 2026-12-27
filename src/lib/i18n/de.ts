@@ -1072,7 +1072,8 @@ const de: Dict = {
       iconSizeTheme: "Vom Thema",
       cardStyle: "Kartenform",
       parallax: "Hintergrund folgt der Maus",
-      parallaxHint: "Leicht, nur wenn Animationen laufen.",
+      parallaxHint:
+        "Das Bild auf der Startseite und der Hintergrund des Themas bewegen sich leicht mit der Maus. Im leichten Modus nur das Bild.",
       systemTitleBar: "System-Titelleiste",
       systemTitleBarHint: "Die übliche Leiste des Systems statt der von Aerion.",
       scale: "Größe der Oberfläche",

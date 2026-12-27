@@ -1070,7 +1070,8 @@ const pl: Dict = {
       iconSizeTheme: "Z motywu",
       cardStyle: "Kształt kart",
       parallax: "Tło porusza się za myszką",
-      parallaxHint: "Lekko, tylko gdy działają animacje.",
+      parallaxHint:
+        "Zdjęcie na stronie Start i tło motywu lekko się przesuwają, gdy ruszasz myszą. W trybie lekkim tylko zdjęcie.",
       systemTitleBar: "Pasek systemowy okna",
       systemTitleBarHint: "Zwykły pasek systemu zamiast paska Aerion.",
       scale: "Skala interfejsu",

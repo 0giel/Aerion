@@ -5,6 +5,9 @@
   import Slant from "../../components/Slant.svelte";
   import { ambient } from "../../stores/ambient.svelte";
   import { layout } from "../../stores/layout.svelte";
+  import { painting } from "../../stores/painting.svelte";
+  import { themes } from "../../theme/engine.svelte";
+  import { drift } from "../../drift";
 
   let {
     src,
@@ -24,6 +27,11 @@
     ambient.covered = shown;
     return () => (ambient.covered = false);
   });
+  /** The picture drifts against the mouse; the panel, the text and the player stand still in front
+   *  of it. Also in the lite mode, unless there is no graphics card to do it. */
+  const drifts = $derived(
+    themes.moves && layout.bgParallax && !painting.tooBig && !(themes.lite && painting.slow),
+  );
   /** The side whose menu has only the picture under it. */
   const bare = $derived(
     (["top", "left", "right"] as const).find(
@@ -33,7 +41,9 @@
 </script>
 
 <div class="backdrop" class:shown aria-hidden="true">
-  <FadePicture {src} onshown={(on) => ((shown = on), onshown?.(on))} />
+  <div class="picture" class:drifts {@attach drift({ on: drifts, by: "1.4%" })}>
+    <FadePicture {src} onshown={(on) => ((shown = on), onshown?.(on))} />
+  </div>
   {#if shown}
     <span class="shade {shade}"></span>
     {#if shade !== "side"}
@@ -54,6 +64,15 @@
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
+  }
+  .picture {
+    position: absolute;
+    inset: 0;
+  }
+  /* Bigger than the window by the drift, so no edge ever shows. */
+  .drifts {
+    inset: -1.5%;
+    will-change: transform;
   }
   .shown {
     background: var(--c-bg);
