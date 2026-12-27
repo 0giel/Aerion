@@ -16,7 +16,7 @@ const server = (address: string) => ({ address, name: address, icon: null }) as 
 
 /** So many of each. */
 const some = (worlds: number, servers: number, shots: number) =>
-  ({ worlds: Array(worlds), servers: Array(servers), shots: Array(shots), mods: 0 }) as Lately;
+  ({ id: "i", worlds: Array(worlds), servers: Array(servers), shots: Array(shots), mods: 0 }) as Lately;
 
 describe("cardsFor", () => {
   it("gives every part a place in one row of a wide window", () => {

@@ -79,6 +79,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/instances/InstanceTools.svelte`, `InstanceList.svelte` | The left column: search, order and groups; the list |
 | `lib/pages/instances/InstancePanel.svelte`, `InstanceBanner.svelte`, `InstanceActions.svelte` | The chosen instance: its banner with the name and numbers, the buttons on it |
 | `lib/pages/instances/LatelyCards.svelte`, `ServerRows.svelte`, `lately.ts` | What was lately in it: cards of worlds and screenshots, the servers; what is read and how many cards fit |
+| `lib/motion.ts` | How things come in (`enter`) and move in a list: one place for the speed and the order |
 | `lib/components/Slant.svelte` | The slanted cut with the stripe, on Start and on an instance's banner |
 | `lib/pages/instances/InstanceMenu.svelte`, `ImportMenu.svelte`, `order.ts` | The right-click / "⋯" menu, the Import menu, order, groups and search |
 | `lib/pages/instance/InstanceRail.svelte` | The left column of an instance's page |

@@ -18,6 +18,8 @@ export interface Row {
 }
 
 export interface Lately {
+  /** Whose it is. */
+  id: string;
   worlds: Row[];
   servers: Row[];
   shots: Screenshot[];
@@ -66,6 +68,7 @@ export async function lately(id: string, places = 4, pictures = 4): Promise<Late
     commands.listContent(id).catch(() => []),
   ]);
   return {
+    id,
     worlds: worldPlaces(id, worlds, places),
     servers: serverPlaces(servers, places),
     shots: [...shots].sort((a, b) => b.taken - a.taken).slice(0, pictures),

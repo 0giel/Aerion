@@ -16,7 +16,7 @@
   } = $props();
 
   const FADE_MS = 450;
-  const still = $derived(!themes.active.motion.enabled || themes.reducedMotion || themes.lite);
+  const still = $derived(!themes.moves || themes.lite);
   /** At most two: the picture before, and the one fading in over it. */
   let layers = $state.raw<string[]>([]);
 

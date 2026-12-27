@@ -90,6 +90,10 @@ class ThemeEngine {
   get reducedMotion(): boolean {
     return this.systemReducedMotion && !this.forceMotion;
   }
+  /** Things may move at all: the theme has animations and the system doesn't ask for less motion. */
+  get moves(): boolean {
+    return this.active.motion.enabled && !this.reducedMotion;
+  }
   private prefs: ThemePrefs | null = null;
   private styleEl: HTMLStyleElement | null = null;
 

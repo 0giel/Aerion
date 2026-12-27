@@ -19,7 +19,7 @@ export function isActive(p: Page): boolean {
 
 /** Springy menu effects: wanted by the player or theme, and motion not reduced. */
 export function menuSprings(): boolean {
-  return layout.springy && themes.active.motion.enabled && !themes.reducedMotion;
+  return layout.springy && themes.moves;
 }
 
 /** How many games run now (the badge on Instances). */

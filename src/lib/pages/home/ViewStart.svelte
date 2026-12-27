@@ -13,6 +13,7 @@
   import TargetName from "./TargetName.svelte";
   import { app } from "../../stores/app.svelte";
   import { layout } from "../../stores/layout.svelte";
+  import { enter } from "../../motion";
   import { t } from "../../i18n/index.svelte";
   import { start } from "./start.svelte";
 
@@ -32,12 +33,14 @@
 />
 
 <div class="view" class:pictured data-player={layout.player}>
-  <section class="hero fade-up">
+  <section class="hero">
     {#if shows("greeting")}
-      <p class="hello">{account ? t("home.greeting", { name: account.username }) : t("home.greetingAnon")}</p>
+      <p class="hello" {@attach enter({ x: -22, y: 0 })}>
+        {account ? t("home.greeting", { name: account.username }) : t("home.greetingAnon")}
+      </p>
     {/if}
     <TargetName target={start.chosen} />
-    <div class="buttons">
+    <div class="buttons" {@attach enter({ at: 3 })}>
       <GoButton />
       {#if app.instances.length}
         <button
@@ -59,12 +62,18 @@
   {#if layout.player !== "hidden"}
     <aside bind:clientWidth={side}>
       {#if pictured}
-        <div class="front" style:width="{side}px"><Figure /></div>
+        <div
+          class="front"
+          style:width="{side}px"
+          {@attach enter({ at: 1, x: layout.player === "left" ? -40 : 40, y: 0 })}
+        >
+          <Figure />
+        </div>
       {:else}<Scene />{/if}
     </aside>
   {/if}
   {#if shows("recent") && app.instances.length}
-    <div class="shelf fade-up"><PlaceCards /></div>
+    <div class="shelf"><PlaceCards /></div>
   {/if}
 </div>
 
@@ -151,12 +160,6 @@
     position: fixed;
     top: calc(var(--titlebar-h) + 8vh);
     bottom: 0;
-    animation: arrive var(--dur-slow) var(--ease);
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0;
-    }
   }
   .shelf {
     grid-area: shelf;

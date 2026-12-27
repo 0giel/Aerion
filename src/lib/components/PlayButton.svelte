@@ -53,6 +53,10 @@
   .play:hover:not(:disabled) {
     background: var(--c-accent-hover);
   }
+  /* Lifts like the launcher's other big buttons (app.css). */
+  :global([data-spring="on"]) .play:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.03);
+  }
   .play:active:not(:disabled) {
     transform: translateY(1px);
   }

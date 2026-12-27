@@ -5,17 +5,21 @@
   import SkyIsland, { biomeFor, type Biome } from "../../components/SkyIsland.svelte";
   import { bannerUrl, type Instance } from "../../api";
   import { instanceHue } from "../../instanceIcons";
+  import { enter } from "../../motion";
 
   let {
     inst,
     scale = 2.5,
     tinted = false,
+    entering = false,
   }: {
     inst: Instance;
     /** The island's size (see SkyIsland). */
     scale?: number;
     /** The sky in the instance's own colour, so several beside each other differ. */
     tinted?: boolean;
+    /** The island comes up from below, again for each other instance. */
+    entering?: boolean;
   } = $props();
 
   const biome = $derived<Biome>((inst.island as Biome | null) ?? biomeFor(inst.name));
@@ -31,7 +35,9 @@
   {#if picture}
     <img src={picture} alt="" loading="lazy" onerror={() => (broken = picture)} />
   {:else}
-    <div class="island"><SkyIsland {scale} {biome} /></div>
+    <div class="island" {@attach entering && enter({ of: inst.id, y: 34 })}>
+      <SkyIsland {scale} {biome} />
+    </div>
   {/if}
 </div>
 

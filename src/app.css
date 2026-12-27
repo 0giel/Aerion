@@ -811,7 +811,8 @@ kbd,
   }
 }
 
-/* Pages slide in when you switch to them. */
+/* Pages slide in when you switch to them, except those whose parts come in one after another
+   (`.enters`, see lib/motion.ts): moving the whole window at the same time is slow and too much. */
 @keyframes page-in {
   from {
     opacity: 0;
@@ -822,8 +823,7 @@ kbd,
     transform: none;
   }
 }
-[data-spring="on"] .content > .page,
-[data-spring="on"] .content > .home {
+[data-spring="on"] .content > :is(.page, .home):not(.enters) {
   animation: page-in var(--dur-slow) var(--spring) both;
 }
 [data-spring="on"] .content .card:nth-child(-n + 8) {

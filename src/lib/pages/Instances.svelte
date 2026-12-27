@@ -43,7 +43,7 @@
   );
 </script>
 
-<div class="page" class:panes={app.instances.length > 0}>
+<div class="page enters" class:panes={app.instances.length > 0}>
   <header class="page-header">
     <h1 class="grow">{t("instances.title")}</h1>
     {#if updatable}

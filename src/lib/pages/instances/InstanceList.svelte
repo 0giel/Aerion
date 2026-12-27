@@ -1,6 +1,7 @@
 <script lang="ts">
   // The instances in a list beside the chosen one. A click chooses, a double click opens, the
   // button on a row starts the game without looking first.
+  import { flip } from "svelte/animate";
   import Icon from "../../components/Icon.svelte";
   import InstanceIcon from "../../components/InstanceIcon.svelte";
   import { app } from "../../stores/app.svelte";
@@ -8,6 +9,7 @@
   import { router } from "../../stores/router.svelte";
   import { instanceVersionLabel, type Instance } from "../../api";
   import { formatRelative, t } from "../../i18n/index.svelte";
+  import { enter, moving } from "../../motion";
 
   let {
     list,
@@ -21,6 +23,7 @@
     onmenu: (e: MouseEvent, inst: Instance) => void;
   } = $props();
 
+  const at = $derived(list.findIndex((i) => i.id === chosen));
   /** There are rows above the ones in sight. */
   let scrolled = $state(false);
 
@@ -37,11 +40,18 @@
 
 {#if !list.length}<p class="none">{t("instances.noResults")}</p>{/if}
 <ul class:scrolled onscroll={(e) => (scrolled = e.currentTarget.scrollTop > 4)}>
-  {#each list as i (i.id)}
+  <!-- One mark for the whole list: it slides to the row that is chosen. -->
+  {#if at >= 0}<li class="mark" style:--at={at} aria-hidden="true"></li>{/if}
+  {#each list as i, n (i.id)}
     {@const running = !!app.running[i.id]}
     {@const updates = app.contentUpdates[i.id]}
     {@const play = `${t(running ? "common.stop" : "common.play")} · ${i.name}`}
-    <li class:chosen={i.id === chosen}>
+    <li
+      class="instance"
+      class:chosen={i.id === chosen}
+      animate:flip={{ duration: moving }}
+      {@attach enter({ at: n, x: -14, y: 0 })}
+    >
       <button
         class="entry"
         aria-pressed={i.id === chosen}
@@ -86,10 +96,13 @@
   ul {
     --fade: 3rem;
     --fade-top: 0rem;
+    --row: 4rem;
+    --gap: 4px;
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--gap);
     min-height: 0;
     margin: 0;
     padding: 0 0 var(--fade);
@@ -102,17 +115,24 @@
     --fade-top: 2rem;
   }
   li {
-    position: relative;
     flex: none;
+    height: var(--row);
     border-radius: var(--r-md);
   }
-  li:hover {
+  .instance {
+    position: relative;
+  }
+  .instance:not(.chosen):hover {
     background: var(--c-hover);
   }
-  li.chosen {
+  .mark {
+    position: absolute;
+    inset: 0 0 auto;
     background: color-mix(in srgb, var(--c-accent) 20%, transparent);
+    transform: translateY(calc(var(--at) * (var(--row) + var(--gap))));
+    transition: transform var(--dur-slow) var(--ease);
   }
-  li.chosen::before {
+  .mark::before {
     content: "";
     position: absolute;
     inset: 22% auto 22% 0;
@@ -125,13 +145,20 @@
     align-items: center;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.55rem 0.75rem 0.55rem 0.7rem;
+    height: 100%;
+    padding: 0 0.75rem 0 0.7rem;
     border: 0;
     border-radius: inherit;
     background: none;
     color: var(--c-text);
     text-align: left;
     cursor: pointer;
+  }
+  .entry > :global(.icon) {
+    transition: transform var(--dur) var(--ease);
+  }
+  .instance:hover .entry > :global(.icon) {
+    transform: scale(1.07);
   }
   .text {
     display: flex;
@@ -177,14 +204,18 @@
     background: color-mix(in srgb, var(--c-accent) 24%, var(--c-surface));
     color: var(--c-accent);
     opacity: 0;
-    transform: translateY(-50%);
+    transform: translateY(-50%) scale(0.8);
+    transition:
+      opacity var(--dur) var(--ease),
+      transform var(--dur) var(--ease);
   }
-  li:hover .go,
+  .instance:hover .go,
   .go:focus-visible {
     opacity: 1;
+    transform: translateY(-50%);
   }
-  li:hover .updates,
-  li:has(.go:focus-visible) .updates {
+  .instance:hover .updates,
+  .instance:has(.go:focus-visible) .updates {
     visibility: hidden;
   }
 </style>

@@ -1,6 +1,7 @@
 <script lang="ts">
   // The chosen place's or instance's name in big letters and one line about it.
   import Icon from "../../components/Icon.svelte";
+  import { enter } from "../../motion";
   import { formatPlayTime, formatRelative, t } from "../../i18n/index.svelte";
   import { instanceVersionLabel } from "../../api";
   import type { Target } from "./targets";
@@ -30,11 +31,11 @@
 </script>
 
 <!-- A long name gets smaller letters, so that it stays in one line for as long as it can be read. -->
-<div class="fitted" bind:clientWidth={room}>
+<div class="fitted" bind:clientWidth={room} {@attach enter({ of: target?.key, at: 1, x: -22, y: 0 })}>
   <h1 class="big" style:--fill="{fill}px">{name}</h1>
   <span class="ruler" aria-hidden="true"><span bind:clientWidth={wide}>{name}</span></span>
 </div>
-<p>
+<p {@attach enter({ of: target?.key, at: 2, x: -22, y: 0 })}>
   {#if target}<Icon
       name={!target.place ? "navInstances" : target.place.kind === "world" ? "globe" : "monitor"}
       size={17}

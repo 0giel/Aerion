@@ -8,6 +8,7 @@
   import { app } from "../../stores/app.svelte";
   import { places } from "../../stores/places.svelte";
   import { screenshotCardUrl, type Instance } from "../../api";
+  import { enter } from "../../motion";
   import { formatRelative, t } from "../../i18n/index.svelte";
   import type { Tab } from "../instance/InstanceRail.svelte";
 
@@ -32,14 +33,14 @@
     <button class="heading" onclick={() => onopen(tab)}
       >{title}<span class="all">{t("instancePanel.all")}<Icon name="arrowRight" size={13} /></span></button
     >
-    <div class="row">{@render content()}</div>
+    <div class="tiles">{@render content()}</div>
   </section>
 {/snippet}
 
 {#snippet worlds()}
-  {#each found.worlds.slice(0, cards.worlds) as world (world.key)}
+  {#each found.worlds.slice(0, cards.worlds) as world, n (world.key)}
     {@const seen = view(world)}
-    <div class="tile">
+    <div class="tile" {@attach enter({ at: n + 1, y: 14 })}>
       <PictureCard
         {inst}
         picture={seen ?? world.icon}
@@ -54,16 +55,19 @@
 {/snippet}
 
 {#snippet servers()}
-  <ServerRows {inst} rows={found.servers} />
+  <div class="servers" {@attach enter({ at: cards.worlds + 1, y: 14 })}>
+    <ServerRows {inst} rows={found.servers} />
+  </div>
 {/snippet}
 
 {#snippet shots()}
-  {#each found.shots.slice(0, cards.shots) as shot (shot.name)}
+  {#each found.shots.slice(0, cards.shots) as shot, n (shot.name)}
     <button
       class="tile shot"
       title={formatRelative(shot.taken)}
       aria-label={shot.name}
       onclick={() => onopen("screenshots")}
+      {@attach enter({ at: cards.worlds + (found.servers.length ? 1 : 0) + n + 1, y: 14 })}
       ><img src={screenshotCardUrl(inst.id, shot.name)} alt="" loading="lazy" decoding="async" /></button
     >
   {/each}
@@ -77,7 +81,7 @@
 
 <style>
   .parts,
-  .row {
+  .tiles {
     display: grid;
     gap: var(--sp-3);
   }
@@ -90,9 +94,12 @@
     grid-column: span var(--across);
     min-width: 0;
   }
-  .row {
+  .tiles {
     flex: 1;
     grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  }
+  .servers {
+    display: grid;
   }
   .tile {
     aspect-ratio: 1.72;

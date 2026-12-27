@@ -8,7 +8,7 @@
   import { app } from "../stores/app.svelte";
 
   const bg = $derived(themes.active.background);
-  const motion = $derived(themes.active.motion.enabled && !themes.reducedMotion);
+  const motion = $derived(themes.moves);
   // A very big window (1440p and up) where the webview paints on the CPU: moving the whole
   // background, or particles over all of it, repaints millions of pixels a frame, and the
   // launcher stutters (measured on a 3440×1388 window: ~90 ms a frame with either, 24 ms with

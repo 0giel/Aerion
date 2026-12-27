@@ -8,6 +8,7 @@
   import BannerPicker from "../instance/BannerPicker.svelte";
   import InstanceArt from "../instance/InstanceArt.svelte";
   import { instanceVersionLabel, type Instance } from "../../api";
+  import { enter } from "../../motion";
   import { formatPlayTime, formatRelative, t } from "../../i18n/index.svelte";
 
   let {
@@ -37,7 +38,7 @@
 </script>
 
 <div class="cover" bind:clientWidth={width} bind:clientHeight={height} style:--slant-lean="{height * 0.3}px">
-  <InstanceArt {inst} {scale} tinted />
+  <InstanceArt {inst} {scale} tinted entering />
   <Slant />
   <button
     class="icon-btn sm change"
@@ -45,7 +46,7 @@
     aria-label={t("instance.banner.change")}
     onclick={() => (picking = true)}><Icon name="image" size={16} /></button
   >
-  <div class="title">
+  <div class="title" {@attach enter({ of: inst.id, x: -18, y: 0 })}>
     <InstanceIcon name={inst.name} loader={inst.loader} icon={inst.icon} id={inst.id} size={icon} />
     <div class="names">
       <h2>{inst.name}</h2>
@@ -78,6 +79,13 @@
     --glow-x: 80%;
     --island-top: -8%;
     --island-right: 7%;
+  }
+  /* The island floats up a little under the pointer. */
+  .cover :global(.island) {
+    transition: transform calc(var(--dur-slow) * 1.6) var(--ease);
+  }
+  .cover:hover :global(.island) {
+    transform: translateY(-0.6rem);
   }
   .change {
     position: absolute;

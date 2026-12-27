@@ -14,13 +14,15 @@
   let { inst, onmenu }: { inst: Instance; onmenu: (e: MouseEvent, inst: Instance) => void } = $props();
 
   const running = $derived(!!app.running[inst.id]);
-  let found = $state.raw<Lately | null>(null);
+  let read = $state.raw<Lately | null>(null);
+  /** Until the next instance is read there is nothing: not the worlds of the one before. */
+  const found = $derived(read?.id === inst.id ? read : null);
   // Read again for another instance, and when its game ends (a new world may be there).
   $effect(() => {
     void running;
     let stale = false;
     void lately(inst.id).then((l) => {
-      if (!stale) found = l;
+      if (!stale) read = l;
     });
     return () => {
       stale = true;

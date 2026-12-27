@@ -66,9 +66,7 @@
     y: (n * 53 + 7) % 62,
     s: 2 + (n % 3),
   }));
-  const drift = $derived(
-    themes.active.motion.enabled && !themes.reducedMotion && !themes.lite && ambient.active,
-  );
+  const drift = $derived(themes.moves && !themes.lite && ambient.active);
 </script>
 
 <div class="scene" aria-label={account?.username ?? ""} bind:clientWidth={room.w} bind:clientHeight={room.h}>

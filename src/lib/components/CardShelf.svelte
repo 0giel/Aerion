@@ -5,6 +5,7 @@
   import { tick, type Snippet } from "svelte";
   import Icon from "./Icon.svelte";
   import { t } from "../i18n/index.svelte";
+  import { enter } from "../motion";
 
   let {
     items,
@@ -40,10 +41,21 @@
     void [chosen, ...items];
     // The chosen card stays in sight, also after a search or another order.
     void tick().then(() => {
-      row?.querySelector(".chosen")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      reveal(row?.querySelector(".chosen")?.closest("li"));
       look();
     });
   });
+
+  /** Brings a card into sight, clear of the faded ends. Not `scrollIntoView`: that goes by where the
+   *  card is drawn, and a card that is just coming in is drawn beside its place. */
+  function reveal(card: HTMLElement | null | undefined) {
+    if (!row || !card) return;
+    const clear = parseFloat(getComputedStyle(row).scrollPaddingInlineStart) || 0;
+    const most = card.offsetLeft - clear;
+    const least = card.offsetLeft + card.offsetWidth + clear - row.clientWidth;
+    if (row.scrollLeft > most) row.scrollLeft = most;
+    else if (row.scrollLeft < least) row.scrollLeft = least;
+  }
 
   /** Moves by almost a whole view, so the last card seen stays as a hold for the eye. */
   function move(way: 1 | -1) {
@@ -75,8 +87,8 @@
     {onwheel}
     {onkeydown}
   >
-    {#each items as item (keyOf(item))}
-      <li>{@render card(item)}</li>
+    {#each items as item, n (keyOf(item))}
+      <li {@attach enter({ at: n + 1, y: 18 })}>{@render card(item)}</li>
     {/each}
     {#if end}<li>{@render end()}</li>{/if}
   </ul>

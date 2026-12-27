@@ -76,6 +76,7 @@
     background: var(--c-surface);
     --island-top: -18%;
     --island-right: 6%;
+    transition: box-shadow var(--dur) var(--ease);
   }
   .chosen {
     box-shadow: 0 0 0 2px var(--c-accent);
