@@ -19,6 +19,7 @@ use launcher_core::util::hash::sha1_hex;
 use tauri::http::{Request, Response, StatusCode, header};
 use tauri::{AppHandle, Manager, Runtime, UriSchemeContext, UriSchemeResponder};
 
+use crate::pictures::{self, BIGGEST, CARD, Size, THUMB, WINDOW};
 use crate::state::AppState;
 use crate::themes::{content_type, valid_asset};
 
@@ -429,7 +430,7 @@ pub fn local_img<R: Runtime>(
             return responder.respond(empty(StatusCode::BAD_REQUEST));
         };
         if let Some(size) = size {
-            return match sized_copy(state.paths.image_cache_dir(), path, size).await {
+            return match pictures::sized_copy(state.paths.image_cache_dir(), path, size).await {
                 Some(data) => responder.respond(
                     Response::builder()
                         .status(StatusCode::OK)
@@ -458,24 +459,6 @@ pub fn local_img<R: Runtime>(
     });
 }
 
-/// How big a copy of a picture is made, in pixels. Never bigger than the picture itself.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Size {
-    /// Its longest side is at most this.
-    Within(u32),
-    /// It fills a box this wide and high, with nothing to spare on one of the sides.
-    Filling(u32, u32),
-}
-
-/// A screenshot in the gallery.
-const THUMB: Size = Size::Within(480);
-/// A card on the Start and Instances pages, also in a maximized window on a big screen.
-const CARD: Size = Size::Within(720);
-/// A window nobody told the size of.
-const WINDOW: Size = Size::Filling(1920, 1080);
-/// The biggest window a picture is made for: 4K takes 33 MB decoded.
-const BIGGEST: (u32, u32) = (3840, 2160);
-
 /// The copy an address asks for: `?thumb=1` is the small one of a screenshot or a view,
 /// `?fill=<width>x<height>` a view for a window of that size. None: the file as it is.
 fn copy_size(img: &LocalImg, query: &str) -> Option<Size> {
@@ -498,81 +481,6 @@ fn copy_size(img: &LocalImg, query: &str) -> Option<Size> {
         ),
         _ => None,
     }
-}
-
-/// A picture's JPEG copy of this size, from the image cache or made now (keyed by the file's
-/// path, time and size, so a changed file gets a new one; the cache trimming removes old ones).
-async fn sized_copy(
-    cache_dir: std::path::PathBuf,
-    path: std::path::PathBuf,
-    size: Size,
-) -> Option<Vec<u8>> {
-    let meta = tokio::fs::metadata(&path).await.ok()?;
-    let stamp = meta
-        .modified()
-        .ok()?
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?
-        .as_millis();
-    let label = match size {
-        Size::Within(side) => side.to_string(),
-        Size::Filling(w, h) => format!("{w}x{h}"),
-    };
-    let key = format!(
-        "shot-{label}-{}",
-        sha1_hex(format!("{}|{stamp}|{}", path.display(), meta.len()).as_bytes())
-    );
-    let cached = cache_dir.join(&key);
-    if let Ok(data) = tokio::fs::read(&cached).await {
-        return Some(data);
-    }
-    let data = tokio::fs::read(&path).await.ok()?;
-    let copy = tokio::task::spawn_blocking(move || jpeg_of(data, size))
-        .await
-        .ok()??;
-    let _ = tokio::fs::create_dir_all(&cache_dir).await;
-    let _ = tokio::fs::write(&cached, &copy).await;
-    Some(copy)
-}
-
-/// The picture as a JPEG of this size. A JPEG that is small enough stays as it is: saving it
-/// again would only blur it.
-fn jpeg_of(bytes: Vec<u8>, size: Size) -> Option<Vec<u8>> {
-    let mut reader = image::ImageReader::new(std::io::Cursor::new(&bytes))
-        .with_guessed_format()
-        .ok()?;
-    let mut limits = image::Limits::default();
-    limits.max_image_width = Some(16384);
-    limits.max_image_height = Some(16384);
-    limits.max_alloc = Some(512 * 1024 * 1024);
-    reader.limits(limits);
-    let is_jpeg = reader.format() == Some(image::ImageFormat::Jpeg);
-    let full = reader.decode().ok()?;
-    let (w, h) = (f64::from(full.width()), f64::from(full.height()));
-    let scale = match size {
-        Size::Within(side) => f64::from(side) / w.max(h),
-        Size::Filling(to_w, to_h) => (f64::from(to_w) / w).max(f64::from(to_h) / h),
-    };
-    if scale >= 1.0 && is_jpeg {
-        return Some(bytes);
-    }
-    let copy = if scale < 1.0 {
-        let scaled = |side: f64| ((side * scale).round() as u32).max(1);
-        // Every pixel counts in: skipping some makes leaves and edges jagged.
-        full.resize_exact(scaled(w), scaled(h), image::imageops::FilterType::Triangle)
-    } else {
-        full
-    }
-    .into_rgb8();
-    let quality = match size {
-        Size::Within(_) => 82,
-        Size::Filling(..) => 90,
-    };
-    let mut out = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality)
-        .encode_image(&copy)
-        .ok()?;
-    Some(out)
 }
 
 pub(crate) fn percent_decode(s: &str) -> String {
@@ -744,36 +652,6 @@ mod tests {
         assert_eq!(copy_size(&shot, "thumb=1"), Some(THUMB));
         assert_eq!(copy_size(&shot, ""), None);
         assert_eq!(copy_size(&LocalImg::Skin("a".into()), "thumb=1"), None);
-    }
-
-    #[test]
-    fn a_picture_fills_the_window_and_is_never_blown_up() {
-        let encoded = |format| {
-            let mut out = std::io::Cursor::new(Vec::new());
-            image::DynamicImage::new_rgb8(3440, 1440)
-                .write_to(&mut out, format)
-                .unwrap();
-            out.into_inner()
-        };
-        let size_of = |bytes: &[u8]| {
-            let img = image::load_from_memory(bytes).unwrap();
-            (img.width(), img.height())
-        };
-        let jpeg = encoded(image::ImageFormat::Jpeg);
-        // A window less wide than the picture: its height decides.
-        let copy = jpeg_of(jpeg.clone(), Size::Filling(1600, 960)).unwrap();
-        assert_eq!(size_of(&copy), (2293, 960));
-        let copy = jpeg_of(jpeg.clone(), CARD).unwrap();
-        assert_eq!(size_of(&copy), (720, 301));
-        // Big enough already: the same file, not saved again.
-        assert_eq!(
-            jpeg_of(jpeg.clone(), Size::Filling(3840, 1440)).unwrap(),
-            jpeg
-        );
-        // A PNG becomes a JPEG of its own size.
-        let copy = jpeg_of(encoded(image::ImageFormat::Png), Size::Filling(3840, 2160)).unwrap();
-        assert_eq!(size_of(&copy), (3440, 1440));
-        assert_eq!(sniff_image(&copy), Some("image/jpeg"));
     }
 
     #[test]

@@ -44,7 +44,8 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `src/tasks.rs` | Background tasks and their progress |
 | `src/quit.rs` | Closing the launcher: asks while something runs, puts a downloaded update in place |
 | `src/games.rs` | Running games: supervision, logs, crash analysis |
-| `src/protocols.rs` | `img://` image proxy, `localimg://` (pictures of instances, worlds and servers, also made smaller) and `themeasset://` |
+| `src/protocols.rs` | `img://` image proxy, `localimg://` (pictures of instances, worlds and servers) and `themeasset://` |
+| `src/pictures.rs`, `src/panorama.rs` | Copies of those pictures at the size the page shows, kept in the image cache; a wide view made of three sides of a panorama |
 | `src/themes.rs` | User theme files and their watcher |
 | `src/content_watch.rs` | Background mod update checks |
 | `src/platform.rs` | Per-system workarounds |

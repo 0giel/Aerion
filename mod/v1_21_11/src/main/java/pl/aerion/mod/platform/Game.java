@@ -137,6 +137,24 @@ public final class Game {
 	/** A picture of the game's frame, ARGB row by row. */
 	public record Frame(int width, int height, int[] argb) {}
 
+	/** Draws the world once at this size, off the screen, the way the game draws its panorama. */
+	public static void drawWorld(int width, int height) {
+		Minecraft mc = Minecraft.getInstance();
+		com.mojang.blaze3d.platform.Window window = mc.getWindow();
+		int w = window.getWidth(), h = window.getHeight();
+		try {
+			window.setWidth(width);
+			window.setHeight(height);
+			mainTarget().resize(width, height);
+			mc.gameRenderer.updateCamera(net.minecraft.client.DeltaTracker.ONE);
+			mc.gameRenderer.renderLevel(net.minecraft.client.DeltaTracker.ONE);
+		} finally {
+			window.setWidth(w);
+			window.setHeight(h);
+			mainTarget().resize(w, h);
+		}
+	}
+
 	/** Reads the frame as it is now; `done` gets it a moment later (on the render thread). */
 	public static void grabFrame(java.util.function.Consumer<Frame> done) {
 		net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();

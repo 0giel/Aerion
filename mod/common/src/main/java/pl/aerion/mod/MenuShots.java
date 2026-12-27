@@ -84,6 +84,7 @@ public final class MenuShots {
 	static void tick(Minecraft mc) {
 		MenuPanorama.tick(mc);
 		finishPanorama();
+		if (larger) drawLarger(mc);
 		if (mc.level == null || mc.player == null) {
 			asked = 0;
 			nextAuto = 0;
@@ -124,13 +125,50 @@ public final class MenuShots {
 
 	/** Who wants the next clean frame, also one behind an open screen (see {@link #next}). */
 	private static java.util.function.Consumer<Game.Frame> wanted;
+	/** The picture asked for is drawn on its own in the next tick, bigger than the window. */
+	private static boolean larger;
+	/** A window whose longest side is under this gives a picture too small for the launcher's Start page. */
+	private static final int SMALL = 1920;
+	/** The longest side of a picture drawn on its own. */
+	private static final int LARGE = 2560;
 
-	/** Hands over the next frame of the world alone, drawn without the HUD and the hand. */
+	/**
+	 * Hands over a picture of the world alone, without the HUD and the hand: the next frame, or in a small window one
+	 * drawn bigger, off the screen. With a shader pack always the next frame: another size would make it start anew.
+	 */
 	public static void next(java.util.function.Consumer<Game.Frame> then) {
-		if (framing || turning) return;
+		if (framing || turning || larger) return;
+		Minecraft mc = Minecraft.getInstance();
 		wanted = then;
+		if (longestSide(mc) < SMALL && !ShaderPacks.inUse()) {
+			larger = true;
+			return;
+		}
 		framing = true;
-		Minecraft.getInstance().gameRenderer.setRenderBlockOutline(false);
+		mc.gameRenderer.setRenderBlockOutline(false);
+	}
+
+	private static int longestSide(Minecraft mc) {
+		return Math.max(mc.getWindow().getWidth(), mc.getWindow().getHeight());
+	}
+
+	private static void drawLarger(Minecraft mc) {
+		larger = false;
+		if (mc.level == null || mc.player == null || longestSide(mc) == 0) {
+			wanted = null;
+			return;
+		}
+		double k = (double) LARGE / longestSide(mc);
+		framing = true;
+		mc.gameRenderer.setRenderBlockOutline(false);
+		try {
+			// It ends in afterLevel(), like any other frame.
+			Game.drawWorld((int) Math.round(mc.getWindow().getWidth() * k), (int) Math.round(mc.getWindow().getHeight() * k));
+		} catch (RuntimeException e) {
+			AerionClient.warnOnce("menu-shot-large", e);
+		} finally {
+			if (framing) done(mc);
+		}
 	}
 
 	/** Right after the world is drawn, before the HUD. */

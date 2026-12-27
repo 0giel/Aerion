@@ -87,11 +87,12 @@
   .panel {
     --a: -100%;
     --b: 0%;
-    /* Thin enough to see the world through it; small text on it has a glow (ViewStart). */
+    /* Dark where the small text stands, and thinner towards the cut: the world shows through. */
     background: linear-gradient(
       90deg,
-      color-mix(in srgb, var(--c-bg) 60%, transparent),
-      color-mix(in srgb, color-mix(in srgb, var(--c-accent) 16%, var(--c-bg)) 38%, transparent) 61%
+      color-mix(in srgb, var(--c-bg) 78%, transparent),
+      color-mix(in srgb, var(--c-bg) 58%, transparent) 34%,
+      color-mix(in srgb, color-mix(in srgb, var(--c-accent) 16%, var(--c-bg)) 25%, transparent) 61%
     );
   }
   .stripe {

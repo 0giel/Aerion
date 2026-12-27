@@ -9,6 +9,8 @@ mod game_mods;
 mod game_skins;
 mod games;
 mod media_server;
+mod panorama;
+mod pictures;
 pub mod platform;
 mod presence;
 mod protocols;

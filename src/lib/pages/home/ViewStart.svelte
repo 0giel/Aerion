@@ -94,13 +94,15 @@
     padding-bottom: var(--sp-4);
     container-type: inline-size;
   }
-  /* The panel under the text is see-through: a glow of the theme's background keeps small letters
-     readable on anything. */
+  /* The panel under the text is see-through: a soft shadow in the theme's background colour keeps
+     the letters readable on anything. */
   .pictured .hero :global(p) {
     text-shadow:
-      0 0 0.25rem var(--c-bg),
-      0 0 0.6rem var(--c-bg),
-      0 0 1.2rem var(--c-bg);
+      0 1px 2px color-mix(in srgb, var(--c-bg) 80%, transparent),
+      0 0 0.9rem color-mix(in srgb, var(--c-bg) 70%, transparent);
+  }
+  .pictured .hero :global(h1) {
+    text-shadow: 0 0.03em 0.3em color-mix(in srgb, var(--c-bg) 50%, transparent);
   }
   /* The panel is cut off at a slant: a long name gets smaller letters in time. */
   .pictured .hero {
