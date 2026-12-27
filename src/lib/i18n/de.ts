@@ -660,8 +660,6 @@ const de: Dict = {
     cfNoKey:
       "Trage deinen CurseForge-API-Schlüssel unter Einstellungen → Mods ein, um CurseForge zu durchsuchen.",
     openSettings: "Einstellungen öffnen",
-    moreCategories: "Mehr Kategorien",
-    lessCategories: "Weniger",
     kinds: {
       mod: "Mods",
       modpack: "Modpacks",
@@ -675,6 +673,13 @@ const de: Dict = {
     sortDownloads: "Downloads",
     sortUpdated: "Zuletzt aktualisiert",
     sortNewest: "Neueste",
+    categories: "Kategorien",
+    filters: "Filter",
+    fits: "Passend zu {version} · {loader}",
+    results: {
+      one: "{n} Ergebnis",
+      other: "{n} Ergebnisse",
+    },
     noResults: "Nichts gefunden",
     downloads: "{n} Downloads",
     byAuthor: "von {author}",

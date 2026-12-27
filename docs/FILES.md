@@ -79,7 +79,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/instances/InstanceTools.svelte`, `InstanceCovers.svelte`, `Cover.svelte`, `covers.ts` | Search, order, grid and groups beside the title; the shelf of covers; one cover; their size and what is written on them |
 | `lib/pages/instances/InstanceDetails.svelte`, `InstanceActions.svelte` | The chosen instance under the covers: name, numbers; its buttons |
 | `lib/pages/instances/LatelyPlaces.svelte`, `lately.ts` | Its last worlds and servers, started with a click; what is read about it |
-| `lib/pages/Mods.svelte`, `lib/pages/mods/` | The Mods page: `ModFilters`, `ModTiles`, `ModPreview`; what is looked for in `catalog.svelte.ts`, installing in `installs.svelte.ts`, descriptions already fetched in `details.ts`; `ProjectView` is everything about one project, over the page |
+| `lib/pages/Mods.svelte`, `lib/pages/mods/` | The Mods page: `ModFilters`, `ModSearch`, `ModRows`, `ModPreview`; what is looked for in `catalog.svelte.ts`, installing in `installs.svelte.ts`, descriptions already fetched in `details.ts`; `ProjectView` is everything about one project, over the page |
 | `lib/pages/Friends.svelte`, `lib/pages/friends/` | The Friends page: `FriendStage` with one `Standing` per person (who and where: `stage.ts`), `FriendTiles`, `JoinNow`, `FriendActions`, `ChatTalk`; what is said about a person in `about.ts`, the list on this computer in `local.ts`, the chat's side in `ties.ts` |
 | `lib/components/Figure.svelte` | A player like on a game's cover, on Start and on the Friends page's stage |
 | `lib/drift.ts` | A background that drifts against the mouse (`drift`) |
