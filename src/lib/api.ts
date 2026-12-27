@@ -154,11 +154,13 @@ export function worldIconUrl(id: string, folder: string): string {
   return `${LOCAL_IMG}instance/${encodeURIComponent(id)}/world/${encodeURIComponent(folder)}`;
 }
 
-/** A picture for the Start page; `small` for a card. Its time is in the address, because the game
- *  puts new pictures under the same name. */
-export function viewUrl(id: string, view: B.View, small = false): string {
+/** A picture of a place or an instance: small for a card, or big enough to fill a box
+ *  ("<width>x<height>"). Its time is in the address, because the game puts new pictures under the
+ *  same name. */
+export function viewUrl(id: string, view: B.View, size: "card" | { fill: string | undefined }): string {
   const at = `${LOCAL_IMG}instance/${encodeURIComponent(id)}/view/${encodeURIComponent(view.name)}`;
-  return `${at}?${small ? "thumb=1&" : ""}v=${view.made}`;
+  const copy = size === "card" ? "thumb=1&" : size.fill ? `fill=${size.fill}&` : "";
+  return `${at}?${copy}v=${view.made}`;
 }
 
 /** A skin from the launcher's skin library. */

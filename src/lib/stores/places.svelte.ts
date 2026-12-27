@@ -6,6 +6,7 @@ import { bannerUrl, commands, viewUrl, type Instance } from "../api";
 import type { Place, RecentPlaces } from "../bindings";
 import { pictureOf } from "../places";
 import { app } from "./app.svelte";
+import { windowFill } from "./windowFill.svelte";
 
 class Places {
   private found = $state.raw<RecentPlaces>({ places: [], views: {} });
@@ -31,7 +32,8 @@ class Places {
   picture(inst: Instance, place: Place | null, small = false): string | undefined {
     const found = pictureOf(inst, place, this.found);
     if (!found) return undefined;
-    return "view" in found ? viewUrl(inst.id, found.view, small) : bannerUrl(inst.id, found.banner);
+    if ("banner" in found) return bannerUrl(inst.id, found.banner);
+    return viewUrl(inst.id, found.view, small ? "card" : { fill: windowFill.size });
   }
 }
 

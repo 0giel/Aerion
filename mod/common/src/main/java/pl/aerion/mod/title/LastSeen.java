@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.world.level.storage.LevelResource;
@@ -25,8 +24,10 @@ import pl.aerion.mod.platform.Game;
 public final class LastSeen {
 	private LastSeen() {}
 
-	/** The longest side in pixels: sharp enough over a whole window, about 300 KB. */
-	private static final int SIDE = 1600;
+	/** The longest side in pixels: as big as the game on screens up to 4K, so it is sharp over a whole window (about 1 MB). */
+	private static final int SIDE = 3840;
+	/** Java's own 0.75 smears leaves and grass. */
+	private static final float QUALITY = 0.9f;
 	private static final int KEEP = 30;
 	private static final long AGAIN_MS = 60_000;
 	/** Mean brightness, of 255, under which a picture is not kept. */
@@ -87,7 +88,7 @@ public final class LastSeen {
 				full.setRGB(0, 0, f.width(), f.height(), f.argb(), 0, f.width());
 				Files.createDirectories(file.getParent());
 				Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-				ImageIO.write(Shrink.within(full, SIDE), "jpg", tmp.toFile());
+				Jpeg.write(Shrink.within(full, SIDE), QUALITY, tmp);
 				Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 				prune(file.getParent());
 			} catch (Exception e) {

@@ -72,6 +72,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/stores/people.svelte.ts` | Friends as every page shows them: the local list merged with the chat's, faces, who hosts right now |
 | `lib/pages/home/start.svelte.ts`, `targets.ts` | What Start can start (places, instances), what is chosen and its picture |
 | `lib/stores/places.svelte.ts`, `lib/places.ts` | The places played last, kept for every page that shows them; which picture an instance or a place gets |
+| `lib/stores/windowFill.svelte.ts` | How big a picture that fills the window has to be, for the copy the launcher makes of it |
 | `lib/components/PictureCard.svelte`, `CardShelf.svelte`, `FadePicture.svelte` | The picture card with Play on it; a row of cards that goes on past its edge (wheel, arrows); a picture that fades over to the next one |
 | `lib/pages/Instances.svelte` | The Instances page: what is chosen; its parts are in `instances/` |
 | `lib/pages/instances/InstanceHero.svelte`, `InstanceShelf.svelte`, `InstanceTools.svelte` | The big card of the chosen instance, the row of the others, search and order between them |
@@ -103,7 +104,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `common/.../title/TitleMenu.java` | Title screen layouts: finds the game's buttons, moves them, adds what was played last |
 | `common/.../title/CardsLayout.java`, `CenterLayout.java` | The two layouts: where everything stands |
 | `common/.../title/TitleParts.java` | How the cards, "Continue" and the buttons with icons are drawn |
-| `common/.../title/LastSeen.java`, `CardPictures.java` | Pictures of worlds and servers taken at the pause menu, and made into cards; `Shrink.java` makes big pictures small |
+| `common/.../title/LastSeen.java`, `CardPictures.java` | Pictures of worlds and servers taken at the pause menu, and made into cards; `Shrink.java` makes big pictures small, `Jpeg.java` saves them |
 | `common/.../title/RecentPlay.java` | Worlds and servers played last, and going back to one |
 | `common/.../title/TitleHead.java` | Where the logo and splash go when not in the middle |
 | `common/.../hud/MenuColors.java` | The Aerion menu's colours in the picked look, also for what is drawn outside the menu |

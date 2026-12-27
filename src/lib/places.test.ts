@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Instance } from "./api";
 import type { Place, View } from "./bindings";
-import { pictureOf } from "./places";
+import { fillSize, pictureOf } from "./places";
 
 const instance = (id: string, banner: string | null = null) => ({ id, banner }) as Instance;
 const view = (name: string): View => ({ name, made: 1 });
@@ -32,5 +32,16 @@ describe("the picture of a place or an instance", () => {
     expect(pictureOf(instance("A"), null, found)).toEqual({ view: seen });
     expect(pictureOf(instance("B"), null, found)).toEqual({ view: shot });
     expect(pictureOf(instance("C"), null, found)).toBeNull();
+  });
+});
+
+describe("the size of a picture that fills the window", () => {
+  it("covers the window, in steps", () => {
+    expect(fillSize(1540, 693)).toBe("1600x960");
+    expect(fillSize(1600, 960)).toBe("1600x960");
+    expect(fillSize(3440, 1352)).toBe("3520x1600");
+  });
+  it("is never nothing (a minimized window)", () => {
+    expect(fillSize(0, 0)).toBe("320x320");
   });
 });
