@@ -1,6 +1,6 @@
 <script lang="ts">
   // One instance as the cover of a game: how its last world looked, the game's version in big
-  // letters, and below what tells it apart from the others.
+  // letters, and below what tells it apart from the others. A click chooses it, another one opens it.
   import Icon from "../../components/Icon.svelte";
   import InstanceIcon from "../../components/InstanceIcon.svelte";
   import { coverTitle } from "./covers";
@@ -41,10 +41,9 @@
 <div class="game-cover" class:chosen class:small style:--h={instanceHue(inst.id)}>
   <button
     class="pick"
-    title={inst.name}
+    title={chosen ? `${t("common.open")} · ${inst.name}` : inst.name}
     aria-pressed={chosen}
-    onclick={onpick}
-    ondblclick={onopen}
+    onclick={chosen ? onopen : onpick}
     oncontextmenu={onmenu}
   >
     {#if picture && picture !== broken}
@@ -75,8 +74,10 @@
       </span>
     </span>
   </button>
+  <!-- Says what a click on the chosen one does. -->
+  {#if chosen}<span class="go" aria-hidden="true"><Icon name="arrowRight" size={17} /></span>{/if}
   <button
-    class="go"
+    class="go start"
     disabled={app.isBusy(inst.id) && !running}
     title={play}
     aria-label={play}
@@ -200,7 +201,7 @@
   .small .line {
     font-size: 0.8rem;
   }
-  /* Under the mouse: the chosen one has its big Play below. */
+  /* Play under the mouse; the chosen one has its big Play below and opens. */
   .go {
     position: absolute;
     top: 0.6rem;
@@ -217,7 +218,14 @@
     cursor: pointer;
     transition: opacity var(--dur) var(--ease);
   }
-  .game-cover:not(.chosen):hover .go,
+  span.go {
+    opacity: 1;
+    pointer-events: none;
+  }
+  .chosen .start {
+    display: none;
+  }
+  .game-cover:hover .start,
   .go:focus-visible {
     opacity: 1;
   }

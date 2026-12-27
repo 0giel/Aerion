@@ -1,5 +1,6 @@
 <script lang="ts">
-  // What can be done with the chosen instance: one big Play and the smaller buttons beside it.
+  // What can be done with the chosen instance: the small buttons, and at the end Open and one
+  // big Play, always in the same place.
   import Icon from "../../components/Icon.svelte";
   import PlayButton from "../../components/PlayButton.svelte";
   import { app } from "../../stores/app.svelte";
@@ -26,15 +27,6 @@
 </script>
 
 <div class="actions">
-  <PlayButton id={inst.id} />
-  <button class="btn beside" onclick={() => onopen()}
-    >{t("common.open")}<Icon name="arrowRight" size={16} /></button
-  >
-  {#if updates}
-    <button class="btn beside updates" onclick={() => onopen("content")}
-      ><Icon name="arrowUp" size={16} />{t("instances.modUpdates", { n: updates })}</button
-    >
-  {/if}
   <button
     class="icon-btn"
     class:on={inst.favorite}
@@ -56,6 +48,15 @@
     aria-label={t("common.more")}
     onclick={(e) => onmenu(e, inst)}><Icon name="more" size={18} /></button
   >
+  {#if updates}
+    <button class="btn beside updates" onclick={() => onopen("content")}
+      ><Icon name="arrowUp" size={16} />{t("instances.modUpdates", { n: updates })}</button
+    >
+  {/if}
+  <button class="btn beside open" onclick={() => onopen()}
+    >{t("common.open")}<Icon name="arrowRight" size={16} /></button
+  >
+  <PlayButton id={inst.id} />
 </div>
 
 <style>
@@ -77,6 +78,13 @@
   }
   .updates > :global(.icon) {
     color: var(--c-success);
+  }
+  /* The second thing most wanted here: as tall as Play and easy to see. */
+  .open {
+    padding-inline: 1.5rem;
+    background: color-mix(in srgb, var(--c-accent) 22%, var(--c-surface)) !important;
+    color: var(--c-text);
+    font-weight: 650;
   }
   .icon-btn.on {
     color: var(--c-warning);

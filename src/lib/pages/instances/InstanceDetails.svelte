@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The chosen instance under the covers: its name, a few numbers and the buttons, and beside them
-  // its last worlds and servers, into which the game can be started at once.
+  // The chosen instance on a bar under the covers: its name and a few numbers, its last worlds and
+  // servers (the game can be started right into them), and the buttons. The name opens it too.
   import InstanceActions from "./InstanceActions.svelte";
   import LatelyPlaces from "./LatelyPlaces.svelte";
   import { lately, type Lately } from "./lately";
@@ -43,62 +43,81 @@
   const open = (tab?: Tab) => router.go("instance", { id: inst.id, ...(tab ? { tab } : {}) });
 </script>
 
-<section class="details" aria-label={inst.name}>
-  <div class="who" {@attach enter({ of: inst.id, x: -18, y: 0 })}>
+<section class="details sheet" aria-label={inst.name}>
+  <button
+    class="who"
+    title={t("common.open")}
+    onclick={() => open()}
+    {@attach enter({ of: inst.id, x: -18, y: 0 })}
+  >
     <h2 class="truncate">{inst.name}</h2>
-    <p class="truncate">{about}</p>
-  </div>
-  <div class="do"><InstanceActions {inst} {onmenu} onopen={open} /></div>
+    <span class="about truncate">{about}</span>
+  </button>
   <div class="where">
     {#if found}<LatelyPlaces {inst} {found} onopen={open} />{/if}
   </div>
+  <InstanceActions {inst} {onmenu} onopen={open} />
 </section>
 
 <style>
   .details {
-    container-type: inline-size;
+    --tile-h: 6.4rem;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    grid-template-areas: "who where" "do where";
+    grid-template-columns: minmax(auto, max-content) minmax(0, 1fr) auto;
     flex: none;
     align-items: center;
-    gap: var(--sp-3) var(--sp-6);
-    padding: var(--sp-4) 3px var(--sp-5);
+    gap: var(--sp-3) var(--sp-5);
+    margin: var(--sp-3) 3px var(--sp-4);
+    padding: var(--sp-3) var(--sp-4);
   }
   .who {
-    grid-area: who;
-    min-width: 0;
-  }
-  .do {
-    grid-area: do;
-  }
-  /* As tall with one world as with four, so that the covers don't change their size. */
-  .where {
-    grid-area: where;
-    min-height: 7.6rem;
     display: grid;
-    align-content: center;
+    min-width: 0;
+    max-width: 32rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-text);
+    text-align: left;
+    cursor: pointer;
   }
   h2 {
     font-family: var(--font-display);
-    font-size: clamp(1.8rem, 5.6vh, 4.6rem);
+    font-size: clamp(1.6rem, 4.8vh, 3.8rem);
     font-weight: 800;
     letter-spacing: -0.03em;
-    line-height: 1.15;
+    line-height: 1.2;
+    transition: color var(--dur) var(--ease);
   }
-  p {
-    margin: 0.2rem 0 0;
-    font-size: max(0.95rem, calc(var(--xl) * 0.8));
+  .who:hover h2 {
+    color: var(--c-accent);
   }
-  /* Narrow or low: the places in one line under the rest. */
-  @media (max-width: 1240px), (max-height: 760px) {
+  .about {
+    font-size: max(0.9rem, calc(var(--xl) * 0.74));
+    color: var(--c-text-muted);
+  }
+  /* As tall without a world as with four, so that the covers don't change their size. */
+  .where {
+    display: grid;
+    align-content: center;
+    min-width: 0;
+    min-height: var(--tile-h);
+  }
+  /* Narrow: the places in a line of their own under the rest. */
+  @media (max-width: 1500px) {
     .details {
+      --tile-h: 4.4rem;
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: "who do" "where where";
-      padding: var(--sp-3) 3px var(--sp-4);
     }
     .where {
-      min-height: 3.5rem;
+      grid-area: 2 / 1 / auto / span 2;
+    }
+  }
+  @media (max-height: 680px) {
+    .details {
+      --tile-h: 3.4rem;
+      margin-block: var(--sp-2);
+      padding-block: var(--sp-2);
     }
   }
 </style>

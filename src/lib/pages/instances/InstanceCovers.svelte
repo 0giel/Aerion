@@ -1,6 +1,6 @@
 <script lang="ts">
   // The instances like boxes of games on a shelf: one row that goes on past its edge, or, when
-  // there are many, smaller ones in rows. A click chooses, a double click opens.
+  // there are many, smaller ones in rows. A click chooses, a click on the chosen one opens it.
   import CardShelf from "../../components/CardShelf.svelte";
   import Cover from "./Cover.svelte";
   import { coverSize } from "./covers";
