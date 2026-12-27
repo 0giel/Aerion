@@ -46,8 +46,9 @@
   .big {
     margin: 0;
     font-family: var(--font-display);
-    /* A letter is about 0.72 of its height wide; the box is a container (`100cqw`). */
-    font-size: clamp(2rem, calc(138cqw / var(--letters)), min(5.4rem, 13vh));
+    /* A letter is about 0.72 of its height wide; the box is a container (`100cqw`). `--biggest`
+       comes from pages that want it bigger or smaller. */
+    font-size: clamp(2rem, calc(128cqw / var(--letters)), var(--biggest, min(5.4rem, 13vh)));
     font-weight: 800;
     letter-spacing: -0.035em;
     line-height: 1.05;

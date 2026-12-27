@@ -1,7 +1,6 @@
 <script lang="ts">
-  // All instances as a row of picture cards under the chosen one. The wheel, the arrows and the
-  // arrow keys move along it; "All" lays them out in rows instead.
-  import { tick } from "svelte";
+  // All instances as a row of picture cards under the chosen one; "All" lays them out in rows.
+  import CardShelf from "../../components/CardShelf.svelte";
   import Icon from "../../components/Icon.svelte";
   import InstanceIcon from "../../components/InstanceIcon.svelte";
   import PictureCard from "../../components/PictureCard.svelte";
@@ -29,8 +28,7 @@
     onmenu: (e: MouseEvent, inst: Instance) => void;
   } = $props();
 
-  let row = $state<HTMLElement>();
-  let width = $state(0);
+  let row = $state<CardShelf<Instance>>();
 
   /** What tells instances of the same name apart: where the player was last in each. */
   function about(inst: Instance): string {
@@ -40,54 +38,22 @@
     return inst.lastPlayed ? `${inst.gameVersion} · ${formatRelative(inst.lastPlayed)}` : inst.gameVersion;
   }
 
-  function look() {
-    if (!row) return;
-    const end = row.scrollWidth - row.clientWidth;
-    moves = { back: row.scrollLeft > 4, on: row.scrollLeft < end - 4 };
-  }
-  $effect(() => {
-    void [width, spread];
-    void [chosen, ...list];
-    // The chosen card stays in sight, also after a search or another order.
-    void tick().then(() => {
-      row?.querySelector(".chosen")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-      look();
-    });
-  });
-
-  /** Moves by almost a whole view, so the last card seen stays as a hold for the eye. */
-  export function move(way: 1 | -1) {
-    row?.scrollBy({ left: way * row.clientWidth * 0.8, behavior: "smooth" });
-  }
-  function onwheel(e: WheelEvent) {
-    if (!row || spread || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    row.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * 40;
-  }
-  async function onkeydown(e: KeyboardEvent) {
-    const way = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    const next = way && list[list.findIndex((i) => i.id === chosen) + way];
-    if (!next) return;
-    e.preventDefault();
-    onchoose(next.id);
-    await tick();
-    row?.querySelector<HTMLElement>(".chosen .pick")?.focus({ preventScroll: true });
-  }
+  /** Moves the row by almost a whole view. */
+  export const move = (way: 1 | -1) => row?.move(way);
 </script>
 
 {#if list.length}
-  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <ul
-    class:spread
-    class:back={moves.back && !spread}
-    class:on={moves.on && !spread}
-    bind:this={row}
-    bind:clientWidth={width}
-    onscroll={look}
-    {onwheel}
-    {onkeydown}
-  >
-    {#each list as inst (inst.id)}
-      <li>
+  <div class="cards">
+    <CardShelf
+      bind:this={row}
+      bind:moves
+      items={list}
+      keyOf={(inst) => inst.id}
+      {chosen}
+      {spread}
+      onchoose={(inst) => onchoose(inst.id)}
+    >
+      {#snippet card(inst)}
         <PictureCard
           {inst}
           picture={places.picture(inst, null, true)}
@@ -119,52 +85,23 @@
             </span>
           {/snippet}
         </PictureCard>
-      </li>
-    {/each}
-  </ul>
+      {/snippet}
+    </CardShelf>
+  </div>
 {:else}
   <p class="none">{t("instances.noResults")}</p>
 {/if}
 
 <style>
-  ul,
-  .none {
-    margin: 0;
-    /* Room for the chosen card's frame, which the row would cut off. */
-    padding: 3px;
-  }
-  ul {
+  .cards {
+    min-width: 0;
+    --card-w: 12.5rem;
     --card-h: clamp(5rem, 14vh, 8rem);
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 12.5rem;
-    grid-template-rows: var(--card-h);
-    gap: 0.75rem;
-    overflow: auto hidden;
-    /* Clear of the faded ends. */
-    scroll-padding-inline: 4rem;
-    list-style: none;
-    scrollbar-width: none;
-  }
-  /* The row fades out where it goes on. */
-  .back {
-    mask-image: linear-gradient(90deg, transparent, #000 4rem);
-  }
-  .on {
-    mask-image: linear-gradient(270deg, transparent, #000 4rem);
-  }
-  .back.on {
-    mask-image: linear-gradient(90deg, transparent, #000 4rem calc(100% - 4rem), transparent);
-  }
-  .spread {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
-    grid-template-rows: none;
-    grid-auto-rows: var(--card-h);
-    overflow: visible;
   }
   .none {
     min-height: clamp(5rem, 14vh, 8rem);
+    margin: 0;
+    padding: 3px;
     color: var(--c-text-muted);
   }
   .marks {

@@ -1,23 +1,27 @@
 <script lang="ts">
-  // The player's own figure without an island, standing on the bottom edge of the box it is put
-  // in and as tall as the box allows.
+  // The player like on a game's cover: big, in front of the picture, cut off at the knees by the
+  // window's edge. It fills the height of the box it is put in, which reaches that edge.
   import SkinViewer from "../../components/SkinViewer.svelte";
   import { DEFAULT_SKIN } from "../../api";
   import { app } from "../../stores/app.svelte";
 
   const account = $derived(app.selectedAccount);
   const PITCH = -8;
-  /** The model's drawing is 22 × 36 units; its feet are this much above the lower edge. */
-  const [WIDE, TALL, UNDER_FEET] = [22, 36, 1.9];
+  /** The model's drawing in units: its height, and the width the body and arms take of it. */
+  const [TALL, WIDE] = [36, 18];
+  /** The share of the figure that is seen. */
+  const SHOW = 0.74;
+  /** No bigger than this many pixels a unit: each redraw of the figure costs by its size. */
+  const BIGGEST = 30;
   let room = $state({ w: 0, h: 0 });
   const scale = $derived(
-    Math.floor(Math.max(4, Math.min(16, room.h / (TALL - UNDER_FEET), room.w / WIDE)) * 4) / 4,
+    Math.floor(Math.max(4, Math.min(BIGGEST, room.h / (TALL * SHOW), room.w / WIDE)) * 4) / 4,
   );
 </script>
 
 <div class="stand" bind:clientWidth={room.w} bind:clientHeight={room.h}>
   {#if room.h}
-    <div class="figure" style:bottom="{-UNDER_FEET * scale}px">
+    <div class="figure">
       <SkinViewer
         skinUrl={account?.skinUrl ?? DEFAULT_SKIN}
         capeUrl={account?.capeUrl}
@@ -26,6 +30,7 @@
         {scale}
         pitch={PITCH}
         ground={false}
+        show={SHOW}
       />
     </div>
   {/if}
@@ -38,6 +43,7 @@
   }
   .figure {
     position: absolute;
+    bottom: 0;
     left: 50%;
     transform: translateX(-50%);
   }

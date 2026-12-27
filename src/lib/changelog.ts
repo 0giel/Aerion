@@ -14,6 +14,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     notes: {
       pl: [
         "Nowa strona Start: zdjęcie z Twojego ostatniego świata na całe okno, a „Graj dalej” wchodzi od razu na ten świat lub serwer.",
+        "Na stronie Start Twoja postać stoi duża na pierwszym planie, jak na okładce gry. Ukryjesz ją albo przestawisz na lewo suwakami w prawym górnym rogu.",
         "Start ma trzy wyglądy: „Widok ze świata”, „Duże nazwy” (obsłużysz go strzałkami i Enterem) i „Wyspa”. Zmienisz je suwakami w prawym górnym rogu.",
         "Zdjęcia świata robi mod Aerion, gdy otwierasz menu pauzy. Są teraz dwa razy większe.",
         "Nowa strona Instancje: bez listy z boku. Wybrana instancja ma duże zdjęcie, a pozostałe stoją pod nią w rzędzie.",
@@ -38,6 +39,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       ],
       en: [
         "A new Start page: a picture from your last world over the whole window, and Continue takes you right into that world or server.",
+        "Your player stands big in front of the picture on Start, like on a game's cover. Hide it or move it to the left with the sliders in the top right corner.",
         "Start has three looks: World view, Big names (made for the arrow keys and Enter) and Island. Switch them with the sliders in the top right corner.",
         "The Aerion mod takes the world's picture when you open the pause menu. It is twice as big now.",
         "A new Instances page: no list at the side. The chosen instance gets a big picture and the others stand in a row under it.",

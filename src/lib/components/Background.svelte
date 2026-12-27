@@ -22,8 +22,8 @@
     return () => removeEventListener("resize", measure);
   });
   const big = $derived(windowPixels > BIG_WINDOW && (app.info?.cpuPainting ?? false));
-  // Animate only while someone is using the launcher (see stores/ambient).
-  const animate = $derived(motion && ambient.active && !themes.lite && !big);
+  // Animate only while someone is using the launcher and can see it (see stores/ambient).
+  const animate = $derived(motion && ambient.active && !ambient.covered && !themes.lite && !big);
   const assetUrl = $derived(bg.asset ? themeAssetUrl(bg.asset) : null);
 
   // Linux and macOS play videos only from a local address the launcher opens on demand.

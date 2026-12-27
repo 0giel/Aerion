@@ -2,6 +2,7 @@
   // The picture of the chosen place over the whole window, under the menu and the page, darkened
   // where text stands on it.
   import FadePicture from "../../components/FadePicture.svelte";
+  import { ambient } from "../../stores/ambient.svelte";
   import { layout } from "../../stores/layout.svelte";
 
   let {
@@ -17,6 +18,17 @@
   } = $props();
 
   let shown = $state(false);
+  // The launcher's own background is hidden under the picture: it doesn't have to move.
+  $effect(() => {
+    ambient.covered = shown;
+    return () => (ambient.covered = false);
+  });
+  /** The side whose menu the text's shade doesn't reach. */
+  const bare = $derived(
+    (["top", "right", "left"] as const).find(
+      (side) => side === layout.side && (side !== "left" || shade === "right-corner"),
+    ),
+  );
 </script>
 
 <div class="backdrop" class:shown aria-hidden="true">
@@ -24,7 +36,7 @@
   {#if shown}
     <span class="shade {shade}"></span>
     <!-- A menu without a panel of its own has to read on the picture too. -->
-    {#if layout.side === "top" || layout.side === "right"}<span class="shade menu-{layout.side}"></span>{/if}
+    {#if bare}<span class="shade menu-{bare}"></span>{/if}
   {/if}
 </div>
 
@@ -49,19 +61,17 @@
   .right-corner {
     --from: 90deg;
     background:
-      linear-gradient(
-        var(--from),
-        color-mix(in srgb, var(--c-bg) 84%, transparent),
-        color-mix(in srgb, var(--c-bg) 34%, transparent) 50%,
-        transparent 76%
-      ),
-      linear-gradient(0deg, color-mix(in srgb, var(--c-bg) 94%, transparent) 5%, transparent 46%);
+      linear-gradient(var(--from), color-mix(in srgb, var(--c-bg) 70%, transparent), transparent 62%),
+      linear-gradient(0deg, color-mix(in srgb, var(--c-bg) 92%, transparent) 4%, transparent 52%);
   }
   .right-corner {
     --from: 270deg;
   }
   .menu-top {
     background: linear-gradient(180deg, color-mix(in srgb, var(--c-bg) 88%, transparent), transparent 9rem);
+  }
+  .menu-left {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c-bg) 88%, transparent), transparent 19rem);
   }
   .menu-right {
     background: linear-gradient(270deg, color-mix(in srgb, var(--c-bg) 88%, transparent), transparent 19rem);

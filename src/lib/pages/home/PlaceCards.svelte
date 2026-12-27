@@ -1,7 +1,8 @@
 <script lang="ts">
-  // The last worlds and servers as a row of cards: a click shows one in the page's big heading,
-  // its small button starts the game right there. As many as fit in one row; a free spot at the
-  // end offers a new instance.
+  // The last worlds and servers as a row of big cards: a click shows one in the page's big heading,
+  // its small button starts the game right there. As many as fit are seen whole; the rest of the
+  // row is reached with the wheel or the arrows. A free spot offers a new instance.
+  import CardShelf from "../../components/CardShelf.svelte";
   import Icon from "../../components/Icon.svelte";
   import PictureCard from "../../components/PictureCard.svelte";
   import { app } from "../../stores/app.svelte";
@@ -9,20 +10,34 @@
   import { formatRelative, t } from "../../i18n/index.svelte";
   import { start } from "./start.svelte";
 
-  /** The narrowest card and the gap between two, in rem (the same as in the styles below). */
-  const CARD = 12;
+  /** About how wide a card is, and the gap between two (as in CardShelf), in rem. */
+  const CARD = 15;
   const GAP = 0.75;
+  /** How much of the next card shows that the row goes on. */
+  const PEEK = 0.25;
   let width = $state(0);
   const fits = $derived.by(() => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    return Math.max(1, Math.floor((width / rem + GAP) / (CARD + GAP)));
+    return Math.max(1, Math.round((width / rem + GAP) / (CARD + GAP)));
   });
-  const shown = $derived(start.recent.slice(0, fits));
+  const more = $derived(start.recent.length > fits);
+  const cardWidth = $derived(
+    more
+      ? `calc((100% - ${fits * GAP}rem) / ${fits + PEEK})`
+      : `calc((100% - ${(fits - 1) * GAP}rem) / ${fits})`,
+  );
 </script>
 
-<ul class="cards" bind:clientWidth={width} style:--n={fits}>
-  {#each shown as x (x.key)}
-    <li>
+<div class="cards" bind:clientWidth={width} style:--card-w={cardWidth}>
+  <CardShelf
+    items={start.recent}
+    keyOf={(x) => x.key}
+    chosen={start.chosen?.key}
+    arrows
+    onchoose={(x) => start.choose(x)}
+    end={start.recent.length < fits ? fresh : undefined}
+  >
+    {#snippet card(x)}
       <PictureCard
         inst={x.instance}
         picture={start.picture(x, true)}
@@ -36,28 +51,21 @@
         onopen={() => start.play(x)}
         onplay={() => start.play(x)}
       />
-    </li>
-  {/each}
-  {#if shown.length < fits}
-    <li class="new">
-      <button onclick={() => (ui.newInstanceOpen = true)}
-        ><Icon name="plus" size={20} />{t("home.actions.newInstance")}</button
-      >
-    </li>
-  {/if}
-</ul>
+    {/snippet}
+  </CardShelf>
+</div>
+
+{#snippet fresh()}
+  <button class="new" onclick={() => (ui.newInstanceOpen = true)}
+    ><Icon name="plus" size={20} />{t("home.actions.newInstance")}</button
+  >
+{/snippet}
 
 <style>
   .cards {
-    display: grid;
-    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-    grid-template-rows: clamp(5rem, 14vh, 8rem);
-    gap: 0.75rem;
-    list-style: none;
-    margin: 0;
-    padding: 2px;
+    --card-h: clamp(6rem, 21vh, 11rem);
   }
-  .new button {
+  .new {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -74,7 +82,7 @@
     font-weight: 600;
     cursor: pointer;
   }
-  .new button:hover {
+  .new:hover {
     background: color-mix(in srgb, var(--c-surface) 75%, transparent);
   }
 </style>

@@ -67,10 +67,10 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/components/` | Shared components |
 | `lib/pages/` | Pages; `instance/` and `mods/` hold their parts |
 | `lib/pages/Home.svelte` | The Start page: only picks one of its looks |
-| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`Backdrop`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
+| `lib/pages/home/ViewStart.svelte`, `NamesStart.svelte`, `IslandStart.svelte` | The three looks; their other parts (`Backdrop`, `Figure`, `GoButton`, `PlaceCards`, `TargetName`, …) are beside them |
 | `lib/pages/home/start.svelte.ts`, `targets.ts` | What Start can start (places, instances), what is chosen and its picture |
 | `lib/stores/places.svelte.ts`, `lib/places.ts` | The places played last, kept for every page that shows them; which picture an instance or a place gets |
-| `lib/components/PictureCard.svelte`, `FadePicture.svelte` | The picture card with Play on it; a picture that fades over to the next one |
+| `lib/components/PictureCard.svelte`, `CardShelf.svelte`, `FadePicture.svelte` | The picture card with Play on it; a row of cards that goes on past its edge (wheel, arrows); a picture that fades over to the next one |
 | `lib/pages/Instances.svelte` | The Instances page: what is chosen; its parts are in `instances/` |
 | `lib/pages/instances/InstanceHero.svelte`, `InstanceShelf.svelte`, `InstanceTools.svelte` | The big card of the chosen instance, the row of the others, search and order between them |
 | `lib/pages/instances/InstanceMenu.svelte`, `ImportMenu.svelte`, `order.ts` | The right-click / "⋯" menu, the Import menu, order, groups and search |

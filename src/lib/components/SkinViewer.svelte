@@ -16,6 +16,7 @@
     follow = true,
     pitch = -12,
     ground = true,
+    show = 1,
   }: {
     skinUrl: string | null | undefined;
     capeUrl?: string | null;
@@ -28,6 +29,8 @@
     pitch?: number;
     /** Draw the soft shadow under the feet (off when the player stands on something drawn). */
     ground?: boolean;
+    /** The share of the model that is drawn, from the top (less than 1: it is cut off below). */
+    show?: number;
   } = $props();
 
   type Vec3 = [number, number, number];
@@ -304,7 +307,7 @@
     if (!c || !ctx) return;
     const dpr = window.devicePixelRatio || 1;
     const cssW = WIDTH * scale;
-    const cssH = HEIGHT * scale;
+    const cssH = HEIGHT * scale * show;
     if (c.width !== Math.round(cssW * dpr)) c.width = Math.round(cssW * dpr);
     if (c.height !== Math.round(cssH * dpr)) c.height = Math.round(cssH * dpr);
 
@@ -313,7 +316,7 @@
     const point = ([x, y, z]: Vec3): Vec3 => rot([x, y - 2, z]);
     const s = scale * dpr;
     const ox = (cssW / 2) * dpr;
-    const oy = (cssH / 2) * dpr;
+    const oy = ((HEIGHT * scale) / 2) * dpr;
     const pose = poses(headYaw, headPitch, t);
 
     const visible: { face: Face; depth: number; shade: number; kind: Kind; outer: boolean }[] = [];
@@ -495,9 +498,9 @@
       const c = canvas;
       if (!c) return;
       const r = c.getBoundingClientRect();
-      // The head's centre is 12 model units above the canvas centre.
+      // The head's centre is 12 model units above the whole model's centre.
       const hx = r.left + r.width / 2;
-      const hy = r.top + r.height / 2 - 12 * scale;
+      const hy = r.top + (HEIGHT / 2 - 12) * scale;
       aim = {
         x: (Math.atan2(e.clientX - hx, DEPTH) * 180) / Math.PI,
         y: (Math.atan2(hy - e.clientY, DEPTH) * 180) / Math.PI,
@@ -533,7 +536,7 @@
 
   $effect(() => {
     // Track everything `draw` reads so a static model redraws on change.
-    void [geometry, skin, cape, scale, canvas, pitch];
+    void [geometry, skin, cape, scale, canvas, pitch, show];
     if (!animate) {
       // Reads `manual` and `yaw`, so dragging redraws a static model too.
       draw(...body(), head.yaw, head.pitch, clock);
@@ -574,7 +577,8 @@
   onpointerup={up}
   onpointercancel={up}
 >
-  <canvas bind:this={canvas} style:width="{WIDTH * scale}px" style:height="{HEIGHT * scale}px"></canvas>
+  <canvas bind:this={canvas} style:width="{WIDTH * scale}px" style:height="{HEIGHT * scale * show}px"
+  ></canvas>
 </div>
 
 <style>

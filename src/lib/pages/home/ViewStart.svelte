@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Start, "view" look: the chosen place's picture over the whole window, its name with the loud
-  // button, the player, and the next places as cards. Without a picture: the island.
+  // Start, "view" look, made like a game's cover: the chosen place's picture over the whole window,
+  // the player big in front of it, the place's name with the loud button, and the last places as
+  // cards. Without a picture: the island.
   import Icon from "../../components/Icon.svelte";
   import Backdrop from "./Backdrop.svelte";
   import Figure from "./Figure.svelte";
@@ -20,6 +21,8 @@
   let pictured = $state(false);
   let picking = $state(false);
   let picker = $state<HTMLElement>();
+  /** The width of the player's column. */
+  let side = $state(0);
 </script>
 
 <Backdrop
@@ -38,7 +41,7 @@
       <GoButton />
       {#if app.instances.length}
         <button
-          class="btn lg other"
+          class="btn lg solid other"
           bind:this={picker}
           aria-haspopup="listbox"
           aria-expanded={picking}
@@ -54,8 +57,10 @@
     {#if shows("news")}<News />{/if}
   </section>
   {#if layout.player !== "hidden"}
-    <aside class="fade-up">
-      {#if pictured}<Figure />{:else}<Scene />{/if}
+    <aside bind:clientWidth={side}>
+      {#if pictured}
+        <div class="front" style:width="{side}px"><Figure /></div>
+      {:else}<Scene />{/if}
     </aside>
   {/if}
   {#if shows("recent") && app.instances.length}
@@ -65,22 +70,19 @@
 
 <style>
   .view {
+    --biggest: min(7.4rem, 17vh);
     height: 100%;
     display: grid;
-    grid-template: "hero player" minmax(0, 1fr) "shelf shelf" auto / minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template: "hero player" minmax(0, 1fr) "shelf player" auto / minmax(0, 1.72fr) minmax(0, 1fr);
     column-gap: var(--sp-5);
     padding: var(--sp-5) var(--sp-6) var(--sp-4);
     overflow: hidden;
   }
   .view[data-player="left"] {
-    grid-template: "player hero" minmax(0, 1fr) "shelf shelf" auto / minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template: "player hero" minmax(0, 1fr) "player shelf" auto / minmax(0, 1fr) minmax(0, 1.72fr);
   }
   .view[data-player="hidden"] {
     grid-template: "hero" minmax(0, 1fr) "shelf" auto / minmax(0, 1fr);
-  }
-  /* The island is wider than the player alone. */
-  .view:not(.pictured, [data-player="hidden"]) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   .hero {
     grid-area: hero;
@@ -91,6 +93,14 @@
     min-width: 0;
     padding-bottom: var(--sp-4);
     container-type: inline-size;
+  }
+  /* The picture is darkened little: a glow of the theme's background keeps small letters readable
+     on anything. */
+  .pictured .hero :global(p) {
+    text-shadow:
+      0 0 0.25rem var(--c-bg),
+      0 0 0.6rem var(--c-bg),
+      0 0 1.2rem var(--c-bg);
   }
   .hello {
     margin: 0;
@@ -121,9 +131,18 @@
     min-width: 0;
     min-height: 0;
   }
-  /* Room for the sky over the player's head. */
-  .pictured aside {
-    padding-top: min(20vh, 12rem);
+  /* From under the title bar to the window's lower edge, also behind a menu that stands there. No
+     left or right: it stays where its column is. */
+  .front {
+    position: fixed;
+    top: calc(var(--titlebar-h) + 8vh);
+    bottom: 0;
+    animation: arrive var(--dur-slow) var(--ease);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
   }
   .shelf {
     grid-area: shelf;
@@ -131,8 +150,7 @@
   }
   @media (max-width: 820px) {
     .view,
-    .view[data-player="left"],
-    .view:not(.pictured, [data-player="hidden"]) {
+    .view[data-player="left"] {
       grid-template: "hero" minmax(0, 1fr) "shelf" auto / minmax(0, 1fr);
     }
     aside {
