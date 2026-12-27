@@ -69,12 +69,9 @@ const pl: Dict = {
     you: "Ty: {text}",
     talkLater: "Porozmawiacie, gdy zostaniecie znajomymi.",
     noAddressShort: "Brak adresu świata",
-    section: {
-      incoming: "Zaproszenia do ciebie",
-      friend: "Znajomi",
-      outgoing: "Wysłane zaproszenia",
-      saved: "Zapisani (jeszcze nie znajomi)",
-    },
+    search: "Szukaj wśród {n}",
+    noneFound: "Nikogo takiego tu nie ma.",
+    savedShort: "Jeszcze nie znajomy",
   },
   shots: {
     title: "Zrzuty ekranu",

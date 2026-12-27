@@ -1,9 +1,10 @@
 <script lang="ts">
-  // Friends, built like the Instances page: everyone in a list on the left, the chosen person on
-  // the right with their player, the world they host, and the talk. The local list (nicknames,
-  // hosting addresses; friends/local.ts) stays on this computer; the chat through the Aerion
-  // server (friends/ChatBar.svelte, ties.ts) is off until switched on. The two are merged into
-  // one row per person (stores/people.svelte.ts).
+  // Friends: the chosen person and those who matter most standing together on a stage, everyone else
+  // as tiles under it, and the talk beside. The local list (nicknames, hosting addresses;
+  // friends/local.ts) stays on this computer; the chat through the Aerion server
+  // (friends/ChatBar.svelte, ties.ts) is off until switched on. The two are merged into one entry
+  // per person (stores/people.svelte.ts).
+  import { untrack } from "svelte";
   import Icon from "../components/Icon.svelte";
   import { app } from "../stores/app.svelte";
   import { chat } from "../stores/chat.svelte";
@@ -12,9 +13,10 @@
   import AddFriend from "./friends/AddFriend.svelte";
   import ChatBar from "./friends/ChatBar.svelte";
   import ChatTalk from "./friends/ChatTalk.svelte";
-  import FriendBanner from "./friends/FriendBanner.svelte";
-  import FriendList from "./friends/FriendList.svelte";
+  import FriendStage from "./friends/FriendStage.svelte";
+  import FriendTiles from "./friends/FriendTiles.svelte";
   import HowTo from "./friends/HowTo.svelte";
+  import { MANY, onStage, stageSize } from "./friends/stage";
 
   const server = $derived(!!app.settings?.aerionServer);
   people.follow();
@@ -24,33 +26,75 @@
   $effect(() => {
     if (person) chat.open = person.key;
   });
+  const choose = (key: string) => (chat.open = key);
   const talks = $derived(person?.chat === "friend");
+
+  let width = $state(0);
+  const size = $derived(stageSize(width, parseFloat(getComputedStyle(document.documentElement).fontSize)));
+  /** Who is on the stage, from left to right. Kept, so that they don't change places on their own. */
+  let places = $state.raw<string[]>([]);
+  $effect.pre(() => {
+    const keys = people.all.map((p) => p.key);
+    if (person)
+      places = onStage(
+        keys,
+        person.key,
+        size,
+        untrack(() => places),
+      );
+  });
+  const standing = $derived(places.flatMap((key) => people.all.find((p) => p.key === key) ?? []));
+
+  let query = $state("");
+  const many = $derived(people.all.length > MANY);
+  const wanted = $derived(many ? query.trim().toLowerCase() : "");
+  const tiles = $derived(
+    people.all.filter((p) => (wanted ? p.name.toLowerCase().includes(wanted) : !places.includes(p.key))),
+  );
 </script>
 
 <div class="page enters">
-  <div class="cols" class:alone={!person}>
-    <div class="side">
-      <h1>{t("friends.title")}</h1>
-      <AddFriend />
-      {#if person}
-        <FriendList chosen={person.key} onchoose={(key) => (chat.open = key)} />
-        <div class="foot">
-          {#if people.chatOn}<ChatBar />{/if}
-          {#if talks}<HowTo />{/if}
-        </div>
-      {/if}
+  <header>
+    <h1>{t("friends.title")}</h1>
+    <AddFriend />
+    {#if many}
+      <label class="search">
+        <Icon name="search" size={16} />
+        <input
+          class="input"
+          bind:value={query}
+          data-page-search
+          onkeydown={(e) => e.key === "Enter" && wanted && tiles[0] && choose(tiles[0].key)}
+          placeholder={t("friends.search", { n: people.all.length })}
+          aria-label={t("friends.search", { n: people.all.length })}
+        />
+      </label>
+    {/if}
+    <div class="end">
+      {#if people.chatOn}<ChatBar />{/if}
+      {#if talks}<HowTo popup />{/if}
     </div>
-    <div class="main">
+  </header>
+
+  <div class="cols">
+    <div class="people" bind:clientWidth={width}>
       {#if person}
-        <FriendBanner {person} />
+        {#if width}<FriendStage {standing} chosen={person} onchoose={choose} />{/if}
+        {#if wanted && !tiles.length}
+          <p class="muted none">{t("friends.noneFound")}</p>
+        {:else if tiles.length}
+          <FriendTiles list={tiles} chosen={person.key} steady={many} onchoose={choose} />
+        {/if}
       {:else}
         <div class="empty card">
           <Icon name="user" size={32} />
           <p class="muted">{t("friends.empty")}</p>
         </div>
       {/if}
+    </div>
+    <div class="side">
       {#if person && talks}
-        {#key person.key}<ChatTalk uuid={person.uuid!} name={person.name} />{/key}
+        {#key person.key}<ChatTalk {person} />{/key}
       {:else}
         {#if server && !people.chatOn}<ChatBar />{/if}
         <div class="card notes">
@@ -63,47 +107,75 @@
 </div>
 
 <style>
-  /* Two panes have use for all of a wide window. */
+  /* The stage and the talk have use for all of a wide window. */
   .page {
     --page-w: 240rem;
     display: flex;
     flex-direction: column;
-    --side-w: clamp(17rem, 13vw, 26rem);
+    gap: var(--sp-4);
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+  }
+  h1 {
+    margin: 0;
+  }
+  .search {
+    position: relative;
+    display: flex;
+    flex: 0 1 16rem;
+    align-items: center;
+    color: var(--c-text-faint);
+  }
+  .search :global(.icon) {
+    position: absolute;
+    left: 0.7rem;
+  }
+  .search .input {
+    width: 100%;
+    padding-left: 2.2rem;
+  }
+  .end {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    margin-left: auto;
   }
   .cols {
     display: grid;
     flex: 1;
-    grid-template-columns: var(--side-w) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, 26vw, 40rem);
+    grid-template-rows: minmax(0, 1fr);
     gap: var(--sp-5);
     min-height: 0;
   }
+  .people,
   .side {
     display: flex;
     flex-direction: column;
-    min-height: 0;
-  }
-  h1 {
-    margin-bottom: var(--sp-4);
-  }
-  .foot {
-    display: grid;
-    gap: var(--sp-2);
-    padding-left: 0.7rem;
-  }
-  .main {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-4);
+    gap: var(--sp-3);
     min-width: 0;
     min-height: 0;
+  }
+  .side {
     overflow: auto;
   }
   .empty {
     display: grid;
+    flex: 1;
+    align-content: center;
     justify-items: center;
     gap: var(--sp-2);
-    padding: var(--sp-6);
     color: var(--c-text-faint);
+  }
+  /* As high as the tiles would be. */
+  .none {
+    flex: 0 0 38%;
+    margin: 0;
+    text-align: center;
   }
   .notes p {
     margin: 0 0 var(--sp-3);

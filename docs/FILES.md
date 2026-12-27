@@ -79,13 +79,12 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/instances/InstanceTools.svelte`, `InstanceCovers.svelte`, `Cover.svelte`, `covers.ts` | Search, order, grid and groups beside the title; the shelf of covers; one cover; their size and what is written on them |
 | `lib/pages/instances/InstanceDetails.svelte`, `InstanceActions.svelte` | The chosen instance under the covers: name, numbers; its buttons |
 | `lib/pages/instances/LatelyPlaces.svelte`, `lately.ts` | Its last worlds and servers, started with a click; what is read about it |
-| `lib/pages/Friends.svelte`, `lib/pages/friends/` | The Friends page: `FriendList`, `FriendBanner`, `FriendActions`, `ChatTalk`; what is said about a person in `about.ts`, the list on this computer in `local.ts`, the chat's side in `ties.ts` |
-| `lib/components/Figure.svelte` | A player like on a game's cover, on Start and on a friend's banner |
+| `lib/pages/Friends.svelte`, `lib/pages/friends/` | The Friends page: `FriendStage` with one `Standing` per person (who and where: `stage.ts`), `FriendTiles`, `JoinNow`, `FriendActions`, `ChatTalk`; what is said about a person in `about.ts`, the list on this computer in `local.ts`, the chat's side in `ties.ts` |
+| `lib/components/Figure.svelte` | A player like on a game's cover, on Start and on the Friends page's stage |
 | `lib/drift.ts` | A background that drifts against the mouse (`drift`) |
 | `lib/stores/painting.svelte.ts` | Whether a moving background is too much for this computer |
 | `lib/gaze.ts` | Where the player model looks when it follows the cursor: how far the head and the shoulders turn |
 | `lib/motion.ts` | How things come in (`enter`) and move in a list: one place for the speed and the order |
-| `lib/components/Slant.svelte` | The slanted cut with the stripe, on the banners of an instance and a friend |
 | `lib/pages/instances/InstanceMenu.svelte`, `ImportMenu.svelte`, `order.ts` | The right-click / "⋯" menu, the Import menu, order, groups and search |
 | `lib/pages/instance/InstanceRail.svelte` | The left column of an instance's page |
 | `lib/components/PageHost.svelte` | Loads the open page; says so and offers a retry when it breaks |

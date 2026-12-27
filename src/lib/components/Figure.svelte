@@ -8,7 +8,14 @@
     skinUrl,
     capeUrl,
     slim = false,
-  }: { skinUrl: string; capeUrl?: string | null; slim?: boolean } = $props();
+    still = false,
+  }: {
+    skinUrl: string;
+    capeUrl?: string | null;
+    slim?: boolean;
+    /** It only stands: no swaying, no looking at the cursor. */
+    still?: boolean;
+  } = $props();
 
   const PITCH = -8;
   /** The model's drawing in units: its height, and the width the body and arms take of it. */
@@ -29,7 +36,8 @@
       <SkinViewer
         {skinUrl}
         {capeUrl}
-        follow={app.settings?.followCursor ?? true}
+        follow={!still && (app.settings?.followCursor ?? true)}
+        {still}
         {slim}
         {scale}
         pitch={PITCH}

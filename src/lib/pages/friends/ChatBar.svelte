@@ -108,7 +108,18 @@
   .blocked summary {
     cursor: pointer;
   }
+  .blocked {
+    position: relative;
+  }
   .blocked .list {
+    position: absolute;
+    right: 0;
+    z-index: 5;
+    padding: var(--sp-2);
+    background: var(--c-surface-2);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-md);
     min-width: 14rem;
   }
 </style>

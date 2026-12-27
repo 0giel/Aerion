@@ -59,7 +59,7 @@
   form {
     display: flex;
     gap: var(--sp-2);
-    margin-bottom: var(--sp-3);
+    flex: 0 1 18rem;
   }
   .input {
     flex: 1;

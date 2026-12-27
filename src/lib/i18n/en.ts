@@ -65,12 +65,9 @@ const en = {
     you: "You: {text}",
     talkLater: "You can talk once you are friends.",
     noAddressShort: "No world address",
-    section: {
-      incoming: "Invitations to you",
-      friend: "Friends",
-      outgoing: "Sent invitations",
-      saved: "Saved (not friends yet)",
-    },
+    search: "Search {n} friends",
+    noneFound: "Nobody by that name.",
+    savedShort: "Not a friend yet",
   },
   shots: {
     title: "Screenshots",

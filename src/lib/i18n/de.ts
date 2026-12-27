@@ -71,12 +71,9 @@ const de: Dict = {
     you: "Du: {text}",
     talkLater: "Ihr könnt schreiben, sobald ihr Freunde seid.",
     noAddressShort: "Keine Weltadresse",
-    section: {
-      incoming: "Einladungen an dich",
-      friend: "Freunde",
-      outgoing: "Gesendete Einladungen",
-      saved: "Gespeichert (noch keine Freunde)",
-    },
+    search: "{n} durchsuchen",
+    noneFound: "Niemand mit diesem Namen.",
+    savedShort: "Noch kein Freund",
   },
   shots: {
     title: "Screenshots",

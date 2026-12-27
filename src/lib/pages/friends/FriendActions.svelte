@@ -120,14 +120,15 @@
   .menu {
     position: absolute;
     left: 0;
-    top: calc(100% + 4px);
+    /* Upwards: the buttons stand at the stage's lower edge. */
+    bottom: calc(100% + 4px);
     z-index: 5;
     display: flex;
     flex-direction: column;
     gap: 2px;
     min-width: 14rem;
     padding: var(--sp-1);
-    /* A solid panel: the talk underneath must not show through. */
+    /* A solid panel: the players underneath must not show through. */
     background: var(--c-surface-2);
     border: 1px solid var(--c-border);
     border-radius: var(--r-md);

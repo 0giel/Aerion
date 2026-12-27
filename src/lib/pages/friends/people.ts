@@ -45,11 +45,6 @@ export function mergePeople(local: Friend[], lists: ChatLists | null): Person[] 
 
 const isLoose = (p: Person) => p.chat === null || p.chat === "blocked";
 
-/** The parts of the list while the chat is on, in the page's order. */
-export const SECTIONS = ["incoming", "friend", "outgoing", "saved"] as const;
-export type Section = (typeof SECTIONS)[number];
-export const sectionOf = (p: Person): Section => (p.chat === null || p.chat === "blocked" ? "saved" : p.chat);
-
 /** Invites first, then unread talks, then who is hosting, then the newest talk, then by name. */
 export function sortPeople(
   people: Person[],
@@ -59,6 +54,9 @@ export function sortPeople(
 ): Person[] {
   const rank = (p: Person) => (p.chat === "incoming" ? 0 : unread(p) ? 1 : hosting(p) ? 2 : 3);
   return [...people].sort(
-    (a, b) => rank(a) - rank(b) || lastSent(b) - lastSent(a) || a.name.localeCompare(b.name),
+    (a, b) =>
+      rank(a) - rank(b) ||
+      lastSent(b) - lastSent(a) ||
+      a.name.localeCompare(b.name, undefined, { numeric: true }),
   );
 }

@@ -15,6 +15,7 @@
     slim = false,
     scale = 9,
     follow = true,
+    still = false,
     pitch = -12,
     ground = true,
     show = 1,
@@ -26,6 +27,8 @@
     /** Look at the cursor. It answers the user's own input, so it also works in the lite mode
      *  and with reduced motion (then without easing). */
     follow?: boolean;
+    /** Never sway. */
+    still?: boolean;
     /** View tilt in degrees (negative looks down on the player). */
     pitch?: number;
     /** Draw the soft shadow under the feet (off when the player stands on something drawn). */
@@ -421,7 +424,7 @@
   /** The head may turn smoothly. */
   const tracks = $derived(motion && ambient.active);
   /** The player also sways all the time: not in the lite mode. */
-  const animate = $derived(tracks && !themes.lite);
+  const animate = $derived(tracks && !themes.lite && !still);
   // Sway clock in ms; it only advances while animating, so pausing and resuming doesn't jump.
   let clock = 0;
   const PITCH = $derived(pitch);

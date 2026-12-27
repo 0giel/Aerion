@@ -1,5 +1,5 @@
-// The lines about a person on the Friends page: what matters most about them right now (in the
-// list), and whether there is a world to join (on their banner).
+// The lines about a person on the Friends page: what matters most about them right now (on a
+// tile, beside the chosen one), and whether there is a world to join (the chosen one).
 import { people } from "../../stores/people.svelte";
 import { t } from "../../i18n/index.svelte";
 import type { Person } from "./people";
@@ -15,7 +15,8 @@ export function world(p: Person): Line {
   const st = people.hosts(p);
   if (st)
     return { text: t("friends.hosting", { online: st.online, max: st.max, ping: st.pingMs }), tone: "ok" };
-  if (!p.local?.address) return muted(t("friends.noAddressShort"));
+  if (!p.local?.address)
+    return muted(t(people.chatOn && !p.chat ? "friends.savedShort" : "friends.noAddressShort"));
   return muted(st === false ? t("friends.notHosting") : p.local.address);
 }
 
