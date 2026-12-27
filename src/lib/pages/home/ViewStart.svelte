@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Start, "view" look: the place's name with the loud button and the last places as cards, and
-  // beside them a preview of the chosen place with the player big in front of it. Without a picture:
-  // the island.
+  // Start, "view" look: the instance's name with the loud button that starts it, under it the last
+  // places as cards (each starts right there), and beside them a preview of the chosen place with
+  // the player big in front of it. Without a picture: the island.
   import Icon from "../../components/Icon.svelte";
   import Figure from "../../components/Figure.svelte";
   import GoButton from "./GoButton.svelte";
@@ -17,6 +17,7 @@
   import { enter } from "../../motion";
   import { t } from "../../i18n/index.svelte";
   import { start } from "./start.svelte";
+  import { ofInstance } from "./targets";
 
   const account = $derived(app.selectedAccount);
   const shows = $derived((id: string) => layout.home.some((b) => b.id === id && b.visible));
@@ -37,9 +38,9 @@
         {account ? t("home.greeting", { name: account.username }) : t("home.greetingAnon")}
       </p>
     {/if}
-    <TargetName target={start.chosen} />
+    <TargetName target={start.chosen && ofInstance(start.chosen.instance)} last={start.chosen} />
     <div class="buttons" {@attach enter({ at: 3 })}>
-      <GoButton />
+      <GoButton into={false} />
       {#if app.instances.length}
         <button
           class="btn solid beside"
@@ -76,34 +77,37 @@
     {:else if player}<Scene />{/if}
   </aside>
   {#if shows("recent") && app.instances.length}
-    <div class="shelf"><PlaceCards /></div>
+    <div class="shelf">
+      <h2 class="section-title">{t("home.names.recent")}</h2>
+      <PlaceCards />
+    </div>
   {/if}
 </div>
 
 <style>
   .view {
-    --biggest: min(11rem, 18vh);
+    --biggest: min(10rem, 13vh);
     height: 100%;
     display: grid;
-    grid-template: "hero player" minmax(0, 1fr) "shelf player" auto / minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template: "hero player" auto "shelf player" minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
     column-gap: var(--sp-5);
     padding: var(--sp-5) var(--sp-6) var(--sp-4);
     overflow: hidden;
   }
   .view[data-side="left"] {
-    grid-template: "player hero" minmax(0, 1fr) "player shelf" auto / minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template: "player hero" auto "player shelf" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr);
   }
   .view:has(> .empty) {
-    grid-template: "hero" minmax(0, 1fr) "shelf" auto / minmax(0, 1fr);
+    grid-template: "hero" auto "shelf" minmax(0, 1fr) / minmax(0, 1fr);
   }
   .hero {
     grid-area: hero;
-    align-self: center;
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
     min-width: 0;
-    padding-bottom: var(--sp-4);
+    /* About where the preview beside it begins. */
+    padding: 3vh 0 var(--sp-5);
   }
   .hero :global(p) {
     font-size: max(1rem, calc(var(--xl) * 0.84));
@@ -151,12 +155,24 @@
   }
   .shelf {
     grid-area: shelf;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
     min-width: 0;
+    min-height: 0;
+  }
+  @media (max-height: 680px) {
+    .hero {
+      padding: 0 0 var(--sp-3);
+    }
+    .shelf h2 {
+      display: none;
+    }
   }
   @media (max-width: 820px) {
     .view,
     .view[data-side="left"] {
-      grid-template: "hero" minmax(0, 1fr) "shelf" auto / minmax(0, 1fr);
+      grid-template: "hero" auto "shelf" minmax(0, 1fr) / minmax(0, 1fr);
     }
     aside {
       display: none;

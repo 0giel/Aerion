@@ -37,6 +37,12 @@ class Start {
     void app.launch(instance.id, into ?? undefined);
   }
 
+  /** The game by itself, up to its title screen, whatever place is shown. */
+  playInstance(target: Target) {
+    this.choose(target);
+    void app.launch(target.instance.id);
+  }
+
   /** The picture behind a target; `small` for a card. */
   picture(target: Target | null, small = false): string | undefined {
     return target ? places.picture(target.instance, target.place, small) : undefined;

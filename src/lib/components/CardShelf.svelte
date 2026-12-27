@@ -1,5 +1,5 @@
 <script lang="ts" generics="T">
-  // A row of cards that goes on past its edge: the wheel, the arrow keys and two round buttons move
+  // A row of cards, or two, that goes on past its edge: the wheel, the arrow keys and two round buttons move
   // along it, and it fades out where there is more. The size of a card comes from outside:
   // `--card-w` and `--card-h`.
   import { tick, type Snippet } from "svelte";
@@ -14,6 +14,7 @@
     onchoose,
     card,
     end,
+    perRow = Infinity,
   }: {
     items: T[];
     keyOf: (item: T) => string;
@@ -24,12 +25,18 @@
     card: Snippet<[T]>;
     /** Something after the last card. */
     end?: Snippet;
+    /** After so many cards the next row begins. */
+    perRow?: number;
   } = $props();
 
   let row = $state<HTMLElement>();
   let width = $state(0);
+  let height = $state(0);
   /** Whether there is more of the row to the left and to the right. */
   let moves = $state({ back: false, on: false });
+
+  const place = (n: number) =>
+    perRow === Infinity ? "" : `grid-area: ${Math.floor(n / perRow) + 1} / ${(n % perRow) + 1}`;
 
   function look() {
     if (!row) return;
@@ -37,7 +44,8 @@
     moves = { back: row.scrollLeft > 4, on: row.scrollLeft < last - 4 };
   }
   $effect(() => {
-    void width;
+    // Cards of another size stand elsewhere.
+    void [width, height, perRow];
     void [chosen, ...items];
     // The chosen card stays in sight, also after a search or another order.
     void tick().then(() => {
@@ -83,14 +91,15 @@
     class:on={moves.on}
     bind:this={row}
     bind:clientWidth={width}
+    bind:clientHeight={height}
     onscroll={look}
     {onwheel}
     {onkeydown}
   >
     {#each items as item, n (keyOf(item))}
-      <li {@attach enter({ at: n + 1, y: 18 })}>{@render card(item)}</li>
+      <li style={place(n)} {@attach enter({ at: n + 1, y: 18 })}>{@render card(item)}</li>
     {/each}
-    {#if end}<li>{@render end()}</li>{/if}
+    {#if end}<li style={place(items.length)}>{@render end()}</li>{/if}
   </ul>
   {#if moves.back}
     <button class="arrow left" aria-label={t("common.back")} onclick={() => move(-1)}
@@ -113,7 +122,7 @@
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: var(--card-w);
-    grid-template-rows: var(--card-h);
+    grid-auto-rows: var(--card-h);
     gap: 0.75rem;
     margin: 0;
     /* Room for the chosen card's frame, which the row would cut off. */

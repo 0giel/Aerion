@@ -6,10 +6,19 @@
   import { instanceVersionLabel } from "../../api";
   import type { Target } from "./targets";
 
-  let { target }: { target: Target | null } = $props();
+  let {
+    target,
+    last = null,
+  }: {
+    target: Target | null;
+    /** The name is the instance's, and the line under it tells about this place in it. */
+    last?: Target | null;
+  } = $props();
 
   const about = $derived.by(() => {
     if (!target) return t("home.noInstance");
+    if (last?.place)
+      return [last.name, last.lastPlayed && formatRelative(last.lastPlayed)].filter(Boolean).join(" · ");
     const { instance, place, lastPlayed } = target;
     const parts = [
       place
@@ -21,6 +30,7 @@
       parts.push(t("home.playTime", { time: formatPlayTime(instance.playTimeSecs) }));
     return parts.join(" · ");
   });
+  const place = $derived((last ?? target)?.place);
   const name = $derived(target?.name ?? "Aerion");
   /** How wide the name is in letters of 100 px, and the room there is for it. Both are measured: an
    *  "m" takes four times an "i", and WebKit makes letters sized in `cqw` too big in a zoomed page. */
@@ -37,7 +47,7 @@
 </div>
 <p {@attach enter({ of: target?.key, at: 2, x: -22, y: 0 })}>
   {#if target}<Icon
-      name={!target.place ? "navInstances" : target.place.kind === "world" ? "globe" : "monitor"}
+      name={!place ? "navInstances" : place.kind === "world" ? "globe" : "monitor"}
       size={17}
     />{/if}<span class="truncate">{about}</span>
 </p>

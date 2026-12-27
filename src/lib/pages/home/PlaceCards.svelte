@@ -1,47 +1,42 @@
 <script lang="ts">
-  // The last worlds and servers as a row of big cards: a click shows one in the page's big heading,
-  // its small button starts the game right there. As many as fit are seen whole; the rest of the
-  // row is reached with the wheel or the arrows. A free spot offers a new instance.
+  // The last worlds and servers as big cards in the room they are given, in two rows when it is tall
+  // enough: a click shows one in the page's preview, its small button starts the game right there.
+  // As many as fit are seen whole; the rest is reached with the wheel or the arrows. A free spot
+  // offers a new instance.
   import CardShelf from "../../components/CardShelf.svelte";
   import Icon from "../../components/Icon.svelte";
   import PictureCard from "../../components/PictureCard.svelte";
   import { app } from "../../stores/app.svelte";
   import { ui } from "../../stores/ui.svelte";
   import { formatRelative, t } from "../../i18n/index.svelte";
+  import { arrangeCards } from "./cards";
   import { start } from "./start.svelte";
 
-  /** The gap between two cards (as in CardShelf), in rem. */
-  const GAP = 0.75;
-  /** About how many times wider than tall a card is, and the least it needs for its text, in rem. */
-  const WIDER = 1.45;
-  const LEAST = 14;
-  /** How much of the next card shows that the row goes on. */
-  const PEEK = 0.25;
   let width = $state(0);
   let height = $state(0);
-  const fits = $derived.by(() => {
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const gap = GAP * rem;
-    const least = LEAST * rem;
-    const nice = Math.round((width + gap) / (height * WIDER + gap));
-    const most = Math.floor((width - PEEK * least) / (least + gap));
-    return Math.max(1, Math.min(nice, most));
-  });
-  const more = $derived(start.recent.length > fits);
-  const cardWidth = $derived(
-    more
-      ? `calc((100% - ${fits * GAP}rem) / ${fits + PEEK})`
-      : `calc((100% - ${(fits - 1) * GAP}rem) / ${fits})`,
+  const grid = $derived(
+    arrangeCards(
+      start.recent.length,
+      { width, height },
+      parseFloat(getComputedStyle(document.documentElement).fontSize),
+    ),
   );
 </script>
 
-<div class="cards" bind:clientWidth={width} bind:clientHeight={height} style:--card-w={cardWidth}>
+<div
+  class="cards"
+  bind:clientWidth={width}
+  bind:clientHeight={height}
+  style:--card-w={grid.width}
+  style:--card-h="{grid.height}px"
+>
   <CardShelf
     items={start.recent}
+    perRow={grid.perRow}
     keyOf={(x) => x.key}
     chosen={start.chosen?.key}
     onchoose={(x) => start.choose(x)}
-    end={start.recent.length < fits ? fresh : undefined}
+    end={start.recent.length < grid.seen ? fresh : undefined}
   >
     {#snippet card(x)}
       <PictureCard
@@ -69,7 +64,8 @@
 
 <style>
   .cards {
-    --card-h: clamp(6rem, 21vh, 15rem);
+    flex: 1;
+    min-height: 0;
   }
   .new {
     display: flex;

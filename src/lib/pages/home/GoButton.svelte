@@ -1,5 +1,6 @@
 <script lang="ts">
-  // The Start page's loud button: goes back to the chosen place, or starts the chosen instance.
+  // The Start page's loud button: goes back to the chosen place, or starts the chosen instance by
+  // itself, as the page wants it.
   // It fills up while the game starts, and stops it while it runs.
   import Icon from "../../components/Icon.svelte";
   import Sparks from "./Sparks.svelte";
@@ -10,6 +11,8 @@
   import { t } from "../../i18n/index.svelte";
   import { start } from "./start.svelte";
 
+  let { into = true }: { /** Straight into the chosen world or server. */ into?: boolean } = $props();
+
   const target = $derived(start.chosen);
   const game = $derived(target ? playState(target.instance.id) : null);
   const label = $derived(
@@ -19,13 +22,15 @@
         ? t("common.stop")
         : game?.starting
           ? t("home.starting")
-          : t(target.place ? "home.continue" : "common.play"),
+          : t(into && target.place ? "home.continue" : "common.play"),
   );
 
   function press() {
     if (!target) ui.newInstanceOpen = true;
     else if (game?.running) void app.stop(target.instance.id);
-    else if (!game?.starting) start.play(target);
+    else if (game?.starting) return;
+    else if (into) start.play(target);
+    else start.playInstance(target);
   }
 </script>
 
