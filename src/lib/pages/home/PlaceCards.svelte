@@ -10,15 +10,22 @@
   import { formatRelative, t } from "../../i18n/index.svelte";
   import { start } from "./start.svelte";
 
-  /** About how wide a card is, and the gap between two (as in CardShelf), in rem. */
-  const CARD = 15;
+  /** The gap between two cards (as in CardShelf), in rem. */
   const GAP = 0.75;
+  /** About how many times wider than tall a card is, and the least it needs for its text, in rem. */
+  const WIDER = 1.45;
+  const LEAST = 14;
   /** How much of the next card shows that the row goes on. */
   const PEEK = 0.25;
   let width = $state(0);
+  let height = $state(0);
   const fits = $derived.by(() => {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    return Math.max(1, Math.round((width / rem + GAP) / (CARD + GAP)));
+    const gap = GAP * rem;
+    const least = LEAST * rem;
+    const nice = Math.round((width + gap) / (height * WIDER + gap));
+    const most = Math.floor((width - PEEK * least) / (least + gap));
+    return Math.max(1, Math.min(nice, most));
   });
   const more = $derived(start.recent.length > fits);
   const cardWidth = $derived(
@@ -28,7 +35,7 @@
   );
 </script>
 
-<div class="cards" bind:clientWidth={width} style:--card-w={cardWidth}>
+<div class="cards" bind:clientWidth={width} bind:clientHeight={height} style:--card-w={cardWidth}>
   <CardShelf
     items={start.recent}
     keyOf={(x) => x.key}
@@ -63,7 +70,7 @@
 
 <style>
   .cards {
-    --card-h: clamp(6rem, 21vh, 11rem);
+    --card-h: clamp(6rem, 21vh, 15rem);
   }
   .new {
     display: flex;

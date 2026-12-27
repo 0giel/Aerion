@@ -9,12 +9,13 @@ const BASE_W = 1280;
 const BASE_H = 800;
 const MAX_AUTO = 1.5;
 
-/** Auto: three quarters of how much bigger than the base the window is, in steps of 5 %. */
+/** Auto: three quarters of how much bigger than the base the window is, in steps of 1 %: small
+ *  enough that the page grows with the window instead of jumping. */
 export function autoZoom(width: number, height: number): number {
   const grow = Math.min(width / BASE_W, height / BASE_H);
   if (grow <= 1) return 1;
   const z = 1 + (grow - 1) * 0.75;
-  return Math.min(MAX_AUTO, Math.round(z * 20) / 20);
+  return Math.min(MAX_AUTO, Math.round(z * 100) / 100);
 }
 
 let applied = 0;
@@ -33,19 +34,26 @@ async function apply(percent: number) {
 
 /** Keeps the zoom right for `percent()` (0: Auto) as the window changes; returns the stop. */
 export function startUiZoom(percent: () => number): { update: () => void; stop: () => void } {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let busy = false;
+  let again = false;
+  // Dragging the window's edge sends many sizes: one is worked on at a time, and the last one
+  // always gets its turn.
   const update = () => {
-    clearTimeout(timer);
-    // Once the window has settled: dragging its edge sends many sizes.
-    timer = setTimeout(() => void apply(percent()).catch(() => {}), 120);
+    again = true;
+    if (busy) return;
+    busy = true;
+    void (async () => {
+      while (again) {
+        again = false;
+        await apply(percent()).catch(() => {});
+      }
+      busy = false;
+    })();
   };
   const off = getCurrentWindow().onResized(update);
   update();
   return {
     update,
-    stop: () => {
-      clearTimeout(timer);
-      void off.then((f) => f());
-    },
+    stop: () => void off.then((f) => f()),
   };
 }

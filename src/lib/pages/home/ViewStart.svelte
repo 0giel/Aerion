@@ -70,7 +70,7 @@
 
 <style>
   .view {
-    --biggest: min(7.4rem, 17vh);
+    --biggest: min(11rem, 18vh);
     height: 100%;
     display: grid;
     grid-template: "hero player" minmax(0, 1fr) "shelf player" auto / minmax(0, 1.72fr) minmax(0, 1fr);
@@ -84,6 +84,15 @@
   .view[data-player="hidden"] {
     grid-template: "hero" minmax(0, 1fr) "shelf" auto / minmax(0, 1fr);
   }
+  /* A tall window: the player would be small in a narrow column. */
+  @media (max-aspect-ratio: 7/5) and (min-width: 821px) {
+    .view[data-player="right"] {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    }
+    .view[data-player="left"] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    }
+  }
   .hero {
     grid-area: hero;
     align-self: center;
@@ -92,7 +101,6 @@
     gap: var(--sp-3);
     min-width: 0;
     padding-bottom: var(--sp-4);
-    container-type: inline-size;
   }
   /* The panel under the text is see-through: a soft shadow in the theme's background colour keeps
      the letters readable on anything. */

@@ -196,7 +196,7 @@
     border-color: var(--c-accent);
   }
   .names {
-    container-type: inline-size;
+    --biggest: min(8rem, 14vh);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -211,6 +211,10 @@
     color: var(--c-text);
     text-align: left;
     cursor: pointer;
+  }
+  /* The big name fits its letters to the width it gets. */
+  .names .on {
+    width: 100%;
   }
   .names button:not(.on) {
     font-family: var(--font-display);

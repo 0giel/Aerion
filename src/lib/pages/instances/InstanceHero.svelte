@@ -179,7 +179,6 @@
     fill: currentColor;
   }
   .about {
-    container-type: inline-size;
     position: relative;
     display: flex;
     flex: 1;

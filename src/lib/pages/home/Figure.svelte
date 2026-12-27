@@ -15,7 +15,7 @@
   const BIGGEST = 30;
   let room = $state({ w: 0, h: 0 });
   const scale = $derived(
-    Math.floor(Math.max(4, Math.min(BIGGEST, room.h / (TALL * SHOW), room.w / WIDE)) * 4) / 4,
+    Math.floor(Math.max(4, Math.min(BIGGEST, room.h / (TALL * SHOW), room.w / WIDE)) * 10) / 10,
   );
 </script>
 

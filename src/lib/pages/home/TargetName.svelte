@@ -31,10 +31,19 @@
     return [...parts, ...more].join(" · ");
   });
   const name = $derived(target?.name ?? "Aerion");
+  /** How wide the name is in letters of 100 px, and the room there is for it. Both are measured: an
+   *  "m" takes four times an "i", and WebKit makes letters sized in `cqw` too big in a zoomed page. */
+  let wide = $state(0);
+  let room = $state(0);
+  /** The letters with which the name fills the room; a hair less, so that rounding can't break it. */
+  const fill = $derived(wide && room ? (99 * room) / wide : 0);
 </script>
 
-<!-- A long name gets smaller letters, so that it stays whole for as long as it can be read. -->
-<svelte:element this={level} class="big" style:--letters={Math.max(8, name.length)}>{name}</svelte:element>
+<!-- A long name gets smaller letters, so that it stays in one line for as long as it can be read. -->
+<div class="fitted" bind:clientWidth={room}>
+  <svelte:element this={level} class="big" style:--fill="{fill}px">{name}</svelte:element>
+  <span class="ruler" aria-hidden="true"><span bind:clientWidth={wide}>{name}</span></span>
+</div>
 <p>
   {#if target}<Icon
       name={!target.place ? "navInstances" : target.place.kind === "world" ? "globe" : "monitor"}
@@ -43,14 +52,20 @@
 </p>
 
 <style>
-  .big {
-    margin: 0;
+  .fitted {
+    position: relative;
+    min-width: 0;
+  }
+  .big,
+  .ruler {
     font-family: var(--font-display);
-    /* A letter is about 0.72 of its height wide; the box is a container (`100cqw`). `--biggest`
-       comes from pages that want it bigger or smaller. */
-    font-size: clamp(2rem, calc(128cqw / var(--letters)), var(--biggest, min(5.4rem, 13vh)));
     font-weight: 800;
     letter-spacing: -0.035em;
+  }
+  .big {
+    margin: 0;
+    /* `--biggest` comes from pages that want it bigger or smaller. */
+    font-size: clamp(2rem, var(--fill), var(--biggest, min(5.4rem, 13vh)));
     line-height: 1.05;
     overflow-wrap: anywhere;
     display: -webkit-box;
@@ -60,6 +75,19 @@
     overflow: hidden;
     /* Room for the tails of letters, which the cut above would take off. */
     padding-bottom: 0.12em;
+  }
+  .ruler {
+    position: absolute;
+    top: 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  .ruler span {
+    display: inline-block;
+    font-size: 100px;
+    white-space: pre;
   }
   p {
     display: flex;

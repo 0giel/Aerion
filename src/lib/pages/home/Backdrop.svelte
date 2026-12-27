@@ -71,7 +71,7 @@
      `--lean`. */
   .slant {
     --top: 61%;
-    --lean: 14%;
+    --lean: min(14%, 30vh);
     position: absolute;
     inset: 0;
     clip-path: polygon(
