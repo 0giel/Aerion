@@ -9,24 +9,25 @@
     capeUrl,
     slim = false,
     still = false,
+    show = 0.74,
   }: {
     skinUrl: string;
     capeUrl?: string | null;
     slim?: boolean;
     /** It only stands: no swaying, no looking at the cursor. */
     still?: boolean;
+    /** The share of the figure that is seen, from the top. */
+    show?: number;
   } = $props();
 
   const PITCH = -8;
   /** The model's drawing in units: its height, and the width the body and arms take of it. */
   const [TALL, WIDE] = [36, 18];
-  /** The share of the figure that is seen. */
-  const SHOW = 0.74;
   /** No bigger than this many pixels a unit: each redraw of the figure costs by its size. */
   const BIGGEST = 30;
   let room = $state({ w: 0, h: 0 });
   const scale = $derived(
-    Math.floor(Math.max(4, Math.min(BIGGEST, room.h / (TALL * SHOW), room.w / WIDE)) * 10) / 10,
+    Math.floor(Math.max(4, Math.min(BIGGEST, room.h / (TALL * show), room.w / WIDE)) * 10) / 10,
   );
 </script>
 
@@ -42,7 +43,7 @@
         {scale}
         pitch={PITCH}
         ground={false}
-        show={SHOW}
+        {show}
       />
     </div>
   {/if}

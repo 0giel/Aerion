@@ -23,6 +23,7 @@ pub mod modpacks;
 pub mod mods;
 pub mod mojang;
 pub mod net;
+pub mod outfits;
 pub mod paths;
 pub mod perf;
 pub mod places;

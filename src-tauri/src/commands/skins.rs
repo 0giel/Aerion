@@ -1,9 +1,10 @@
-//! Skin library and Minecraft services skin/cape changes.
+//! Skin library, outfits and Minecraft services skin/cape changes.
 
 use launcher_core::accounts::Account;
 use launcher_core::auth::Skin;
 use launcher_core::error::AuthError;
 use launcher_core::net::client::check;
+use launcher_core::outfits::{Outfit, OutfitChoice};
 use launcher_core::skins::{self, SavedSkin, SkinVariant};
 use tauri::State;
 
@@ -220,4 +221,30 @@ pub async fn set_cape(
     };
     state.accounts.apply_profile(&account_id, &profile).await?;
     Ok(account(&state, &account_id).await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn list_outfits(state: State<'_, AppState>) -> CmdResult<Vec<Outfit>> {
+    Ok(state.outfits.list(&state.skins).await)
+}
+
+/// Makes an outfit, or changes the one with this `id`.
+#[tauri::command]
+#[specta::specta]
+pub async fn save_outfit(
+    state: State<'_, AppState>,
+    id: Option<String>,
+    choice: OutfitChoice,
+) -> CmdResult<Outfit> {
+    Ok(state
+        .outfits
+        .save(&state.skins, id.as_deref(), choice)
+        .await?)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn delete_outfit(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    Ok(state.outfits.delete(&state.skins, &id).await?)
 }

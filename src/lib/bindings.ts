@@ -392,6 +392,10 @@ export const commands = {
 	accountCapes: (accountId: string) => __TAURI_INVOKE<Skin_Serialize[]>("account_capes", { accountId }),
 	/**  Show a cape (`None` hides it). */
 	setCape: (accountId: string, capeId: string | null) => __TAURI_INVOKE<Account_Serialize>("set_cape", { accountId, capeId }),
+	listOutfits: () => __TAURI_INVOKE<Outfit_Serialize[]>("list_outfits"),
+	/**  Makes an outfit, or changes the one with this `id`. */
+	saveOutfit: (id: string | null, choice: OutfitChoice_Deserialize) => __TAURI_INVOKE<Outfit_Serialize>("save_outfit", { id, choice }),
+	deleteOutfit: (id: string) => __TAURI_INVOKE<null>("delete_outfit", { id }),
 	listUserThemes: () => __TAURI_INVOKE<ThemeFile_Serialize[]>("list_user_themes"),
 	setGameTheme: (theme: GameTheme_Deserialize) => __TAURI_INVOKE<null>("set_game_theme", { theme }),
 	/**  Whether the game already has finished frames of this video background. */
@@ -2348,6 +2352,11 @@ export type LayoutPrefs_Deserialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene?: string,
+	/**
+	 *  Where the Skins page has the outfits and skins: `below` the big picture of the chosen one
+	 *  (the default) or `beside` it.
+	 */
+	skinsLayout?: string,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax?: boolean,
 	/**  The system's window title bar in place of Aerion's own. */
@@ -2431,6 +2440,11 @@ export type LayoutPrefs_Serialize = {
 	 *  `player` (the player alone) or `island` (the island alone).
 	 */
 	homeScene: string,
+	/**
+	 *  Where the Skins page has the outfits and skins: `below` the big picture of the chosen one
+	 *  (the default) or `beside` it.
+	 */
+	skinsLayout: string,
 	/**  The background follows the mouse a little (only while effects run and lite mode is off). */
 	bgParallax: boolean,
 	/**  The system's window title bar in place of Aerion's own. */
@@ -2683,6 +2697,54 @@ export type OptionsTemplate = {
 };
 
 export type Os = "windows" | "macos" | "linux";
+
+export type Outfit = Outfit_Serialize | Outfit_Deserialize;
+
+/**
+ *  A cape as it was when the outfit was made: capes belong to the account, but the outfit's
+ *  picture is shown without asking Minecraft services for them.
+ */
+export type OutfitCape = {
+	/**  Mojang's texture id. */
+	id: string,
+	url: string,
+	name: string,
+};
+
+/**  What the player chooses in an outfit. */
+export type OutfitChoice = OutfitChoice_Serialize | OutfitChoice_Deserialize;
+
+/**  What the player chooses in an outfit. */
+export type OutfitChoice_Deserialize = {
+	name: string,
+	skinId: string,
+	cape?: OutfitCape | null,
+};
+
+/**  What the player chooses in an outfit. */
+export type OutfitChoice_Serialize = {
+	name: string,
+	skinId: string,
+	cape: OutfitCape | null,
+};
+
+export type Outfit_Deserialize = {
+	id: string,
+	name: string,
+	skinId: string,
+	/**  `None`: worn without a cape. */
+	cape?: OutfitCape | null,
+	addedAt: number,
+};
+
+export type Outfit_Serialize = {
+	id: string,
+	name: string,
+	skinId: string,
+	/**  `None`: worn without a cape. */
+	cape: OutfitCape | null,
+	addedAt: number,
+};
 
 export type PackFormat = "mrpack" | "curseforge" | "aerion";
 

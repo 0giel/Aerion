@@ -103,6 +103,9 @@ pub struct LayoutPrefs {
     /// What the home screen's scene shows: `both` (the player on the island; the default),
     /// `player` (the player alone) or `island` (the island alone).
     pub home_scene: String,
+    /// Where the Skins page has the outfits and skins: `below` the big picture of the chosen one
+    /// (the default) or `beside` it.
+    pub skins_layout: String,
     /// The background follows the mouse a little (only while effects run and lite mode is off).
     pub bg_parallax: bool,
     /// The system's window title bar in place of Aerion's own.
@@ -136,6 +139,7 @@ impl Default for LayoutPrefs {
             nav_arrangement: "look".into(),
             home_style: "view".into(),
             home_scene: "both".into(),
+            skins_layout: "below".into(),
             bg_parallax: true,
             system_title_bar: false,
             ui_scale: 0,

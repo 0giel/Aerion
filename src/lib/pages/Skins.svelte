@@ -1,625 +1,377 @@
 <script lang="ts">
-  import SkinEditor from "../components/SkinEditor.svelte";
-  // Skin library + changing the skin and cape of the selected Microsoft account.
+  // The Skins page: the chosen outfit or skin as a big poster and everything to choose from under it,
+  // or beside it (Settings → Appearance). What is known and done is in skins/wardrobe.svelte.ts.
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
-  import { untrack } from "svelte";
+  import { onMount, untrack } from "svelte";
   import Icon from "../components/Icon.svelte";
-  import Modal from "../components/Modal.svelte";
-  import SkinViewer from "../components/SkinViewer.svelte";
-  import SkinBody from "../components/SkinBody.svelte";
-  import { app } from "../stores/app.svelte";
+  import MoreMenu, { type MenuItem } from "../components/MoreMenu.svelte";
+  import SkinEditor from "../components/SkinEditor.svelte";
+  import { DEFAULT_SKIN, savedSkinUrl, type OutfitCape, type SavedSkin, type SkinVariant } from "../api";
+  import { t } from "../i18n/index.svelte";
+  import { remPx } from "../rem";
+  import { layout } from "../stores/layout.svelte";
   import { router } from "../stores/router.svelte";
   import { ui } from "../stores/ui.svelte";
-  import { dialogs } from "../stores/dialogs.svelte";
-  import { toasts } from "../stores/toasts.svelte";
-  import {
-    commands,
-    DEFAULT_SKIN,
-    errorMessage,
-    imgUrl,
-    savedSkinUrl,
-    type Cape,
-    type SavedSkin,
-    type SkinVariant,
-  } from "../api";
-  import { formatRelative, t } from "../i18n/index.svelte";
+  import CapePicker from "./skins/CapePicker.svelte";
+  import OutfitList from "./skins/OutfitList.svelte";
+  import OutfitModal, { type OutfitDraft } from "./skins/OutfitModal.svelte";
+  import Poster from "./skins/Poster.svelte";
+  import SkinList from "./skins/SkinList.svelte";
+  import SkinModal from "./skins/SkinModal.svelte";
+  import { isHash, Wardrobe, type Tab } from "./skins/wardrobe.svelte";
 
-  const account = $derived(app.selectedAccount);
-  const microsoft = $derived(account?.kind === "microsoft");
+  const w = new Wardrobe();
+  /** From so many on there is a search. */
+  const MANY = 16;
+  /** Under so many rem the list has no room beside the poster. */
+  const BESIDE = 60;
 
-  let library = $state.raw<SavedSkin[]>([]);
-  /** The library skin shown in the big preview; `null` = the account's current skin. */
-  let selected = $state<string | null>(null);
-  let busy = $state<string | null>(null);
-  let capes = $state.raw<Cape[] | null>(null);
-  /** Cape under the pointer, previewed on the model before it is worn. */
-  let hoverCape = $state<string | null>(null);
-
-  let editing = $state<SavedSkin | null>(null);
-  let editName = $state("");
-  let editVariant = $state<SkinVariant>("classic");
-
-  const current = $derived(library.find((s) => s.id === selected) ?? null);
-  const previewUrl = $derived(
-    editing
-      ? savedSkinUrl(editing.id)
-      : current
-        ? savedSkinUrl(current.id)
-        : (account?.skinUrl ?? DEFAULT_SKIN),
+  const tabs = $derived<[Tab, string, number][]>([
+    ["outfits", t("skins.outfits"), w.outfits.length],
+    ["skins", t("skins.title"), w.library.length],
+    ["capes", t("skins.capesTab"), w.capeChoices.length],
+  ]);
+  /** What is on the poster: the outfit, or the skin and cape chosen on the other two tabs. */
+  const outfit = $derived(w.tab === "outfits" ? w.outfit : undefined);
+  const skin = $derived(outfit ? (w.skinOf(outfit) ?? null) : w.skin);
+  const cape = $derived(outfit ? (outfit.cape ?? null) : w.cape);
+  const skinUrl = $derived(skin ? savedSkinUrl(skin.id) : w.ownUrl);
+  const slim = $derived((skin ? skin.variant : w.account?.skinVariant) === "slim");
+  const worn = $derived(w.isWorn(skin, cape));
+  const line = $derived(
+    [outfit ? w.nameOf(skin) : "", cape ? t("skins.withCape", { name: cape.name }) : t("skins.noCape")]
+      .filter(Boolean)
+      .join(" · "),
   );
-  const previewSlim = $derived(
-    editing ? editVariant === "slim" : current ? current.variant === "slim" : account?.skinVariant === "slim",
-  );
-  const activeCape = $derived(account?.capeUrl ?? null);
-  const previewCape = $derived(hoverCape === "none" ? null : (hoverCape ?? activeCape));
 
-  async function load() {
-    library = await commands.listSkins().catch(() => []);
-  }
+  let query = $state("");
+  const searched = $derived(w.tab === "outfits" ? w.outfits : w.tab === "skins" ? w.library : []);
+  const wanted = $derived(searched.length > MANY ? query.trim().toLowerCase() : "");
+  const outfits = $derived(w.outfits.filter((o) => o.name.toLowerCase().includes(wanted)));
+  const skins = $derived(w.library.filter((s) => w.nameOf(s).toLowerCase().includes(wanted)));
 
-  // The skin editor: started from a saved skin, the account's skin or the default one.
-  let drawOpen = $state(false);
-  let drawFrom = $state<{ id: string } | { url: string } | null>(null);
-  let drawName = $state("");
-  let drawVariant = $state<SkinVariant>("classic");
-  function draw(from: { id: string } | { url: string }, name: string, variant: SkinVariant) {
-    drawFrom = from;
-    drawName = name;
-    drawVariant = variant;
-    drawOpen = true;
-  }
+  let width = $state(0);
+  const beside = $derived(layout.choice("skinsLayout") === "beside" && width >= BESIDE * remPx());
 
-  $effect(() => {
-    void load();
+  /** With the skins come the capes, as a small row: on the poster, or over the skins beside it. */
+  const pickCapes = $derived(w.tab === "skins" && w.capeChoices.length > 0);
+
+  let draft = $state.raw<OutfitDraft | null>(null);
+  let editing = $state.raw<SavedSkin | null>(null);
+  let drawing = $state(false);
+  let drawFrom = $state.raw<{ from: { id: string } | { url: string }; name: string; variant: SkinVariant }>({
+    from: { url: DEFAULT_SKIN },
+    name: "",
+    variant: "classic",
+  });
+
+  onMount(() => {
+    void w.load();
     // PNGs dropped on this page go to the library.
     ui.dropHandler = (paths) => {
       const pngs = paths.filter((p) => /\.png$/i.test(p));
-      if (!pngs.length) return false;
-      void addFiles(pngs);
-      return true;
+      if (pngs.length) void add(pngs);
+      return !!pngs.length;
     };
     return () => (ui.dropHandler = null);
   });
-
-  // Capes belong to the account; forget them when it changes. Keyed on the id: refreshing the
-  // accounts replaces the object, which must not throw away the capes that were just loaded.
-  // They load by themselves on opening the page and after switching to a Microsoft account.
-  const accountId = $derived(account?.id ?? null);
+  // By id: reading the accounts anew makes new objects of the same ones.
+  const accountId = $derived(w.account?.id);
   $effect(() => {
     void accountId;
-    const load = microsoft;
-    untrack(() => {
-      capes = null;
-      if (load) void loadCapes();
-    });
+    untrack(() => void w.loadCapes());
+  });
+  $effect(() => {
+    void [w.library, w.ownUrl];
+    untrack(() => void w.readLooks());
   });
 
-  async function run<T>(key: string, fn: () => Promise<T>, success?: string): Promise<T | undefined> {
-    busy = key;
-    try {
-      const out = await fn();
-      if (success) toasts.success(success);
-      return out;
-    } catch (e) {
-      toasts.error(errorMessage(e));
-    } finally {
-      busy = null;
-    }
+  async function add(paths: string[]) {
+    // One skin gets its name and arms right away.
+    editing = (await w.addFiles(paths)) ?? null;
   }
-
-  const stem = (path: string) => (path.split(/[\\/]/).pop() ?? "skin").replace(/\.png$/i, "").slice(0, 64);
-  /** Downloaded skins are often named by their hash ("80c33094872dc9ad.png"): no use as a name. */
-  const isHash = (name: string) => /^[0-9a-f]{12,}$/i.test(name.trim());
-  const fileName = (path: string) => (isHash(stem(path)) ? "" : stem(path));
-  const shown = (s: SavedSkin) => (s.name.trim() && !isHash(s.name) ? s.name : t("skins.unnamed"));
-
-  async function addFiles(paths: string[]) {
-    let last: SavedSkin | undefined;
-    for (const path of paths) {
-      last = (await run("add", () => commands.addSkin(path, fileName(path) || "Skin", "classic"))) ?? last;
-    }
-    await load();
-    // Let the user name it and pick the arm width with a live preview.
-    if (last && paths.length === 1) startEdit(last);
-    else if (last) selected = last.id;
-  }
-
   async function pick() {
     const picked = await openDialog({
       multiple: true,
       filters: [{ name: t("skins.pngFiles"), extensions: ["png"] }],
     });
-    const paths = Array.isArray(picked) ? picked : typeof picked === "string" ? [picked] : [];
-    if (paths.length) await addFiles(paths);
+    if (picked?.length) await add([picked].flat());
   }
-
-  function startEdit(s: SavedSkin) {
-    editing = s;
-    editName = isHash(s.name) ? "" : s.name;
-    editVariant = s.variant;
+  function draw(s: SavedSkin | null) {
+    drawFrom = s
+      ? { from: { id: s.id }, name: isHash(s.name) ? "" : s.name, variant: s.variant }
+      : { from: { url: w.ownUrl }, name: w.account?.username ?? "", variant: slim ? "slim" : "classic" };
+    drawing = true;
   }
+  function drawNew() {
+    drawFrom = { from: { url: DEFAULT_SKIN }, name: "", variant: "classic" };
+    drawing = true;
+  }
+  /** An outfit needs a skin of the library: the account's own is saved to it first. */
+  async function makeOutfit(from: SavedSkin | null, withCape: OutfitCape | null) {
+    const base = from ?? (w.account?.skinUrl ? await w.saveOwn() : w.library[0]);
+    // The one worn is known only by its address until the account's capes are read.
+    if (base) draft = { id: null, name: "", skinId: base.id, cape: withCape?.id ? withCape : null };
+  }
+  const mayMake = $derived(!!w.library.length || !!w.account?.skinUrl);
 
-  async function saveEdit() {
-    const s = editing;
-    if (!s) return;
-    const updated = await run("edit", () =>
-      commands.updateSkin(s.id, editName.trim() || s.name, editVariant),
-    );
-    if (updated) {
-      editing = null;
-      selected = updated.id;
-      await load();
+  const more = $derived.by((): MenuItem[] => {
+    const items: MenuItem[] = [];
+    if (outfit) {
+      items.push({ icon: "brush", text: t("skins.drawSkin"), run: () => draw(skin) });
+      items.push({
+        icon: "trash",
+        text: t("skins.deleteOutfit"),
+        run: () => w.removeOutfit(outfit),
+        danger: true,
+      });
+      return items;
     }
-  }
-
-  async function remove(s: SavedSkin) {
-    const ok = await dialogs.confirm({
-      title: t("skins.deleteTitle", { name: shown(s) }),
-      confirmLabel: t("common.delete"),
-      danger: true,
-    });
-    if (!ok) return;
-    await run("delete", () => commands.deleteSkin(s.id));
-    if (selected === s.id) selected = null;
-    await load();
-  }
-
-  async function wear(s: SavedSkin) {
-    if (!account) return;
-    const acc = await run(`wear:${s.id}`, () => commands.applySkin(account.id, s.id), t("skins.applied"));
-    if (acc) {
-      await app.refreshAccounts();
-      selected = null;
-    }
-  }
-
-  async function saveCurrent() {
-    if (!account) return;
-    const name = await dialogs.prompt({ title: t("skins.saveCurrentTitle"), value: account.username });
-    if (!name) return;
-    await run("saveCurrent", () => commands.saveAccountSkin(account.id, name), t("skins.saved"));
-    await load();
-  }
-
-  async function reset() {
-    if (!account) return;
-    const ok = await dialogs.confirm({ title: t("skins.resetTitle"), text: t("skins.resetText") });
-    if (!ok) return;
-    if (await run("reset", () => commands.resetSkin(account.id), t("skins.applied")))
-      await app.refreshAccounts();
-  }
-
-  async function loadCapes() {
-    if (!account) return;
-    capes = (await run("capes", () => commands.accountCapes(account.id))) ?? null;
-    await app.refreshAccounts();
-  }
-
-  async function chooseCape(id: string | null) {
-    if (!account) return;
-    if (await run(`cape:${id}`, () => commands.setCape(account.id, id), t("skins.capeChanged"))) {
-      // The tiles read `state`; mirror what Minecraft services now report.
-      capes = capes?.map((c) => ({ ...c, state: c.id === id ? "ACTIVE" : "INACTIVE" })) ?? null;
-      await app.refreshAccounts();
-    }
-  }
-
-  /** Draws the front of a cape texture (10×16 at 1,1). */
-  function capeFront(canvas: HTMLCanvasElement, url: string) {
-    const draw = (u: string) => {
-      const ctx = canvas.getContext("2d");
-      const src = imgUrl(u);
-      if (!ctx || !src) return;
-      const img = new Image();
-      img.onload = () => {
-        ctx.imageSmoothingEnabled = false;
-        ctx.clearRect(0, 0, 10, 16);
-        // Cape textures are 64×32 or multiples of it.
-        const k = img.naturalWidth / 64;
-        ctx.drawImage(img, k, k, 10 * k, 16 * k, 0, 0, 10, 16);
-      };
-      img.src = src;
-    };
-    draw(url);
-    return { update: draw };
-  }
+    if (skin) items.push({ icon: "pencil", text: t("skins.edit"), run: () => (editing = skin) });
+    else if (w.account?.skinUrl)
+      items.push({ icon: "download", text: t("skins.saveCurrent"), run: () => w.saveOwn() });
+    if (w.microsoft) items.push({ icon: "undo", text: t("skins.reset"), run: () => w.reset() });
+    if (skin)
+      items.push({ icon: "trash", text: t("skins.deleteSkin"), run: () => w.remove(skin), danger: true });
+    return items;
+  });
 </script>
 
-{#snippet own()}
-  <div class="own row gap-2 wrap">
-    <button class="btn sm" disabled={!account?.skinUrl || !!busy} onclick={saveCurrent}
-      ><Icon name="download" size={14} />{t("skins.saveCurrent")}</button
-    >
-    <button
-      class="btn sm"
-      disabled={!account?.skinUrl}
-      onclick={() =>
-        account?.skinUrl &&
-        draw({ url: account.skinUrl }, account.username, account.skinVariant === "slim" ? "slim" : "classic")}
-      ><Icon name="brush" size={14} />{t("skinEditor.editCurrent")}</button
-    >
-    <button class="btn sm ghost" disabled={!!busy} onclick={reset}
-      ><Icon name="undo" size={14} />{t("skins.reset")}</button
-    >
+{#snippet capesHint()}
+  <div class="none muted">
+    <p>{t(!w.microsoft ? "skins.capesNeedMicrosoft" : w.capes ? "skins.noCapes" : "skins.capesUnknown")}</p>
+    {#if w.microsoft && !w.capes}
+      <button class="btn sm" disabled={!!w.busy} onclick={() => w.loadCapes()}
+        ><Icon name="refresh" size={14} />{t("common.retry")}</button
+      >
+    {/if}
   </div>
 {/snippet}
 
-<div class="page skins">
-  <header class="page-header">
-    <h1 class="grow">{t("skins.title")}</h1>
-    <button class="btn" onclick={() => draw({ url: DEFAULT_SKIN }, "", "classic")}
-      ><Icon name="brush" size={16} />{t("skinEditor.newSkin")}</button
-    >
-    <button class="btn primary" onclick={pick} disabled={busy === "add"}
-      ><Icon name="plus" size={16} />{t("skins.add")}</button
-    >
+<div class="page enters">
+  <header>
+    <h1>{t("skins.title")}</h1>
+    <div class="segmented" role="tablist">
+      {#each tabs as [tab, name, n] (tab)}
+        <button role="tab" aria-selected={w.tab === tab} onclick={() => (w.tab = tab)}
+          >{name}{#if n}&nbsp;<span class="count">{n}</span>{/if}</button
+        >
+      {/each}
+    </div>
+    {#if searched.length > MANY}
+      <label class="search">
+        <Icon name="search" size={16} />
+        <input
+          class="input"
+          bind:value={query}
+          data-page-search
+          placeholder={t("skins.search")}
+          aria-label={t("skins.search")}
+        />
+      </label>
+    {/if}
+    <div class="end">
+      <button class="btn" onclick={drawNew}><Icon name="brush" size={16} />{t("skins.draw")}</button>
+      <button class="btn" onclick={pick} disabled={w.busy === "add"}
+        ><Icon name="plus" size={16} />{t("skins.fromFile")}</button
+      >
+    </div>
   </header>
 
-  {#if !account}
+  {#if !w.account}
     <div class="alert">
       <Icon name="info" size={18} /><span class="small grow">{t("skins.noAccount")}</span>
       <button class="btn sm" onclick={() => router.go("accounts")}>{t("nav.accounts")}</button>
     </div>
-  {:else if !microsoft}
+  {:else if !w.microsoft}
     <div class="alert">
       <Icon name="info" size={18} /><span class="small">{t("skins.offlineHint")}</span>
     </div>
   {/if}
 
-  <div class="layout">
-    <aside class="preview card">
-      <div class="viewer">
-        <SkinViewer
-          skinUrl={previewUrl}
-          capeUrl={previewCape}
-          slim={previewSlim}
-          scale={8}
-          follow={app.settings?.followCursor ?? true}
-        />
+  <div class="room" class:beside bind:clientWidth={width}>
+    {#if !w.ready}
+      <div class="skeleton"></div>
+    {:else if w.tab === "outfits" && !outfit}
+      <div class="empty card">
+        <Icon name="layers" size={34} />
+        <h2>{t("skins.noOutfits")}</h2>
+        <p class="muted">{t("skins.noOutfitsText")}</p>
+        <button class="btn primary" disabled={!mayMake} onclick={() => makeOutfit(w.skin, w.cape)}
+          ><Icon name="plus" size={16} />{t("skins.newOutfit")}</button
+        >
       </div>
-      <div class="col gap-1 center">
-        <strong class="truncate">{editing?.name ?? current?.name ?? t("skins.currentSkin")}</strong>
-        <span class="tiny faint">{previewSlim ? t("skins.slim") : t("skins.classic")}</span>
-      </div>
-      {#if current && !editing}
-        <div class="row gap-2 wrap center">
-          <button
-            class="btn primary"
-            disabled={!microsoft || !!busy}
-            title={microsoft ? "" : t("skins.needsMicrosoft")}
-            onclick={() => current && wear(current)}><Icon name="check" size={15} />{t("skins.wear")}</button
+    {:else}
+      <Poster
+        id={outfit?.id ?? skin?.id ?? "own"}
+        name={outfit?.name ?? w.nameOf(skin)}
+        {line}
+        {skinUrl}
+        {slim}
+        capeUrl={cape?.url ?? null}
+        tint={w.tint(skinUrl)}
+        corner={!beside && pickCapes ? corner : undefined}
+      >
+        <button
+          class="btn primary xl"
+          disabled={!w.microsoft || worn || !!w.busy}
+          title={w.microsoft ? "" : t("skins.needsMicrosoft")}
+          onclick={() => w.wear(skin, cape)}
+          >{#if w.busy === "wear"}<span class="spinner"></span>{:else}<Icon name="check" size={18} />{/if}{t(
+            worn && w.microsoft ? "skins.wornNow" : "skins.wear",
+          )}</button
+        >
+        {#if outfit}
+          <button class="btn beside" onclick={() => (draft = { ...outfit, cape })}
+            ><Icon name="pencil" size={16} />{t("skins.changeOutfit")}</button
           >
-          <button class="btn ghost" onclick={() => (selected = null)}>{t("skins.showCurrent")}</button>
-        </div>
-      {:else if microsoft && !editing}
-        {@render own()}
-      {/if}
-    </aside>
-
-    <div class="col gap-4 grow main">
-      {#if account}
-        {#if !microsoft}
-          <section class="card col gap-2">
-            <h3>{t("skins.capes")}</h3>
-            <p class="small muted">{t("skins.capesNeedMicrosoft")}</p>
-          </section>
         {:else}
-          <section class="card col gap-3">
-            <div class="row">
-              <h3 class="grow">{t("skins.capes")}</h3>
-              {#if capes === null}
-                <button class="btn sm" disabled={busy === "capes"} onclick={loadCapes}
-                  >{#if busy === "capes"}<span class="spinner"></span>{:else}<Icon
-                      name="refresh"
-                      size={14}
-                    />{/if}{t("skins.loadCapes")}</button
-                >
-              {/if}
-            </div>
-            {#if capes !== null}
-              {#if !capes.length}
-                <p class="small muted">{t("skins.noCapes")}</p>
-              {:else}
-                <div class="capes" role="radiogroup" aria-label={t("skins.capes")}>
-                  <button
-                    class="cape"
-                    role="radio"
-                    aria-checked={!capes.some((c) => c.state === "ACTIVE")}
-                    disabled={!!busy}
-                    onclick={() => chooseCape(null)}
-                    onpointerenter={() => (hoverCape = "none")}
-                    onpointerleave={() => (hoverCape = null)}
-                  >
-                    <span class="none"><Icon name="x" size={18} /></span>
-                    <span class="tiny">{t("skins.noCape")}</span>
-                  </button>
-                  {#each capes as c (c.id)}
-                    <button
-                      class="cape"
-                      role="radio"
-                      aria-checked={c.state === "ACTIVE"}
-                      disabled={!!busy}
-                      onclick={() => chooseCape(c.id)}
-                      onpointerenter={() => (hoverCape = c.url)}
-                      onpointerleave={() => (hoverCape = null)}
-                    >
-                      <canvas width="10" height="16" use:capeFront={c.url}></canvas>
-                      <span class="tiny truncate">{c.alias ?? "—"}</span>
-                    </button>
-                  {/each}
-                </div>
-                <span class="tiny faint">{t("skins.capeHoverHint")}</span>
-              {/if}
-            {/if}
-          </section>
+          <button class="btn beside" disabled={!skin && !mayMake} onclick={() => makeOutfit(skin, cape)}
+            ><Icon name="layers" size={16} />{t("skins.asOutfit")}</button
+          >
+          <button class="btn beside" onclick={() => draw(skin)}
+            ><Icon name="brush" size={16} />{t("skinEditor.open")}</button
+          >
         {/if}
-      {/if}
-
-      <section class="card col gap-3 library">
-        <div class="row">
-          <h3 class="grow">{t("skins.library")}</h3>
-          <span class="tiny faint">{t("skins.dropHint")}</span>
-        </div>
-        {#if !library.length}
-          <div class="empty-lib col gap-2">
-            <Icon name="user" size={32} />
-            <p class="small muted">{t("skins.emptyLibrary")}</p>
-            <button class="btn" onclick={pick}><Icon name="plus" size={15} />{t("skins.add")}</button>
-            <button class="btn" onclick={() => draw({ url: DEFAULT_SKIN }, "", "classic")}
-              ><Icon name="brush" size={15} />{t("skinEditor.newSkin")}</button
-            >
-          </div>
-        {:else}
-          <div class="lib">
-            {#each library as s (s.id)}
-              <div class="skin" class:selected={selected === s.id}>
-                <button
-                  class="pick"
-                  onclick={() => (selected = s.id)}
-                  aria-label={t("skins.previewOf", { name: shown(s) })}
-                >
-                  <SkinBody skinUrl={savedSkinUrl(s.id)} slim={s.variant === "slim"} height={132} />
-                  <span class="truncate strong small" class:faint={shown(s) !== s.name}>{shown(s)}</span>
-                  <span class="tiny faint">{formatRelative(s.addedAt)}</span>
-                </button>
-                <div class="actions row gap-1">
-                  <button
-                    class="btn sm primary"
-                    disabled={!microsoft || !!busy}
-                    title={microsoft ? t("skins.wear") : t("skins.needsMicrosoft")}
-                    onclick={() => wear(s)}
-                    >{#if busy === `wear:${s.id}`}<span class="spinner"></span>{:else}<Icon
-                        name="check"
-                        size={14}
-                      />{/if}{t("skins.wear")}</button
-                  >
-                  <button
-                    class="icon-btn sm"
-                    aria-label={t("skinEditor.open")}
-                    title={t("skinEditor.open")}
-                    onclick={() => draw({ id: s.id }, isHash(s.name) ? "" : s.name, s.variant)}
-                    ><Icon name="brush" size={15} /></button
-                  >
-                  <button
-                    class="icon-btn sm"
-                    aria-label={t("skins.edit")}
-                    title={t("skins.edit")}
-                    onclick={() => startEdit(s)}><Icon name="pencil" size={15} /></button
-                  >
-                  <button
-                    class="icon-btn sm"
-                    aria-label={t("common.delete")}
-                    title={t("common.delete")}
-                    onclick={() => remove(s)}><Icon name="trash" size={15} /></button
-                  >
-                </div>
-              </div>
-            {/each}
-          </div>
-        {/if}
-      </section>
-    </div>
+        <MoreMenu items={more} />
+      </Poster>
+      <div class="list">
+        {#if w.tab === "outfits"}
+          <OutfitList wardrobe={w} list={outfits} onnew={() => makeOutfit(w.skin, w.cape)} />
+        {:else if w.tab === "skins"}
+          {#if beside && pickCapes}{@render corner()}{/if}
+          {#if wanted && !skins.length}<p class="none muted">{t("skins.noneFound")}</p>
+          {:else}<SkinList wardrobe={w} list={skins} own={!w.worn && !wanted} />{/if}
+        {:else if w.capeChoices.length}
+          <CapePicker
+            big
+            capes={w.capeChoices}
+            chosen={w.cape}
+            worn={w.account?.capeUrl ?? null}
+            onchoose={w.chooseCape}
+          />
+        {:else}{@render capesHint()}{/if}
+      </div>
+    {/if}
   </div>
 </div>
 
-<Modal open={!!editing} onclose={() => (editing = null)} title={t("skins.edit")} width="26rem">
-  <div class="col gap-3">
-    <div class="field">
-      <label for="skin-name">{t("skins.name")}</label>
-      <input id="skin-name" class="input" bind:value={editName} maxlength="64" />
-    </div>
-    <div class="field">
-      <span class="label">{t("skins.model")}</span>
-      <div class="segmented" role="group" aria-label={t("skins.model")}>
-        <button
-          type="button"
-          aria-pressed={editVariant === "classic"}
-          onclick={() => (editVariant = "classic")}>{t("skins.classic")}</button
-        >
-        <button type="button" aria-pressed={editVariant === "slim"} onclick={() => (editVariant = "slim")}
-          >{t("skins.slim")}</button
-        >
-      </div>
-      <span class="tiny faint">{t("skins.modelHint")}</span>
-    </div>
-  </div>
-  {#snippet footer()}
-    <button class="btn ghost" onclick={() => (editing = null)}>{t("common.cancel")}</button>
-    <button class="btn primary" disabled={busy === "edit"} onclick={saveEdit}>{t("common.save")}</button>
-  {/snippet}
-</Modal>
+{#snippet corner()}
+  <CapePicker
+    capes={w.capeChoices}
+    chosen={w.cape}
+    worn={w.account?.capeUrl ?? null}
+    onchoose={w.chooseCape}
+  />
+{/snippet}
 
+{#if draft}<OutfitModal wardrobe={w} {draft} onclose={() => (draft = null)} />{/if}
+{#if editing}<SkinModal wardrobe={w} skin={editing} onclose={() => (editing = null)} />{/if}
 <SkinEditor
-  bind:open={drawOpen}
-  source={drawFrom}
-  name={drawName}
-  variant={drawVariant}
+  bind:open={drawing}
+  source={drawFrom.from}
+  name={drawFrom.name}
+  variant={drawFrom.variant}
   onsaved={async (id) => {
-    await load();
-    selected = id;
+    await w.load();
+    w.show(id);
   }}
 />
 
 <style>
-  .alert {
-    margin-bottom: var(--sp-4);
-  }
-  .layout {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--sp-5);
-  }
-  .preview {
-    position: sticky;
-    top: 0;
-    flex: none;
+  /* The poster has use for all of a wide window. */
+  .page {
+    --page-w: 240rem;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: var(--sp-3);
-    width: var(--side-w);
-    padding-bottom: var(--sp-4);
+    gap: var(--sp-4);
   }
-  .viewer {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    min-height: 22rem;
-    border-radius: var(--r-md);
-    background: radial-gradient(
-      closest-side at 50% 55%,
-      color-mix(in srgb, var(--c-accent) 20%, transparent),
-      transparent
-    );
-  }
-  .center {
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    max-width: 100%;
-  }
-  .main {
-    min-width: 0;
-  }
-  .lib {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
-    gap: var(--sp-3);
-  }
-  .skin {
-    display: flex;
-    flex-direction: column;
-    gap: var(--sp-2);
-    padding: var(--sp-2);
-    border: 1px solid var(--c-border);
-    border-radius: var(--r-md);
-    transition: border-color var(--dur) var(--ease);
-    border-color: transparent;
-    background: color-mix(in srgb, var(--c-text) 5%, transparent);
-  }
-  .skin.selected {
-    border-color: var(--c-accent);
-  }
-  .pick {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
-    min-width: 0;
-    padding: var(--sp-2) 0 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-    text-align: center;
-    padding-top: var(--sp-3);
-  }
-  .pick > span {
-    max-width: 100%;
-  }
-  .actions {
-    min-width: 0;
-  }
-  /* The wear button takes the room left by the icons, never pushing them out of the card. */
-  .actions .primary {
-    flex: 1;
-    min-width: 0;
-    justify-content: center;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .empty-lib {
-    align-items: center;
-    padding: var(--sp-4);
-    color: var(--c-text-faint);
-    text-align: center;
-  }
-  .capes {
+  header {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-2);
-  }
-  .cape {
-    display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 0.3rem;
-    width: 5rem;
-    padding: var(--sp-2);
-    border: 2px solid var(--c-border);
-    border-radius: var(--r-md);
-    background: var(--c-surface-2);
-    color: inherit;
-    cursor: pointer;
+    gap: var(--sp-2) var(--sp-4);
   }
-  .cape[aria-checked="true"] {
-    border-color: var(--c-accent);
+  h1 {
+    margin: 0;
   }
-  .cape canvas,
-  .none {
-    width: 30px;
-    height: 48px;
-    image-rendering: pixelated;
+  .count {
+    opacity: 0.7;
+  }
+  .search {
+    position: relative;
+    display: flex;
+    flex: 0 1 20rem;
+    align-items: center;
+    color: var(--c-text-faint);
+  }
+  .search :global(.icon) {
+    position: absolute;
+    left: 0.8rem;
+  }
+  .search .input {
+    padding-left: 2.4rem;
+  }
+  .end {
+    display: flex;
+    gap: var(--sp-2);
+    margin-left: auto;
+  }
+  .room {
+    display: grid;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr) fit-content(38%);
+    gap: var(--sp-4);
+    min-height: 0;
+  }
+  .room.beside {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+  .list {
+    display: grid;
+    align-content: start;
+    grid-template-rows: minmax(0, auto);
+    gap: var(--sp-3);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* The outfits and a small library are the same cards. */
+  .list :global(.cards) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    grid-auto-rows: clamp(6.5rem, 16vh, 11rem);
+    gap: var(--sp-3);
+    max-height: 100%;
+    margin: 0;
+    padding: 3px;
+    list-style: none;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .list:has(> :global(:nth-child(2))) {
+    grid-template-rows: auto minmax(0, auto);
+  }
+  .beside .list :global(.cards) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .skeleton,
+  .empty {
+    grid-row: 1 / -1;
+    grid-column: 1 / -1;
+  }
+  .empty {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: var(--sp-3);
+    text-align: center;
   }
   .none {
     display: grid;
-    place-items: center;
-    color: var(--c-text-faint);
-  }
-  .cape .tiny {
-    max-width: 100%;
-  }
-  @media (max-width: 900px) {
-    .layout {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .preview {
-      position: static;
-      width: auto;
-    }
-  }
-
-  /* The player in a column as on an instance's page, the library first and largest,
-     every skin shown whole. */
-  .own {
-    flex-direction: column;
-    align-items: stretch;
-    width: 100%;
-  }
-  .own :global(.btn) {
-    justify-content: center;
-  }
-  .library {
-    order: -1;
-  }
-  .pick .strong {
-    margin-top: var(--sp-2);
-  }
-  /* One loud button on the page (adding a skin): wearing one is quiet until it is pointed at. */
-  .skin:not(:hover) .actions .primary:not(:focus-visible) {
-    background: var(--c-accent-soft);
-    color: var(--c-accent);
-    box-shadow: none;
+    justify-items: start;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
   }
 </style>

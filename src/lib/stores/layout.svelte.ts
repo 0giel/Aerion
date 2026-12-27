@@ -121,6 +121,7 @@ const CHOICES = {
   homeStyle: { values: HOME_STYLES, fallback: "view" },
   homeScene: { values: HOME_SCENES, fallback: "both" },
   homePlayer: { values: ["right", "left", "hidden"], fallback: "right" },
+  skinsLayout: { values: ["below", "beside"], fallback: "below" },
 } as const;
 export type ChoiceKey = keyof typeof CHOICES;
 type ChoiceValue<K extends ChoiceKey> = (typeof CHOICES)[K]["values"][number];

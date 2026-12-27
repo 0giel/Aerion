@@ -379,6 +379,8 @@ pub fn local_img<R: Runtime>(
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>();
         let asked = parse_local_img(request.uri().path());
+        // The page tells a skin's colour and whether it is worn by its pixels (pages/skins/look.ts).
+        let readable = matches!(asked, Some(LocalImg::Skin(_)));
         let size = asked
             .as_ref()
             .and_then(|img| copy_size(img, request.uri().query().unwrap_or_default()));
@@ -461,7 +463,14 @@ pub fn local_img<R: Runtime>(
             .header(header::CACHE_CONTROL, "max-age=31536000, immutable")
             .header("X-Content-Type-Options", "nosniff")
             .body(data);
-        responder.respond(resp.unwrap_or_default());
+        let mut resp = resp.unwrap_or_default();
+        if readable {
+            resp.headers_mut().insert(
+                header::ACCESS_CONTROL_ALLOW_ORIGIN,
+                header::HeaderValue::from_static("*"),
+            );
+        }
+        responder.respond(resp);
     });
 }
 

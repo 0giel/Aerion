@@ -32,6 +32,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `mods/` | Modrinth, CurseForge, resolver, health check, replacements |
 | `modpacks/` | mrpack, CurseForge zip, native archive |
 | `aerion_mod.rs`, `aerion_mod/hud.rs` | Installing the mod's jars; `theme.json` and `hud.json` |
+| `skins.rs`, `outfits.rs` | The skin library and Mojang's calls for skins and capes; skins and capes saved together |
 | `importers.rs` | Importing from other launchers |
 | `perf.rs` | Measurements for the Performance page |
 | `settings.rs`, `paths.rs`, `error.rs`, `engine.rs` | Settings, data folders, errors, shared setup |
@@ -80,6 +81,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/instances/InstanceDetails.svelte`, `InstanceActions.svelte` | The chosen instance under the covers: name, numbers; its buttons |
 | `lib/pages/instances/LatelyPlaces.svelte`, `lately.ts` | Its last worlds and servers, started with a click; what is read about it |
 | `lib/pages/Mods.svelte`, `lib/pages/mods/` | The Mods page: `ModFilters`, `ModSearch`, `ModRows`, `ModPreview`; what is looked for in `catalog.svelte.ts`, installing in `installs.svelte.ts`, descriptions already fetched in `details.ts`; `ProjectView` is everything about one project, over the page |
+| `lib/pages/Skins.svelte`, `lib/pages/skins/` | The Skins page: `Poster`, `OutfitList`, `SkinList`, `CapePicker`; data and actions in `wardrobe.svelte.ts`, a skin's colour and recognising it in `look.ts`, the size of the poster's name in `nameSize.ts` |
 | `lib/pages/Friends.svelte`, `lib/pages/friends/` | The Friends page: `FriendStage` with one `Standing` per person (who and where: `stage.ts`), `FriendTiles`, `JoinNow`, `FriendActions`, `ChatTalk`; what is said about a person in `about.ts`, the list on this computer in `local.ts`, the chat's side in `ties.ts` |
 | `lib/components/Figure.svelte` | A player like on a game's cover, on Start and on the Friends page's stage |
 | `lib/drift.ts` | A background that drifts against the mouse (`drift`) |

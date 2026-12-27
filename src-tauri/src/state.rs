@@ -9,6 +9,7 @@ use launcher_core::game::textures::Textures;
 use launcher_core::instances::InstanceManager;
 use launcher_core::mods::curseforge::CurseForge;
 use launcher_core::mods::modrinth::Modrinth;
+use launcher_core::outfits::Outfits;
 use launcher_core::paths::Paths;
 use launcher_core::settings::Settings;
 use launcher_core::skins::SkinLibrary;
@@ -52,6 +53,7 @@ pub struct AppState {
     pub accounts: Accounts,
     pub instances: InstanceManager,
     pub skins: SkinLibrary,
+    pub outfits: Outfits,
     pub textures: Textures,
     pub tasks: TaskRegistry,
     pub games: GameRegistry,
@@ -120,6 +122,7 @@ impl AppState {
             accounts: Accounts::new(paths.accounts_file(), keyring.clone()),
             instances: InstanceManager::new(paths.instances_dir()),
             skins: SkinLibrary::new(paths.skins_dir()),
+            outfits: Outfits::new(paths.skins_dir()),
             textures: Textures::default(),
             settings: RwLock::new(settings),
             engine: RwLock::new(engine),

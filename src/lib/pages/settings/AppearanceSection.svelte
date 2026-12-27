@@ -270,6 +270,14 @@
     BUTTON_SHAPES.map((v) => [v, t(`settings.ui.buttonShapes.${v}`)]),
   )}
 
+  <h3 class="set-sub">{t("settings.sub.pages")}</h3>
+  {@render choice(
+    "skinsLayout",
+    t("settings.ui.skinsLayout"),
+    t("settings.ui.skinsLayoutHint"),
+    ["below", "beside"].map((v) => [v, t(`settings.ui.skinsLayouts.${v}`)]),
+  )}
+
   <h3 class="set-sub">{t("settings.sub.sizeMotion")}</h3>
   {@render seg(
     t("settings.ui.scale"),
