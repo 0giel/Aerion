@@ -31,6 +31,13 @@
       hint: p.visible && shortcut < 9 ? `Ctrl ${++shortcut}` : p.page === "settings" ? "Ctrl ," : undefined,
       run: () => router.go(p.page),
     }));
+    // Not in the menu: Settings open it, and players look for it here by its name.
+    list.push({
+      id: "page:hud",
+      icon: "monitor",
+      label: t("palette.goTo", { page: t("home.actions.hud") }),
+      run: () => router.go("hud"),
+    });
     list.push({ id: "new", icon: "plus", label: t("palette.newInstance"), hint: "Ctrl N", run: onnew });
     list.push({ id: "tour", icon: "sparkles", label: t("tour.menu"), run: () => (ui.tour = true) });
     for (const inst of app.instances) {
