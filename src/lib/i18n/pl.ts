@@ -35,6 +35,7 @@ const pl: Dict = {
     expand: "Rozwiń pasek boczny",
   },
   friends: {
+    online: "Online",
     title: "Znajomi",
     namePlaceholder: "Nick znajomego",
     add: "Dodaj",
@@ -216,6 +217,14 @@ const pl: Dict = {
     worldIn: "Świat w {name}",
     serverIn: "Serwer w {name}",
     friends: {
+      oneOnline: "{name} online",
+      online: {
+        one: "{n} znajomy online",
+        few: "{n} znajomych online",
+        many: "{n} znajomych online",
+        other: "{n} znajomych online",
+      },
+      nobody: "Nikt nie jest online",
       count: { one: "{n} znajomy", few: "{n} znajomych", many: "{n} znajomych", other: "{n} znajomych" },
       hosts: "{name} hostuje świat",
       hosting: {
@@ -838,12 +847,16 @@ const pl: Dict = {
     serverDeleted: "Dane usunięte z serwera.",
   },
   chat: {
+    seen: "Widać cię",
+    hidden: "Nie widać cię",
+    seenHint: "Znajomi widzą, kiedy masz włączony Aerion. Kliknij, żeby to ukryć.",
+    hiddenHint: "Znajomi nie widzą, kiedy masz włączony Aerion. Kliknij, żeby to pokazać.",
     title: "Czat ze znajomymi",
     intro:
       "Pisz ze znajomymi z Aerionem. Wiadomości idą przez serwer Aeriona i czekają tam do 30 dni, gdy znajomy jest offline. Piszą do siebie tylko osoby, które dodały się nawzajem.",
     needsMicrosoft: "Czat działa z kontem Microsoft. Wybierz je w Kontach.",
     privacy:
-      "Serwer zapisuje nick, UUID, znajomych i wiadomości do czasu dostarczenia. Wiadomości nie są szyfrowane end-to-end. Zgłoszenia trafiają do twórcy Aeriona.",
+      "Serwer zapisuje nick, UUID, znajomych i wiadomości do czasu dostarczenia. Wiadomości nie są szyfrowane end-to-end. Zgłoszenia trafiają do twórcy Aeriona. Znajomi widzą, kiedy jesteś online; możesz to ukryć.",
     turnOn: "Włącz czat",
     turnOff: "Wyłącz",
     online: "Czat połączony",

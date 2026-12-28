@@ -36,6 +36,7 @@ const de: Dict = {
     expand: "Seitenleiste ausklappen",
   },
   friends: {
+    online: "Online",
     title: "Freunde",
     namePlaceholder: "Name des Freundes",
     add: "Hinzufügen",
@@ -224,6 +225,9 @@ const de: Dict = {
     worldIn: "Welt in {name}",
     serverIn: "Server in {name}",
     friends: {
+      oneOnline: "{name} ist online",
+      online: { one: "{n} Freund online", other: "{n} Freunde online" },
+      nobody: "Niemand online",
       count: { one: "{n} Freund", other: "{n} Freunde" },
       hosts: "{name} hostet eine Welt",
       hosting: { one: "{n} Freund hostet", other: "{n} Freunde hosten" },
@@ -826,12 +830,16 @@ const de: Dict = {
     serverDeleted: "Deine Daten wurden vom Server gelöscht.",
   },
   chat: {
+    seen: "Du bist sichtbar",
+    hidden: "Du bist verborgen",
+    seenHint: "Freunde sehen, wann du Aerion offen hast. Klicke, um es zu verbergen.",
+    hiddenHint: "Freunde sehen nicht, wann du Aerion offen hast. Klicke, um es zu zeigen.",
     title: "Chat mit Freunden",
     intro:
       "Schreib mit Freunden, die Aerion nutzen. Nachrichten gehen über den Aerion-Server und warten dort bis zu 30 Tage, wenn ein Freund offline ist. Nur wer sich gegenseitig hinzugefügt hat, kann schreiben.",
     needsMicrosoft: "Der Chat funktioniert mit einem Microsoft-Konto. Wähle eins unter Konten.",
     privacy:
-      "Der Server speichert Name, UUID, Freunde und Nachrichten bis zur Zustellung. Nachrichten sind nicht Ende-zu-Ende-verschlüsselt. Meldungen gehen an den Ersteller von Aerion.",
+      "Der Server speichert Name, UUID, Freunde und Nachrichten bis zur Zustellung. Nachrichten sind nicht Ende-zu-Ende-verschlüsselt. Meldungen gehen an den Ersteller von Aerion. Freunde sehen, wann du online bist; du kannst es verbergen.",
     turnOn: "Chat einschalten",
     turnOff: "Ausschalten",
     online: "Chat verbunden",

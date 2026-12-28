@@ -1,6 +1,6 @@
 // The player's friends as every page shows them: the local list merged with the chat's friends
-// (pages/friends/people.ts), their faces, and who is hosting a world right now. Whether a friend
-// is playing isn't known: only an address they shared can be asked.
+// (pages/friends/people.ts), their faces, who is online and who is hosting a world right now. The
+// Aerion server says who has Aerion open; without the chat only an address they shared can be asked.
 import { chat } from "./chat.svelte";
 import { app } from "./app.svelte";
 import { commands, DEFAULT_SKIN } from "../api";
@@ -17,12 +17,15 @@ class People {
 
   private readonly local = $derived(app.settings?.friends ?? []);
   readonly chatOn = $derived(!!app.settings?.aerionServer && !!chat.state?.enabled);
+  /** Only then it is fresh who is online. */
+  private readonly connected = $derived(this.chatOn && !!chat.state?.online);
   /** Everyone, invitations too; who matters most right now comes first. */
   readonly all = $derived(
     sortPeople(
       mergePeople(this.local, this.chatOn ? chat.state!.lists : null),
       (p) => this.unread(p),
       (p) => !!this.hosts(p),
+      (p) => this.online(p),
       (p) => this.last(p)?.sent ?? 0,
     ),
   );
@@ -30,6 +33,19 @@ class People {
   readonly friends = $derived(this.all.filter((p) => !this.chatOn || p.chat === "friend"));
   readonly hosting = $derived(this.all.filter((p) => p.chat !== "blocked" && this.hosts(p)));
 
+  /** Friends who are here right now, whoever hosts a world first. */
+  readonly active = $derived(
+    this.friends
+      .filter((p) => this.online(p) || this.hosts(p))
+      .sort((a, b) => Number(!!this.hosts(b)) - Number(!!this.hosts(a))),
+  );
+  /** Whether it is known who is online: the chat is connected, and its server says so. */
+  readonly known = $derived(this.connected && this.friends.some((p) => p.online !== null));
+
+  /** A friend has Aerion open. */
+  online(p: Person): boolean {
+    return this.connected && p.online === true;
+  }
   /** The world a person hosts: its status, `false` when nobody answers, absent while unknown. */
   hosts(p: Person) {
     return p.local?.address ? this.status[p.local.address] : undefined;

@@ -15,10 +15,12 @@ pub enum Hint {
 
 /// Opens the stream and calls `on_hint` for each hint until the stream ends or fails. `on_open`
 /// runs once the server has answered (then fetch what waits: nothing can slip in between).
+/// While it is open, friends see the player as online, unless `hidden`.
 pub async fn listen(
     http: &Http,
     server: &Server,
     session: &str,
+    hidden: bool,
     mut on_open: impl FnMut(),
     mut on_hint: impl FnMut(Hint),
 ) -> Result<()> {
@@ -26,7 +28,11 @@ pub async fn listen(
     // arriving every 25 s; see `READ_TIMEOUT`.
     let res = http
         .client()
-        .get(server.url("/v1/live"))
+        .get(server.url(if hidden {
+            "/v1/live?hidden=true"
+        } else {
+            "/v1/live"
+        }))
         .bearer_auth(session)
         .header("accept", "text/event-stream")
         .send()

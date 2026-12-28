@@ -33,6 +33,9 @@ pub struct Person {
     /// The name the player had when last signed in here; `null` for an invite to someone who
     /// hasn't been here (the launcher knows the name it looked up).
     name: Option<String>,
+    /// Whether they are here right now. Only for friends: an invite learns nothing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    online: Option<bool>,
 }
 
 #[derive(Serialize)]
@@ -65,10 +68,30 @@ pub fn blocked_either(db: &Connection, a: &str, b: &str) -> rusqlite::Result<boo
     )
 }
 
+/// Tells the player's friends that they came or went.
+pub fn tell(state: &AppState, uuid: &str) {
+    let friends = || -> rusqlite::Result<Vec<String>> {
+        let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
+        let mut q = db.prepare_cached(
+            "SELECT f.other FROM friends f
+             JOIN friends back ON back.owner = f.other AND back.other = f.owner
+             WHERE f.owner = ?1",
+        )?;
+        q.query_map([uuid], |r| r.get(0))?.collect()
+    };
+    match friends() {
+        Ok(friends) => friends
+            .iter()
+            .for_each(|f| state.live.notify(f, Hint::Friends)),
+        Err(e) => tracing::warn!(error = %e, "friends not told"),
+    }
+}
+
 fn person(uuid: String, name: Option<String>) -> Person {
     Person {
         uuid: simple_uuid(&uuid).unwrap_or(uuid),
         name,
+        online: None,
     }
 }
 
@@ -89,12 +112,15 @@ pub async fn list(State(state): State<Arc<AppState>>, player: Player) -> ApiResu
         let rows = q.query_map([me], |r| Ok(person(r.get(0)?, r.get(1)?)))?;
         Ok(rows.collect::<Result<_, _>>()?)
     };
-    let friends = people(
+    let mut friends = people(
         "SELECT f.other, a.name FROM friends f
          JOIN friends back ON back.owner = f.other AND back.other = f.owner
          LEFT JOIN accounts a ON a.uuid = f.other
          WHERE f.owner = ?1 ORDER BY a.name COLLATE NOCASE",
     )?;
+    for f in &mut friends {
+        f.online = stored_uuid(&f.uuid).map(|u| state.live.online(&u));
+    }
     let incoming = people(
         "SELECT f.owner, a.name FROM friends f JOIN accounts a ON a.uuid = f.owner
          WHERE f.other = ?1

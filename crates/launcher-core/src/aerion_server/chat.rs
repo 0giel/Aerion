@@ -14,6 +14,10 @@ pub struct Person {
     pub uuid: String,
     /// `None` for an invite to someone who hasn't used the chat yet.
     pub name: Option<String>,
+    /// Whether a friend has Aerion open right now. `None`: not a friend, or a server that
+    /// doesn't tell.
+    #[serde(default)]
+    pub online: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]

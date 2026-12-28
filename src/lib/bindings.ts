@@ -2790,12 +2790,22 @@ export type Person_Deserialize = {
 	uuid: string,
 	/**  `None` for an invite to someone who hasn't used the chat yet. */
 	name?: string | null,
+	/**
+	 *  Whether a friend has Aerion open right now. `None`: not a friend, or a server that
+	 *  doesn't tell.
+	 */
+	online?: boolean | null,
 };
 
 export type Person_Serialize = {
 	uuid: string,
 	/**  `None` for an invite to someone who hasn't used the chat yet. */
 	name: string | null,
+	/**
+	 *  Whether a friend has Aerion open right now. `None`: not a friend, or a server that
+	 *  doesn't tell.
+	 */
+	online: boolean | null,
 };
 
 export type Place = Place_Serialize | Place_Deserialize;
@@ -3350,6 +3360,8 @@ export type Settings_Deserialize = {
 	aerionServer?: boolean,
 	/**  Friends' chat through the Aerion server (Friends page); off until the player turns it on. */
 	chat?: boolean,
+	/**  Friends don't see that the player is online. */
+	chatHidden?: boolean,
 	downloadConcurrency?: number,
 	proxy?: string | null,
 	afterLaunch?: AfterLaunch,
@@ -3437,6 +3449,8 @@ export type Settings_Serialize = {
 	aerionServer: boolean,
 	/**  Friends' chat through the Aerion server (Friends page); off until the player turns it on. */
 	chat: boolean,
+	/**  Friends don't see that the player is online. */
+	chatHidden: boolean,
 	downloadConcurrency: number,
 	proxy: string | null,
 	afterLaunch: AfterLaunch,

@@ -55,7 +55,9 @@ pub async fn apply(
     next.save(&state.paths).await?;
     let previous = std::mem::replace(&mut *current, next.clone());
     drop(current);
-    if previous.aerion_server != next.aerion_server || previous.chat != next.chat {
+    if (previous.aerion_server, previous.chat, previous.chat_hidden)
+        != (next.aerion_server, next.chat, next.chat_hidden)
+    {
         crate::chat::follow(app).await;
     }
     Ok(next)

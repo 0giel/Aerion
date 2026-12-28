@@ -94,7 +94,10 @@ async fn invites_become_friendships() {
 
     put(&p.t, &format!("/v1/friends/{ALEX}"), &p.bea).await;
     let a = friends(&p.t, &p.alex).await;
-    assert_eq!(a["friends"], json!([{"uuid": BEA, "name": "Bea"}]));
+    assert_eq!(
+        a["friends"],
+        json!([{"uuid": BEA, "name": "Bea", "online": false}])
+    );
     assert_eq!(a["outgoing"], json!([]));
     // Oneself, and a malformed id.
     assert_eq!(
@@ -265,7 +268,11 @@ async fn next_event(body: &mut Body) -> Option<String> {
 }
 
 async fn open_stream(p: &Three, token: &str) -> (StatusCode, Body) {
-    let req = Request::get("/v1/live")
+    open_stream_at(p, "/v1/live", token).await
+}
+
+async fn open_stream_at(p: &Three, uri: &str, token: &str) -> (StatusCode, Body) {
+    let req = Request::get(uri)
         .header("authorization", format!("Bearer {token}"))
         .body(Body::empty())
         .unwrap();
@@ -353,4 +360,54 @@ async fn somebody_elses_id_is_refused() {
     send(&p.t, &p.alex, "msg-00000001", BEA, "mine").await;
     let (status, _) = send(&p.t, &p.bea, "msg-00000001", ALEX, "theirs").await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn friends_see_who_is_online() {
+    let p = three().await;
+    make_friends(&p).await;
+    put(&p.t, &format!("/v1/friends/{BEA}"), &p.cal).await;
+    let online = async |token: &str| friends(&p.t, token).await["friends"][0]["online"].clone();
+    assert_eq!(online(&p.alex).await, json!(false));
+
+    // Bea opens a launcher: Alex hears about it and sees it. Cal only invited her: nothing.
+    let (_, mut alex) = open_stream(&p, &p.alex).await;
+    let (_, bea) = open_stream(&p, &p.bea).await;
+    assert_eq!(next_event(&mut alex).await.as_deref(), Some("friends"));
+    assert_eq!(online(&p.alex).await, json!(true));
+    let cal = friends(&p.t, &p.cal).await;
+    assert_eq!(cal["outgoing"][0]["online"], Value::Null);
+
+    // The connection drops and comes back: nobody is told.
+    drop(bea);
+    assert_eq!(online(&p.alex).await, json!(true));
+    let (_, bea) = open_stream(&p, &p.bea).await;
+    tokio::time::sleep(Duration::from_millis(120)).await;
+    assert_eq!(online(&p.alex).await, json!(true));
+    send(&p.t, &p.bea, "msg-00000001", ALEX, "hello").await;
+    assert_eq!(next_event(&mut alex).await.as_deref(), Some("message"));
+
+    // She leaves for good.
+    drop(bea);
+    assert_eq!(next_event(&mut alex).await.as_deref(), Some("friends"));
+    assert_eq!(online(&p.alex).await, json!(false));
+}
+
+#[tokio::test]
+async fn a_hidden_player_looks_offline_but_gets_messages() {
+    let p = three().await;
+    make_friends(&p).await;
+    let (_, mut bea) = open_stream_at(&p, "/v1/live?hidden=true", &p.bea).await;
+    let list = friends(&p.t, &p.alex).await;
+    assert_eq!(list["friends"][0]["online"], json!(false));
+    send(&p.t, &p.alex, "msg-00000001", BEA, "hello").await;
+    assert_eq!(next_event(&mut bea).await.as_deref(), Some("message"));
+
+    // Signing out ends it at once, without the pause.
+    let (_, _seen) = open_stream(&p, &p.bea).await;
+    let list = friends(&p.t, &p.alex).await;
+    assert_eq!(list["friends"][0]["online"], json!(true));
+    call(&p.t.app, "POST", "/v1/logout", Some(&p.bea), None).await;
+    let list = friends(&p.t, &p.alex).await;
+    assert_eq!(list["friends"][0]["online"], json!(false));
 }

@@ -34,6 +34,7 @@ pub async fn setup(mojang: &MockServer, challenge_ttl: Duration) -> Test {
     let mut config = Config::new(HOST);
     config.mojang = mojang.uri();
     config.challenge_ttl = challenge_ttl;
+    config.leave_grace = Duration::from_millis(80);
     let state: Arc<AppState> = AppState::new(conn, config);
     let peer: SocketAddr = "203.0.113.7:4000".parse().unwrap();
     Test {

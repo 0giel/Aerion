@@ -15,7 +15,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       pl: [
         "Nowa strona Start: podgląd Twojego ostatniego świata w podświetlonej ramce, a obok ulubione i ostatnie instancje jako karty. Gwiazdka na karcie dodaje ją do ulubionych.",
         "Twoja postać stoi duża przed podglądem świata, jakby z niego wychodziła. Ukryjesz ją albo przestawisz na lewo suwakami w prawym górnym rogu.",
-        "W rogu strony Start widać Twoich znajomych. Gdy ktoś hostuje świat, dołączysz do niego jednym kliknięciem.",
+        "W rogu strony Start widać znajomych, którzy są teraz online (z włączonym czatem). Gdy ktoś hostuje świat, dołączysz do niego jednym kliknięciem. Możesz też się ukryć: „Widać cię” na stronie Znajomi.",
         "Start ma trzy wyglądy: „Widok ze świata”, „Duże nazwy” (obsłużysz go strzałkami i Enterem) i „Wyspa”. Zmienisz je suwakami w prawym górnym rogu.",
         "Zdjęcia świata robi mod Aerion, gdy otwierasz menu pauzy. Są teraz ostre nawet na dużym monitorze.",
         "Launcher rośnie płynnie razem z oknem: nazwa świata, karty, guziki i postać na stronie Start są duże także na wielkim monitorze.",
@@ -64,7 +64,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       en: [
         "A new Start page: a preview of your last world in a lit frame, and beside it your favourite and latest instances as cards. The star on a card makes it a favourite.",
         "Your player stands big in front of the preview, as if stepping out of it. Hide it or move it to the left with the sliders in the top right corner.",
-        "Your friends are in the corner of Start. When one hosts a world, you join it with one click.",
+        "The corner of Start shows the friends who are online now (with the chat on). When one hosts a world, you join it with one click. Rather not be seen? Hide it on the Friends page.",
         "Start has three looks: World view, Big names (made for the arrow keys and Enter) and Island. Switch them with the sliders in the top right corner.",
         "The Aerion mod takes the world's picture when you open the pause menu. It is sharp now even on a big screen.",
         "The launcher grows smoothly with its window: the world's name, the cards, the buttons and your player on Start are big on a huge screen too.",

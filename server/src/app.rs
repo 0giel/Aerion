@@ -33,6 +33,8 @@ pub struct Config {
     pub challenge_ttl: Duration,
     /// How long a session lasts before signing in again.
     pub session_ttl: Duration,
+    /// How long someone who left still counts as online (their connection may come back).
+    pub leave_grace: Duration,
     /// Where the badge list comes from (fetched by [`badges::keep_fresh`]).
     pub badges_url: String,
 }
@@ -44,6 +46,7 @@ impl Config {
             mojang: crate::mojang::SESSION_SERVER.to_owned(),
             challenge_ttl: Duration::from_secs(120),
             session_ttl: Duration::from_secs(30 * 24 * 3600),
+            leave_grace: Duration::from_secs(30),
             badges_url: badges::LIST_URL.to_owned(),
         }
     }
@@ -86,7 +89,7 @@ impl AppState {
             public_limit: RateLimiter::per_minute(120),
             invite_limit: RateLimiter::per_minute(10),
             message_limit: RateLimiter::per_minute(30),
-            live: Live::default(),
+            live: Live::new(config.leave_grace),
             public_host: config.public_host,
             session_ttl: config.session_ttl,
             badges: BadgeList::default(),

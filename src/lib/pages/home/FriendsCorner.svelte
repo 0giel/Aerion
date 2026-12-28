@@ -1,9 +1,11 @@
 <script lang="ts">
-  // Friends in the corner of the Start page: their faces and how many there are. When someone
-  // hosts a world it says who, with a button that joins them. No friends yet: just the icon.
+  // Friends in the corner of the Start page: the faces of those who are here right now. When someone
+  // hosts a world it says who, with a button that joins them. Where nobody can say who is online
+  // (no chat): how many friends there are. No friends yet: just the icon.
   import Icon from "../../components/Icon.svelte";
   import SkinFace from "../../components/SkinFace.svelte";
   import { app } from "../../stores/app.svelte";
+  import { chat } from "../../stores/chat.svelte";
   import { people } from "../../stores/people.svelte";
   import { router } from "../../stores/router.svelte";
   import { t } from "../../i18n/index.svelte";
@@ -11,29 +13,44 @@
 
   people.follow();
 
-  const FACES = 3;
-  const hosts = $derived(people.hosting);
-  const faces = $derived([...new Set([...hosts, ...people.friends])].slice(0, FACES));
-  const text = $derived(
-    hosts.length === 1
-      ? t("home.friends.hosts", { name: hosts[0].name })
-      : hosts.length
-        ? t("home.friends.hosting", { n: hosts.length })
-        : t("home.friends.count", { n: people.friends.length }),
-  );
+  const FACES = 4;
+  const active = $derived(people.active);
+  const hosts = $derived(active.filter((p) => people.hosts(p)));
+  /** Whoever is here; everyone, where that isn't known. */
+  const shown = $derived(active.length || people.known ? active : people.friends);
+  const text = $derived.by(() => {
+    if (hosts.length === 1) return t("home.friends.hosts", { name: hosts[0].name });
+    if (hosts.length) return t("home.friends.hosting", { n: hosts.length });
+    if (active.length === 1) return t("home.friends.oneOnline", { name: active[0].name });
+    if (active.length) return t("home.friends.online", { n: active.length });
+    return people.known ? t("home.friends.nobody") : t("home.friends.count", { n: people.friends.length });
+  });
   const world = $derived(hosts.length === 1 ? hosts[0].local : null);
   const inst = $derived(world ? local.instanceFor(world) : null);
+
+  /** To the Friends page, straight to whoever it is about. */
+  function open() {
+    const one = hosts.length === 1 ? hosts[0] : active.length === 1 ? active[0] : null;
+    if (one) chat.open = one.key;
+    router.go("friends");
+  }
 </script>
 
-{#if faces.length}
-  <div class="corner" class:live={hosts.length}>
-    <button class="open" title={t("friends.title")} onclick={() => router.go("friends")}>
-      <span class="faces">
-        {#each faces as p, n (p.key)}<span class="face" style:z-index={FACES - n}
-            ><SkinFace skinUrl={people.skin(p)} size={26} /></span
-          >{/each}
-      </span>
-      {#if hosts.length}<span class="dot"></span>{/if}
+{#if people.friends.length}
+  <div class="corner">
+    <button
+      class="open"
+      title={active.length ? active.map((p) => p.name).join(", ") : t("friends.title")}
+      onclick={open}
+    >
+      {#if shown.length}
+        <span class="faces">
+          {#each shown.slice(0, FACES) as p (p.key)}<SkinFace skinUrl={people.skin(p)} size={26} />{/each}
+        </span>
+      {:else}
+        <span class="none"><Icon name="navFriends" size={18} /></span>
+      {/if}
+      {#if active.length}<span class="dot"></span>{/if}
       <span class="truncate">{text}</span>
     </button>
     {#if world}
@@ -87,20 +104,14 @@
     background: color-mix(in srgb, var(--c-text) 9%, transparent);
   }
   .faces {
-    /* The faces' order stays among themselves. */
-    isolation: isolate;
     display: flex;
     flex: none;
+    gap: 0.25rem;
   }
-  /* The faces overlap, the first on top; a rim in the panel's colour keeps them apart. */
-  .face {
-    position: relative;
+  .none {
     display: flex;
-    border-radius: calc(var(--r-sm) * 0.8);
-    box-shadow: 0 0 0 2px var(--c-surface);
-  }
-  .face + .face {
-    margin-left: -0.6rem;
+    padding-left: 0.35rem;
+    color: var(--c-text-muted);
   }
   .dot {
     flex: none;

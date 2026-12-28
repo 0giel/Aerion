@@ -244,6 +244,8 @@ pub struct Settings {
     pub aerion_server: bool,
     /// Friends' chat through the Aerion server (Friends page); off until the player turns it on.
     pub chat: bool,
+    /// Friends don't see that the player is online.
+    pub chat_hidden: bool,
     pub download_concurrency: u32,
     pub proxy: Option<String>,
     pub after_launch: AfterLaunch,
@@ -345,6 +347,7 @@ impl Default for Settings {
             linux_launch: Default::default(),
             aerion_server: false,
             chat: false,
+            chat_hidden: false,
             download_concurrency: 12,
             proxy: None,
             after_launch: AfterLaunch::Minimize,

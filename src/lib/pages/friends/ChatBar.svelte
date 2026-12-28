@@ -22,6 +22,9 @@
       busy = false;
     }
   }
+  const hidden = $derived(app.settings?.chatHidden ?? false);
+  const hide = (on: boolean) =>
+    app.saveSettings({ chatHidden: on }).catch((e) => toasts.error(errorMessage(e)));
   const unblock = (uuid: string) =>
     commands.chatBlock(uuid, false).catch((e) => toasts.error(errorMessage(e)));
 </script>
@@ -59,6 +62,13 @@
       </details>
     {/if}
     <span class="grow"></span>
+    <button
+      class="btn sm ghost"
+      aria-pressed={!hidden}
+      title={t(hidden ? "chat.hiddenHint" : "chat.seenHint")}
+      onclick={() => hide(!hidden)}
+      ><Icon name={hidden ? "eyeOff" : "eye"} size={15} />{t(hidden ? "chat.hidden" : "chat.seen")}</button
+    >
     <button class="btn sm ghost" disabled={busy} onclick={() => setEnabled(false)}>{t("chat.turnOff")}</button
     >
   </div>

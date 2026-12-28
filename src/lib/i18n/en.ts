@@ -31,6 +31,7 @@ const en = {
     expand: "Expand sidebar",
   },
   friends: {
+    online: "Online",
     title: "Friends",
     namePlaceholder: "Friend's nickname",
     add: "Add",
@@ -205,6 +206,9 @@ const en = {
     worldIn: "World in {name}",
     serverIn: "Server in {name}",
     friends: {
+      oneOnline: "{name} is online",
+      online: { one: "{n} friend online", other: "{n} friends online" },
+      nobody: "Nobody online",
       count: { one: "{n} friend", other: "{n} friends" },
       hosts: "{name} is hosting a world",
       hosting: { one: "{n} friend is hosting", other: "{n} friends are hosting" },
@@ -759,12 +763,16 @@ const en = {
     serverDeleted: "Your data was deleted from the server.",
   },
   chat: {
+    seen: "You can be seen",
+    hidden: "You are hidden",
+    seenHint: "Friends see when you have Aerion open. Click to hide it.",
+    hiddenHint: "Friends don’t see when you have Aerion open. Click to show it.",
     title: "Chat with friends",
     intro:
       "Write with friends who use Aerion. Messages go through the Aerion server and wait there up to 30 days while a friend is offline. Only people who added each other can write.",
     needsMicrosoft: "The chat works with a Microsoft account. Pick one in Accounts.",
     privacy:
-      "The server keeps the name, UUID, friends and messages until delivered. Messages are not end-to-end encrypted. Reports go to Aerion's maker.",
+      "The server keeps the name, UUID, friends and messages until delivered. Messages are not end-to-end encrypted. Reports go to Aerion's maker. Friends see when you are online; you can hide it.",
     turnOn: "Turn on the chat",
     turnOff: "Turn off",
     online: "Chat connected",

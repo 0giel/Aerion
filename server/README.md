@@ -45,7 +45,7 @@ Signed-in requests are limited to 120 a minute per account. The address comes fr
 
 All with a session; UUIDs without dashes.
 
-- `GET /v1/friends` → `{friends, incoming, outgoing, blocked}`. `PUT /v1/friends/{uuid}` invites,
+- `GET /v1/friends` → `{friends, incoming, outgoing, blocked}`. Each of `friends` has `online`. `PUT /v1/friends/{uuid}` invites,
   or accepts an invite (both sides added = friends); `DELETE` ends it, takes an invite back or
   turns one down. Invites may name players who were never here; the answer is always the same.
   Unanswered invites go after 30 days. At most 50 waiting invites and 200 friends.
@@ -62,6 +62,9 @@ All with a session; UUIDs without dashes.
   with a comment every 25 s. The launcher opens it first and then fetches, so nothing slips in
   between. At most 3 per account and 500 in all; they end on sign-out, "delete my data" and
   when the server stops.
+- While that stream is open the player is **online** for their friends (both sides added, nobody
+  else); `GET /v1/live?hidden=true` keeps it to themselves. Coming online and leaving send the
+  friends a `friends` hint; who comes back within 30 s never left. It is only in memory.
 - `POST /v1/reports {uuid, reason, messages}`: the reporter attaches the messages (the server
   doesn't keep delivered ones). At most 20 a day; kept 180 days.
 

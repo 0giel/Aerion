@@ -1,7 +1,7 @@
 //! Friends' chat in the background, while it is switched on (Friends page): for the selected
 //! account, a live hint stream from the Aerion server; each hint (and a look every 2 minutes in
 //! case one was missed) fetches the waiting messages, saves them in the local history, lets the
-//! server forget them, and tells the interface. Messages written while the server was away wait
+//! server forget them, and tells the interface. The lists of friends say who is online. Messages written while the server was away wait
 //! in the history (`pending`) and go out on the next connection.
 //!
 //! The server calls are in `launcher_core::aerion_server::{chat, live}`, the history in
@@ -45,6 +45,8 @@ pub struct ChatEvent {
 struct Inner {
     stop: Option<CancellationToken>,
     account: Option<Account>,
+    /// Friends don't see that the player is online.
+    hidden: bool,
     history: Option<History>,
     lists: FriendLists,
     online: bool,
@@ -141,11 +143,14 @@ impl ChatService {
         }
     }
 
-    fn set_lists(&self, account: &Account, lists: FriendLists) {
+    /// Whether they differ from what was known.
+    fn set_lists(&self, account: &Account, lists: FriendLists) -> bool {
         let mut inner = self.lock();
-        if inner.runs_for(account) {
+        let new = inner.runs_for(account) && inner.lists != lists;
+        if new {
             inner.lists = lists;
         }
+        new
     }
 }
 
@@ -170,9 +175,9 @@ fn emit(app: &AppHandle, kind: &str, friend: Option<String>, text: Option<String
 /// can use it; stops it otherwise.
 pub async fn follow(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let on = {
+    let (on, hidden) = {
         let s = state.settings.read().await;
-        s.aerion_server && s.chat
+        (s.aerion_server && s.chat, s.chat_hidden)
     };
     let selected = state.accounts.state().await.selected;
     let account = match selected {
@@ -185,14 +190,24 @@ pub async fn follow(app: &AppHandle) {
         let mut inner = chat.lock();
         if inner.account.as_ref().map(|a| &a.id) == account.as_ref().map(|a| &a.id)
             && inner.stop.is_some() == account.is_some()
+            && inner.hidden == hidden
         {
             return;
         }
         if let Some(stop) = inner.stop.take() {
             stop.cancel();
         }
+        // The same player, only hidden or seen now: their friends stay on the page meanwhile.
+        let same = inner.account.as_ref().map(|a| &a.id) == account.as_ref().map(|a| &a.id);
+        let lists = if same {
+            std::mem::take(&mut inner.lists)
+        } else {
+            FriendLists::default()
+        };
         *inner = Inner {
             account: account.clone(),
+            hidden,
+            lists,
             ..Inner::default()
         };
     }
@@ -202,7 +217,13 @@ pub async fn follow(app: &AppHandle) {
     chat.lock().stop = Some(stop.clone());
     let (tx, rx) = mpsc::unbounded_channel();
     *chat.wake.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx.clone());
-    tauri::async_runtime::spawn(connect(app.clone(), account.clone(), tx, stop.clone()));
+    tauri::async_runtime::spawn(connect(
+        app.clone(),
+        account.clone(),
+        hidden,
+        tx,
+        stop.clone(),
+    ));
     tauri::async_runtime::spawn(work(app.clone(), account, rx, stop));
 }
 
@@ -210,6 +231,7 @@ pub async fn follow(app: &AppHandle) {
 async fn connect(
     app: AppHandle,
     account: Account,
+    hidden: bool,
     tx: mpsc::UnboundedSender<Hint>,
     stop: CancellationToken,
 ) {
@@ -234,6 +256,7 @@ async fn connect(
                     signer.http,
                     &signer.server,
                     &s,
+                    hidden,
                     || {
                         opened.store(true, std::sync::atomic::Ordering::Relaxed);
                         st.chat.lock().online = true;
@@ -278,21 +301,24 @@ async fn work(
 ) {
     let mut tick = tokio::time::interval(EVERY);
     loop {
-        let hint = tokio::select! {
-            h = rx.recv() => match h { Some(h) => h, None => break },
-            _ = tick.tick() => Hint::Message,
+        let (messages, friends) = tokio::select! {
+            h = rx.recv() => match h {
+                Some(h) => (h == Hint::Message, h == Hint::Friends),
+                None => break,
+            },
+            _ = tick.tick() => (true, true),
             _ = stop.cancelled() => break,
         };
         let state = app.state::<AppState>();
-        let r = match hint {
-            Hint::Friends => refresh_lists(&app, &state, &account).await,
-            Hint::Message => {
-                let fetched = fetch(&app, &state, &account).await;
-                let flushed = flush(&app, &state, &account).await;
-                fetched.and(flushed)
-            }
-        };
-        if let Err(e) = r {
+        let mut results = Vec::new();
+        if friends {
+            results.push(refresh_lists(&app, &state, &account).await);
+        }
+        if messages {
+            results.push(fetch(&app, &state, &account).await);
+            results.push(flush(&app, &state, &account).await);
+        }
+        for e in results.into_iter().filter_map(Result::err) {
             tracing::debug!(error = %e, "chat: try again later");
         }
     }
@@ -325,8 +351,9 @@ async fn refresh_lists(app: &AppHandle, state: &AppState, account: &Account) -> 
         chat::friends(&http, &server, &s).await
     })
     .await?;
-    state.chat.set_lists(account, lists);
-    emit(app, "friends", None, None);
+    if state.chat.set_lists(account, lists) {
+        emit(app, "friends", None, None);
+    }
     Ok(())
 }
 
