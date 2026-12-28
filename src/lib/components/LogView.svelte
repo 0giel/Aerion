@@ -1,117 +1,119 @@
 <script lang="ts">
+  // The rows of a log. It follows the game while its end is in sight; whoever scrolls up reads in
+  // peace, and a button leads back to the end.
+  import Icon from "./Icon.svelte";
   import VirtualList from "./VirtualList.svelte";
-  import type { LogLine } from "../api";
+  import { i18n, t } from "../i18n/index.svelte";
+  import { pieces, type LogRow } from "../logLines";
 
-  let {
-    lines,
-    filter = "",
-    levels,
-    autoscroll = true,
-  }: { lines: LogLine[]; filter?: string; levels: Set<string>; autoscroll?: boolean } = $props();
+  let { rows, search }: { rows: LogRow[]; search: string } = $props();
 
-  interface Row {
-    level: string;
-    thread: string | null;
-    text: string;
-    head: boolean;
-    time: number;
-  }
+  const ROW = 24;
+  /** Longer texts than this may not fit: the mouse shows them whole. */
+  const LONG = 110;
+  let viewport = $state<HTMLDivElement>();
+  let follows = $state(true);
 
-  const rows = $derived.by(() => {
-    const needle = filter.trim().toLowerCase();
-    const out: Row[] = [];
-    for (const l of lines) {
-      const level = l.level;
-      if (!levels.has(level === "fatal" ? "error" : level === "trace" ? "debug" : level)) continue;
-      if (
-        needle &&
-        !l.text.toLowerCase().includes(needle) &&
-        !(l.thread ?? "").toLowerCase().includes(needle)
-      )
-        continue;
-      const parts = l.text.split("\n");
-      parts.forEach((p, i) =>
-        out.push({ level, thread: l.thread, text: p, head: i === 0, time: l.time ?? 0 }),
-      );
-    }
-    return out;
-  });
-
-  let viewport: HTMLDivElement | undefined = $state();
+  const toEnd = () => viewport?.scrollTo({ top: viewport.scrollHeight });
   $effect(() => {
-    void rows.length;
-    if (autoscroll && viewport) {
-      const v = viewport;
-      requestAnimationFrame(() => (v.scrollTop = v.scrollHeight));
-    }
+    void rows;
+    if (follows) requestAnimationFrame(toEnd);
+  });
+  $effect(() => {
+    const v = viewport;
+    if (!v) return;
+    const onscroll = () => (follows = v.scrollTop + v.clientHeight > v.scrollHeight - ROW * 2);
+    v.addEventListener("scroll", onscroll, { passive: true });
+    return () => v.removeEventListener("scroll", onscroll);
   });
 
-  const fmt = new Intl.DateTimeFormat(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
+  const time = $derived(
+    new Intl.DateTimeFormat(i18n.locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }),
+  );
 </script>
 
 <div class="log mono selectable" role="log" aria-live="off">
-  <VirtualList items={rows} rowHeight={21} bind:viewport>
-    {#snippet row(r: Row)}
+  <VirtualList items={rows} rowHeight={ROW} bind:viewport>
+    {#snippet row(r: LogRow)}
       <div class="line {r.level}">
-        <span class="time">{r.head ? fmt.format(r.time) : ""}</span>
-        <span class="lvl">{r.head ? r.level.toUpperCase() : ""}</span>
-        <span class="text">{r.text}</span>
+        <span class="time">{r.head ? time.format(r.time) : ""}</span>
+        <span class="level">{r.head && r.level !== "raw" ? t(`console.level.${r.level}`) : ""}</span>
+        <span class="text" title={r.text.length > LONG ? r.text : undefined}
+          >{#each pieces(r.text, search) as p, i (i)}{#if i % 2}<mark>{p}</mark>{:else}{p}{/if}{/each}</span
+        >
       </div>
     {/snippet}
   </VirtualList>
+  {#if !follows}
+    <button class="btn end" onclick={toEnd}><Icon name="chevronDown" size={16} />{t("console.toEnd")}</button>
+  {/if}
 </div>
 
 <style>
   .log {
+    position: relative;
     height: 100%;
-    font-size: 0.82rem;
-    background: color-mix(in srgb, var(--c-bg) 70%, transparent);
-    border: 1px solid var(--c-border);
-    border-radius: var(--r-md);
-    padding: 0.4rem 0;
+    padding: var(--sp-2);
+    border-radius: var(--r-lg);
+    background: color-mix(in srgb, var(--c-surface) 86%, transparent);
+    box-shadow: inset 0 0 0 1px var(--c-border);
+    font-size: 0.86rem;
   }
   .line {
     display: grid;
-    grid-template-columns: 5.2rem 3.6rem 1fr;
-    gap: 0.6rem;
+    grid-template-columns: 4.8rem 3.4rem minmax(0, 1fr);
+    gap: 0.8rem;
+    width: 100%;
+    height: 24px;
     padding: 0 0.8rem;
-    height: 21px;
-    line-height: 21px;
+    line-height: 24px;
     white-space: pre;
-    color: var(--c-text-muted);
   }
   .line:hover {
     background: var(--c-hover);
   }
   .time,
-  .lvl {
+  .level {
     color: var(--c-text-faint);
+  }
+  .level {
+    font-family: var(--font);
+    font-weight: 600;
   }
   .text {
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--c-text);
   }
-  .warn .lvl,
-  .warn .text {
+  .warn :is(.level, .text) {
     color: var(--c-warning);
   }
-  .error .lvl,
-  .error .text,
-  .fatal .lvl,
-  .fatal .text {
+  .error {
+    background: color-mix(in srgb, var(--c-danger) 12%, transparent);
+  }
+  .error:hover {
+    background: color-mix(in srgb, var(--c-danger) 20%, transparent);
+  }
+  .error .level {
     color: var(--c-danger);
   }
-  .debug .text,
-  .trace .text {
-    color: var(--c-text-faint);
+  .debug .text {
+    color: var(--c-text-muted);
   }
-  .raw .lvl {
-    opacity: 0.6;
+  mark {
+    border-radius: 3px;
+    background: var(--c-accent);
+    color: var(--c-accent-text);
+  }
+  .end {
+    position: absolute;
+    right: var(--sp-5);
+    bottom: var(--sp-4);
+    font-family: var(--font);
+    background: var(--c-surface-3);
   }
 </style>

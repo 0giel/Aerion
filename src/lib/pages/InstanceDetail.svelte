@@ -176,7 +176,11 @@
               <ProgressBar value={progress()} />
             </div>
           {/if}
-          {#if crash}<CrashCard {crash} instanceId={id} ondetails={() => (tab = "logs")} />{/if}
+          {#if crash}<CrashCard
+              {crash}
+              instanceId={id}
+              ondetails={tab === "logs" ? undefined : () => (tab = "logs")}
+            />{/if}
           <BisectCard instanceId={id} />
         </div>
 

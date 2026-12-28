@@ -1,4 +1,6 @@
 <script lang="ts">
+  // The game crashed: what is to blame, in plain words, and the button most likely to help. Under it
+  // the rest: undoing the last mod update, looking for the broken mod, the report and sharing it.
   import Icon from "./Icon.svelte";
   import { commands, type CrashInfo } from "../api";
   import { t } from "../i18n/index.svelte";
@@ -9,7 +11,7 @@
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { bisect } from "../stores/bisect.svelte";
   import { router } from "../stores/router.svelte";
-  import { formatRelative } from "../i18n/index.svelte";
+  import { formatDecimal, formatRelative } from "../i18n/index.svelte";
 
   let { crash, instanceId, ondetails }: { crash: CrashInfo; instanceId?: string; ondetails?: () => void } =
     $props();
@@ -47,6 +49,7 @@
       busy = false;
     }
   }
+  let open = $state(false);
   let shared = $state<string | null>(null);
   const culprit = $derived(crash.modName ?? crash.modFile ?? "");
 
@@ -58,6 +61,22 @@
       await commands.setContentEnabled(instanceId, "mod", crash.modFile, false);
       toasts.success(t("crash.disabled", { name: culprit }));
       await app.launch(instanceId);
+    } catch (e) {
+      toasts.error(errorMessage(e));
+    } finally {
+      busy = false;
+    }
+  }
+
+  /** More memory for the game, and back into it. */
+  async function moreMemoryAndRelaunch() {
+    const inst = app.instances.find((i) => i.id === instanceId);
+    if (!inst) return;
+    busy = true;
+    try {
+      await commands.updateInstance({ ...inst, maxMemoryMb: moreMemory });
+      await app.refreshInstances();
+      await app.launch(inst.id);
     } catch (e) {
       toasts.error(errorMessage(e));
     } finally {
@@ -95,10 +114,17 @@
     }
   }
 
+  const running = $derived(!!instanceId && !!app.running[instanceId]);
+  const canFind = $derived(!!instanceId && !searching);
+  const moreMemory = $derived(crash.kind === "outOfMemory" ? Number(crash.params.suggested) || 0 : 0);
+  /** Looking for the broken mod is the best that can be done when a mod is likely, but not known. */
+  const MODS = ["generic", "mixin", "modConflict", "modCrash"];
+  const findFirst = $derived(canFind && !crash.modFile && MODS.includes(crash.kind));
   const params = $derived({
     ...crash.params,
     option: crash.params.option ? ` (${crash.params.option})` : "",
-    mod: crash.params.mod ? ` (${crash.params.mod})` : "",
+    // Only this one names the mod inside its sentence.
+    mod: !crash.params.mod || crash.kind === "modCrash" ? (crash.params.mod ?? "") : ` (${crash.params.mod})`,
   });
   const text = $derived(t(`crash.kinds.${crash.kind}`, params));
 
@@ -110,94 +136,150 @@
   }
 </script>
 
-<div class="alert danger crash" role="alert">
-  <Icon name="bug" size={20} />
-  <div class="col grow">
-    <strong
-      >{t("crash.title")}{#if crash.exitCode !== null}<span class="muted small">
-          · {t("crash.exitCode", { code: crash.exitCode })}</span
-        >{/if}</strong
-    >
+<section class="crash" role="alert">
+  <span class="bug"><Icon name="bug" size={30} /></span>
+  <div class="what">
+    <h2>{culprit ? t("crash.titleMod", { name: culprit }) : t("crash.title")}</h2>
     <p>{text}</p>
-    {#if crash.description}<p class="small muted">„{crash.description}”</p>{/if}
-    {#if crash.excerpt}
-      <details>
-        <summary class="small">{t("common.details")}</summary>
-        <pre class="mono selectable">{crash.excerpt}</pre>
-      </details>
-    {/if}
-    {#if crash.modFile && instanceId}
-      <div class="culprit row wrap gap-2">
-        <span class="small grow"
-          >{t("crash.culprit", { name: culprit })}<span class="faint"> · {crash.modFile}</span></span
+  </div>
+  {#if instanceId}
+    <div class="help">
+      {#if lastUpdate && !searching}
+        <button class="btn" disabled={busy || running} onclick={undoUpdate}
+          ><Icon name="undo" size={16} />{t("crash.undoUpdate", { when: formatRelative(lastUpdate) })}</button
         >
+      {/if}
+      {#if crash.modFile}
         <button
-          class="btn sm primary"
-          disabled={busy || !!app.running[instanceId]}
-          onclick={disableAndRelaunch}><Icon name="power" size={15} />{t("crash.disableAndRelaunch")}</button
+          class="btn primary"
+          title={crash.modFile}
+          disabled={busy || running}
+          onclick={disableAndRelaunch}><Icon name="power" size={16} />{t("crash.disableAndRelaunch")}</button
         >
-      </div>
+      {:else if moreMemory}
+        <button class="btn primary" disabled={busy || running} onclick={moreMemoryAndRelaunch}
+          ><Icon name="power" size={16} />{t("crash.moreMemory", {
+            size: formatDecimal(moreMemory / 1024, 0),
+          })}</button
+        >
+      {:else if findFirst}
+        <button class="btn primary" disabled={busy || running} onclick={findCulprit}
+          ><Icon name="search" size={16} />{t("bisect.start")}</button
+        >
+      {/if}
+    </div>
+  {/if}
+
+  <div class="more">
+    {#if crash.excerpt || crash.description}
+      <button class="btn sm ghost" aria-expanded={open} onclick={() => (open = !open)}
+        ><Icon name={open ? "chevronUp" : "chevronDown"} size={15} />{t("common.details")}</button
+      >
     {/if}
-    {#if instanceId && !searching}
-      <div class="row wrap gap-2">
-        {#if lastUpdate}
-          <button class="btn sm" disabled={busy || !!app.running[instanceId]} onclick={undoUpdate}
-            ><Icon name="undo" size={15} />{t("crash.undoUpdate", {
-              when: formatRelative(lastUpdate),
-            })}</button
-          >
-        {/if}
-        <button class="btn sm" disabled={busy || !!app.running[instanceId]} onclick={findCulprit}
-          ><Icon name="search" size={15} />{t("bisect.start")}</button
-        >
-      </div>
+    {#if canFind && !findFirst}
+      <button class="btn sm ghost" disabled={busy || running} onclick={findCulprit}
+        ><Icon name="search" size={15} />{t("bisect.start")}</button
+      >
+    {/if}
+    {#if crash.reportPath}
+      <button class="btn sm ghost" onclick={openReport}
+        ><Icon name="folder" size={15} />{t("console.openReport")}</button
+      >
+    {/if}
+    {#if instanceId && !shared}
+      <button class="btn sm ghost" disabled={busy} onclick={share}
+        ><Icon name="link" size={15} />{t("crash.share")}</button
+      >
+    {/if}
+    {#if ondetails}
+      <button class="btn sm ghost" onclick={ondetails}
+        ><Icon name="terminal" size={15} />{t("crash.viewLogs")}</button
+      >
     {/if}
     {#if shared}
-      <div class="row wrap gap-2 small">
-        <Icon name="link" size={14} /><code class="selectable grow">{shared}</code>
-        <button class="btn sm ghost" onclick={copy}><Icon name="copy" size={14} />{t("common.copy")}</button>
-        <button class="btn sm ghost" onclick={() => shared && openUrl(shared)}
-          ><Icon name="external" size={14} />{t("crash.openLink")}</button
-        >
-      </div>
+      <code class="selectable">{shared}</code>
+      <button class="btn sm ghost" onclick={copy}><Icon name="copy" size={14} />{t("common.copy")}</button>
+      <button class="btn sm ghost" onclick={() => shared && openUrl(shared)}
+        ><Icon name="external" size={14} />{t("crash.openLink")}</button
+      >
     {/if}
-    <div class="row wrap">
-      {#if instanceId && !shared}<button class="btn sm" disabled={busy} onclick={share}
-          >{#if busy}<span class="spinner"></span>{:else}<Icon name="link" size={15} />{/if}{t(
-            "crash.share",
-          )}</button
-        >{/if}
-      {#if crash.reportPath}<button class="btn sm" onclick={openReport}
-          ><Icon name="folder" size={15} />{t("console.openReport")}</button
-        >{/if}
-      {#if ondetails}<button class="btn sm ghost" onclick={ondetails}
-          ><Icon name="terminal" size={15} />{t("crash.viewLogs")}</button
-        >{/if}
-    </div>
+    {#if crash.exitCode !== null}<span class="code">{t("crash.exitCode", { code: crash.exitCode })}</span
+      >{/if}
   </div>
-</div>
+
+  {#if open}
+    <div class="details">
+      {#if crash.description}<p>„{crash.description}”</p>{/if}
+      {#if crash.excerpt}<pre class="mono selectable">{crash.excerpt}</pre>{/if}
+    </div>
+  {/if}
+</section>
 
 <style>
-  .crash :global(.icon) {
+  .crash {
+    display: grid;
+    flex: none;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-4);
+    padding: var(--sp-4) var(--sp-5) var(--sp-3);
+    border-radius: var(--r-lg);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--c-danger) 26%, var(--c-surface)),
+      color-mix(in srgb, var(--c-danger) 8%, var(--c-surface))
+    );
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-danger) 50%, transparent);
+  }
+  .bug {
     color: var(--c-danger);
-    margin-top: 0.15rem;
+  }
+  h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  p {
+    margin: 0.2rem 0 0;
+    max-width: 60rem;
+    color: var(--c-text-muted);
+    line-height: 1.4;
+  }
+  .help {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp-2);
+  }
+  .more {
+    display: flex;
+    grid-column: 2 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1);
+    /* The first one's text starts where the lines above do. */
+    margin-left: -0.6rem;
+  }
+  .code {
+    margin-left: auto;
+    color: var(--c-text-muted);
+    font-size: 0.86rem;
+  }
+  .details {
+    grid-column: 1 / -1;
   }
   pre {
     max-height: 14rem;
-    overflow: auto;
-    font-size: 0.78rem;
-    padding: 0.6rem;
-    border-radius: var(--r-sm);
-    background: var(--c-hover);
+    margin: var(--sp-2) 0;
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--c-bg) 60%, transparent);
+    font-size: 0.8rem;
     white-space: pre-wrap;
-  }
-  .culprit {
-    padding: var(--sp-2) var(--sp-3);
-    border-radius: var(--r-sm);
-    background: var(--c-hover);
-  }
-  summary {
-    cursor: pointer;
-    color: var(--c-text-muted);
+    overflow: auto;
   }
 </style>
