@@ -9,6 +9,7 @@
   import { router } from "../../stores/router.svelte";
   import { fixes, fixOf } from "./fixes.svelte";
   import GameBars from "./GameBars.svelte";
+  import { hintText } from "./rows";
   import { verdictOf } from "./verdict";
 
   let {
@@ -25,6 +26,7 @@
   } = $props();
 
   let width = $state(0);
+  const tooShort = $derived(session?.hints.find((h) => h.kind === "tooShort"));
   const waiting = $derived(session ? fixes.waiting(session) : []);
   const plan = $derived(session ? waiting.map((h) => fixOf(session, h)?.result).join(", ") : "");
 </script>
@@ -41,6 +43,7 @@
       {:else if session.fpsLow === null}{t("perf.average", { avg: session.fpsAvg })}
       {:else}{t("perf.averageLow", { avg: session.fpsAvg, low: session.fpsLow })}{/if}
     </p>
+    {#if tooShort}<p class="plan">{hintText(tooShort)}</p>{/if}
     {#if waiting.length}
       <button class="btn primary xl" disabled={fixes.busy} onclick={() => fixes.apply(session, waiting)}
         ><Icon name="sparkles" size={18} />{t("perf.tune.button")}</button

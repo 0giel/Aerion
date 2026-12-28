@@ -62,9 +62,14 @@ const pl: Dict = {
     refreshSkin: "Odśwież skórkę",
     added: "Dodano {when}",
     howTitle: "Jak zagrać razem",
-    how1: "Host otwiera świat i wybiera „Hostuj świat” w menu gry (mod Aerion z e4mc).",
-    how2: "e4mc pokazuje adres na jego czacie — klika go, żeby skopiować, i wysyła ci.",
-    how3: "Tutaj: „Wklej adres”, potem „Dołącz”. Ta sama wersja gry co u hosta.",
+    howSteps: {
+      s1: { title: "Host otwiera świat", text: "Wybiera „Hostuj świat” w menu gry (mod Aerion z e4mc)." },
+      s2: { title: "Wysyła ci adres", text: "e4mc pokazuje go na czacie gry. Kliknięcie go kopiuje." },
+      s3: {
+        title: "Dołączasz",
+        text: "Tutaj: „Wklej adres”, potem „Dołącz”. Ta sama wersja gry co u hosta.",
+      },
+    },
     removeLocal: "Usuń z mojej listy",
     talkLater: "Porozmawiacie, gdy zostaniecie znajomymi.",
     noAddressShort: "Brak adresu świata",
@@ -1884,8 +1889,7 @@ const pl: Dict = {
       done: "{name}: {list}.",
     },
     hints: {
-      tooShort:
-        "Za krótka gra na porady. Zagraj co najmniej {n} minut, żeby launcher miał z czego wyciągać wnioski.",
+      tooShort: "Zagraj co najmniej {n} minut, żeby launcher miał z czego wyciągać wnioski.",
       allGood: "Nic nie spowalniało tej gry.",
       aerionCost:
         "Mod Aerion zabierał {ms} ms z każdej klatki ({share}% czasu); najwięcej: {part}. Wyłącz tę część albo uprość jej ustawienia.",
@@ -1937,7 +1941,6 @@ const pl: Dict = {
       none: "Zagraj, a powiem, jak chodzi",
     },
     hintTitles: {
-      tooShort: "Za mało, żeby radzić",
       allGood: "Wszystko gra",
       aerionCost: "Mod Aerion zabiera dużo czasu",
       lowMemory: "Za mało pamięci dla gry",

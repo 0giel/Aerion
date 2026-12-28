@@ -58,9 +58,17 @@ const en = {
     refreshSkin: "Refresh the skin",
     added: "Added {when}",
     howTitle: "How to play together",
-    how1: "The host opens a world and picks “Host a world” in the game menu (Aerion mod with e4mc).",
-    how2: "e4mc posts an address in their chat — they click it to copy and send it to you.",
-    how3: "Here: “Paste address”, then “Join”. Same game version as the host.",
+    howSteps: {
+      s1: {
+        title: "The host opens a world",
+        text: "They pick “Host a world” in the game menu (Aerion mod with e4mc).",
+      },
+      s2: {
+        title: "They send you the address",
+        text: "e4mc posts it in the game's chat. A click on it copies it.",
+      },
+      s3: { title: "You join", text: "Here: “Paste address”, then “Join”. Same game version as the host." },
+    },
     removeLocal: "Remove from my list",
     talkLater: "You can talk once you are friends.",
     noAddressShort: "No world address",
@@ -1779,8 +1787,7 @@ const en = {
       done: "{name}: {list}.",
     },
     hints: {
-      tooShort:
-        "Too short a game for advice. Play at least {n} minutes so the launcher has something to go by.",
+      tooShort: "Play at least {n} minutes so the launcher has something to go by.",
       allGood: "Nothing slowed this game down.",
       aerionCost:
         "The Aerion mod took {ms} ms of every frame ({share}% of the time); the most: {part}. Turn that part off or simplify its settings.",
@@ -1831,7 +1838,6 @@ const en = {
       none: "Play, and I'll tell you how it runs",
     },
     hintTitles: {
-      tooShort: "Not enough to advise on",
       allGood: "All good",
       aerionCost: "The Aerion mod takes a lot of time",
       lowMemory: "Too little memory for the game",

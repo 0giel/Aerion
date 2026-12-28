@@ -56,6 +56,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         "Poprawka: tryb streamera zasłania też koordynaty i serwer we własnym tekście na HUD.",
         "Poprawka: nieudaną aktualizację launchera można spróbować zainstalować jeszcze raz.",
         "Poprawka: w jasnych motywach wygląd „Szkło” ma widoczne krawędzie i przyciski, a napisy na zdjęciach są czytelne w każdym motywie.",
+        "Szczegóły moda otwierają się jak plakat: duże zdjęcie, nazwa i „Zainstaluj”, a pod nimi opis, galeria i wszystkie wersje. Zdjęcia przewiniesz strzałkami.",
         "Instalacja moda pokazuje jeden komunikat zamiast dwóch, dopiero gdy mod jest naprawdę wgrany.",
       ],
       en: [
@@ -102,6 +103,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         "Fixed: streamer mode also hides coordinates and the server in your own HUD text.",
         "Fixed: a launcher update that failed to install can be tried again.",
         "Fixed: in light themes the Glass look has visible edges and buttons, and text on pictures is readable in every theme.",
+        "A mod's details open like a poster: a big picture, the name and Install, and under them the description, the gallery and every version. The arrow keys go through the pictures.",
         "Installing a mod shows one message instead of two, once the mod is really there.",
       ],
     },

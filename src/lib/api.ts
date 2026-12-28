@@ -182,7 +182,10 @@ export function themeAssetUrl(name: string): string {
 }
 
 export function loaderLabel(l: LoaderKind | string): string {
-  return t(`loaders.${l}`);
+  const key = `loaders.${l}`;
+  const name = t(key);
+  // Mod sites know loaders the launcher has no name for.
+  return name === key ? l.charAt(0).toUpperCase() + l.slice(1) : name;
 }
 
 export function instanceVersionLabel(

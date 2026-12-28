@@ -9,20 +9,17 @@
   // plain text, never HTML.
   import { untrack } from "svelte";
   import Icon from "../../components/Icon.svelte";
-  import SkinFace from "../../components/SkinFace.svelte";
   import { chat } from "../../stores/chat.svelte";
-  import { people } from "../../stores/people.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage, type ChatMessage } from "../../api";
   import { formatRelative, t } from "../../i18n/index.svelte";
-  import { world } from "./about";
+  import PersonHead from "./PersonHead.svelte";
   import type { Person } from "./people";
   import { endsRun } from "./talk";
 
   let { person }: { person: Person } = $props();
   const uuid = $derived(person.uuid!);
   const name = $derived(person.name);
-  const line = $derived(world(person));
 
   let messages = $state.raw<ChatMessage[]>([]);
   let text = $state(untrack(() => drafts.get(uuid)) ?? "");
@@ -65,13 +62,7 @@
 </script>
 
 <div class="talk card">
-  <div class="head">
-    <SkinFace skinUrl={people.skin(person)} size={40} />
-    <div class="who">
-      <span class="name truncate">{name}</span>
-      <span class="small truncate {line.tone}">{line.text}</span>
-    </div>
-  </div>
+  <PersonHead {person} />
   <div class="messages" bind:this={list}>
     {#each messages as m, i (m.id)}
       <div class="msg" class:mine={m.mine}>
@@ -106,28 +97,6 @@
     flex-direction: column;
     gap: var(--sp-3);
     min-height: 13rem;
-  }
-  .head {
-    display: flex;
-    align-items: center;
-    gap: var(--sp-3);
-    padding-bottom: var(--sp-3);
-    border-bottom: 1px solid var(--c-border);
-  }
-  .who {
-    display: grid;
-    min-width: 0;
-    line-height: 1.35;
-  }
-  .name {
-    font-weight: 650;
-  }
-  .muted {
-    color: var(--c-text-muted);
-  }
-  .ok {
-    font-weight: 600;
-    color: var(--c-success);
   }
   .messages {
     display: flex;

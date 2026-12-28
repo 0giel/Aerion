@@ -9,21 +9,24 @@ import { num, partName, size } from "./format";
 /** Parameters of a hint that are sizes in megabytes. */
 const SIZES = ["peak", "max", "suggest", "free"];
 
-function text(h: Hint): string {
+export function hintText(h: Hint): string {
   const p: Record<string, string> = { ...h.params };
   if ("part" in p) p.part = partName(p.part);
   for (const k of SIZES) if (k in p) p[k] = size(Number(p[k]));
   return t(`perf.hints.${h.kind}` as never, p);
 }
 
+/** That a game was too short is said by the verdict itself (Diagnosis.svelte). */
 export const ofSession = (session: SessionSummary): Row[] =>
-  session.hints.map((hint) => ({
-    key: hint.kind,
-    level: hint.level === "warn" || hint.level === "ok" ? hint.level : "info",
-    title: t(`perf.hintTitles.${hint.kind}` as never),
-    text: text(hint),
-    of: { session, hint },
-  }));
+  session.hints
+    .filter((hint) => hint.kind !== "tooShort")
+    .map((hint) => ({
+      key: hint.kind,
+      level: hint.level === "warn" || hint.level === "ok" ? hint.level : "info",
+      title: t(`perf.hintTitles.${hint.kind}` as never),
+      text: hintText(hint),
+      of: { session, hint },
+    }));
 
 /** Only what is measured right now; nothing when everything is fine. */
 export function ofNow(s: PerfSnapshot): Row[] {

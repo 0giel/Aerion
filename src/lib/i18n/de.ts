@@ -64,9 +64,20 @@ const de: Dict = {
     refreshSkin: "Skin aktualisieren",
     added: "Hinzugefügt {when}",
     howTitle: "So spielt ihr zusammen",
-    how1: "Der Host öffnet eine Welt und wählt im Spielmenü „Welt hosten“ (Aerion-Mod mit e4mc).",
-    how2: "e4mc postet eine Adresse in seinen Chat – er klickt sie an, um sie zu kopieren, und schickt sie dir.",
-    how3: "Hier: „Adresse einfügen“, dann „Beitreten“. Gleiche Spielversion wie der Host.",
+    howSteps: {
+      s1: {
+        title: "Der Host öffnet eine Welt",
+        text: "Im Spielmenü „Welt hosten“ wählen (Aerion-Mod mit e4mc).",
+      },
+      s2: {
+        title: "Du bekommst die Adresse",
+        text: "e4mc postet sie in den Spielchat. Ein Klick darauf kopiert sie.",
+      },
+      s3: {
+        title: "Du trittst bei",
+        text: "Hier: „Adresse einfügen“, dann „Beitreten“. Gleiche Spielversion wie der Host.",
+      },
+    },
     removeLocal: "Aus meiner Liste entfernen",
     talkLater: "Ihr könnt schreiben, sobald ihr Freunde seid.",
     noAddressShort: "Keine Weltadresse",
@@ -1898,8 +1909,7 @@ const de: Dict = {
       done: "{name}: {list}.",
     },
     hints: {
-      tooShort:
-        "Zu kurz gespielt für Tipps. Spiele mindestens {n} Minuten, damit der Launcher etwas zum Auswerten hat.",
+      tooShort: "Spiele mindestens {n} Minuten, damit der Launcher etwas zum Auswerten hat.",
       allGood: "Nichts hat dieses Spiel gebremst.",
       aerionCost:
         "Die Aerion-Mod brauchte {ms} ms pro Bild ({share}% der Zeit); am meisten: {part}. Schalte diesen Teil ab oder vereinfache seine Einstellungen.",
@@ -1953,7 +1963,6 @@ const de: Dict = {
       none: "Spiel, und ich sage dir, wie es läuft",
     },
     hintTitles: {
-      tooShort: "Zu wenig für Tipps",
       allGood: "Alles gut",
       aerionCost: "Die Aerion-Mod braucht viel Zeit",
       lowMemory: "Zu wenig Speicher für das Spiel",

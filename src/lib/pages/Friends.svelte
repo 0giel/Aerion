@@ -17,6 +17,7 @@
   import FriendStage from "./friends/FriendStage.svelte";
   import FriendTiles from "./friends/FriendTiles.svelte";
   import HowTo from "./friends/HowTo.svelte";
+  import NoTalk from "./friends/NoTalk.svelte";
   import { MANY, onStage, stageSize } from "./friends/stage";
 
   const server = $derived(!!app.settings?.aerionServer);
@@ -94,10 +95,7 @@
         {#key person.key}<ChatTalk {person} />{/key}
       {:else}
         {#if server && !people.chatOn}<ChatBar />{/if}
-        <div class="card notes">
-          {#if person && people.chatOn}<p class="muted">{t("friends.talkLater")}</p>{/if}
-          <HowTo open />
-        </div>
+        <NoTalk {person} />
       {/if}
     </div>
   </div>
@@ -170,8 +168,5 @@
     flex: 0 0 38%;
     margin: 0;
     text-align: center;
-  }
-  .notes p {
-    margin: 0 0 var(--sp-3);
   }
 </style>
