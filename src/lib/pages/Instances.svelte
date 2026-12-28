@@ -54,8 +54,11 @@
 
 <div class="page enters" class:panes={app.instances.length > 0}>
   <header class="page-header">
-    <h1>{t("instances.title")}</h1>
-    {#if inst}<InstanceTools bind:filter bind:rows={() => rows, setRows} count={list.length} />{/if}
+    <h1>
+      {t("instances.title")}
+      {#if inst}<small title={t("instances.count", { n: list.length })}>{list.length}</small>{/if}
+    </h1>
+    {#if inst}<InstanceTools bind:filter bind:rows={() => rows, setRows} />{/if}
     {#if updatable}
       <button class="btn" onclick={() => (ui.updateAllOpen = true)}
         ><Icon name="arrowUp" size={16} />{t("updateAll.button", { n: updatable })}</button
@@ -87,5 +90,13 @@
 <style>
   h1 {
     margin-right: auto;
+  }
+  /* How many are shown. */
+  small {
+    font-family: var(--font);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--c-text-muted);
   }
 </style>

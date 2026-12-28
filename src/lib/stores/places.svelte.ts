@@ -28,12 +28,14 @@ class Places {
     this.loaded = true;
   }
 
-  /** The picture of a place, or of an instance by itself; `small` for a card. */
-  picture(inst: Instance, place: Place | null, small = false): string | undefined {
+  /** The picture of a place, or of an instance by itself: `small` for a card, or the size it has to
+   *  fill (`fillSize`); without it, the window's. */
+  picture(inst: Instance, place: Place | null, small: boolean | string = false): string | undefined {
     const found = pictureOf(inst, place, this.found);
     if (!found) return undefined;
     if ("banner" in found) return bannerUrl(inst.id, found.banner);
-    return viewUrl(inst.id, found.view, small ? "card" : { fill: windowFill.size });
+    if (small === true) return viewUrl(inst.id, found.view, "card");
+    return viewUrl(inst.id, found.view, { fill: small || windowFill.size });
   }
 }
 

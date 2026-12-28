@@ -32,6 +32,7 @@
   import { commands, errorMessage } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { toBody } from "../../toBody";
+  import { renameInstance } from "./rename";
 
   let { menu = $bindable() }: { menu: OpenMenu | null } = $props();
 
@@ -51,11 +52,6 @@
       await app.refreshInstances();
     });
 
-  async function rename(inst: Instance) {
-    menu = null;
-    const name = await dialogs.prompt({ title: t("instances.renameTitle"), value: inst.name });
-    if (name && name !== inst.name) await change(() => commands.updateInstance({ ...inst, name }));
-  }
   async function clone(inst: Instance) {
     menu = null;
     const name = await dialogs.prompt({
@@ -104,7 +100,7 @@
       <button role="menuitem" onclick={() => ((menu = null), router.go("instance", { id: inst.id }))}
         ><Icon name="arrowRight" size={16} />{t("common.open")}</button
       >
-      <button role="menuitem" onclick={() => rename(inst)}
+      <button role="menuitem" onclick={() => ((menu = null), renameInstance(inst))}
         ><Icon name="pencil" size={16} />{t("instances.rename")}</button
       >
       <button role="menuitem" onclick={() => run(() => commands.openFolder({ kind: "gameDir", id: inst.id }))}

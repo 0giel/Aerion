@@ -8,8 +8,8 @@ const LEAST = 9.5;
 /** A cover is so many times taller than wide. */
 const TALLER = 1.62;
 /** The tallest a cover gets, in rem and as a share of the window. */
-const TALLEST = 44;
-const SHARE = 0.5;
+const TALLEST = 52;
+const SHARE = 0.58;
 /** How much of the next cover shows that the row goes on. */
 const PEEK = 0.35;
 /** With more instances than this they stand in rows, until the player says otherwise. */
@@ -33,9 +33,19 @@ export function coverSize(count: number, room: Room, rem: number): { width: numb
   return { width: Math.max(width, LEAST * rem), height };
 }
 
+export interface CoverTitle {
+  text: string;
+  /** It is the name of a world or a server, not of the instance. */
+  place: boolean;
+}
+
 /** The big word on a cover. A name that only repeats the game's version says nothing beside that
  *  version: then it is the world played last. */
-export function coverTitle(inst: Pick<Instance, "name" | "gameVersion">, last: Place | undefined): string {
-  if (!inst.name.includes(inst.gameVersion)) return inst.name;
-  return last?.name ?? (inst.name.replace(inst.gameVersion, "").trim() || inst.name);
+export function coverTitle(
+  inst: Pick<Instance, "name" | "gameVersion">,
+  last: Place | undefined,
+): CoverTitle {
+  if (!inst.name.includes(inst.gameVersion)) return { text: inst.name, place: false };
+  if (last) return { text: last.name, place: true };
+  return { text: inst.name.replace(inst.gameVersion, "").trim() || inst.name, place: false };
 }

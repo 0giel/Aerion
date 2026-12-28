@@ -7,8 +7,8 @@ describe("coverSize", () => {
 
   it("keeps the shape of a few covers", () => {
     const { width, height } = coverSize(3, room, 16);
-    expect(height).toBe(450);
-    expect(width).toBeCloseTo(450 / 1.62);
+    expect(height).toBe(522);
+    expect(width).toBeCloseTo(522 / 1.62);
   });
 
   it("shows a part of the next one when there are more", () => {
@@ -27,12 +27,18 @@ describe("coverTitle", () => {
   const world = { name: "New World" } as Place;
 
   it("is the last world when the name only repeats the version", () => {
-    expect(coverTitle({ name: "Aerion 26.3", gameVersion: "26.3" }, world)).toBe("New World");
-    expect(coverTitle({ name: "Horizon 26.3", gameVersion: "26.3" }, undefined)).toBe("Horizon");
-    expect(coverTitle({ name: "26.4.1", gameVersion: "26.4.1" }, undefined)).toBe("26.4.1");
+    expect(coverTitle({ name: "Aerion 26.3", gameVersion: "26.3" }, world)).toEqual({
+      text: "New World",
+      place: true,
+    });
+    expect(coverTitle({ name: "Horizon 26.3", gameVersion: "26.3" }, undefined).text).toBe("Horizon");
+    expect(coverTitle({ name: "26.4.1", gameVersion: "26.4.1" }, undefined).text).toBe("26.4.1");
   });
 
   it("is the player's own name for it", () => {
-    expect(coverTitle({ name: "Survival", gameVersion: "26.3" }, world)).toBe("Survival");
+    expect(coverTitle({ name: "Survival", gameVersion: "26.3" }, world)).toEqual({
+      text: "Survival",
+      place: false,
+    });
   });
 });

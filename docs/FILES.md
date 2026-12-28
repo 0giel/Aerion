@@ -79,6 +79,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/Instances.svelte` | The Instances page: what is chosen; its parts are in `instances/` |
 | `lib/pages/instances/InstanceTools.svelte`, `InstanceCovers.svelte`, `Cover.svelte`, `covers.ts` | Search, order, grid and groups beside the title; the shelf of covers; one cover; their size and what is written on them |
 | `lib/pages/instances/InstanceDetails.svelte`, `InstanceActions.svelte` | The chosen instance under the covers: name, numbers; its buttons |
+| `lib/pages/instances/rename.ts` | Asking for an instance's new name (the menu and the pencil beside the name) |
 | `lib/pages/instances/LatelyPlaces.svelte`, `lately.ts` | Its last worlds and servers, started with a click; what is read about it |
 | `lib/pages/Mods.svelte`, `lib/pages/mods/` | The Mods page: `ModFilters`, `ModSearch`, `ModRows`, `ModPreview`; what is looked for in `catalog.svelte.ts`, installing in `installs.svelte.ts`, descriptions already fetched in `details.ts`; `ProjectView` is everything about one project, over the page: `ProjectPoster`, `ProjectFacts`, `ProjectGallery`, `ProjectVersions` |
 | `lib/pages/Skins.svelte`, `lib/pages/skins/` | The Skins page: `Poster`, `OutfitList`, `SkinList`, `CapePicker`; data and actions in `wardrobe.svelte.ts`, a skin's colour and recognising it in `look.ts`, the size of the poster's name in `nameSize.ts` |

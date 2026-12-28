@@ -311,6 +311,7 @@ const de: Dict = {
       "too-long": "Dieser Code ist zu lang.",
       damaged: "Der Code ist beschädigt oder unvollständig.",
     },
+    updates: { one: "{n} Update", other: "{n} Updates" },
     modUpdates: { one: "{n} Mod-Update", other: "{n} Mod-Updates" },
     title: "Instanzen",
     new: "Neue Instanz",

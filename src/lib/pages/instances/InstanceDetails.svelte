@@ -1,9 +1,11 @@
 <script lang="ts">
   // The chosen instance on a bar under the covers: its name and a few numbers, its last worlds and
   // servers (the game can be started right into them), and the buttons. The name opens it too.
+  import Icon from "../../components/Icon.svelte";
   import InstanceActions from "./InstanceActions.svelte";
   import LatelyPlaces from "./LatelyPlaces.svelte";
   import { lately, type Lately } from "./lately";
+  import { renameInstance } from "./rename";
   import { app } from "../../stores/app.svelte";
   import { router } from "../../stores/router.svelte";
   import { instanceVersionLabel, type Instance } from "../../api";
@@ -44,15 +46,19 @@
 </script>
 
 <section class="details sheet" aria-label={inst.name}>
-  <button
-    class="who"
-    title={t("common.open")}
-    onclick={() => open()}
-    {@attach enter({ of: inst.id, x: -18, y: 0 })}
-  >
-    <h2 class="truncate">{inst.name}</h2>
+  <div class="who" {@attach enter({ of: inst.id, x: -18, y: 0 })}>
+    <button class="open" title={t("common.open")} aria-label={inst.name} onclick={() => open()}></button>
+    <div class="name">
+      <h2 class="truncate">{inst.name}</h2>
+      <button
+        class="icon-btn"
+        title={t("instances.rename")}
+        aria-label={t("instances.rename")}
+        onclick={() => renameInstance(inst)}><Icon name="pencil" size={17} /></button
+      >
+    </div>
     <span class="about truncate">{about}</span>
-  </button>
+  </div>
   <div class="where">
     {#if found}<LatelyPlaces {inst} {found} onopen={open} />{/if}
   </div>
@@ -71,15 +77,35 @@
     padding: var(--sp-3) var(--sp-4);
   }
   .who {
+    position: relative;
     display: grid;
     min-width: 0;
     max-width: 42rem;
+  }
+  /* The name and the line under it open the instance; the pencil stands over that button. */
+  .open {
+    position: absolute;
+    inset: 0;
     padding: 0;
     border: 0;
     background: none;
-    color: var(--c-text);
-    text-align: left;
     cursor: pointer;
+  }
+  h2,
+  .about {
+    pointer-events: none;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-1);
+    min-width: 0;
+    pointer-events: none;
+  }
+  .name .icon-btn {
+    position: relative;
+    flex: none;
+    pointer-events: auto;
   }
   h2 {
     font-family: var(--font-display);
@@ -89,7 +115,7 @@
     line-height: 1.2;
     transition: color var(--dur) var(--ease);
   }
-  .who:hover h2 {
+  .open:hover + .name h2 {
     color: var(--c-accent);
   }
   .about {

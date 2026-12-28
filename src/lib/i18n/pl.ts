@@ -316,6 +316,12 @@ const pl: Dict = {
       "too-long": "Ten kod jest za długi.",
       damaged: "Kod jest uszkodzony albo niepełny.",
     },
+    updates: {
+      one: "{n} aktualizacja",
+      few: "{n} aktualizacje",
+      many: "{n} aktualizacji",
+      other: "{n} aktualizacji",
+    },
     modUpdates: {
       one: "{n} aktualizacja modów",
       few: "{n} aktualizacje modów",

@@ -289,6 +289,7 @@ const en = {
       "too-long": "This code is too long.",
       damaged: "The code is damaged or incomplete.",
     },
+    updates: { one: "{n} update", other: "{n} updates" },
     modUpdates: { one: "{n} mod update", other: "{n} mod updates" },
     title: "Instances",
     new: "New instance",

@@ -9,10 +9,10 @@
   let {
     filter = $bindable(),
     rows = $bindable(),
-    count,
-  }: { filter: Filter; /** The covers stand in rows. */ rows: boolean; count: number } = $props();
+  }: { filter: Filter; /** The covers stand in rows. */ rows: boolean } = $props();
 
   const groups = $derived(groupsOf(app.instances));
+  const chips = $derived(groups.length > 0 || app.instances.some((i) => i.favorite));
   const LABELS = {
     recent: "instances.sortRecent",
     name: "instances.sortName",
@@ -21,7 +21,7 @@
   } as const;
 </script>
 
-<div class="tools">
+<div class="tools" class:chips>
   <label class="search">
     <Icon name="search" size={16} />
     <input
@@ -38,8 +38,7 @@
   <button class="chip rows" aria-pressed={rows} title={t("instances.showAll")} onclick={() => (rows = !rows)}
     ><Icon name="grid" size={14} />{t("instances.grid")}</button
   >
-  <span class="count">{t("instances.count", { n: count })}</span>
-  {#if groups.length || app.instances.some((i) => i.favorite)}
+  {#if chips}
     <div class="groups">
       <button
         class="chip"
@@ -84,8 +83,14 @@
     padding-left: 2.2rem;
   }
   /* No room beside the title and the page's buttons: a line of their own under them. */
-  @media (max-width: 1900px) {
+  @media (max-width: 1440px) {
     .tools {
+      order: 1;
+      flex-basis: 100%;
+    }
+  }
+  @media (max-width: 1900px) {
+    .chips {
       order: 1;
       flex-basis: 100%;
     }
@@ -94,10 +99,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-2);
-  }
-  .count {
-    font-size: 0.85rem;
-    color: var(--c-text-faint);
   }
   .rows,
   .fav {

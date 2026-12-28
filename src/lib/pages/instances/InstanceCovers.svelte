@@ -9,6 +9,7 @@
   import type { Instance } from "../../api";
   import { t } from "../../i18n/index.svelte";
   import { enter } from "../../motion";
+  import { fillSize } from "../../places";
 
   let {
     list,
@@ -29,6 +30,11 @@
   let height = $state(0);
   const size = $derived(coverSize(list.length, { width, height, window: window.innerHeight }, remPx()));
 
+  /** Pictures as sharp as the covers in the row are big; the small ones in rows take a card's. */
+  const fill = $derived(
+    rows ? undefined : fillSize(size.width * devicePixelRatio, size.height * devicePixelRatio),
+  );
+
   let shelf = $state<HTMLElement>();
   $effect(() => {
     if (rows) shelf?.querySelector(".chosen")?.scrollIntoView({ block: "nearest" });
@@ -39,7 +45,7 @@
   <Cover
     {inst}
     chosen={inst.id === chosen}
-    small={rows}
+    {fill}
     onpick={() => onchoose(inst.id)}
     onopen={() => router.go("instance", { id: inst.id })}
     onmenu={(e) => onmenu(e, inst)}

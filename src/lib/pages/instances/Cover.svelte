@@ -13,27 +13,37 @@
   let {
     inst,
     chosen,
-    small,
+    fill,
     onpick,
     onopen,
     onmenu,
   }: {
     inst: Instance;
     chosen: boolean;
-    /** One of many, in rows. */
-    small: boolean;
+    /** The size its picture has to fill; none for a small one, of many in rows. */
+    fill: string | undefined;
     onpick: () => void;
     onopen: () => void;
     onmenu: (e: MouseEvent) => void;
   } = $props();
 
+  const small = $derived(!fill);
   const last = $derived(places.of(inst.id)[0]);
-  const when = $derived(last?.lastPlayed ?? inst.lastPlayed);
+  const title = $derived(coverTitle(inst, last));
+  // The time the order of the covers goes by, not the world's own: that one may be older.
+  const when = $derived(inst.lastPlayed ?? last?.lastPlayed);
   const running = $derived(!!app.running[inst.id]);
   const updates = $derived(app.contentUpdates[inst.id]);
   const play = $derived(`${t(running ? "common.stop" : "common.play")} · ${inst.name}`);
 
-  const picture = $derived(places.picture(inst, null, true));
+  /** The world under the player's own name for the instance, and when it was played. */
+  const about = $derived(
+    [!small && !title.place && last?.name, when ? formatRelative(when) : t("home.noPlayYet")]
+      .filter(Boolean)
+      .join(" · "),
+  );
+
+  const picture = $derived(places.picture(inst, null, fill ?? true));
   // A picture deleted since it was found: the cover without one.
   let broken = $state<string>();
 </script>
@@ -62,14 +72,20 @@
     <span class="version truncate" style:--letters={inst.gameVersion.length}>{inst.gameVersion}</span>
     <span class="words">
       <span class="title">
-        <span class="truncate">{coverTitle(inst, last)}</span>
+        {#if title.place}<Icon
+            name={last?.kind === "server" ? "monitor" : "globe"}
+            size={small ? 14 : 17}
+          />{/if}
+        <span class="truncate">{title.text}</span>
         {#if inst.favorite}<span class="fav"><Icon name="star" size={13} /></span>{/if}
       </span>
       <span class="line">
         {#if running}<span class="truncate live">{t("instancePanel.inGame")}</span>
-        {:else}<span class="truncate">{when ? formatRelative(when) : t("home.noPlayYet")}</span>{/if}
+        {:else}<span class="truncate">{about}</span>{/if}
         {#if updates}<span class="live updates" title={t("instances.modUpdates", { n: updates })}
-            ><Icon name="arrowUp" size={13} />{updates}</span
+            ><Icon name="arrowUp" size={13} /><span class="long"
+              >{t("instances.updates", { n: updates })}</span
+            ><span class="short">{updates}</span></span
           >{/if}
       </span>
     </span>
@@ -89,6 +105,7 @@
 <style>
   .game-cover {
     position: relative;
+    container-type: inline-size;
     height: 100%;
     overflow: hidden;
     border-radius: var(--r-lg);
@@ -163,17 +180,33 @@
     min-width: 0;
   }
   .title {
-    font-size: 1.12rem;
-    font-weight: 650;
+    font-size: 1.25rem;
+    font-weight: 680;
+  }
+  .title > :global(.icon) {
+    flex: none;
+    opacity: 0.85;
   }
   .line {
     justify-content: space-between;
-    font-size: 0.86rem;
+    font-size: 0.92rem;
     color: rgb(255 255 255 / 0.82);
   }
   .live {
     font-weight: 650;
     color: #5ee08a;
+  }
+  /* A narrow cover has room for the number only. */
+  .short {
+    display: none;
+  }
+  @container (max-width: 15rem) {
+    .long {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
   }
   .updates {
     display: inline-flex;
