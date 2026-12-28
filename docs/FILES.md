@@ -88,7 +88,10 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/drift.ts` | A background that drifts against the mouse (`drift`) |
 | `lib/stores/painting.svelte.ts` | Whether a moving background is too much for this computer |
 | `lib/gaze.ts` | Where the player model looks when it follows the cursor: how far the head and the shoulders turn |
-| `lib/motion.ts` | How things come in (`enter`) and move in a list: one place for the speed and the order |
+| `lib/motion.ts` | How things come in (`enter`), go (`leave`, `fadeAway`) and move in a list: one place for the speed and the order. Menus come in with the class `opens`, pages with `page-in` (both in `app.css`) |
+| `lib/toBody.ts` | `use:toBody`: puts a window or a menu over everything, and lets it fade away when it closes |
+| `lib/components/chosenButton.svelte.ts` | Where the chosen button is, for a highlight that slides (`Nav`, `NavClean`, `TabBar`) |
+| `lib/components/MoreMenu.svelte` | The one "…" menu: a list of items, or anything drawn with its `item` |
 | `lib/pages/instances/InstanceMenu.svelte`, `ImportMenu.svelte`, `order.ts` | The right-click / "⋯" menu, the Import menu, order, groups and search |
 | `lib/pages/InstanceDetail.svelte`, `lib/pages/instance/` | The page of one instance: `InstancePoster` (picture, name, Play), `InstanceTabs`, and a file for each tab. The Content tab: `ContentTab`, its rows `ContentRow`, `Notice`, `ModIssues`; data and actions in `content.svelte.ts` . Worlds: `WorldsTab`, `WorldRow`, `CopyList`; data and actions in `worlds.svelte.ts`. Every row is a `RowCard`; the frame of a tab (`.tab-top`, `.tab-scroll`, `.row-grid`) is in `pages.css` |
 | `lib/components/LogPanel.svelte` | A game's lines with a search and levels: the Console page and the Logs tab |

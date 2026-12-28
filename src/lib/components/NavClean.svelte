@@ -11,18 +11,19 @@
   import Logo from "./Logo.svelte";
   import { layout, type NavDef } from "../stores/layout.svelte";
   import { reorderable } from "../reorder";
+  import { leave } from "../motion";
   import { dashboards } from "../stores/dashboards.svelte";
   import { ui } from "../stores/ui.svelte";
   import { router, type Page } from "../stores/router.svelte";
   import { app } from "../stores/app.svelte";
   import { t } from "../i18n/index.svelte";
   import {
-    CurrentButton,
     isAccountActive,
     isActive as active,
     menuSprings,
     runningCount as running,
   } from "./navShared.svelte";
+  import { ChosenButton } from "./chosenButton.svelte";
 
   let { onpalette }: { onpalette: () => void } = $props();
 
@@ -73,10 +74,10 @@
   let moreEl = $state<HTMLElement>();
   let tabsEl = $state<HTMLElement>();
   // The pill follows the current page's tab (also when the language changes the words' width).
-  const current = new CurrentButton(
+  const current = new ChosenButton(
     () => tabsEl,
     '.tab[aria-current="page"]',
-    () => [main.length, rest.length, side, slim, t("nav.home")],
+    () => [router.page, router.params.id, main.length, rest.length, side, slim, t("nav.home")],
   );
   const pill = $derived(current.rect);
 
@@ -153,7 +154,7 @@
             {#if !vertical}<Icon name="chevronDown" size={13} />{/if}
           </button>
           {#if open}
-            <div class="menu" role="menu">
+            <div class="menu opens" role="menu" out:leave>
               {#each rest as item (item.page)}
                 <button
                   role="menuitem"
@@ -471,6 +472,7 @@
   /* At the bottom: the same bar; "More" opens upwards. */
   [data-side="bottom"] .menu,
   [data-side="hotbar"] .menu {
+    --opens-y: 6px;
     top: auto;
     bottom: calc(100% + 0.5rem);
   }

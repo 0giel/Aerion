@@ -5,6 +5,7 @@
   import { router } from "../stores/router.svelte";
   import { app } from "../stores/app.svelte";
   import { t } from "../i18n/index.svelte";
+  import { leave } from "../motion";
 
   $effect(() => status.start());
   // A new or changed account is checked at once (signing in again clears the strip).
@@ -33,7 +34,12 @@
 </script>
 
 {#if problem && status.dismissed !== problem}
-  <div class="status" role="status" class:bad={problem === "relogin" || problem === "offline"}>
+  <div
+    class="status opens"
+    role="status"
+    out:leave={{ y: -4 }}
+    class:bad={problem === "relogin" || problem === "offline"}
+  >
     <Icon name={problem === "offline" ? "globe" : problem === "relogin" ? "user" : "alert"} size={15} />
     <span>{t(`status.${problem}`)}</span>
     {#if problem === "relogin"}
@@ -50,7 +56,7 @@
     >
   </div>
 {:else if synced && router.page !== "settings"}
-  <div class="status" role="status">
+  <div class="status opens" role="status" out:leave={{ y: -4 }}>
     <Icon name="alert" size={15} />
     <span>{t("status.synced", { service: synced })}</span>
     <button class="btn sm primary" onclick={() => router.go("settings", { section: "data" })}

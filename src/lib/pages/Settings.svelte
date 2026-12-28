@@ -32,6 +32,7 @@
   import { t } from "../i18n/index.svelte";
   import { remPx } from "../rem";
   import { loadDefaults } from "./settings/defaults.svelte";
+  import { enter } from "../motion";
 
   const s = $derived(app.settings as Settings);
   // Shared by Data (an import refills them) and Advanced (where they are typed).
@@ -95,7 +96,12 @@
       <SectionList current={searching ? null : current} bind:query onpick={show} />
       <div class="main">
         <h1>{t(searching ? "settings.title" : `settings.sections.${current}`)}</h1>
-        <div class="tab-scroll body" class:searching bind:this={bodyEl}>
+        <div
+          class="tab-scroll body"
+          class:searching
+          bind:this={bodyEl}
+          {@attach enter({ of: searching ? "" : current, y: 8, first: false })}
+        >
           {#if searching}
             {#each SECTIONS as [id] (id)}{@render section(id)}{/each}
             {#if !found}<p class="muted">{t("settings.searchNone")}</p>{/if}

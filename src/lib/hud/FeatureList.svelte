@@ -7,6 +7,7 @@
   import FeatureRow from "./FeatureRow.svelte";
   import { FEATURE_GROUPS, FEATURE_IDS, SERVER_RULED, type FeatureGroup, type FeatureId } from "./features";
   import type { Hud } from "./hud.svelte";
+  import { enter } from "../motion";
 
   let { hud, cfg }: { hud: Hud; cfg: HudConfig } = $props();
 
@@ -73,7 +74,7 @@
     {/each}
   </div>
 </div>
-<div class="tab-scroll">
+<div class="tab-scroll" {@attach enter({ of: part, y: 8 })}>
   {#if free.length}{@render rows(free)}{/if}
   {#if ruled.length}
     <section>

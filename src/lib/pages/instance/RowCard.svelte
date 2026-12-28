@@ -49,7 +49,7 @@
     </div>
     {@render end?.()}
   </div>
-  {#if open && below}<div class="below">{@render below()}</div>{/if}
+  {#if open && below}<div class="below opens">{@render below()}</div>{/if}
 </li>
 
 <style>

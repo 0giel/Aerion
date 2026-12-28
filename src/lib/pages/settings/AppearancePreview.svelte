@@ -5,6 +5,7 @@
   import { layout } from "../../stores/layout.svelte";
   import { themes } from "../../theme/engine.svelte";
   import { t } from "../../i18n/index.svelte";
+  import { enter } from "../../motion";
 
   /** Lying above the settings, where there is no room beside them. */
   let { flat = false }: { flat?: boolean } = $props();
@@ -19,7 +20,7 @@
   );
 </script>
 
-<aside class:flat>
+<aside class:flat {@attach enter({ x: flat ? 0 : 16, y: 0 })}>
   <div class="drawing"><LayoutPreview /></div>
   <div class="words">
     <span class="cap">{t("settings.ui.livePreview")}</span>

@@ -2,6 +2,7 @@
   import Icon from "./Icon.svelte";
   import ProgressBar from "./ProgressBar.svelte";
   import { app } from "../stores/app.svelte";
+  import { leave } from "../motion";
   import { speeds } from "../stores/speeds.svelte";
   import { commands, errorMessage, type TaskInfo } from "../api";
   import { formatBytes, t } from "../i18n/index.svelte";
@@ -34,7 +35,7 @@
 </script>
 
 {#if tasks.length}
-  <section class="panel" aria-label={t("tasks.title")}>
+  <section class="panel" aria-label={t("tasks.title")} out:leave={{ y: 12 }}>
     <button class="head" onclick={() => (expanded = !expanded)} aria-expanded={expanded}>
       {#if running}<span class="spinner"></span>{:else}<Icon name="check" size={16} />{/if}
       <span class="grow">{running ? t("tasks.running", { n: running }) : t("tasks.title")}</span>

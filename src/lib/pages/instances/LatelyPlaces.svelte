@@ -8,6 +8,7 @@
   import type { Instance } from "../../api";
   import { formatRelative, t } from "../../i18n/index.svelte";
   import type { Tab } from "../instance/InstanceTabs.svelte";
+  import { enter } from "../../motion";
 
   let { inst, found, onopen }: { inst: Instance; found: Lately; onopen: (tab: Tab) => void } = $props();
 
@@ -40,16 +41,16 @@
 <div class="lately" bind:clientWidth={width}>
   {#if rows.length}
     <div class="shown">
-      <header>
+      <header {@attach enter({ of: inst.id, x: 18, y: 0 })}>
         <h3>{title}</h3>
         <button class="more" onclick={() => onopen(found.worlds.length ? "worlds" : "servers")}
           >{t("instancePanel.all")}<Icon name="arrowRight" size={14} /></button
         >
       </header>
       <ul bind:clientHeight={height} style:--wide={WIDE} style:gap="{GAP}px">
-        {#each rows.slice(0, fits) as row (row.key)}
+        {#each rows.slice(0, fits) as row, i (row.key)}
           {@const picture = view(row)}
-          <li>
+          <li {@attach enter({ of: inst.id, at: i + 1, x: 18, y: 0 })}>
             <button
               class="place"
               disabled={app.isBusy(inst.id)}

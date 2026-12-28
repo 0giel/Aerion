@@ -93,14 +93,6 @@
     width: 40%;
     animation: sweep 1.3s var(--ease) infinite;
   }
-  @keyframes sweep {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(260%);
-    }
-  }
   .link {
     border: 0;
     padding: 0;

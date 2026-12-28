@@ -14,6 +14,7 @@
   import { ThemeDraft } from "./theme/draft.svelte";
   import ThemeOptions, { PARTS, type Part } from "./theme/ThemeOptions.svelte";
   import ThemePreview from "./theme/ThemePreview.svelte";
+  import { enter } from "../motion";
 
   const fresh = router.params.new === "1";
   const draft = new ThemeDraft(fresh);
@@ -71,7 +72,9 @@
   <div class="rest">
     <div class="options">
       <TabBar {tabs} tab={part} onpick={(p) => (part = p)} />
-      <div class="tab-scroll body"><ThemeOptions {draft} {part} /></div>
+      <div class="tab-scroll body" {@attach enter({ of: part, y: 8, first: false })}>
+        <ThemeOptions {draft} {part} />
+      </div>
     </div>
     <ThemePreview theme={draft.theme} />
   </div>

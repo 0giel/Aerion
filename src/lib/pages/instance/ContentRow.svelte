@@ -75,7 +75,7 @@
   {/snippet}
   {#snippet line()}
     {#if open}
-      <div class="do">
+      <div class="do opens">
         {#if e.provider && e.projectId}
           <button class="btn sm" title={t("modVersions.change")} onclick={onversions}
             ><span class="truncate">{version}</span><Icon name="chevronDown" size={13} /></button

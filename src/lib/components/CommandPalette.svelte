@@ -6,6 +6,7 @@
   import { ui } from "../stores/ui.svelte";
   import { themes } from "../theme/engine.svelte";
   import { t } from "../i18n/index.svelte";
+  import { leave } from "../motion";
 
   let { open = $bindable(false), onnew }: { open?: boolean; onnew: () => void } = $props();
   let query = $state("");
@@ -110,9 +111,10 @@
   <div
     class="backdrop"
     role="presentation"
+    out:leave={{ y: 0 }}
     onmousedown={(e) => e.target === e.currentTarget && (open = false)}
   >
-    <div class="palette" role="dialog" aria-modal="true" aria-label={t("palette.placeholder")}>
+    <div class="palette opens" role="dialog" aria-modal="true" aria-label={t("palette.placeholder")}>
       <div class="search">
         <Icon name="search" size={18} />
         <input
@@ -153,6 +155,12 @@
     justify-content: center;
     padding-top: 12vh;
     background: rgb(0 0 0 / 0.4);
+    animation: dim var(--dur) var(--ease);
+  }
+  @keyframes dim {
+    from {
+      background: transparent;
+    }
   }
   .palette {
     width: min(38rem, calc(100vw - 2rem));
@@ -164,7 +172,6 @@
     border-radius: var(--r-xl);
     box-shadow: var(--shadow-lg);
     overflow: hidden;
-    animation: fade-up var(--dur) var(--ease);
   }
   .search {
     display: flex;

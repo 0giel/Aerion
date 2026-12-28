@@ -85,12 +85,12 @@ class ThemeEngine {
   systemReducedMotion = $state(false);
   /** Lite mode (Settings → Appearance): the costly effects are off. */
   lite = $state(false);
-  /** The player turned effects on by hand: that beats the system request. */
-  forceMotion = $state(false);
+  /** "Animations and effects" in Settings: a choice made by hand beats what the system asks for. */
+  motionPref = $state<"theme" | "on" | "off">("theme");
   get reducedMotion(): boolean {
-    return this.systemReducedMotion && !this.forceMotion;
+    return this.motionPref === "theme" ? this.systemReducedMotion : this.motionPref === "off";
   }
-  /** Things may move at all: the theme has animations and the system doesn't ask for less motion. */
+  /** Things may move at all: the theme has animations and nobody asked for less motion. */
   get moves(): boolean {
     return this.active.motion.enabled && !this.reducedMotion;
   }

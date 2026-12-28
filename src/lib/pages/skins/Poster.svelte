@@ -127,12 +127,12 @@
     pointer-events: auto;
   }
   /* The quieter buttons have the theme's colours elsewhere; here they stand on the skin's. */
-  .actions.actions.actions :global(:is(.btn.beside, .more > summary)) {
+  .actions.actions.actions :global(:is(.btn.beside, .more > button)) {
     border-color: rgb(255 255 255 / 0.28);
     background: rgb(0 0 0 / 0.28);
     color: #fff;
   }
-  .actions.actions.actions :global(:is(.btn.beside, .more > summary):hover) {
+  .actions.actions.actions :global(:is(.btn.beside, .more > button):hover) {
     background: rgb(0 0 0 / 0.45);
   }
   .corner {

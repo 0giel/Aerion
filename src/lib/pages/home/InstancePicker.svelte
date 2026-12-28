@@ -22,7 +22,7 @@
     const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
     pos =
       `left:${left}px; width:${width}px; max-height:${Math.min(400, (up ? r.top : below) - 16)}px; ` +
-      (up ? `bottom:${window.innerHeight - r.top + 6}px` : `top:${r.bottom + 6}px`);
+      (up ? `--opens-y:6px; bottom:${window.innerHeight - r.top + 6}px` : `top:${r.bottom + 6}px`);
     const away = (e: PointerEvent) => {
       if (!box?.contains(e.target as Node) && !anchor?.contains(e.target as Node)) open = false;
     };
@@ -42,7 +42,7 @@
 </script>
 
 {#if open}
-  <div class="menu" bind:this={box} style={pos} use:toBody>
+  <div class="menu opens" bind:this={box} style={pos} use:toBody>
     <div role="listbox" aria-label={t("home.chooseInstance")}>
       {#each start.instances as x (x.key)}
         <button
@@ -87,7 +87,6 @@
     background: var(--c-surface);
     border: 1px solid var(--c-border);
     box-shadow: var(--shadow-lg);
-    animation: fade-up var(--dur) var(--ease);
   }
   .row {
     display: flex;

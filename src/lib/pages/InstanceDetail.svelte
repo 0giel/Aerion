@@ -28,6 +28,7 @@
   import { commands, errorMessage, type GameVersions } from "../api";
   import { t } from "../i18n/index.svelte";
   import { remPx } from "../rem";
+  import { enter } from "../motion";
 
   followPlaces();
 
@@ -184,7 +185,7 @@
           <BisectCard instanceId={id} />
         </div>
 
-        <section class="tab-body">
+        <section class="tab-body" {@attach enter({ of: tab, y: 8, first: false })}>
           {#if tab === "content"}
             <ContentTab instance={inst} />
           {:else if tab === "worlds"}

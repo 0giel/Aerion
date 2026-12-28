@@ -208,7 +208,7 @@
   </div>
 
   {#if open}
-    <div class="details">
+    <div class="details opens">
       {#if crash.description}<p>„{crash.description}”</p>{/if}
       {#if crash.excerpt}<pre class="mono selectable">{crash.excerpt}</pre>{/if}
     </div>

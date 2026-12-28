@@ -28,6 +28,7 @@
     type Provider,
   } from "../../api";
   import { t } from "../../i18n/index.svelte";
+  import { enter } from "../../motion";
 
   let { instance }: { instance: Instance } = $props();
   const c = new InstalledContent(() => instance);
@@ -200,7 +201,7 @@
   </div>
 </div>
 
-<div class="tab-scroll">
+<div class="tab-scroll" {@attach enter({ of: kind, y: 8, first: false })}>
   {#if horizon}<p class="small muted">{t("instance.content.horizonNote")}</p>{/if}
   {#if kind === "dataPack"}<p class="small muted">{t("instance.content.dataPacksHint")}</p>{/if}
   {#if c.changed}

@@ -1133,7 +1133,8 @@ const de: Dict = {
       buttonShapeHint: "Schaltflächen, Felder und Filter, unabhängig vom Menüstil.",
       buttonShapes: { look: "Wie der Stil", square: "Eckig", rounded: "Abgerundet", pill: "Pillen" },
       springy: "Animationen und Effekte",
-      springyHint: "Federnde Klicks, Wellen und kippende Karten. „Vom Thema“ folgt der Systemeinstellung.",
+      springyHint:
+        "Sanfte Übergänge, federnde Klicks und kippende Karten. „Aus“ stoppt alles, „Vom Thema“ folgt dem System.",
     },
     advancedHint: "Für erfahrene Nutzer: Netzwerk, Microsoft-Anmeldung und andere selten geänderte Optionen.",
     aerionServer: "Aerion-Server (Test)",
@@ -1348,7 +1349,7 @@ const de: Dict = {
     animations: "Animationen",
     animationSpeed: "Animationstempo",
     reducedMotion:
-      "Dein System wünscht weniger Bewegung – Animationen sind aus. Stelle unter Einstellungen → Aussehen → Oberfläche die Effekte auf „An“, um sie trotzdem einzuschalten.",
+      "Animationen sind gerade aus, in den Einstellungen oder auf Wunsch des Systems. Stelle unter Einstellungen → Aussehen „Animationen und Effekte“ auf „An“, um sie einzuschalten.",
     bgType: "Art",
     bgTypes: {
       color: "Farbe",

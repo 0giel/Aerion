@@ -7,6 +7,7 @@
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage } from "../../api";
   import { t } from "../../i18n/index.svelte";
+  import { leave } from "../../motion";
   import { confirmPack } from "../../packCheck";
 
   let shown = $state(false);
@@ -39,7 +40,7 @@
     ><Icon name="download" size={16} />{t("common.import")}</button
   >
   {#if shown}
-    <div class="menu card raised" role="menu">
+    <div class="menu card raised opens" role="menu" out:leave>
       <button role="menuitem" onclick={pick(() => (pasting = true))}
         ><Icon name="link" size={16} />{t("instances.paste")}</button
       >
@@ -70,7 +71,6 @@
     background: var(--c-surface);
     display: flex;
     flex-direction: column;
-    animation: fade-up var(--dur) var(--ease);
   }
   .menu button {
     display: flex;

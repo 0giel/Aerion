@@ -3,6 +3,7 @@
   // never flashes empty.
   import { untrack } from "svelte";
   import { fade } from "svelte/transition";
+  import { painting } from "../stores/painting.svelte";
   import { themes } from "../theme/engine.svelte";
 
   let {
@@ -14,8 +15,8 @@
     onshown?: (shown: boolean) => void;
   } = $props();
 
-  const FADE_MS = 450;
-  const still = $derived(!themes.moves || themes.lite);
+  /** Quicker in the lite mode. At once where every frame is painted without the graphics card. */
+  const fadeMs = $derived(!themes.moves || painting.slow ? 0 : themes.lite ? 240 : 450);
   /** At most two: the picture before, and the one fading in over it. */
   let layers = $state.raw<string[]>([]);
 
@@ -37,7 +38,7 @@
         .then(() => {
           if (stale) return;
           show([...layers.slice(-1), url]);
-          timer = setTimeout(() => (layers = [url]), FADE_MS + 50);
+          timer = setTimeout(() => (layers = [url]), fadeMs + 50);
         })
         .catch(() => !stale && show([]));
     });
@@ -51,7 +52,7 @@
 </script>
 
 {#each layers as url (url)}
-  <img draggable="false" src={url} alt="" in:fade={{ duration: still ? 0 : FADE_MS }} />
+  <img draggable="false" src={url} alt="" in:fade={{ duration: fadeMs }} />
 {/each}
 
 <style>

@@ -182,8 +182,7 @@
   $effect(() => {
     const side = layout.navSide;
     themes.sideOverride = side === "theme" ? null : side;
-    // "On" in Settings means on, even when the system (e.g. Windows) asks for no animations.
-    themes.forceMotion = layout.effectsPref === "on";
+    themes.motionPref = layout.effectsPref;
     themes.apply();
     themes.lite = app.settings?.liteMode === true;
     document.documentElement.dataset.lite = themes.lite ? "on" : "off";
@@ -191,8 +190,7 @@
     document.documentElement.dataset.buttons = layout.buttonShape;
     // The menu look reaches the pages too: cards, buttons and fields (app.css, "Menu looks").
     document.documentElement.dataset.look = layout.look;
-    document.documentElement.dataset.spring =
-      layout.springy && themes.active.motion.enabled && !themes.reducedMotion ? "on" : "off";
+    document.documentElement.dataset.spring = layout.springy && themes.moves ? "on" : "off";
   });
 
   // A video background reaches the game's menus as frames made from it (once per video).

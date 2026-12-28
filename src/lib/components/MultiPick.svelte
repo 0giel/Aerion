@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
+  import { leave } from "../motion";
   // A drop-down where several values can be ticked (stored as "a,b"); the first row (`none`)
   // clears them. Used for the HUD modules' "show only" and "hide when" situations.
   let {
@@ -63,7 +64,7 @@
     onclick={() => (open = !open)}>{summary}</button
   >
   {#if open}
-    <div class="list" role="menu" aria-label={label}>
+    <div class="list opens" role="menu" aria-label={label} out:leave>
       {#each [none, ...values] as v (v)}
         {@const on = v === none ? picked.length === 0 : picked.includes(v)}
         <button type="button" role="menuitemcheckbox" aria-checked={on} class="row" onclick={() => toggle(v)}>

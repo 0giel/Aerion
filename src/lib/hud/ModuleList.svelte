@@ -106,7 +106,7 @@
                     onchange={(on) => keep(id, () => (hud.turn(id, on), !chosen && hud.select(id, false)))}
                   />
                 </div>
-                {#if open}<div class="under"><ModuleSettings {hud} {id} {m} /></div>{/if}
+                {#if open}<div class="under opens"><ModuleSettings {hud} {id} {m} /></div>{/if}
               </li>
             {/if}
           {/each}

@@ -1046,7 +1046,8 @@ const en = {
       buttonShapeHint: "Buttons, fields and filters, whatever the menu look.",
       buttonShapes: { look: "As the look", square: "Square", rounded: "Rounded", pill: "Pills" },
       springy: "Animations and effects",
-      springyHint: "Springy clicks, ripples and tilting cards. ‘From theme’ follows the system setting.",
+      springyHint:
+        "Smooth entrances, springy clicks and tilting cards. ‘Off’ stops everything, ‘From theme’ follows the system.",
     },
     advancedHint: "For experienced users: network, Microsoft sign-in and other rarely changed options.",
     aerionServer: "Aerion server (test)",
@@ -1258,7 +1259,7 @@ const en = {
     animations: "Animations",
     animationSpeed: "Animation speed",
     reducedMotion:
-      'Your system asks for reduced motion — animations are off. Set Effects to "On" in Settings → Appearance → Interface to turn them on anyway.',
+      "Animations are off now, in Settings or because your system asks for it. Set ‘Animations and effects’ to ‘On’ in Settings → Appearance to have them.",
     bgType: "Type",
     bgTypes: { color: "Color", gradient: "Gradient", image: "Image", video: "Video" },
     bgGradient: "CSS gradient",

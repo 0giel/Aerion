@@ -3,7 +3,7 @@
   import type { GalleryShot } from "../../bindings";
   import Icon from "../../components/Icon.svelte";
   import { formatBytes, t } from "../../i18n/index.svelte";
-  import { enter } from "../../motion";
+  import { enter, leave } from "../../motion";
   import { bytesOf, saveShots } from "./actions";
 
   let { shots, onclear, ondelete }: { shots: GalleryShot[]; onclear: () => void; ondelete: () => void } =
@@ -15,6 +15,7 @@
   role="toolbar"
   aria-label={t("shots.marked", { n: shots.length })}
   {@attach enter({ y: 20 })}
+  out:leave={{ y: 12 }}
 >
   <strong>{t("shots.marked", { n: shots.length })}</strong>
   <span class="small muted">{formatBytes(bytesOf(shots))}</span>

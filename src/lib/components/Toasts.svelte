@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { flip } from "svelte/animate";
+  import { leave, moving } from "../motion";
   import { toasts } from "../stores/toasts.svelte";
   import Icon from "./Icon.svelte";
   import { t } from "../i18n/index.svelte";
@@ -6,7 +8,7 @@
 
 <div class="toasts" role="status" aria-live="polite">
   {#each toasts.list as toast (toast.id)}
-    <div class="toast {toast.kind}">
+    <div class="toast {toast.kind}" out:leave={{ y: 12 }} animate:flip={{ duration: moving() }}>
       <span class="glyph"
         ><Icon
           name={toast.kind === "error" ? "alert" : toast.kind === "success" ? "check" : "info"}

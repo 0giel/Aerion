@@ -18,6 +18,7 @@
   import QuickBar from "../hud/QuickBar.svelte";
   import { t } from "../i18n/index.svelte";
   import { remPx } from "../rem";
+  import { enter } from "../motion";
 
   const hud = new Hud();
   $effect(() => {
@@ -54,7 +55,7 @@
 
 <svelte:window onfocus={() => hud.load()} {onkeydown} />
 
-<div class="page">
+<div class="page enters">
   <header>
     <h1>{t("hudEditor.title")}</h1>
     <div class="segmented" role="tablist">
@@ -90,17 +91,19 @@
     <FeatureList {hud} cfg={hud.cfg} />
   {:else}
     <div class="main" bind:clientWidth={w} bind:clientHeight={h}>
-      <div class="game" style:width="{screen}px">
+      <div class="game" style:width="{screen}px" {@attach enter({ x: -16, y: 0 })}>
         <GameScreen {hud} />
         <QuickBar {hud} />
       </div>
       {#if tab === "look"}
-        <div class="pane"><div class="scroll"><LookPanel {hud} cfg={hud.cfg} /></div></div>
+        <div class="pane" {@attach enter({ at: 1 })}>
+          <div class="scroll"><LookPanel {hud} cfg={hud.cfg} /></div>
+        </div>
       {:else}
-        <div class="pane"><ModuleList {hud} {beside} /></div>
+        <div class="pane" {@attach enter({ at: 1 })}><ModuleList {hud} {beside} /></div>
         {#if beside && chosen}
           {@const id = hud.selected}
-          <div class="pane">
+          <div class="pane" {@attach enter({ of: id, at: 2 })}>
             <div class="who">
               <h2 class="truncate">{t(`hudEditor.modules.${id}`)}</h2>
               <Toggle

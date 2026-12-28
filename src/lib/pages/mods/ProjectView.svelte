@@ -25,6 +25,7 @@
   import ProjectGallery from "./ProjectGallery.svelte";
   import ProjectPoster from "./ProjectPoster.svelte";
   import ProjectVersions from "./ProjectVersions.svelte";
+  import { enter } from "../../motion";
 
   let {
     summary,
@@ -109,7 +110,7 @@
         >
       {/each}
     </div>
-    <div class="body">
+    <div class="body" {@attach enter({ of: tab, y: 8, first: false })}>
       {#key tab}
         <div class="under" class:wide={tab === "gallery"}>
           {#if tab === "versions"}

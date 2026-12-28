@@ -1131,7 +1131,8 @@ const pl: Dict = {
         pill: "Pigułki",
       },
       springy: "Animacje i efekty",
-      springyHint: "Sprężyste kliknięcia, fale i przechylane karty. „Z motywu” słucha ustawienia systemu.",
+      springyHint:
+        "Płynne wejścia, sprężyste kliknięcia i przechylane karty. „Wył.” zatrzymuje wszystko, „Z motywu” słucha systemu.",
     },
     advancedHint: "Dla doświadczonych: sieć, logowanie Microsoft i inne rzadko zmieniane opcje.",
     aerionServer: "Serwer Aeriona (test)",
@@ -1345,7 +1346,7 @@ const pl: Dict = {
     animations: "Animacje",
     animationSpeed: "Szybkość animacji",
     reducedMotion:
-      "System prosi o ograniczenie ruchu — animacje są wyłączone. W Ustawieniach → Wygląd → Interfejs ustaw Efekty na „Wł.”, by je włączyć mimo to.",
+      "Animacje są teraz wyłączone w Ustawieniach albo na prośbę systemu. Włączysz je w Ustawienia → Wygląd: „Animacje i efekty” na „Wł.”.",
     bgType: "Rodzaj",
     bgTypes: { color: "Kolor", gradient: "Gradient", image: "Obraz", video: "Wideo" },
     bgGradient: "Gradient CSS",

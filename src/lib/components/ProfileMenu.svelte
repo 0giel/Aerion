@@ -29,7 +29,7 @@
     const above = r.top > window.innerHeight / 2;
     const left = Math.max(8, Math.min(r.left, window.innerWidth - 230));
     pos = above
-      ? `left:${left}px; bottom:${window.innerHeight - r.top + 6}px`
+      ? `--opens-y:6px; left:${left}px; bottom:${window.innerHeight - r.top + 6}px`
       : `left:${left}px; top:${r.bottom + 6}px`;
     const away = (e: PointerEvent) => {
       if (!box?.contains(e.target as Node) && !anchor?.contains(e.target as Node)) open = false;
@@ -65,7 +65,7 @@
 </script>
 
 {#if open}
-  <div class="menu" role="menu" bind:this={box} style={pos} use:toBody>
+  <div class="menu opens" role="menu" bind:this={box} style={pos} use:toBody>
     {#each app.accounts?.accounts ?? [] as a (a.id)}
       {@const active = a.id === app.accounts?.selected}
       <button role="menuitemradio" aria-checked={active} class="acc" onclick={() => use(a)}>

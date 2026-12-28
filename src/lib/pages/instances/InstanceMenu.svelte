@@ -87,7 +87,7 @@
       onclick={() => (menu = null)}
       oncontextmenu={(e) => (e.preventDefault(), (menu = null))}
     ></div>
-    <div class="menu card raised" role="menu" style:left="{menu.x}px" style:top="{menu.y}px">
+    <div class="menu card raised opens" role="menu" style:left="{menu.x}px" style:top="{menu.y}px">
       <div class="title truncate">{inst.name}</div>
       <button
         role="menuitem"
@@ -141,7 +141,6 @@
     background: var(--c-surface);
     display: flex;
     flex-direction: column;
-    animation: fade-up var(--dur) var(--ease);
   }
   .title {
     padding: 0.35rem 0.65rem 0.4rem;

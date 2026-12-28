@@ -15,12 +15,12 @@
   import { app } from "../stores/app.svelte";
   import { t } from "../i18n/index.svelte";
   import {
-    CurrentButton,
     isAccountActive,
     isActive as active,
     menuSprings,
     runningCount as running,
   } from "./navShared.svelte";
+  import { ChosenButton } from "./chosenButton.svelte";
 
   let { onpalette }: { onpalette: () => void } = $props();
 
@@ -41,10 +41,19 @@
 
   // The sliding highlight follows the current page's button; measured again when anything that
   // moves that button changes.
-  const current = new CurrentButton(
+  const current = new ChosenButton(
     () => itemsEl,
     '.item[aria-current="page"]',
-    () => [items.length, shut, side, layout.iconSize, layout.gaps, dashboards.pages.length],
+    () => [
+      router.page,
+      router.params.id,
+      items.length,
+      shut,
+      side,
+      layout.iconSize,
+      layout.gaps,
+      dashboards.pages.length,
+    ],
   );
   const slide = $derived(current.rect);
   function readCollapsed() {

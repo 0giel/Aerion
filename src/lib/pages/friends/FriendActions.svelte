@@ -2,6 +2,7 @@
   // What can be done with the chosen person: one big button for what comes next with them, and the
   // rest under "…".
   import Icon from "../../components/Icon.svelte";
+  import MoreMenu from "../../components/MoreMenu.svelte";
   import { app } from "../../stores/app.svelte";
   import { people } from "../../stores/people.svelte";
   import { formatRelative, t } from "../../i18n/index.svelte";
@@ -15,25 +16,12 @@
   const inst = $derived(f ? local.instanceFor(f) : null);
   /** Without the chat everyone on the list may send an address; with it, friends. */
   const mayHost = $derived(!people.chatOn || p.chat === "friend");
-  let more = $state<HTMLDetailsElement>();
 
   async function address(fromClipboard: boolean) {
     const set = await local.setAddress(f ?? local.entry(p.name, p.uuid), fromClipboard);
     if (set) void people.ping(set);
   }
-  /** The menu closes on a click anywhere but its own button, and after choosing something. */
-  function close(e: MouseEvent) {
-    const target = e.target as Element | null;
-    const inside = !!more?.contains(target);
-    if (more && !(inside && target?.closest("summary, select"))) more.open = false;
-  }
 </script>
-
-<svelte:window onclick={close} />
-
-{#snippet item(icon: string, text: string, run: () => unknown, danger = false)}
-  <button class="btn sm ghost" class:danger onclick={run}><Icon name={icon} size={15} />{text}</button>
-{/snippet}
 
 <div class="actions">
   {#if p.chat === "incoming"}
@@ -62,15 +50,18 @@
     >
   {/if}
 
-  <details class="more" bind:this={more}>
-    <summary class="icon-btn" title={t("common.more")} aria-label={t("common.more")}
-      ><Icon name="more" size={18} /></summary
-    >
-    <div class="menu">
-      {#if f?.address}{@render item("link", t("friends.paste"), () => address(true))}{/if}
-      {@render item("pencil", t("friends.editAddress"), () => address(false))}
+  <MoreMenu>
+    {#snippet children(item)}
       {#if f?.address}
-        {@render item("x", t("friends.clearAddress"), () => local.update(f, { address: null }))}
+        {@render item({ icon: "link", text: t("friends.paste"), run: () => address(true) })}
+      {/if}
+      {@render item({ icon: "pencil", text: t("friends.editAddress"), run: () => address(false) })}
+      {#if f?.address}
+        {@render item({
+          icon: "x",
+          text: t("friends.clearAddress"),
+          run: () => local.update(f, { address: null }),
+        })}
         {#if app.instances.length > 1}
           <select
             class="input sm"
@@ -83,19 +74,26 @@
           </select>
         {/if}
       {/if}
-      {#if f?.uuid}{@render item("refresh", t("friends.refreshSkin"), () => local.refreshSkin(f))}{/if}
+      {#if f?.uuid}
+        {@render item({ icon: "refresh", text: t("friends.refreshSkin"), run: () => local.refreshSkin(f) })}
+      {/if}
       {#if p.chat === "friend"}
         <hr class="divider" />
-        {@render item("flag", t("chat.report"), () => ties.report(p))}
-        {@render item("block", t("chat.block"), () => ties.block(p))}
-        {@render item("x", t("chat.remove"), () => ties.endFriendship(p), true)}
+        {@render item({ icon: "flag", text: t("chat.report"), run: () => ties.report(p) })}
+        {@render item({ icon: "block", text: t("chat.block"), run: () => ties.block(p) })}
+        {@render item({ icon: "x", text: t("chat.remove"), run: () => ties.endFriendship(p), danger: true })}
       {:else if f && p.chat !== "outgoing"}
         <hr class="divider" />
-        {@render item("trash", t("friends.removeLocal"), () => local.remove(f), true)}
+        {@render item({
+          icon: "trash",
+          text: t("friends.removeLocal"),
+          run: () => local.remove(f),
+          danger: true,
+        })}
         <span class="tiny faint">{t("friends.added", { when: formatRelative(f.added) })}</span>
       {/if}
-    </div>
-  </details>
+    {/snippet}
+  </MoreMenu>
 </div>
 
 <style>
@@ -107,41 +105,8 @@
   .btn.xl {
     min-width: 9rem;
   }
-  .more {
-    position: relative;
-  }
-  summary {
-    list-style: none;
-    cursor: pointer;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
-  .menu {
-    position: absolute;
-    left: 0;
-    /* Upwards: the buttons stand at the stage's lower edge. */
-    bottom: calc(100% + 4px);
-    z-index: 5;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 14rem;
-    padding: var(--sp-1);
-    /* A solid panel: the players underneath must not show through. */
-    background: var(--c-surface-2);
-    border: 1px solid var(--c-border);
-    border-radius: var(--r-md);
-    box-shadow: var(--shadow-md);
-  }
-  .menu .btn {
-    justify-content: flex-start;
-  }
-  .menu .divider {
-    width: 100%;
-    margin: 2px 0;
-  }
-  .menu .faint {
-    padding: 4px 8px 2px;
+  /* It stands on the player's legs, which are dark in a light theme too. */
+  .actions :global(.more > .icon-btn) {
+    background: color-mix(in srgb, var(--c-surface) 82%, transparent);
   }
 </style>

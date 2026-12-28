@@ -7,6 +7,7 @@
   import { categoryName } from "../../categories";
   import { flagText } from "../../flaggedInstall";
   import { flagForProject } from "../../flaggedMods";
+  import { enter } from "../../motion";
   import { remPx } from "../../rem";
   import { providerImg, type ProjectSummary } from "../../api";
   import { formatNumber, formatRelative, t } from "../../i18n/index.svelte";
@@ -127,7 +128,13 @@
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions (the buttons inside have the focus) -->
-<div class="rows" bind:clientWidth={width} bind:clientHeight={height} onkeydown={keys}>
+<div
+  class="rows"
+  bind:clientWidth={width}
+  bind:clientHeight={height}
+  onkeydown={keys}
+  {@attach enter({ of: catalog.kind, y: 8 })}
+>
   {#if width}
     <VirtualList items={rows} rowHeight={TALL * rem} onend={() => catalog.more()} bind:viewport>
       {#snippet row(found: ProjectSummary[])}

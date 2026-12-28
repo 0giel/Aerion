@@ -232,6 +232,15 @@ textarea {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+/* Something is still going on: the busy circle must not stand still, so it ticks. */
+:root[data-motion="off"] .spinner {
+  animation: spin 1.6s steps(8) infinite !important;
+}
+/* What is fading away after it closed (`fadeAway` in lib/motion.ts) doesn't come in again. */
+.going,
+.going * {
+  animation: none !important;
+}
 
 /* ---------- Layout helpers ---------- */
 .row {
@@ -743,6 +752,27 @@ kbd,
 .fade-up {
   animation: fade-up var(--dur-slow) var(--ease) both;
 }
+/* A menu or a list comes out of the button that opens it: from above, or from below where it opens
+   upwards (`--opens-y: 6px`). How it goes: lib/motion.ts. */
+@keyframes opens {
+  from {
+    opacity: 0;
+    translate: 0 var(--opens-y, -6px);
+  }
+}
+.opens,
+details[open] > :not(summary) {
+  animation: opens var(--dur) var(--ease);
+}
+/* The light running over a Play button while the game starts. */
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
 
 /* Springy mode (Settings → Appearance → Interface): presses, entrances and hovers with a bounce. */
 @keyframes pop-in {
@@ -833,35 +863,32 @@ kbd,
   }
 }
 
-/* Pages slide in when you switch to them, except those whose parts come in one after another
-   (`.enters`, see lib/motion.ts): moving the whole window at the same time is slow and too much. */
+/* A page rises into place when you switch to it, except those whose parts come in one after another
+   (`.enters`, see lib/motion.ts): moving the whole window at the same time is slow and too much.
+   Both come from the same side at the same speed. */
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateX(16px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(12px);
   }
 }
-[data-spring="on"] .content > :is(.page, .home):not(.enters) {
-  animation: page-in var(--dur-slow) var(--spring) both;
+.content > :is(.page, .home):not(.enters) {
+  animation: page-in var(--dur-slow) var(--ease);
 }
-[data-spring="on"] .content .card:nth-child(-n + 8) {
+[data-spring="on"] .content .card:not(.opens):nth-child(-n + 8) {
   /* "backwards", not "both": a held end state would override tilt and hover transforms. */
   animation: pop-in var(--dur-slow) var(--spring) backwards;
 }
-[data-spring="on"] .content .card:nth-child(2) {
+[data-spring="on"] .content .card:not(.opens):nth-child(2) {
   animation-delay: 40ms;
 }
-[data-spring="on"] .content .card:nth-child(3) {
+[data-spring="on"] .content .card:not(.opens):nth-child(3) {
   animation-delay: 80ms;
 }
-[data-spring="on"] .content .card:nth-child(4) {
+[data-spring="on"] .content .card:not(.opens):nth-child(4) {
   animation-delay: 120ms;
 }
-[data-spring="on"] .content .card:nth-child(n + 5) {
+[data-spring="on"] .content .card:not(.opens):nth-child(n + 5) {
   animation-delay: 160ms;
 }
 
@@ -906,7 +933,7 @@ body.reordering * {
   backdrop-filter: none !important;
 }
 [data-lite="on"] .skeleton,
-[data-lite="on"] .content .card {
+[data-lite="on"] .content .card:not(.opens) {
   animation: none !important;
 }
 
