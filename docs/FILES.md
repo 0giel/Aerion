@@ -103,6 +103,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/pages/ThemeEditor.svelte`, `lib/pages/theme/` | The theme editor: `draft.svelte.ts` (the theme being edited: save, undo, export, code, delete), `ColorBars` (the colours), `ThemeOptions` (the tabs under them), `ThemePreview` (the small launcher); the picker is `lib/components/ColorPicker.svelte`, its sums `lib/theme/color.ts` |
 | `lib/pages/Stats.svelte`, `lib/pages/stats/` | Statistics: `rankings.ts` (what the podium can rank: a new ranking is one entry there), `Podium`, `RankList` (from the fourth place), `PlayChart` and its `Columns`, `Records`, `Numbers`; `Badges` is hidden for now |
 | `lib/pages/Cloud.svelte`, `lib/pages/cloud/` | The Cloud page: `worlds.svelte.ts` (which worlds, what can be done), `WorldList`, `DriveCard` (account, room, options), `WorldStage` with `TimeLine` (`timeline.ts`: where the dots stand), `Connect` (before there is a connection), `words.ts` (the look of a state); one copy back or deleted: `lib/cloudCopy.ts` |
+| `lib/pages/Screenshots.svelte`, `lib/pages/shots/` | Screenshots: `actions.ts` (copy, save, delete, as the instance's picture), `ShotCard`, `ShotViewer` (both also in an instance's tab), `PickBar` (for the marked ones) |
 | `lib/dashboard/` | Experimental widgets |
 
 ## `mod`

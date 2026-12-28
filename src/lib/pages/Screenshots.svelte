@@ -1,45 +1,61 @@
 <script lang="ts">
-  // Screenshots of every instance in one gallery: filter by instance, view, share and delete.
-  import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-  import Icon from "../components/Icon.svelte";
-  import Modal from "../components/Modal.svelte";
-  import { app } from "../stores/app.svelte";
-  import { dialogs } from "../stores/dialogs.svelte";
-  import { toasts } from "../stores/toasts.svelte";
-  import { router } from "../stores/router.svelte";
-  import { commands, errorMessage, screenshotThumbUrl, screenshotUrl } from "../api";
+  // Screenshots of every instance in one gallery, by month: filtered by instance, opened big, and
+  // several marked at once to save or delete them. The parts are in ./shots.
+  import { SvelteSet } from "svelte/reactivity";
+  import { commands } from "../api";
   import type { GalleryShot } from "../bindings";
-  import { formatDecimal, formatRelative, i18n, t } from "../i18n/index.svelte";
+  import Icon from "../components/Icon.svelte";
+  import { formatBytes, i18n, t } from "../i18n/index.svelte";
+  import { app } from "../stores/app.svelte";
+  import { bytesOf, deleteShots, shotKey } from "./shots/actions";
+  import PickBar from "./shots/PickBar.svelte";
+  import ShotCard from "./shots/ShotCard.svelte";
+  import ShotViewer from "./shots/ShotViewer.svelte";
 
+  /** The newest first; `null` until they are read. */
   let all = $state.raw<GalleryShot[] | null>(null);
   let filter = $state("");
   let open = $state<number | null>(null);
 
-  const shots = $derived(all?.filter((s) => !filter || s.instanceId === filter) ?? null);
-  const current = $derived(open === null ? null : (shots?.[open] ?? null));
-  // Only instances that have screenshots, in the order of their newest shot.
+  const shots = $derived((all ?? []).filter((s) => !filter || s.instanceId === filter));
+  /** Instances that have screenshots, in the order of their newest one. */
   const owners = $derived.by(() => {
     const seen: Record<string, { id: string; name: string; n: number }> = {};
-    for (const s of all ?? []) {
-      seen[s.instanceId] ??= { id: s.instanceId, name: s.instanceName, n: 0 };
-      seen[s.instanceId].n++;
-    }
+    for (const s of all ?? []) (seen[s.instanceId] ??= { id: s.instanceId, name: s.instanceName, n: 0 }).n++;
     return Object.values(seen);
   });
-  /** The gallery in parts: by month. `at` is
-   *  the picture's place in `shots`, which the viewer steps through. */
-  const parts = $derived.by(() => {
+  /** By month; `at` is the picture's place in `shots`, which the viewer goes through. */
+  const months = $derived.by(() => {
     const out: { label: string; shots: { s: GalleryShot; at: number }[] }[] = [];
-    const month = (s: GalleryShot) =>
-      new Date(s.taken * 1000).toLocaleDateString(i18n.locale, { month: "long", year: "numeric" });
-    (shots ?? []).forEach((s, at) => {
-      const label = month(s);
+    const names = new Intl.DateTimeFormat(i18n.locale, { month: "long", year: "numeric" });
+    shots.forEach((s, at) => {
+      const label = names.format(s.taken * 1000);
       if (out.at(-1)?.label !== label) out.push({ label, shots: [] });
       out.at(-1)!.shots.push({ s, at });
     });
     return out;
   });
-  const totalBytes = $derived(shots?.reduce((a, s) => a + s.sizeBytes, 0) ?? 0);
+
+  const marks = new SvelteSet<string>();
+  const marked = $derived(shots.filter((s) => marks.has(shotKey(s))));
+  /** The one marked last: with Shift all from it on are marked. */
+  let last = -1;
+  function mark(at: number, range: boolean) {
+    const key = shotKey(shots[at]);
+    if (range && last >= 0) {
+      const [from, to] = [Math.min(last, at), Math.max(last, at)];
+      for (const s of shots.slice(from, to + 1)) marks.add(shotKey(s));
+    } else if (!marks.delete(key)) marks.add(key);
+    last = at;
+  }
+  function unmark() {
+    marks.clear();
+    last = -1;
+  }
+  function show(instance: string) {
+    filter = instance;
+    unmark();
+  }
 
   async function load() {
     all = await commands.allScreenshots().catch(() => []);
@@ -50,285 +66,136 @@
     void load();
   });
 
-  const key = (s: GalleryShot) => `${s.instanceId}/${s.name}`;
-  const url = (s: GalleryShot) => screenshotUrl(s.instanceId, s.name);
-  const mb = (b: number) => formatDecimal(b / 1024 / 1024, b < 10 * 1024 * 1024 ? 1 : 0);
-
-  async function remove(s: GalleryShot) {
-    const ok = await dialogs.confirm({
-      title: t("instance.screenshots.deleteTitle"),
-      text: `${s.name} · ${s.instanceName}`,
-      confirmLabel: t("common.delete"),
-      danger: true,
-    });
-    if (!ok) return;
-    try {
-      await commands.deleteScreenshot(s.instanceId, s.name);
-      const at = open;
-      await load();
-      // Stay in the viewer on the next picture, if any are left.
-      open = at !== null && shots?.length ? Math.min(at, shots.length - 1) : null;
-    } catch (e) {
-      toasts.error(errorMessage(e));
-    }
+  async function remove(list: GalleryShot[]) {
+    if (!(await deleteShots(list))) return;
+    unmark();
+    await load();
+    // The viewer goes on to the next picture, if any are left.
+    if (open !== null) open = shots.length ? Math.min(open, shots.length - 1) : null;
   }
-
-  async function copy(s: GalleryShot) {
-    try {
-      const blob = await fetch(url(s)).then((r) => r.blob());
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-      toasts.success(t("shots.copied"));
-    } catch {
-      toasts.error(t("shots.copyFailed"));
-    }
-  }
-
-  async function saveCopy(s: GalleryShot) {
-    const dest = await saveDialog({ defaultPath: s.name, filters: [{ name: "PNG", extensions: ["png"] }] });
-    if (!dest) return;
-    try {
-      await commands.saveScreenshotCopy(s.instanceId, s.name, dest);
-      toasts.success(t("shots.saved"));
-    } catch (e) {
-      toasts.error(errorMessage(e));
-    }
-  }
-
-  function step(d: number) {
-    if (open === null || !shots?.length) return;
-    open = (open + d + shots.length) % shots.length;
-  }
-  function onkeydown(e: KeyboardEvent) {
-    if (open === null) return;
-    if (e.key === "ArrowRight") step(1);
-    else if (e.key === "ArrowLeft") step(-1);
-    else if (e.key === "Delete" && current) void remove(current);
-  }
-
-  // The page shows first; the pictures (small copies) start loading a moment later and fade in.
-  let ready = $state(false);
-  $effect(() => {
-    const id = setTimeout(() => (ready = true), 120);
-    return () => clearTimeout(id);
-  });
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === "Escape" && open === null && !document.querySelector('[role="dialog"]')) unmark();
+  }}
+/>
 
-<div class="page">
-  <header class="page-header">
+<div class="page shots-page">
+  <header>
     <h1>{t("shots.title")}</h1>
-    {#if shots?.length}
-      <span class="hint">{t("instance.screenshots.count", { n: shots.length })} · {mb(totalBytes)} MB</span>
+    {#if shots.length}
+      <span class="muted"
+        >{t("instance.screenshots.count", { n: shots.length })} · {formatBytes(bytesOf(shots))}</span
+      >
     {/if}
   </header>
 
   {#if owners.length > 1}
-    <div class="chips" role="tablist">
-      <button class="chip" class:on={!filter} onclick={() => (filter = "")}>{t("shots.all")}</button>
+    <div class="filters" role="group" aria-label={t("shots.filter")}>
+      <button class="chip" aria-pressed={!filter} onclick={() => show("")}
+        >{t("shots.all")} <span>{all?.length}</span></button
+      >
       {#each owners as o (o.id)}
-        <button class="chip" class:on={filter === o.id} onclick={() => (filter = o.id)}
-          >{o.name} <span class="faint">{o.n}</span></button
+        <button class="chip" aria-pressed={filter === o.id} onclick={() => show(o.id)}
+          >{o.name} <span>{o.n}</span></button
         >
       {/each}
     </div>
   {/if}
 
-  {#if shots === null}
-    <div class="empty"><span class="spinner"></span></div>
+  {#if all === null}
+    <div class="nothing"><span class="spinner"></span></div>
   {:else if !shots.length}
-    <div class="empty card">
-      <Icon name="image" size={32} />
-      <p class="muted">{t("shots.empty")}</p>
-    </div>
+    <div class="nothing card"><Icon name="image" size={44} />{t("shots.empty")}</div>
   {:else}
-    {#each parts as part (part.label)}
-      {#if part.label}<h2 class="month">{part.label}</h2>{/if}
-      <div class="gallery">
-        {#each part.shots as { s, at } (key(s))}
-          <button class="shot" onclick={() => (open = at)} title={s.name}>
-            {#if ready}<img
-                src={screenshotThumbUrl(s.instanceId, s.name)}
-                alt={s.name}
-                loading="lazy"
-                decoding="async"
-                onload={(e) => e.currentTarget.classList.add("in")}
-              />{/if}
-            <span class="tiny tag who">{s.instanceName}</span>
-            <span class="tiny tag when">{formatRelative(s.taken)}</span>
-          </button>
-        {/each}
-      </div>
+    {#each months as month (month.label)}
+      <section>
+        <h2>{month.label} <span class="muted">{month.shots.length}</span></h2>
+        <div class="gallery">
+          {#each month.shots as { s, at } (shotKey(s))}
+            <ShotCard
+              shot={s}
+              owner={!filter}
+              marked={marks.has(shotKey(s))}
+              marking={marked.length > 0}
+              onopen={() => (open = at)}
+              onmark={(range) => mark(at, range)}
+              ondelete={() => remove([s])}
+            />
+          {/each}
+        </div>
+      </section>
     {/each}
+    {#if marked.length}
+      <PickBar shots={marked} onclear={unmark} ondelete={() => remove(marked)} />
+    {/if}
   {/if}
 </div>
 
-<Modal
-  open={current !== null}
-  onclose={() => (open = null)}
-  title={current ? `${current.instanceName} · ${formatRelative(current.taken)}` : ""}
-  width="min(92vw, 70rem)"
->
-  {#if current}
-    <img class="full" src={url(current)} alt={current.name} />
-    <p class="tiny faint name">{current.name} · {mb(current.sizeBytes)} MB</p>
-  {/if}
-  {#snippet footer()}
-    {#if current}
-      <button class="btn ghost" onclick={() => step(-1)} aria-label={t("instance.screenshots.previous")}
-        ><Icon name="arrowLeft" size={16} /></button
-      >
-      <button class="btn ghost" onclick={() => step(1)} aria-label={t("instance.screenshots.next")}
-        ><Icon name="arrowRight" size={16} /></button
-      >
-      <span class="grow"></span>
-      <button class="btn danger ghost" onclick={() => remove(current)} title={t("common.delete")}
-        ><Icon name="trash" size={15} /></button
-      >
-      <button
-        class="btn ghost"
-        onclick={() => {
-          open = null;
-          router.go("instance", { id: current.instanceId, tab: "screenshots" });
-        }}
-        title={t("shots.toInstance")}><Icon name="grid" size={15} /></button
-      >
-      <button
-        class="btn ghost"
-        onclick={() => commands.revealScreenshot(current.instanceId, current.name)}
-        title={t("shots.reveal")}><Icon name="folder" size={15} /></button
-      >
-      <button class="btn ghost" onclick={() => saveCopy(current)}
-        ><Icon name="download" size={15} />{t("shots.saveAs")}</button
-      >
-      <button class="btn" onclick={() => copy(current)}
-        ><Icon name="copy" size={15} />{t("shots.copy")}</button
-      >
-    {/if}
-  {/snippet}
-</Modal>
+<ShotViewer {shots} bind:open leads ondelete={(s) => remove([s])} />
 
 <style>
-  .page-header {
-    display: flex;
-    align-items: baseline;
-    gap: var(--sp-3);
+  .shots-page {
+    --page-w: 140rem;
   }
-  .chips {
+  header {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--sp-1);
+    align-items: baseline;
+    gap: 0 var(--sp-4);
     margin-bottom: var(--sp-3);
   }
+  h1 {
+    margin: 0;
+    font-size: 2.6rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: var(--sp-4);
+  }
   .chip {
-    padding: 4px 12px;
-    border: 1px solid var(--c-border);
-    border-radius: 999px;
-    background: var(--c-surface-2);
-    color: var(--c-text-muted);
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition:
-      background var(--dur) var(--ease),
-      color var(--dur) var(--ease);
+    padding: 0.5rem 1rem;
+    font-size: 0.94rem;
+    font-weight: 600;
   }
-  /* The root gives it weight over what the menu looks make of every chip. */
-  :global(:root) .chip.on {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--c-text) 14%, transparent);
-    color: var(--c-text);
-  }
-  .chip.on .faint {
-    color: inherit;
+  .chip span {
+    font-weight: 400;
     opacity: 0.75;
+  }
+  section + section {
+    margin-top: var(--sp-5);
+  }
+  h2 {
+    margin: 0 0 var(--sp-2);
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  h2::first-letter {
+    text-transform: uppercase;
+  }
+  h2 span {
+    margin-left: 0.3rem;
+    font-size: 0.94rem;
+    font-weight: 400;
   }
   .gallery {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(23rem, 100%), 1fr));
     gap: var(--sp-3);
   }
-  .shot {
-    position: relative;
-    padding: 0;
-    overflow: hidden;
-    background: var(--c-surface-2);
-    aspect-ratio: 16 / 9;
-    cursor: zoom-in;
-    border: 0;
-    border-radius: var(--r-lg);
-  }
-  .shot img:global(.in) {
-    opacity: 1;
-  }
-  .shot img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    opacity: 0;
-    transition:
-      transform var(--dur) var(--ease),
-      opacity 0.25s ease;
-  }
-  .shot:hover img {
-    transform: scale(1.03);
-  }
-  .tag {
-    position: absolute;
-    max-width: 60%;
-    padding: 1px 6px;
-    border-radius: var(--r-sm);
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    z-index: 1;
-    bottom: 0.6rem;
-    background: none;
-    font-size: 0.8rem;
-  }
-  .who {
-    left: 0.5rem;
-    font-weight: 600;
-  }
-  .when {
-    right: 0.5rem;
-  }
-  .full {
-    display: block;
-    width: 100%;
-    max-height: 68vh;
-    object-fit: contain;
-    border-radius: var(--r-md);
-  }
-  .name {
-    margin: var(--sp-1) 0 0;
-  }
-  .empty {
-    display: grid;
-    justify-items: center;
-    gap: var(--sp-2);
-    padding: var(--sp-5);
-    color: var(--c-text-faint);
-  }
-
-  .month {
-    margin: var(--sp-5) 0 var(--sp-2);
-    font-size: 0.95rem;
-    font-weight: 650;
-  }
-  .month::first-letter {
-    text-transform: uppercase;
-  }
-  .page-header + .month,
-  .chips + .month {
-    margin-top: 0;
-  }
-  /* Larger pictures, their captions on a shade instead of in two black boxes. */
-  .shot::after {
-    content: "";
-    position: absolute;
-    inset: 55% 0 0;
-    background: linear-gradient(transparent, rgb(0 0 0 / 0.65));
+  .nothing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sp-3);
+    min-height: 60%;
+    color: var(--c-text-muted);
   }
 </style>
