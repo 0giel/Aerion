@@ -95,9 +95,13 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | `lib/components/PageHost.svelte` | Loads the open page; says so and offers a retry when it breaks |
 | `lib/quitQuestion.ts` | "Close the launcher?" while something still runs |
 | `lib/aerionMod.ts` | Which game versions the Aerion mod runs on, as the UI says it |
-| `lib/pages/HudEditor.svelte` | HUD and game features page: presets, the preview with dragging, the module list |
-| `lib/hud/ProfileBar.svelte`, `ModulePanel.svelte`, `FeaturePanel.svelte` | The HUD page's profile bar, the picked module's settings, the game features |
-| `lib/hud/modules.ts`, `StyleFields.svelte` | HUD module data (fields, samples, presets) and the style editor |
+| `lib/pages/HudEditor.svelte` | HUD and game features page: its tabs, and how wide the game's screen, the list and the settings are |
+| `lib/hud/hud.svelte.ts` | What the HUD page edits: `hud.json` loaded, changed, undone and saved, profiles and ready layouts |
+| `lib/hud/GameScreen.svelte`, `drag.ts`, `place.ts`, `look.ts`, `ModuleSample.svelte`, `sampleMap.ts` | The game's screen on the HUD page: dragging and snapping, columns, how a module looks there |
+| `lib/hud/QuickBar.svelte`, `PlaceGrid.svelte`, `ModuleList.svelte`, `ModuleSettings.svelte`, `LookPanel.svelte`, `Profiles.svelte` | The parts around it: the bar under it, the list, one module's settings, the shared look, the profiles |
+| `lib/hud/FeatureList.svelte`, `FeatureRow.svelte`, `features.ts` | The Features tab and the groups of the game features |
+| `lib/hud/fields/` | One setting as a row: switch, number, choice, colour, and a part that folds |
+| `lib/hud/modules.ts`, `looks.ts`, `StyleFields.svelte` | HUD module data (groups, fields, samples, presets), ready looks and the style editor |
 | `lib/pages/Settings.svelte` | Settings page: the list of sections, the open one, the search results and the live preview |
 | `lib/pages/settings/` | One file per Settings section (General, Appearance, Java, Game, Mods, Data, Advanced, About) and `save.ts`; `ComputerCard.svelte` is the "Your computer" card under About, `LinuxLaunch.svelte` the Linux extras under Game. Shared parts: `sections.ts` (the list), `SectionList` (left side, with what is set now), `SetPage` / `SetGroup` / `SetRow` / `SetSwitch` / `SetChoice` (a section, a group, one setting and its two usual kinds), `search.ts`, `AppearancePreview` + `LayoutPreview` (the live preview) |
 | `lib/pages/ThemeEditor.svelte`, `lib/pages/theme/` | The theme editor: `draft.svelte.ts` (the theme being edited: save, undo, export, code, delete), `ColorBars` (the colours), `ThemeOptions` (the tabs under them), `ThemePreview` (the small launcher); the picker is `lib/components/ColorPicker.svelte`, its sums `lib/theme/color.ts` |

@@ -1208,6 +1208,10 @@ body.reordering * {
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
 }
+.range-num::-webkit-inner-spin-button {
+  /* The slider beside it does the same, and they would cover the number. */
+  appearance: none;
+}
 .range-num:focus {
   outline: none;
   border-color: var(--c-accent);

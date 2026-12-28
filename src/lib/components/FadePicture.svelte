@@ -51,7 +51,7 @@
 </script>
 
 {#each layers as url (url)}
-  <img src={url} alt="" in:fade={{ duration: still ? 0 : FADE_MS }} />
+  <img draggable="false" src={url} alt="" in:fade={{ duration: still ? 0 : FADE_MS }} />
 {/each}
 
 <style>

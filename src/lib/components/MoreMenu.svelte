@@ -16,7 +16,18 @@
   import Icon from "./Icon.svelte";
   import { t } from "../i18n/index.svelte";
 
-  let { items, down = false, size = 18 }: { items: MenuItem[]; down?: boolean; size?: number } = $props();
+  let {
+    items,
+    down = false,
+    size = 18,
+    button,
+  }: {
+    items: MenuItem[];
+    down?: boolean;
+    size?: number;
+    /** A button with a name instead of "…". */
+    button?: { icon: string; text: string };
+  } = $props();
   let more = $state<HTMLDetailsElement>();
 
   function close(e: MouseEvent) {
@@ -33,9 +44,15 @@
 />
 
 <details class="more" class:down bind:this={more}>
-  <summary class="icon-btn" title={t("common.more")} aria-label={t("common.more")}
-    ><Icon name="more" {size} /></summary
-  >
+  {#if button}
+    <summary class="btn"
+      ><Icon name={button.icon} {size} />{button.text}<Icon name="chevronDown" size={14} /></summary
+    >
+  {:else}
+    <summary class="icon-btn" title={t("common.more")} aria-label={t("common.more")}
+      ><Icon name="more" {size} /></summary
+    >
+  {/if}
   <div class="menu">
     {#each items as i (i.text)}
       <button

@@ -43,46 +43,28 @@ const TEXT_SAMPLE: Record<string, string | number> = {
   reach: "3.12",
 };
 
-/** Every HUD module (the mod's list is mod/…/hud/Modules.java; modules.test.ts checks they match). */
-export const MODULE_IDS = [
-  "fps",
-  "coords",
-  "direction",
-  "cps",
-  "keystrokes",
-  "armor",
-  "potions",
-  "ping",
-  "clock",
-  "memory",
-  "minimap",
-  "toggles",
-  "speed",
-  "totems",
-  "items",
-  "death",
-  "session",
-  "day",
-  "light",
-  "armorWarn",
-  "totemWarn",
-  "packs",
-  "bossbar",
-  "scoreboard",
-  "chatbox",
-  "title",
-  "actionbar",
-  "blockInfo",
-  "horseStats",
-  "fpsGraph",
-  "playerList",
-  "reach",
-  "combo",
-  "stopwatch",
-  "server",
-  "cooldowns",
-  "text",
-] as const;
+/** The HUD modules by the groups of the game's own menu (the mod's list is mod/…/hud/Modules.java;
+ *  modules.test.ts checks they match). */
+export const MODULE_GROUPS = {
+  perf: ["fps", "fpsGraph", "ping", "memory"],
+  time: ["clock", "day", "session", "stopwatch"],
+  combat: ["keystrokes", "cps", "combo", "reach", "cooldowns"],
+  gear: ["armor", "armorWarn", "potions", "items", "totems", "totemWarn"],
+  world: ["coords", "direction", "minimap", "speed", "death", "light", "blockInfo", "horseStats"],
+  screen: [
+    "text",
+    "server",
+    "playerList",
+    "packs",
+    "toggles",
+    "bossbar",
+    "scoreboard",
+    "chatbox",
+    "title",
+    "actionbar",
+  ],
+};
+export const MODULE_IDS = Object.values(MODULE_GROUPS).flat();
 
 /** The clock's date formats (Java patterns, as the mod reads them). */
 const DATE_FORMATS = [
@@ -339,7 +321,7 @@ export function sample(id: string, opt: (key: string, def: string) => string): s
       return lines;
     }
     case "direction":
-      return [opt("degrees", "1") === "1" ? "NE  135°" : "NE"];
+      return [opt("degrees", "1") === "1" ? "NE  225°" : "NE"];
     case "ping":
       return [fill(opt("format", "{ping} ms"), { ping: 42 })];
     case "clock": {
@@ -456,3 +438,40 @@ export const PRESETS: Record<string, Preset> = {
 
 /** The game's own elements: they can't be in a column. */
 export const ELEMENTS = ["bossbar", "scoreboard", "chatbox", "title", "actionbar"];
+
+/** When a module can be shown or hidden (the mod's `Situations`). */
+export const SITUATIONS = [
+  "combat",
+  "underground",
+  "underwater",
+  "lowHealth",
+  "hungry",
+  "lowArmor",
+  "moving",
+  "sprinting",
+  "sneaking",
+  "flying",
+  "riding",
+  "falling",
+  "holdingSword",
+  "holdingBow",
+  "holdingFood",
+  "inventory",
+  "survival",
+  "creative",
+  "night",
+  "raining",
+  "overworld",
+  "nether",
+  "end",
+  "multiplayer",
+  "singleplayer",
+];
+
+/** How long a module takes to come and go. */
+export const TIMING = [
+  { key: "showFor", def: "0", min: 0, max: 60, step: 1, unit: "s" },
+  { key: "delay", def: "0", min: 0, max: 10, step: 1, unit: "s" },
+  { key: "linger", def: "0", min: 0, max: 30, step: 1, unit: "s" },
+  { key: "fade", def: "170", min: 50, max: 1500, step: 50, unit: "ms" },
+];
