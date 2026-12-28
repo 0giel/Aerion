@@ -11,7 +11,7 @@
 (Windows and Linux), with its own in-game mod: a full HUD you arrange with the mouse, dozens of
 settings for every module, and your launcher theme inside Minecraft's menus.
 
-**Highlights:** no data collection · a Start screen with your player on a floating island ·
+**Highlights:** no data collection · a Start screen with a preview of your last world ·
 24 HUD modules and elements, each with its own look · drag-and-resize HUD layout · theme editor
 with live preview · Fabric, Quilt, Forge, NeoForge · Modrinth mods and modpacks · performance mods
 in one click · one-click crash fixes · automatic updates.
@@ -21,7 +21,7 @@ in one click · one-click crash fixes · automatic updates.
 
 **[Join the Discord / Dołącz do Discorda](https://discord.gg/AuqDh2Hkgu)** · [Releases](https://github.com/0giel/Aerion/releases/latest) · [Issues](https://github.com/0giel/Aerion/issues)
 
-![Home screen](docs/screenshots/home.png)
+![Start](site/assets/shots/home-amber-en.webp)
 
 ## Quick start
 
@@ -40,6 +40,9 @@ in one click · one-click crash fixes · automatic updates.
 
 ## What's new
 
+- **The whole launcher, drawn anew (1.23, mod 1.30.0):** Start with a preview of your last world,
+  instances as covers like in a library of games, and clearer pages for mods, skins, friends,
+  statistics and settings. The corner of Start shows which friends are online. Minecraft 26.4.1.
 - **More FPS and ready HUD layouts (1.22, mod 1.29.0):** three more speed-up mods in the one-click
   pack (chests, particles, leaves), an after-game summary that spots a frame limit, and HUD layouts
   for PvP, survival, building and recording.
@@ -120,18 +123,14 @@ in one click · one-click crash fixes · automatic updates.
 
 ![A friend's shared window, seen in the game](docs/screenshots/windows.gif)
 
-![HUD profiles](docs/screenshots/profiles.png)
-
-![Key bindings on a keyboard, with conflicts shown](docs/screenshots/key-bindings.png)
-
-![Waypoints and the map button](docs/screenshots/waypoints.png)
+![Friends in the game](site/assets/shots/ingame-en.webp)
 
 ## The Aerion mod
 
 Create an instance with **Fabric + Aerion**, or switch the mod on in any Fabric instance. It works
-on **Minecraft 26.3 and 1.21.11**, needs no Fabric API and never touches your mods folder.
+on **Minecraft 26.4.1, 26.4, 26.3 and 1.21.11**, needs no Fabric API and never touches your mods folder.
 
-![The HUD in a world](docs/screenshots/in-game-hud.png)
+![The HUD in a world](site/assets/shots/hud-en.webp)
 
 ### Arrange your HUD
 
@@ -142,7 +141,7 @@ Press **Right Shift** in the game, or the **Aerion** button in the menu.
 - Undo a change or reset the layout.
 - The world stays as you see it in play, so you can judge the layout against the real picture.
 
-![Arranging the HUD](docs/screenshots/hud-layout.png)
+![Arranging the HUD](site/assets/shots/editor-en.webp)
 
 ### Modules
 
@@ -151,7 +150,7 @@ armor, armor warning, totem counter, item counter, potion effects with their ico
 keystrokes, minimap, resource pack and active toggles. The game's own **boss bar, scoreboard and chat**
 can be moved, resized or hidden too.
 
-![Mods menu](docs/screenshots/mods-menu.png)
+![The mod's menu, setting up a module](site/assets/shots/menu-en.webp)
 
 ### Make every module your own
 
@@ -163,7 +162,7 @@ share:
 - a full color picker with color codes, and **chroma**, a color that keeps moving, with its own
   speed and a wave across letters.
 
-![Shared look](docs/screenshots/shared-look.png)
+![When a module shows up](site/assets/shots/behavior-en.webp)
 
 ### Game features
 
@@ -187,21 +186,17 @@ The minimap shows terrain only, and there is no player radar or anything that sh
 through walls. Some servers forbid extras like freelook, fullbright, hitbox colors or removed
 overlays, so check a server's rules first. Those features are off by default.
 
-![Game features](docs/screenshots/mod-features.png)
-
-![Sound editor](docs/screenshots/sounds.png)
-
 ### Your theme, in the game
 
 Minecraft's buttons, sliders and menu backgrounds follow your launcher theme, sharp at every scale,
 with the theme's particles and the Aerion logo. Change the theme or any HUD setting in the launcher
 and a **running game updates within a second**. Each part can be switched off.
 
-![Minecraft's title screen with the Aerion mod](docs/screenshots/in-game.png)
+![Minecraft's title screen with the Aerion mod](site/assets/shots/title-en.webp)
 
 The launcher can edit the HUD as well:
 
-![HUD page in the launcher](docs/screenshots/hud-launcher.png)
+![HUD page in the launcher](docs/screenshots/hudpage.webp)
 
 ## The launcher
 
@@ -219,24 +214,21 @@ The launcher can edit the HUD as well:
 - **Crash help:** Aerion explains the crash, points at the mod behind it and can **disable it and
   relaunch in one click**. **Share log** uploads a report to mclo.gs for your Discord, with sign-in
   tokens and your computer's user name removed first.
-- **Skins:** a local library with a 3D preview; wear a skin or choose a cape on your account.
-- **Performance page:** live processor, memory, graphics card and game FPS, measured on your computer.
+- **Skins:** a local library with a 3D preview; wear a skin, choose a cape, or keep both as an outfit.
+- **Performance page:** how the last game ran in plain words, a button that tunes it, and live FPS,
+  processor, memory and graphics card.
 - **Statistics**, **automatic updates** with a short "What's new", Polish and English.
 - **Experimental:** build your home screen and your own pages from widgets.
 
-![Instances](docs/screenshots/instances.png)
+![Instances](site/assets/shots/instances-en.webp)
 
-![Creating a Fabric + Aerion instance](docs/screenshots/new-instance.png)
+![Mod browser](site/assets/shots/mods-en.webp)
 
-![Mod browser](docs/screenshots/mods.png)
+![Friends](site/assets/shots/friends-en.webp)
 
-![Performance page](docs/screenshots/performance.png)
+![Skins](docs/screenshots/skins.webp)
 
-![Skins](docs/screenshots/skins.png)
-
-![Friends](docs/screenshots/friends.png)
-
-![Screenshot gallery of every instance](docs/screenshots/screenshots.png)
+![Statistics](docs/screenshots/stats.webp)
 
 ## Make the launcher yours
 
@@ -247,7 +239,7 @@ The launcher can edit the HUD as well:
 - **Custom CSS** and themes as plain JSON files, updated live.
 - **Simple by default:** everyday options up front, JVM arguments and the like in "Advanced".
 
-![Themes and in-game settings](docs/screenshots/themes.png)
+![Appearance settings with a live preview](docs/screenshots/settings.webp)
 
 ## Accounts, privacy and security
 
@@ -260,8 +252,9 @@ The launcher can edit the HUD as well:
 - Sign-in uses Microsoft's official OAuth flow and the official Minecraft services. Aerion verifies
   game ownership and **does not offer any way to bypass licensing**; offline play is only available
   after a licensed account was added.
-- There is **no Aerion server**: tokens are kept only in the operating system's credential store and
-  are never sent anywhere except Microsoft and Mojang.
+- Tokens are kept only in the operating system's credential store and are never sent anywhere except
+  Microsoft and Mojang. The small **Aerion server** is used only by the optional friends' chat and
+  badges, off until you turn it on ([what it stores](https://0giel.github.io/Aerion/privacy.html)).
 - Updates are signed and verified before they are installed.
 - All game files are downloaded from Mojang's servers at run time; no Minecraft assets are
   redistributed.
