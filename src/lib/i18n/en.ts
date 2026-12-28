@@ -174,6 +174,8 @@ const en = {
     hours: "{n} h",
   },
   instancePanel: {
+    lastWorlds: "Last worlds",
+    lastPlaces: "Last worlds and servers",
     all: "All",
     nothing: "Worlds and servers of this instance will show up here. Press Play and make your first world.",
     inGame: "In game",

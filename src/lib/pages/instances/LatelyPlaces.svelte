@@ -1,7 +1,6 @@
 <script lang="ts">
-  // The worlds played last in an instance and its servers, as small pictures side by side: a click
-  // starts the game right there. Only as many as fit whole; "All" leads to the others.
-  import { remPx } from "../../rem";
+  // The worlds played last in an instance and its servers, as pictures side by side: a click starts
+  // the game right there. Only as many as fit whole; "All" leads to the others.
   import Icon from "../../components/Icon.svelte";
   import type { Lately, Row } from "./lately";
   import { app } from "../../stores/app.svelte";
@@ -12,16 +11,18 @@
 
   let { inst, found, onopen }: { inst: Instance; found: Lately; onopen: (tab: Tab) => void } = $props();
 
-  /** The least a tile needs for its text, and the room of "All", in rem. */
-  const LEAST = 10.5;
-  const ALL = 7;
+  /** A tile's shape, and the gap between two in px. */
+  const WIDE = 16 / 9;
+  const GAP = 8;
   let width = $state(0);
-  const fits = $derived.by(() => {
-    const rem = remPx();
-    return Math.max(1, Math.floor((width / rem - ALL) / LEAST));
-  });
+  let height = $state(0);
+  const fits = $derived(Math.max(1, Math.floor((width + GAP) / (height * WIDE + GAP))));
 
   const rows = $derived([...found.worlds, ...found.servers]);
+  const title = $derived.by(() => {
+    if (!found.servers.length) return t("instancePanel.lastWorlds");
+    return t(found.worlds.length ? "instancePanel.lastPlaces" : "instance.tabServers");
+  });
   const kind = (row: Row) => ("world" in row.into ? "world" : "server");
   const seen = (row: Row) => places.of(inst.id).find((p) => p.kind === kind(row) && p.key === row.key);
 
@@ -36,60 +37,101 @@
   }
 </script>
 
-{#if rows.length}
-  <ul bind:clientWidth={width}>
-    {#each rows.slice(0, fits) as row (row.key)}
-      {@const picture = view(row)}
-      <li>
-        <button
-          class="place"
-          disabled={app.isBusy(inst.id)}
-          title={t("instancePanel.playHere", { name: row.name })}
-          onclick={() => app.launch(inst.id, row.into)}
+<div class="lately" bind:clientWidth={width}>
+  {#if rows.length}
+    <div class="shown">
+      <header>
+        <h3>{title}</h3>
+        <button class="more" onclick={() => onopen(found.worlds.length ? "worlds" : "servers")}
+          >{t("instancePanel.all")}<Icon name="arrowRight" size={14} /></button
         >
-          {#if picture ?? row.icon}<img
-              class:tiny={!picture}
-              src={picture ?? row.icon}
-              alt=""
-              decoding="async"
-            />{/if}
-          <span class="words">
-            <span class="name"
-              ><Icon name={kind(row) === "world" ? "globe" : "monitor"} size={14} /><span class="truncate"
-                >{row.name}</span
-              ></span
+      </header>
+      <ul bind:clientHeight={height} style:--wide={WIDE} style:gap="{GAP}px">
+        {#each rows.slice(0, fits) as row (row.key)}
+          {@const picture = view(row)}
+          <li>
+            <button
+              class="place"
+              disabled={app.isBusy(inst.id)}
+              title={t("instancePanel.playHere", { name: row.name })}
+              onclick={() => app.launch(inst.id, row.into)}
             >
-            <small class="truncate">{about(row)}</small>
-          </span>
-          <span class="go"><Icon name="play" size={14} /></span>
-        </button>
-      </li>
-    {/each}
-    <li class="all">
-      <button class="place" onclick={() => onopen(found.worlds.length ? "worlds" : "servers")}
-        >{t("instancePanel.all")}<Icon name="arrowRight" size={14} /></button
-      >
-    </li>
-  </ul>
-{:else}
-  <p class="muted">{t("instancePanel.nothing")}</p>
-{/if}
+              {#if picture ?? row.icon}<img
+                  class:tiny={!picture}
+                  src={picture ?? row.icon}
+                  alt=""
+                  decoding="async"
+                />{/if}
+              <span class="words">
+                <span class="name"
+                  ><Icon name={kind(row) === "world" ? "globe" : "monitor"} size={14} /><span class="truncate"
+                    >{row.name}</span
+                  ></span
+                >
+                <small class="truncate">{about(row)}</small>
+              </span>
+              <span class="go"><Icon name="play" size={14} /></span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {:else}
+    <p class="muted">{t("instancePanel.nothing")}</p>
+  {/if}
+</div>
 
 <style>
+  .lately {
+    flex: 1;
+    min-width: 0;
+  }
+  /* At the right edge of the page, as wide as its tiles. */
+  .shown {
+    width: fit-content;
+    margin-left: auto;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-2);
+  }
+  h3 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 650;
+    color: var(--c-text-muted);
+    white-space: nowrap;
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0;
+    border: 0;
+    background: none;
+    color: var(--c-accent);
+    font: 650 0.98rem var(--font);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .more:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
   ul {
     display: flex;
-    gap: var(--sp-2);
     height: var(--tile-h);
     margin: 0;
     padding: 0;
     list-style: none;
   }
+  /* Only one tile may be narrower than the words over it: then it fills their width. */
   li {
-    flex: 0 1 14rem;
-    min-width: 0;
-  }
-  .all {
-    flex: none;
+    flex: 1 0 auto;
+    width: calc(var(--tile-h) * var(--wide));
   }
   .place {
     position: relative;
@@ -116,19 +158,6 @@
   }
   .place:focus-visible {
     outline-offset: -3px;
-  }
-  .all .place {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0 1rem;
-    background: color-mix(in srgb, var(--c-text) 7%, transparent);
-    color: var(--c-text);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .all .place:hover {
-    background: color-mix(in srgb, var(--c-accent) 24%, transparent);
   }
   img {
     position: absolute;
@@ -184,6 +213,7 @@
     color: var(--c-accent-text);
   }
   p {
-    margin: 0;
+    max-width: 30rem;
+    margin: 0 0 0 auto;
   }
 </style>

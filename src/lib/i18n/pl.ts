@@ -185,6 +185,8 @@ const pl: Dict = {
     hours: "{n} godz.",
   },
   instancePanel: {
+    lastWorlds: "Ostatnie światy",
+    lastPlaces: "Ostatnie światy i serwery",
     all: "Wszystkie",
     nothing: "Tu pojawią się światy i serwery z tej instancji. Kliknij „Graj” i utwórz pierwszy świat.",
     inGame: "W grze",
