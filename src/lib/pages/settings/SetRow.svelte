@@ -53,7 +53,6 @@
   .set-row {
     display: flex;
     flex-direction: column;
-    justify-content: center;
     gap: 0.7rem;
     min-width: 0;
     padding: 0.7rem 1rem 0.7rem 0.75rem;

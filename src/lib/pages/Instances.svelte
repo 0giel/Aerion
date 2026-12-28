@@ -85,10 +85,6 @@
 <InstanceMenu bind:menu />
 
 <style>
-  /* The covers scroll, not the page, and have use for all of a wide window. */
-  .panes {
-    --page-w: 240rem;
-  }
   h1 {
     margin-right: auto;
   }

@@ -131,6 +131,6 @@
     background: var(--c-surface-2);
   }
   li.current {
-    outline: 1px solid var(--c-accent);
+    box-shadow: inset 0 0 0 1px var(--c-accent);
   }
 </style>

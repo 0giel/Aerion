@@ -92,7 +92,7 @@
   .marks span {
     position: absolute;
     transform: translateX(-50%);
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     color: var(--c-text-faint);
   }
   .warn {

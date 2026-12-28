@@ -113,6 +113,11 @@
     box-shadow: var(--shadow-lg);
     animation: pop var(--dur) var(--ease);
   }
+  /* It is focused itself when nothing in it can be typed in: no ring around the whole window. */
+  .dialog:focus-visible {
+    outline: none;
+    border-radius: var(--r-xl);
+  }
   header {
     display: flex;
     align-items: center;

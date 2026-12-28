@@ -18,6 +18,7 @@
   import { t } from "../i18n/index.svelte";
   import {
     CurrentButton,
+    isAccountActive,
     isActive as active,
     menuSprings,
     runningCount as running,
@@ -232,9 +233,7 @@
         bind:this={accountEl}
         aria-haspopup="menu"
         aria-expanded={profileOpen}
-        aria-current={active("accounts") || active("stats") || active("performance") || active("cloud")
-          ? "page"
-          : undefined}
+        aria-current={isAccountActive() ? "page" : undefined}
         onclick={() => (profileOpen = !profileOpen)}
         title={account?.username ?? t("nav.accounts")}
       >
@@ -450,6 +449,10 @@
   .account[aria-current="page"] {
     background: color-mix(in srgb, var(--c-text) 11%, transparent);
   }
+  /* A face hides a change of colour: a ring marks the current page. */
+  .account[aria-current="page"] {
+    outline: 2px solid var(--c-accent);
+  }
   /* No account yet: a figure in place of the empty face, so the button reads as "sign in". */
   .nobody {
     display: grid;
@@ -612,20 +615,20 @@
     background: color-mix(in srgb, var(--c-surface) 42%, transparent);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
     backdrop-filter: blur(18px) saturate(160%);
-    border: 1px solid color-mix(in srgb, #fff 13%, transparent);
+    border: 1px solid rgb(var(--glass-ink) / 0.13);
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
-      0 8px 30px rgb(0 0 0 / 0.28);
+      inset 0 1px 0 rgb(var(--glass-ink) / 0.1),
+      0 8px 30px rgb(0 0 0 / calc(var(--shadow-a) * 0.62));
   }
   [data-look="glass"] .pill {
-    background: color-mix(in srgb, #fff 13%, transparent);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent);
+    background: rgb(var(--glass-ink) / 0.13);
+    box-shadow: inset 0 1px 0 rgb(var(--glass-ink) / 0.16);
   }
   [data-look="glass"] .menu {
     background: color-mix(in srgb, var(--c-surface) 62%, transparent);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
     backdrop-filter: blur(18px) saturate(160%);
-    border-color: color-mix(in srgb, #fff 13%, transparent);
+    border-color: rgb(var(--glass-ink) / 0.13);
   }
   /* Lite mode: no blur to work out every frame; the glass turns solid. */
   :global([data-lite="on"]) [data-look="glass"] .bar,

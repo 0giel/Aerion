@@ -136,7 +136,9 @@
     inset: auto 0 0;
     display: grid;
     padding: 1.8rem 0.8rem 0.5rem;
-    background: linear-gradient(transparent, color-mix(in srgb, var(--c-bg) 88%, transparent) 70%);
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.78) 70%);
+    /* White in every theme: it stands on a shaded picture, not on the page. */
+    color: #fff;
   }
   .name {
     font-size: 0.96rem;
@@ -155,8 +157,8 @@
     height: 2rem;
     border: 0;
     border-radius: var(--r-md);
-    background: color-mix(in srgb, var(--c-bg) 76%, transparent);
-    color: var(--c-text);
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
     cursor: pointer;
     transition:
       background var(--dur) var(--ease),
@@ -169,7 +171,7 @@
     left: 0.5rem;
   }
   .star:is(:hover, .on) {
-    color: var(--c-warning);
+    color: #ffc53d;
   }
   .star.on :global(svg) {
     fill: currentColor;

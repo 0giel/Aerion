@@ -114,8 +114,6 @@
 
 <style>
   .settings {
-    /* Three panes have use for more than most pages. */
-    --page-w: 140rem;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -136,12 +134,6 @@
   }
   h1 {
     flex: none;
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 2.6rem;
-    font-weight: 800;
-    line-height: 1.12;
-    letter-spacing: -0.04em;
   }
   .body {
     /* The rows (SetGroup) go by the width that is left for them. */

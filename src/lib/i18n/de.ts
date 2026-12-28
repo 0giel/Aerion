@@ -177,6 +177,7 @@ const de: Dict = {
     never: "nie",
     playTime: "{h} Std. {m} Min.",
     playTimeMinutes: "{m} Min.",
+    playTimeHours: "{h} Std.",
     hours: "{n} Std.",
   },
   instancePanel: {
@@ -1735,11 +1736,11 @@ const de: Dict = {
     },
     records: {
       longest: "Längste Sitzung",
-      average: "Durchschnittliche Sitzung",
+      average: "Sitzung im Schnitt",
       streak: "Längste Serie",
       streakDays: { one: "{n} Tag in Folge", other: "{n} Tage in Folge" },
       hour: "Du spielst meist",
-      hourValue: "gegen {h}:00 Uhr",
+      hourValue: "gegen {h} Uhr",
     },
     days: { mon: "Mo", tue: "Di", wed: "Mi", thu: "Do", fri: "Fr", sat: "Sa", sun: "So" },
     title: "Statistiken",
@@ -2661,7 +2662,7 @@ const de: Dict = {
     style: "Aussehen",
     styles: { view: "Blick in die Welt", names: "Große Namen", island: "Insel" },
     styleHints: {
-      view: "Ein Bild der letzten Welt im ganzen Fenster, darunter Karten der nächsten.",
+      view: "Ein Bild der Instanz im Rahmen, davor deine Figur und Karten der Favoriten und letzten.",
       names: "Nur die Namen deiner Welten. Auswahl mit Pfeiltasten, Mausrad oder Klick.",
       island: "Deine Figur auf der Insel, daneben die letzten Instanzen.",
     },

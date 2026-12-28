@@ -162,6 +162,7 @@ const en = {
     never: "never",
     playTime: "{h} h {m} min",
     playTimeMinutes: "{m} min",
+    playTimeHours: "{h} h",
     hours: "{n} h",
   },
   instancePanel: {
@@ -2518,7 +2519,7 @@ const en = {
     style: "Look",
     styles: { view: "World view", names: "Big names", island: "Island" },
     styleHints: {
-      view: "A picture of the last world over the whole window, with cards of the next ones below.",
+      view: "A picture of the instance in a frame, your player before it, and cards of your favourite and last ones.",
       names: "Only the names of your worlds. Choose with the arrow keys, the wheel or a click.",
       island: "Your player on the island, beside the last instances.",
     },

@@ -79,7 +79,6 @@
 
 <style>
   .editor {
-    --page-w: 140rem;
     display: grid;
     /* The colours and the rest share the window; a low one scrolls instead of squeezing them. */
     grid-template-rows: auto minmax(17rem, 1.1fr) minmax(19rem, 1fr);
@@ -114,9 +113,9 @@
     background: none;
     color: var(--c-text);
     font-family: var(--font-display);
-    font-size: 2.3rem;
+    font-size: 2.6rem;
     font-weight: 800;
-    line-height: 1.2;
+    line-height: 1.1;
     letter-spacing: -0.04em;
     text-overflow: ellipsis;
   }

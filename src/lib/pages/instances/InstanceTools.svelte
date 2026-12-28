@@ -84,7 +84,7 @@
     padding-left: 2.2rem;
   }
   /* No room beside the title and the page's buttons: a line of their own under them. */
-  @media (max-width: 1320px) {
+  @media (max-width: 1900px) {
     .tools {
       order: 1;
       flex-basis: 100%;

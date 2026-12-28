@@ -223,8 +223,6 @@
 
 <style>
   .detail {
-    /* The rows have use for all of a wide window. */
-    --page-w: 240rem;
     display: flex;
     flex-direction: column;
     overflow: hidden;

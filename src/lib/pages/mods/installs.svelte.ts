@@ -2,6 +2,7 @@
 // Made while the page is being created.
 import { okToInstall } from "../../flaggedInstall";
 import { readyForMods } from "../../loaderCheck";
+import { app } from "../../stores/app.svelte";
 import { router } from "../../stores/router.svelte";
 import { toasts } from "../../stores/toasts.svelte";
 import { commands, errorMessage, type Instance, type ProjectSummary } from "../../api";
@@ -28,10 +29,15 @@ export class Installs {
   planFor = $state.raw<ProjectSummary | null>(null);
 
   constructor(private readonly catalog: Catalog) {
+    let of: string | null = null;
+    // Read again when an installation there starts or ends: a failed one left nothing behind.
+    const running = $derived(this.running.length);
     $effect(() => {
       const id = this.catalog.targetId;
+      void running;
       let stale = false;
-      this.installed = [];
+      if (id !== of) this.installed = [];
+      of = id;
       if (!id) return;
       commands
         .listContent(id)
@@ -45,7 +51,14 @@ export class Installs {
   }
 
   has = (p: ProjectSummary) => this.catalog.kind !== "modpack" && this.installed.includes(keyOf(p));
-  isBusy = (p: ProjectSummary) => this.busy.includes(keyOf(p));
+  isBusy = (p: ProjectSummary) =>
+    this.busy.includes(keyOf(p)) || this.running.some((x) => x.subject === p.title);
+  /** What is being installed into the chosen instance. */
+  private get running() {
+    return app.tasks.filter(
+      (x) => x.kind === "install" && x.status === "running" && x.instanceId === this.catalog.targetId,
+    );
+  }
   add(key: string) {
     this.installed = [...this.installed, key];
   }
@@ -80,9 +93,6 @@ export class Installs {
         return;
       }
       await commands.installContent(target!.id, p.provider, p.id, null, kind, [], p.title);
-      // The player may be looking at another instance by now.
-      if (this.catalog.targetId === target!.id) this.add(key);
-      toasts.success(t("mods.quickDone", { name: p.title, target: target!.name }));
       if (kind === "dataPack") pointToWorlds(target!);
     } catch (e) {
       toasts.error(errorMessage(e));

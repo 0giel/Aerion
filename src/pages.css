@@ -6,9 +6,8 @@
  */
 
 :root {
-  /* How wide pages get, and how wide the column on their left is (instances, settings…). */
-  --page-w: 96rem;
-  --side-w: 17rem;
+  /* How wide pages get. */
+  --page-w: 240rem;
 }
 :root[data-sidebar="hotbar"] {
   /* The menu's row; what floats at the window's edge stands above it. */
@@ -24,9 +23,13 @@
 .shell > .content.content > .page {
   padding-bottom: var(--sp-5);
 }
-.page-header h1 {
-  font-size: 1.7rem;
-  letter-spacing: -0.02em;
+/* The title, the same everywhere (but not a heading in a text shown on a page). */
+.page h1:not(:where(.markdown *)) {
+  margin: 0;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
 }
 :root .page > .page-header,
 :root .page > * > .page-header {
@@ -139,9 +142,16 @@
   padding: 1px var(--sp-4) var(--sp-5) 1px;
   overflow: hidden auto;
   mask-image: linear-gradient(#000 calc(100% - var(--sp-5)), transparent);
+  /* A wide shadow would be cut off at the edges of what scrolls. */
+  --card-lift: 0 1px 3px rgb(0 0 0 / calc(var(--shadow-a) * 0.5));
 }
 .tab-scroll > * {
   flex: none;
+}
+/* Nothing here yet: the mark stands in the middle of the whole tab. */
+.tab-scroll > .empty.card {
+  flex: 1 0 auto;
+  min-height: 11rem;
 }
 .tab-scroll > p {
   margin: 0;

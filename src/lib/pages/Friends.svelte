@@ -104,9 +104,7 @@
 </div>
 
 <style>
-  /* The stage and the talk have use for all of a wide window. */
   .page {
-    --page-w: 240rem;
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
@@ -116,9 +114,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-2) var(--sp-3);
-  }
-  h1 {
-    margin: 0;
   }
   .search {
     position: relative;
@@ -159,6 +154,8 @@
   }
   .side {
     overflow: auto;
+    /* A wide shadow would be cut off at the column's edges. */
+    --card-lift: 0 1px 3px rgb(0 0 0 / calc(var(--shadow-a) * 0.5));
   }
   .empty {
     display: grid;

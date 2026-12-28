@@ -87,7 +87,8 @@ class AppStore {
       this.settings = settings;
       this.accounts = accounts;
       this.instances = instances;
-      this.tasks = tasks;
+      // One that ended before this window was drawn would never leave the panel.
+      this.tasks = tasks.filter((x) => x.status === "running" || x.status === "failed");
       this.running = Object.fromEntries(running.map((r) => [r.instanceId, r.startedAt ?? Date.now()]));
       i18n.set(settings.language);
       await themes.init();
@@ -155,10 +156,16 @@ class AppStore {
       setTimeout(() => this.dismissTask(task.id), task.kind === "launch" ? 1500 : 6000);
   }
 
+  private installedText({ subject, instanceId }: TaskInfo): string {
+    const target = this.instances.find((i) => i.id === instanceId)?.name;
+    const name = subject ?? "";
+    return target ? t("mods.quickDone", { name, target }) : t("plan.done", { name });
+  }
+
   private onTaskDone(task: TaskInfo) {
     switch (task.kind) {
       case "install":
-        toasts.success(t("plan.done", { name: task.subject ?? "" }));
+        toasts.success(this.installedText(task));
         break;
       case "import":
       case "modpack": {

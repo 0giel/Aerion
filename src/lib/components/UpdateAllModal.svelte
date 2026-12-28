@@ -91,7 +91,7 @@
   const version = (u: UpdateInfo) => u.version.versionNumber ?? u.version.name;
 </script>
 
-<Modal bind:open title={t("updateAll.title")} width="40rem">
+<Modal bind:open title={t("updateAll.title")} width="48rem">
   <div class="col gap-3">
     {#if loading}
       <div class="row small muted"><span class="spinner"></span>{t("common.loading")}</div>
@@ -118,8 +118,11 @@
                 <label class="row small">
                   <input type="checkbox" disabled={row.running} bind:checked={x.on} />
                   <span class="truncate grow">{x.u.title}</span>
-                  <span class="muted mono ver truncate"
-                    >{x.u.current ?? "?"} <Icon name="arrowRight" size={11} /> {version(x.u)}</span
+                  <span class="muted mono ver" title="{x.u.current ?? '?'} → {version(x.u)}"
+                    ><span class="truncate">{x.u.current ?? "?"}</span><Icon
+                      name="arrowRight"
+                      size={11}
+                    /><span class="truncate">{version(x.u)}</span></span
                   >
                 </label>
               </li>
@@ -166,7 +169,7 @@
     overflow-y: auto;
   }
   .ver {
-    max-width: 55%;
+    max-width: 66%;
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;

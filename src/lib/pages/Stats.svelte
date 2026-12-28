@@ -97,7 +97,6 @@
 
 <style>
   .stats-page {
-    --page-w: 140rem;
     container-type: inline-size;
   }
   .board {
@@ -115,13 +114,6 @@
     gap: var(--sp-3);
     min-width: 0;
     min-height: 0;
-  }
-  h1 {
-    margin: 0;
-    font-size: 2.6rem;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
   }
   .podium-room {
     display: grid;
@@ -167,6 +159,7 @@
     padding: var(--sp-5);
     border-radius: var(--r-lg);
     background: color-mix(in srgb, var(--c-surface) 60%, transparent);
+    box-shadow: inset 0 0 0 1px var(--c-border);
     color: var(--c-text-muted);
     text-align: center;
   }

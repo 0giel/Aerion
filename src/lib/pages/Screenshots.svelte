@@ -136,22 +136,12 @@
 <ShotViewer {shots} bind:open leads ondelete={(s) => remove([s])} />
 
 <style>
-  .shots-page {
-    --page-w: 140rem;
-  }
   header {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     gap: 0 var(--sp-4);
     margin-bottom: var(--sp-3);
-  }
-  h1 {
-    margin: 0;
-    font-size: 2.6rem;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
   }
   .filters {
     display: flex;

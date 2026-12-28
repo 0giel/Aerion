@@ -176,6 +176,7 @@ const pl: Dict = {
     never: "nigdy",
     playTime: "{h} godz. {m} min",
     playTimeMinutes: "{m} min",
+    playTimeHours: "{h} godz.",
     hours: "{n} godz.",
   },
   instancePanel: {
@@ -2625,7 +2626,7 @@ const pl: Dict = {
     style: "Wygląd",
     styles: { view: "Widok ze świata", names: "Duże nazwy", island: "Wyspa" },
     styleHints: {
-      view: "Zdjęcie z ostatniego świata na całe okno, a pod nim karty następnych.",
+      view: "Obraz instancji w ramce, przed nim Twoja postać, a obok karty ulubionych i ostatnich.",
       names: "Same nazwy światów. Wybierasz strzałkami, kółkiem myszy albo kliknięciem.",
       island: "Twoja postać na wyspie, obok ostatnie instancje.",
     },

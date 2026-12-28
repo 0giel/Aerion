@@ -119,5 +119,6 @@ export function formatDate(when: string | number): string {
 export function formatPlayTime(secs: number): string {
   const h = Math.floor(secs / 3600);
   const m = Math.floor((secs % 3600) / 60);
-  return h > 0 ? t("time.playTime", { h, m }) : t("time.playTimeMinutes", { m });
+  if (!h) return t("time.playTimeMinutes", { m });
+  return m ? t("time.playTime", { h, m }) : t("time.playTimeHours", { h });
 }

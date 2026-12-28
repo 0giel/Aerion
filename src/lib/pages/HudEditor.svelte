@@ -571,7 +571,8 @@
   }
   .layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+    /* The game's picture is as large as fits in the window whole; the settings take the rest. */
+    grid-template-columns: minmax(0, calc((100vh - 11rem) * 16 / 9)) minmax(22rem, 1fr);
     gap: var(--sp-4);
     align-items: start;
   }

@@ -50,18 +50,10 @@
 
 <style>
   .cloud-page {
-    --page-w: 140rem;
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
     container-type: inline-size;
-  }
-  h1 {
-    margin: 0;
-    font-size: 2.6rem;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
   }
   .board {
     display: grid;
@@ -84,6 +76,7 @@
     place-items: center;
     border-radius: var(--r-lg);
     background: color-mix(in srgb, var(--c-surface) 60%, transparent);
+    box-shadow: inset 0 0 0 1px var(--c-border);
     color: var(--c-text-muted);
   }
 </style>

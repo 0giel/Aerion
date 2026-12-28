@@ -51,17 +51,9 @@
 
 <style>
   .accounts-page {
-    --page-w: 140rem;
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
-  }
-  h1 {
-    margin: 0;
-    font-size: 2.6rem;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.04em;
   }
   code {
     display: block;

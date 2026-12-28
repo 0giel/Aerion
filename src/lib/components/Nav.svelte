@@ -16,6 +16,7 @@
   import { t } from "../i18n/index.svelte";
   import {
     CurrentButton,
+    isAccountActive,
     isActive as active,
     menuSprings,
     runningCount as running,
@@ -207,6 +208,7 @@
       bind:this={accountEl}
       aria-haspopup="menu"
       aria-expanded={profileOpen}
+      aria-current={isAccountActive() ? "page" : undefined}
       onclick={() => (profileOpen = !profileOpen)}
       title={account?.username ?? t("nav.accounts")}
     >
@@ -341,6 +343,12 @@
   .item[aria-current="page"] {
     background: var(--c-accent-soft);
     color: var(--c-text);
+  }
+  /* A face hides a change of colour: a ring marks the current page. */
+  .account[aria-current="page"] {
+    color: var(--c-text);
+    outline: 2px solid var(--c-accent);
+    outline-offset: -2px;
   }
   /* Main pages: no pill. The icon sits on a block that turns solid on the current page. */
   .items .item:hover,
@@ -859,15 +867,15 @@
     background:
       linear-gradient(155deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 50%),
       color-mix(in srgb, var(--c-surface) 40%, transparent);
-    border-color: rgb(255 255 255 / 0.14);
+    border-color: rgb(var(--glass-ink) / 0.14);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 12px 32px rgb(0 0 0 / 0.28);
+      0 12px 32px rgb(0 0 0 / calc(var(--shadow-a) * 0.62));
   }
   :global(:root[data-look="glass"]) [data-side="hotbar"] .item,
   :global(:root[data-look="glass"]) [data-side="hotbar"] .account {
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03));
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+    background: linear-gradient(180deg, rgb(var(--glass-ink) / 0.1), rgb(var(--glass-ink) / 0.03));
+    box-shadow: inset 0 0 0 1px rgb(var(--glass-ink) / 0.12);
   }
 
   :global(:root[data-look="clean"]) .nav {

@@ -101,7 +101,8 @@
     flex: none;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    /* "safe": what doesn't fit is scrolled to, not cut off at the top. */
+    justify-content: safe center;
     gap: var(--sp-3);
     width: clamp(15.5rem, 19%, 24rem);
     padding: var(--sp-4);

@@ -117,9 +117,7 @@
 {/if}
 
 <style>
-  /* The results and the preview have use for all of a wide window. */
   .page {
-    --page-w: 240rem;
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
@@ -129,9 +127,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-2) var(--sp-4);
-  }
-  h1 {
-    margin: 0;
   }
   .cols {
     --preview: clamp(17rem, 27vw, 42rem);

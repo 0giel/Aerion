@@ -47,15 +47,16 @@
             <div class="row between">
               <div class="grow">
                 <div class="title truncate">
-                  {t(`tasks.titles.${task.kind}`)}{#if task.subject}<span class="muted">
-                      · {task.subject}</span
+                  {t(`tasks.titles.${task.kind}`)}{#if task.subject}<span class="muted"
+                      >{` · ${task.subject}`}</span
                     >{/if}
                 </div>
                 <div class="sub tiny muted truncate">
                   {#if task.status === "failed"}<span class="danger-text">{errorMessage(task.error)}</span>
                   {:else if task.status === "cancelled"}{t("tasks.cancelled")}
                   {:else if task.status === "done"}{t("tasks.finished")}
-                  {:else}{stage(task)}{#if amount(task)}<span class="faint"> · {amount(task)}</span>{/if}{/if}
+                  {:else}{stage(task)}{#if amount(task)}<span class="faint">{` · ${amount(task)}`}</span
+                      >{/if}{/if}
                 </div>
               </div>
               {#if task.status === "running"}

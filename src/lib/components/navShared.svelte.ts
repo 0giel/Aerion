@@ -8,13 +8,18 @@ import { layout } from "../stores/layout.svelte";
 import { themes } from "../theme/engine.svelte";
 
 /** Whether a menu button stands for the page on screen (an instance belongs to Instances, the
- *  theme editor to Settings). */
+ *  theme editor and the HUD editor to Settings). */
 export function isActive(p: Page): boolean {
   return (
     router.page === p ||
     (p === "instances" && router.page === "instance") ||
-    (p === "settings" && router.page === "themeEditor")
+    (p === "settings" && (router.page === "themeEditor" || router.page === "hud"))
   );
+}
+
+/** Whether the account button stands for the page on screen: one from its own menu. */
+export function isAccountActive(): boolean {
+  return (["accounts", "stats", "performance", "cloud"] as const).some(isActive);
 }
 
 /** Springy menu effects: wanted by the player or theme, and motion not reduced. */

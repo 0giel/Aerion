@@ -296,9 +296,7 @@
 />
 
 <style>
-  /* The poster has use for all of a wide window. */
   .page {
-    --page-w: 240rem;
     display: flex;
     flex-direction: column;
     gap: var(--sp-4);
@@ -308,9 +306,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--sp-2) var(--sp-4);
-  }
-  h1 {
-    margin: 0;
   }
   .count {
     opacity: 0.7;

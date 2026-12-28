@@ -73,7 +73,7 @@
   .who {
     display: grid;
     min-width: 0;
-    max-width: 32rem;
+    max-width: 42rem;
     padding: 0;
     border: 0;
     background: none;
@@ -108,6 +108,9 @@
     .details {
       --tile-h: 4.4rem;
       grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .who {
+      max-width: none;
     }
     .where {
       grid-area: 2 / 1 / auto / span 2;

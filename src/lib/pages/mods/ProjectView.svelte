@@ -8,6 +8,7 @@
   import { detailsOf } from "./details";
   import { pointToWorlds } from "./installs.svelte";
   import { toasts } from "../../stores/toasts.svelte";
+  import { toBody } from "../../toBody";
   import {
     commands,
     errorMessage,
@@ -100,7 +101,12 @@
 
 <svelte:window {onkeydown} />
 
-<div class="scrim" role="presentation" onmousedown={(e) => e.target === e.currentTarget && onclose()}>
+<div
+  class="scrim"
+  role="presentation"
+  use:toBody
+  onmousedown={(e) => e.target === e.currentTarget && onclose()}
+>
   <div class="panel" role="dialog" aria-modal="true" aria-label={summary.title}>
     <header class="top">
       {#if summary.iconUrl}<img
@@ -280,7 +286,7 @@
 </div>
 
 {#if lightbox}
-  <button class="lightbox" onclick={() => (lightbox = null)} aria-label={t("common.close")}>
+  <button class="lightbox" use:toBody onclick={() => (lightbox = null)} aria-label={t("common.close")}>
     <img src={providerImg(summary.provider, lightbox)} alt="" />
   </button>
 {/if}

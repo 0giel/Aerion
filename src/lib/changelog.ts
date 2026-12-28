@@ -55,6 +55,8 @@ export const CHANGELOG: ChangelogEntry[] = [
         "Poprawka: emoji w nazwie serwera dodanego w launcherze nie psuje listy serwerów w grze.",
         "Poprawka: tryb streamera zasłania też koordynaty i serwer we własnym tekście na HUD.",
         "Poprawka: nieudaną aktualizację launchera można spróbować zainstalować jeszcze raz.",
+        "Poprawka: w jasnych motywach wygląd „Szkło” ma widoczne krawędzie i przyciski, a napisy na zdjęciach są czytelne w każdym motywie.",
+        "Instalacja moda pokazuje jeden komunikat zamiast dwóch, dopiero gdy mod jest naprawdę wgrany.",
       ],
       en: [
         "A new Start page: a preview of your last world in a lit frame, and beside it your favourite and latest instances as cards. The star on a card makes it a favourite.",
@@ -99,6 +101,8 @@ export const CHANGELOG: ChangelogEntry[] = [
         "Fixed: an emoji in the name of a server added in the launcher no longer breaks the game's server list.",
         "Fixed: streamer mode also hides coordinates and the server in your own HUD text.",
         "Fixed: a launcher update that failed to install can be tried again.",
+        "Fixed: in light themes the Glass look has visible edges and buttons, and text on pictures is readable in every theme.",
+        "Installing a mod shows one message instead of two, once the mod is really there.",
       ],
     },
   },

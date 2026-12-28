@@ -57,7 +57,7 @@
                 size={Math.min(9 * remPx(), (widths[n] ?? 0) * 0.42, (heights[n] ?? 0) * 0.36)}
               /></span
             >{/if}
-          <span class="names">
+          <span class="names" class:shaded={picture || inst}>
             <BigName
               name={item.name}
               width={(widths[n] ?? 0) - 2 * remPx()}
@@ -163,7 +163,11 @@
     display: grid;
     gap: 0.15rem;
     padding: 3rem 1rem 0.8rem;
-    background: linear-gradient(transparent, color-mix(in srgb, var(--c-bg) 88%, transparent) 75%);
+  }
+  /* White in every theme: it stands on a shaded picture, not on the page. */
+  .shaded {
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.78) 75%);
+    color: #fff;
   }
   .value {
     font-weight: 600;

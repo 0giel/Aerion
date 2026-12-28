@@ -287,7 +287,7 @@
         </div>
         <div class="field">
           <span class="label">{t("instance.settings.island")}</span>
-          <div class="segmented" role="group" aria-label={t("instance.settings.island")}>
+          <div class="segmented wrap" role="group" aria-label={t("instance.settings.island")}>
             <button type="button" aria-pressed={!draft.island} onclick={() => (draft.island = null)}
               >{t("instance.settings.islandAuto")}
               <span class="faint">({t(`instance.settings.islands.${biomeFor(draft.name)}`)})</span></button
@@ -333,7 +333,7 @@
               </select>
             </div>
           </div>
-          <div class="segmented" role="group" aria-label={t("common.loader")}>
+          <div class="segmented wrap" role="group" aria-label={t("common.loader")}>
             {#each LOADERS as l (l)}<button
                 type="button"
                 aria-pressed={draft.loader === l}
@@ -353,7 +353,7 @@
       <section class="card col gap-3">
         <h3 class="part"><Icon name="cpu" size={18} />{t("instance.settings.memoryAndJava")}</h3>
         <span class="label">{t("instance.settings.maxMemory")}</span>
-        <div class="segmented" role="group" aria-label={t("instance.settings.maxMemory")}>
+        <div class="segmented wrap" role="group" aria-label={t("instance.settings.maxMemory")}>
           <button type="button" aria-pressed={memoryAuto} onclick={() => (memoryAuto = true)}
             >{t("instance.settings.useGlobal", { value: `${globalMax} MB` })}</button
           >
@@ -377,7 +377,7 @@
         >
           <span class="label">{t("instance.settings.minMemory")}</span>
           <div class="row wrap gap-2">
-            <div class="segmented" role="group" aria-label={t("instance.settings.minMemory")}>
+            <div class="segmented wrap" role="group" aria-label={t("instance.settings.minMemory")}>
               <button type="button" aria-pressed={!minMemoryOwn} onclick={() => (minMemoryOwn = false)}
                 >{t("instance.settings.useGlobal", {
                   value: g?.minMemoryMb ? `${g.minMemoryMb} MB` : t("common.auto"),
@@ -404,7 +404,7 @@
           </div>
           <div class="field">
             <span class="label">{t("instance.settings.preset")}</span>
-            <div class="segmented" role="group">
+            <div class="segmented wrap" role="group">
               {#each presets as p (p ?? "default")}
                 <button
                   type="button"
@@ -426,7 +426,7 @@
           </div>
           <div class="field">
             <span class="label">{t("instance.settings.java")}</span>
-            <div class="segmented" role="group">
+            <div class="segmented wrap" role="group">
               <button type="button" aria-pressed={!customJava} onclick={() => (customJava = false)}
                 >{t("instance.settings.javaAuto")}</button
               >
@@ -720,7 +720,7 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
     align-items: start;
     gap: var(--sp-4);
-    max-width: 110rem;
+    max-width: 150rem;
   }
   .cards > * {
     min-width: 0;

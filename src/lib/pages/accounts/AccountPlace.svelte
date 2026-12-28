@@ -25,7 +25,11 @@
 
   // With more accounts than fit in the row, the playing one is in sight.
   $effect(() => {
-    if (active) place?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const row = active && place?.closest("ul");
+    // Only the row moves, not the page: on a low window its title would go out of sight.
+    if (!row || !place) return;
+    const [r, p] = [row.getBoundingClientRect(), place.getBoundingClientRect()];
+    row.scrollLeft += p.left + p.width / 2 - (r.left + r.width / 2);
   });
 
   async function play() {

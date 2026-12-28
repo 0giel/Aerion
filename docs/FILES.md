@@ -59,7 +59,7 @@ What lives where. Architecture and conventions: [../CONTRIBUTING.md](../CONTRIBU
 | Path | What it does |
 |---|---|
 | `App.svelte`, `app.css` | Shell and shared styles |
-| `pages.css` | What all pages share: width and margins, headers, the list-beside-a-panel page, sheets |
+| `pages.css` | What all pages share: width and margins (`--page-w`), the title, headers, the list-beside-a-panel page, sheets |
 | `lib/bindings.ts` | Generated from Rust; don't edit by hand |
 | `lib/api.ts` | Type aliases and small helpers over the bindings |
 | `lib/changelog.ts` | "What's new" entries |
