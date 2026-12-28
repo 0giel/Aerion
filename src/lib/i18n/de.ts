@@ -752,12 +752,18 @@ const de: Dict = {
   },
   accounts: {
     title: "Konten",
+    who: "Wer spielt heute?",
+    add: "Konto hinzufügen",
+    playing: "Du spielst mit diesem",
+    ended: "Sitzung abgelaufen",
+    again: "Neu anmelden",
     signIn: "Mit Microsoft anmelden",
     signingIn: "Warte auf den Browser…",
     signInHint: "Ein Browserfenster öffnet sich. Komm nach der Anmeldung hierher zurück.",
-    useCode: "Stattdessen einen Code verwenden",
+    useCode: "Mit Code anmelden",
     codeTitle: "Mit einem Code anmelden",
     codeText: "Öffne {url} auf einem beliebigen Gerät und gib den Code ein:",
+    codeOpen: "Seite öffnen",
     codeWaiting: "Warte, bis du die Anmeldung abschließt…",
     offline: "Offline-Konto",
     offlineAdd: "Offline-Konto hinzufügen",
@@ -766,7 +772,6 @@ const de: Dict = {
     offlineLocked:
       "Offline-Konten gibt es nach der Anmeldung mit einem Microsoft-Konto, dem Minecraft gehört.",
     devOffline: "Entwicklermodus: Offline-Konten durch LAUNCHER_DEV_OFFLINE aktiviert.",
-    selected: "Aktiv",
     select: "Dieses Konto verwenden",
     remove: "Abmelden",
     removeTitle: "{name} abmelden?",
@@ -783,6 +788,7 @@ const de: Dict = {
       "Der Launcher kann deine Anmeldung nicht sicher speichern, weil der Passwortspeicher des Systems nicht funktioniert. Anmelden kannst du dich trotzdem, aber nach jedem Start des Launchers erneut. Unter Linux installiere und entsperre GNOME Keyring oder KWallet.",
     keyringDetails: "Details",
     badgeTitle: "Abzeichen beim Namen",
+    badgeShort: "Andere Aerion-Spieler sehen es.",
     badgeAuto: "Standard",
     badgeHide: "Ausblenden",
     badgeNames: {
@@ -796,7 +802,6 @@ const de: Dict = {
     badgeShared: "Gespeichert. Andere sehen es in wenigen Minuten.",
     badgeLater:
       "Auf diesem Computer gespeichert. Der Aerion-Server antwortet gerade nicht; die Wahl wird später gesendet.",
-    serverTitle: "Deine Daten auf dem Aerion-Server",
     serverText:
       "Der Aerion-Server kennt Name und UUID dieses Kontos, die Abzeichen-Wahl, Chat-Freunde und noch nicht zugestellte Nachrichten. Der Chatverlauf ist nur auf diesem Computer.",
     serverDelete: "Meine Daten vom Server löschen",

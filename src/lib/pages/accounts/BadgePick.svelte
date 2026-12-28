@@ -1,6 +1,6 @@
 <script lang="ts">
   // The badge next to the player's name, for accounts that have one: which one others see (the
-  // same choice as "My badge" in the game). "Delete my data" is ServerDataCard.
+  // same choice as "My badge" in the game). "Delete my data" is ServerData.
   import Icon from "../../components/Icon.svelte";
   import { toasts } from "../../stores/toasts.svelte";
   import { commands, errorMessage, type MyBadges } from "../../api";
@@ -24,6 +24,12 @@
     return text === key ? id : text;
   }
 
+  const choices = $derived([
+    { id: "auto", text: t("accounts.badgeAuto") },
+    ...owned.map((id) => ({ id, text: label(id) })),
+    { id: "none", text: t("accounts.badgeHide") },
+  ]);
+
   async function pick(value: string) {
     if (!data || busy || value === data.pick) return;
     busy = true;
@@ -41,24 +47,36 @@
 </script>
 
 {#if data && data.accounts.length}
-  <section class="card col gap-3">
-    <div class="row">
-      <Icon name="star" size={20} />
-      <h3>{t("accounts.badgeTitle")}</h3>
+  <div class="badge-pick">
+    <Icon name="star" size={20} />
+    <div class="col">
+      <strong>{t("accounts.badgeTitle")}</strong>
+      <span class="small muted" title={t("accounts.badgeHint", { names })}>{t("accounts.badgeShort")}</span>
     </div>
-    <div class="segmented" role="group" aria-label={t("accounts.badgeTitle")}>
-      <button type="button" aria-pressed={data.pick === "auto"} disabled={busy} onclick={() => pick("auto")}
-        >{t("accounts.badgeAuto")}</button
-      >
-      {#each owned as id (id)}
-        <button type="button" aria-pressed={data.pick === id} disabled={busy} onclick={() => pick(id)}
-          >{label(id)}</button
+    <div class="segmented wrap" role="group" aria-label={t("accounts.badgeTitle")}>
+      {#each choices as c (c.id)}
+        <button type="button" aria-pressed={data.pick === c.id} disabled={busy} onclick={() => pick(c.id)}
+          >{#if c.id === "none"}<Icon name="eyeOff" size={15} />{/if}{c.text}</button
         >
       {/each}
-      <button type="button" aria-pressed={data.pick === "none"} disabled={busy} onclick={() => pick("none")}
-        ><Icon name="eyeOff" size={15} />{t("accounts.badgeHide")}</button
-      >
     </div>
-    <span class="hint">{t("accounts.badgeHint", { names })}</span>
-  </section>
+  </div>
 {/if}
+
+<style>
+  .badge-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+  }
+  .badge-pick > :global(svg) {
+    color: var(--c-accent);
+  }
+  .segmented button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    white-space: nowrap;
+  }
+</style>

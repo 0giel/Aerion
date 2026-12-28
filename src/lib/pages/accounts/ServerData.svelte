@@ -38,16 +38,7 @@
 </script>
 
 {#if known}
-  <section class="card col gap-2">
-    <div class="row">
-      <Icon name="shield" size={20} />
-      <h3>{t("accounts.serverTitle")}</h3>
-    </div>
-    <p class="small muted">{t("accounts.serverText")}</p>
-    <div class="row">
-      <button class="btn sm ghost" disabled={busy} onclick={remove}
-        ><Icon name="trash" size={15} />{t("accounts.serverDelete")}</button
-      >
-    </div>
-  </section>
+  <button class="btn beside" disabled={busy} title={t("accounts.serverText")} onclick={remove}
+    ><Icon name="trash" size={15} />{t("accounts.serverDelete")}</button
+  >
 {/if}
