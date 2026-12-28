@@ -122,7 +122,8 @@ This copies `server/` over SSH, builds it there (needs rustup and build-essentia
 
 A second copy away from the server's disk: `deploy/pull-backup.sh <ssh host> <folder> [keep]`
 on another computer fetches the newest daily copy, checks that it opens and keeps the newest 30
-(the owner's computer runs it from a daily systemd user timer).
+(the owner's computer runs it from an hourly systemd user timer: a copy already there is not
+fetched again, and a try that fails, with either machine off, is made again an hour later).
 
 To move to another machine, run `deploy.sh` against it and copy `/srv/aerion/data` over.
 Restore = stop the service, put a copy from `data/backups/` in place of `data/aerion.db`
